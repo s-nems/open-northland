@@ -1,9 +1,10 @@
-import type { LocaleCode } from '../window/leave-prompt.js';
+import { LANGUAGE_INFO, type Language } from '../../languages.js';
 
-/** What the browser shows when a sign-in is over: back to the game, the player said no, or once more. */
-export type Landing = 'done' | 'cancelled' | 'failed';
+/** What a browser shows when a sign-in through another service is over, of the server or of the desktop app:
+ *  back to the game, the player said no, or once more. */
+export type SignInEnding = 'done' | 'cancelled' | 'failed';
 
-const TEXTS: Readonly<Record<LocaleCode, Readonly<Record<Landing, string>>>> = {
+const TEXTS: Readonly<Record<Language, Readonly<Record<SignInEnding, string>>>> = {
   eng: {
     done: 'You can close this page and go back to the game.',
     cancelled: 'You did not sign in. You can close this page and go back to the game.',
@@ -41,16 +42,20 @@ const TEXTS: Readonly<Record<LocaleCode, Readonly<Record<Landing, string>>>> = {
   },
 };
 
-const STYLE =
+/** All of the page's style, for a policy that allows it by its hash. */
+export const SIGN_IN_PAGE_STYLE =
   'body{margin:0;min-height:100vh;display:grid;place-content:center;text-align:center;padding:1rem;' +
   'box-sizing:border-box;font:1.1rem/1.5 system-ui,sans-serif;background:#1f1a14;color:#eee3cd}';
 
-/** The page as a whole document; nothing in it comes from the request. */
-export function landingPage(landing: Landing, locale: LocaleCode): string {
+/** The page as a whole document. Nothing in it comes from the request; `script` runs once it is shown. */
+export function signInPage(ending: SignInEnding, language: Language, script: string | null = null): string {
   return [
     '<!DOCTYPE html>',
-    '<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">',
-    `<title>Open Northland</title><style>${STYLE}</style></head>`,
-    `<body><p>${TEXTS[locale][landing]}</p></body></html>`,
+    `<html lang="${LANGUAGE_INFO[language].tag}">`,
+    '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width">',
+    `<title>Open Northland</title><style>${SIGN_IN_PAGE_STYLE}</style></head>`,
+    `<body><p>${TEXTS[language][ending]}</p>`,
+    ...(script === null ? [] : [`<script>${script}</script>`]),
+    '</body></html>',
   ].join('\n');
 }

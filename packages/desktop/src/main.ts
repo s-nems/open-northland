@@ -1,8 +1,8 @@
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { signInPage } from '@open-northland/data';
 import { apiAddresses, apiBases } from '@open-northland/platform/api-address';
 import { app, type BrowserWindow, Menu, net, safeStorage, screen, shell } from 'electron';
-import { landingPage } from './account/landing.js';
 import { ACCOUNT_FILE, createSessionFile } from './account/session-file.js';
 import { createShellAccount } from './account/shell-account.js';
 import { applicationMenuTemplate } from './application-menu.js';
@@ -115,8 +115,8 @@ if (app.requestSingleInstanceLock()) {
         app.focus({ steal: true });
         showGame();
       },
-      landing: (landing) =>
-        landingPage(landing, shellLocaleFor(mainWindow?.webContents.getURL() ?? '', app.getLocale())),
+      landing: (ending) =>
+        signInPage(ending, shellLocaleFor(mainWindow?.webContents.getURL() ?? '', app.getLocale())),
       report: (problem, error) =>
         console.error(`${problem}:`, error instanceof Error ? error.message : error),
     });

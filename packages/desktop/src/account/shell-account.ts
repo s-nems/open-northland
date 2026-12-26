@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { setTimeout as pause } from 'node:timers/promises';
-import { AccountError, OAuthAttemptAnswer, OAuthBegunAnswer } from '@open-northland/data';
+import { AccountError, OAuthAttemptAnswer, OAuthBegunAnswer, type SignInEnding } from '@open-northland/data';
 import type {
   DesktopAccount,
   DesktopServerReply,
@@ -8,7 +8,6 @@ import type {
 } from '@open-northland/platform/desktop-account';
 import { readSessionToken } from '@open-northland/platform/session-token';
 import { type LoopbackDoor, openDoor } from './door.js';
-import type { Landing } from './landing.js';
 import type { SessionFile, ShellSession } from './session-file.js';
 
 const REQUEST_TIMEOUT_MS = 20_000;
@@ -30,7 +29,8 @@ export interface ShellAccountSetup {
   readonly openBrowser: (url: string) => Promise<void>;
   /** Brings the game's window to the front. */
   readonly showGame: () => void;
-  readonly landing: (landing: Landing) => string;
+  /** The page the browser shows at the end. */
+  readonly landing: (ending: SignInEnding) => string;
   readonly report: (problem: string, error: unknown) => void;
 }
 

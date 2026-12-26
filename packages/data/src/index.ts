@@ -38,6 +38,7 @@ export * from './schema/account/email.js';
 export * from './schema/account/errors.js';
 export * from './schema/account/name.js';
 export * from './schema/account/requests.js';
+export * from './schema/account/sign-in-page.js';
 export * from './schema/catalog/browse.js';
 export * from './schema/catalog/conversion.js';
 export * from './schema/catalog/entry.js';

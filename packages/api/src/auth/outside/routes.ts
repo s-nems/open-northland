@@ -10,6 +10,7 @@ import {
   OAuthCompleteRequest,
   OUTSIDE_LOGINS,
   type OutsideLogin,
+  type SignInEnding,
 } from '@open-northland/data';
 import { bodyRoute, type JsonAnswer, type JsonRoute, OK, plainRoute } from '../../http/json-routes.js';
 import { refused } from '../../http/refusal.js';
@@ -28,7 +29,7 @@ import {
   type Linking,
   type SignInAttempts,
 } from './attempts.js';
-import { CALLBACK_HEADERS, type CallbackPage, callbackPage } from './callback-page.js';
+import { CALLBACK_HEADERS, callbackPage } from './callback-page.js';
 import type { OutsideProvider } from './provider.js';
 
 const FOUND = 302;
@@ -81,9 +82,9 @@ export function outsideRoutes(
     // Where the other service sends the browser. Nothing takes effect here: what came of it waits for
     // whoever began.
     plainRoute('GET', oauthRoute('callback'), async ({ request, params }) => {
-      const page = (shown: CallbackPage): JsonAnswer => ({
+      const page = (ending: SignInEnding): JsonAnswer => ({
         status: OK,
-        html: callbackPage(shown, request.headers['accept-language']),
+        html: callbackPage(ending, request.headers['accept-language']),
         headers: CALLBACK_HEADERS,
       });
       const query = new URLSearchParams(request.url?.split('?')[1]);

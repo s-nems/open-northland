@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { OAuthAttemptAnswer, OAuthBegunAnswer, SignedInAnswer } from '@open-northland/data';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -148,9 +149,12 @@ describe('signing in through another service', () => {
     expect(page.html).toContain('<html lang="pl">');
     expect(page.html).toContain('wrócić do gry');
     expect(page.html).not.toMatch(/https?:|src=|href=/);
-    expect(page.headers.get('content-security-policy')).toMatch(
-      /^default-src 'none'; .*frame-ancestors 'none'/,
-    );
+    const policy = page.headers.get('content-security-policy');
+    expect(policy).toMatch(/^default-src 'none'; .*frame-ancestors 'none'/);
+    for (const tag of ['style', 'script']) {
+      const source = new RegExp(`<${tag}>(.+)</${tag}>`).exec(page.html)?.[1] ?? '';
+      expect(policy).toContain(`${tag}-src 'sha256-${createHash('sha256').update(source).digest('base64')}'`);
+    }
     expect(page.headers.get('referrer-policy')).toBe('no-referrer');
     expect(page.headers.get('cache-control')).toBe('no-store');
     // Loaded again, or with a state nobody began, it asks no service and changes nothing.
