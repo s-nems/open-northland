@@ -852,7 +852,8 @@ docker exec <container> node packages/api/dist/admin/main.js accounts count
 
 They work on the database `ON_API_DB_DIR` names, beside the running server, which sees a change with the
 next request. They make no database and refuse one of another build's layout. A player is a name, in any
-spelling that counts as the same, or an account id.
+spelling that counts as the same, or an account id. A deleted account keeps its id, which `--winner` and the commands that
+only read take too.
 
 `player delete` does what the owner's own deletion does, at once and for good. `--from` takes a file with an account id
 on each line, for [a database put back from a copy](#putting-a-copy-of-the-database-back). A line that is no id is

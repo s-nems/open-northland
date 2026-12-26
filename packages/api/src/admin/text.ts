@@ -4,6 +4,9 @@ import type { MatchReport } from '../ranked/reports/match-reports.js';
 import type { RerunEntry } from '../ranked/rerun/rerun-table.js';
 import type { OperatorEntry } from './operator-log.js';
 
+/** In place of the name of a deleted account. */
+export const DELETED = '(deleted)';
+
 /** `2030-01-31 18:00Z`, or a dash. */
 export function timeText(time: number | null): string {
   return time === null
@@ -33,7 +36,7 @@ export function columns(rows: readonly (readonly string[])[]): string[] {
 export function matchRow(match: Match): string[] {
   const players = match.players.map(({ account, name, change }) => {
     const points = change === null ? '' : ` ${shownRating(change.before)} > ${shownRating(change.after)}`;
-    return `${name ?? '(deleted)'}${account === match.winner ? ' *' : ''}${points}`;
+    return `${name ?? DELETED}${account === match.winner ? ' *' : ''}${points}`;
   });
   return [match.id, match.state, timeText(match.startedAt), match.relay, match.map, players.join(', ')];
 }
@@ -69,7 +72,7 @@ export function reportRow(
   { match, at, byName, player, playerName, reason, note }: MatchReport,
   recording: string | null,
 ): string[] {
-  const reported = `${playerName ?? '(deleted)'} (${player})`;
+  const reported = `${playerName ?? DELETED} (${player})`;
   const said = note === '' ? '' : quoted(note);
-  return [timeText(at), match, reason, reported, `by ${byName ?? '(deleted)'}`, recording ?? '-', said];
+  return [timeText(at), match, reason, reported, `by ${byName ?? DELETED}`, recording ?? '-', said];
 }

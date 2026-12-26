@@ -11,7 +11,17 @@ import type { ReportFilter } from '../ranked/reports/match-reports.js';
 import { seasonState } from '../ranked/seasons.js';
 import { parseRankedSettings } from '../ranked/settings.js';
 import { changesMade } from './operator-log.js';
-import { columns, entryRow, matchRow, quoted, reportRow, rerunRow, rerunText, timeText } from './text.js';
+import {
+  columns,
+  DELETED,
+  entryRow,
+  matchRow,
+  quoted,
+  reportRow,
+  rerunRow,
+  rerunText,
+  timeText,
+} from './text.js';
 
 const DEFAULT_ROWS = 20;
 const WEEK_MS = 7 * 86_400_000;
@@ -120,7 +130,7 @@ export const COMMANDS: Readonly<Record<string, Command>> = {
       const state = RANKED_MATCH_STATES.find((known) => known === wanted);
       if (wanted !== null && state === undefined) throw new Error(`no match state is called ${wanted}`);
       const filter = {
-        player: player === null ? undefined : accountOf(desk, player).id,
+        player: player === null ? undefined : playerOf(desk, player),
         season: season === null ? undefined : numberOf(season),
         state,
         relay: text(options.relay) ?? undefined,
@@ -162,7 +172,7 @@ export const COMMANDS: Readonly<Record<string, Command>> = {
       const verdict: Verdict =
         named === NO_WINNER
           ? { state: 'noResult', ending: 'operator' }
-          : { state: 'settled', winner: accountOf(desk, named).id, ending: 'operator' };
+          : { state: 'settled', winner: playerOf(desk, named), ending: 'operator' };
       desk.ranked.matches.decide(id, verdict, 'operator');
       const winner = 'winner' in verdict ? verdict.winner : NO_WINNER;
       return {
@@ -204,16 +214,17 @@ export const COMMANDS: Readonly<Record<string, Command>> = {
       const player = text(options.player);
       const filter = {
         match: text(options.match),
-        player: player === null ? null : accountOf(desk, player).id,
+        player: player === null ? null : playerOf(desk, player),
       };
       return reportRows(desk, filter, rowsOf(options));
     },
   },
   'player show': {
     usage: '<player>',
-    about: 'an account, its standing and its latest matches; a player is a name or an account id',
+    about:
+      'an account, its standing and its latest matches; a player is a name or an account id, which a deleted account keeps',
     takes: [1, 1],
-    read: (desk, { args: [player = ''] }) => aboutPlayer(desk, accountOf(desk, player)),
+    read: (desk, { args: [player = ''] }) => aboutPlayer(desk, playerOf(desk, player)),
   },
   'player rename': {
     usage: '<player> <new name>',
@@ -348,7 +359,7 @@ function aboutMatch(desk: Desk, match: Match): string[] {
     '',
     ...columns(
       match.players.map(({ account, name, seat, nation, change }) => [
-        `${name ?? '(deleted)'}${account === match.winner ? ' *' : ''}`,
+        `${name ?? DELETED}${account === match.winner ? ' *' : ''}`,
         account,
         `seat ${seat}`,
         `nation ${nation}`,
@@ -361,8 +372,9 @@ function aboutMatch(desk: Desk, match: Match): string[] {
   ];
 }
 
-function aboutPlayer(desk: Desk, { id, name, createdAt }: AccountRow): string[] {
-  const { database, ranked } = desk;
+function aboutPlayer(desk: Desk, id: string): string[] {
+  const { database, accounts, ranked } = desk;
+  const account = accounts.byId(id);
   const { players, matches, seasons } = ranked;
   const season = seasons.current();
   const standing = season === null ? null : players.standing(season.id, id);
@@ -372,9 +384,9 @@ function aboutPlayer(desk: Desk, { id, name, createdAt }: AccountRow): string[] 
   );
   return [
     ...columns([
-      ['name', name],
+      ['name', account?.name ?? DELETED],
       ['account', id],
-      ['made', timeText(createdAt)],
+      ['made', timeText(account?.createdAt ?? null)],
       ...former.map((old) => ['formerly', `${old.name}, until ${timeText(old.until)}`]),
       ['banned', players.isBanned(id) ? 'yes' : 'no'],
       ...(season === null
@@ -427,6 +439,11 @@ function accountOf({ accounts }: Desk, player: string): AccountRow {
   const account = accounts.byId(player) ?? accounts.byName(player);
   if (account === null) throw new Error(`there is no account "${player}"`);
   return account;
+}
+
+/** The account id of a player, deleted ones included: their matches keep it. */
+function playerOf(desk: Desk, player: string): string {
+  return desk.accounts.isDeleted(player) ? player : accountOf(desk, player).id;
 }
 
 function text(option: string | boolean | undefined): string | null {

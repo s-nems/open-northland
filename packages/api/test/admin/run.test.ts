@@ -163,6 +163,20 @@ describe('operator commands', () => {
     expect(world.ranked.seasons.list().map(({ name }) => name)).toEqual(['Later', 'First']);
   });
 
+  it('reads and decides matches of a deleted account by its id, and changes nothing about it', async () => {
+    world.start('m', ann, bea);
+    world.end('m', { state: 'review', winner: ann, ending: 'map' });
+    world.ranked.reports.add({ match: 'm', by: bea, player: ann, reason: 'cheating', note: '' });
+    world.accounts.erase(ann);
+    expect(await run('match', 'list', '--player', ann)).toMatch(/^m +review/);
+    expect(await run('report', 'list', '--player', ann)).toMatch(/cheating +\(deleted\)/);
+    await run('match', 'settle', 'm', '--winner', ann, '--why', 'was honest');
+    expect(await run('player', 'show', ann)).toMatch(/^name +\(deleted\)$.*place 1, .*m +settled/ms);
+    await expect(run('player', 'show', 'Ann')).rejects.toThrow(/no account/);
+    await expect(run('player', 'ban', ann, '--why', 'x')).rejects.toThrow(/no account/);
+    await expect(run('player', 'rename', ann, 'Anna', '--why', 'x')).rejects.toThrow(/no account/);
+  });
+
   it('refuses what it does not know instead of guessing', async () => {
     await expect(run('match', 'delete', 'm')).rejects.toThrow(/no command "match delete"/);
     await expect(run('match', 'void', 'm', '--winner', 'Ann', '--why', 'x')).rejects.toThrow(/usage/);
