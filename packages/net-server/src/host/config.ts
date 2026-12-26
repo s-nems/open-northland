@@ -1,4 +1,4 @@
-import { MAX_RELAY_ID_LENGTH, parseRelayBuild } from '@open-northland/net-protocol';
+import { parseRelayBuild, parseRelayId } from '@open-northland/net-protocol';
 import { DEFAULT_MAX_ROOMS } from '../relay/relay.js';
 import { DEFAULT_ADMISSIONS_PER_SECOND, DEFAULT_MAX_CONNECTIONS } from './socket-budget.js';
 
@@ -6,7 +6,6 @@ export const DEFAULT_PORT = 8765;
 const MAX_PORT = 65535;
 /** The names this machine answers to: the only hosts an address without TLS may name. */
 const LOOPBACK_HOSTS: readonly string[] = ['127.0.0.1', '[::1]', 'localhost'];
-const RELAY_ID = /^[a-z0-9-]+$/;
 
 export type Environment = Readonly<Record<string, string | undefined>>;
 
@@ -84,11 +83,7 @@ function rankedSettings(env: Environment): RankedConfig | null {
   if (api === null && id === null && dir === null) return null;
   if (api === null || id === null || dir === null)
     throw new Error('ranked games need RELAY_RANKED_API, RELAY_RANKED_ID and RELAY_RANKED_DIR together');
-  if (id.length > MAX_RELAY_ID_LENGTH || !RELAY_ID.test(id))
-    throw new Error(
-      `RELAY_RANKED_ID must be 1 to ${MAX_RELAY_ID_LENGTH} lower-case letters, digits and hyphens, got ${id}`,
-    );
-  return { api: apiAddress(api), id, dir };
+  return { api: apiAddress(api), id: parseRelayId(id, 'RELAY_RANKED_ID'), dir };
 }
 
 /** Results and proofs of accounts travel to this address, so it is `https` anywhere but on this machine. */

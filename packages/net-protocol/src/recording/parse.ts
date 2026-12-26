@@ -2,7 +2,7 @@ import { MAX_CHAT_LENGTH, MAX_CLIENT_VERSION_LENGTH, MAX_SEATS } from '../limits
 import type { ChatLine, WaitReason, WireCommand, WireEnvelope } from '../messages.js';
 import { fingerprint } from '../parse/compatibility.js';
 import { parseDuelEnd } from '../parse/ranked.js';
-import { parseSeatIndex } from '../parse/room.js';
+import { parseSeatIndex } from '../parse/seats.js';
 import { asTimestamp, parseFlag, parseLine, parseNick } from '../parse/text.js';
 import { parseDigest, parseStateHash, parseWireCommands } from '../parse/wire.js';
 import { asArray, asBoolean, asCount, asOneOf, asRecord, asString, keysOf } from '../untrusted.js';

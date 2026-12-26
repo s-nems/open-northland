@@ -62,8 +62,6 @@ import { parseRankedRoomSummary, parseRankedRoomView } from './ranked.js';
 import { parseRoomSeatView, parseSeatIndex } from './seats.js';
 import { assertNever, parseFlag, parseLine, parseNick } from './text.js';
 
-export { parseSeatIndex };
-
 const RELAY_URL = /^wss?:\/\/[^\s]+$/;
 const RELAY_ID = /^[a-z0-9-]+$/;
 const ROOM_STATES = ['lobby', 'running'] as const satisfies readonly RoomState[];
