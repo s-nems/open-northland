@@ -9,7 +9,7 @@ import { relayKey } from './key.js';
 import { MatchFiles } from './match-files.js';
 import { MatchQueue } from './match-queue.js';
 import { Stakes } from './stakes.js';
-import { Sync } from './sync.js';
+import { Sync, type SyncedRelay } from './sync.js';
 import { Tickets } from './tickets.js';
 
 /** How often the host polls the link. */
@@ -29,19 +29,7 @@ export interface LinkConfig extends RankedConfig {
 }
 
 /** The part of the relay the link speaks to. */
-export type LinkedRelay = Pick<
-  Relay,
-  | 'hallOccupied'
-  | 'ownLobby'
-  | 'showRemoteLobby'
-  | 'hearHall'
-  | 'ownHallLines'
-  | 'hallAccounts'
-  | 'learnNames'
-  | 'rankedPointsMoved'
-  | 'rankedStakes'
-  | 'rankedResult'
->;
+export type LinkedRelay = SyncedRelay & Pick<Relay, 'rankedStakes' | 'rankedResult'>;
 
 /** An official relay's link to the accounts server: what the relay's ranked games need of the outside. */
 export interface RankedLink {
@@ -87,7 +75,11 @@ export function openRankedLink(
     relay,
     live: () => queue.live(),
     ticketKey: (key) => tickets.learnKey(key),
-    back: () => queue.retryNow(),
+    back: () => {
+      queue.retryNow();
+      // The questions of the open rooms were given up while it was away.
+      relay().rankedPointsMoved();
+    },
     log,
   });
   const stakes = new Stakes(api, (known) => relay().rankedStakes(known), log);

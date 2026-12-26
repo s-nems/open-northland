@@ -123,6 +123,15 @@ describe('an official relay', () => {
     expect(link.host.reachable()).toBe(true);
   });
 
+  it('asks again what a match is worth once the accounts server is back', async () => {
+    await server.down();
+    const { a } = pair();
+    await until(() => expect(link.host.reachable()).toBe(false));
+    expect(rankedView(a).stakes).toBeNull();
+    await server.up();
+    await until(() => expect(rankedView(a).stakes?.['account-ania']).toEqual({ win: 12, loss: 9 }));
+  });
+
   it('is named to the players as the accounts server knows it', () => {
     expect(s.introduce(TOKEN_C, 'Celina').last('welcome')).toMatchObject({ relay: 'eu' });
   });
