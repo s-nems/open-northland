@@ -46,7 +46,7 @@ export * from './schema/index.js';
 export * from './schema/news/news.js';
 export * from './schema/news/online-players.js';
 export * from './schema/news/release-feed.js';
-export type { Validated } from './schema/news/validated.js';
+export { instant, type Validated } from './schema/news/validated.js';
 export * from './schema/ranked/ladder.js';
 export * from './schema/ranked/points.js';
 export * from './schema/ranked/queries.js';

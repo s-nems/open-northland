@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import {
   ACCOUNT_ID,
   checkAccountName,
+  instant,
   RANKED_MATCH_STATES,
   type RankedSettingsFile,
 } from '@open-northland/data';
@@ -477,9 +478,8 @@ function numberOf(raw: string): number {
 
 /** The server may run in another time zone than its operator, so a time names its own. */
 function timeOf(raw: string): number {
-  const time = Date.parse(raw);
-  if (Number.isNaN(time) || !/T.*(?:Z|[+-]\d\d:\d\d)$/.test(raw)) {
-    throw new Error(`${raw} is no time with its offset, like 2030-01-31T18:00+01:00`);
+  if (!instant.safeParse(raw).success) {
+    throw new Error(`${raw} is no real time with its offset, like 2030-01-31T18:00+01:00`);
   }
-  return time;
+  return Date.parse(raw);
 }

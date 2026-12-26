@@ -156,8 +156,9 @@ describe('operator commands', () => {
     await expect(run('player', 'delete', 'Bea', '--from', list, '--why', 'x')).rejects.toThrow(/one player/);
   });
 
-  it('starts a season at a time that names its zone', async () => {
-    await expect(run('season', 'start', 'Second', '--at', '2030-01-02T18:00')).rejects.toThrow(/offset/);
+  it('starts a season at a time that exists and names its zone', async () => {
+    for (const at of ['2030-01-02T18:00', '2030-02-31T18:00+01:00', '2030-01-02T24:00Z'])
+      await expect(run('season', 'start', 'Second', '--at', at), at).rejects.toThrow(/no real time/);
     await run('season', 'start', 'Second', '--at', '2030-01-02T18:00+01:00');
     expect(world.ranked.seasons.list()[0]?.startsAt).toBe(Date.UTC(2030, 0, 2, 17));
     await run('season', 'start', 'Later', '--at', '2030-01-05T18:00Z', '--replace');
