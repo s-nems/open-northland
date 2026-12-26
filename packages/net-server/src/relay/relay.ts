@@ -6,7 +6,6 @@ import {
   type ClosingCode,
   type ClosingReason,
   clientMessageKind,
-  type HallChatLine,
   MAX_CLIENT_MESSAGE_BYTES,
   MAX_REASON_LENGTH,
   type OfficialChatLine,
@@ -28,7 +27,7 @@ import {
 import { Entrance } from './entrance.js';
 import { saveOrdersRequestId } from './game/save-orders.js';
 import { HallBoard, HallHeard } from './hall/board.js';
-import { HALL_CHAT_BURST, HALL_CHAT_REFILL_MS, Hall, shown, type Visitor } from './hall/hall.js';
+import { HALL_CHAT_BURST, HALL_CHAT_REFILL_MS, Hall, type Visitor } from './hall/hall.js';
 import type { RemoteLobby } from './hall/presence.js';
 import type { HallRecord } from './hall/record.js';
 import { createMember, type Member, type Refusal } from './member.js';
@@ -166,7 +165,6 @@ export class Relay {
   private readonly official: { readonly relay?: string };
   private readonly hostStatus: () => Readonly<Record<string, unknown>>;
   private readonly hall: Hall;
-  private readonly hallSaid: (line: OfficialChatLine) => void;
   private readonly hallBoard: HallBoard;
   private readonly entrance: Entrance;
   private readonly rankedDesk: RankedDesk;
@@ -201,7 +199,6 @@ export class Relay {
     this.official = options.ranked == null ? {} : { relay: options.ranked.relay };
     this.hostStatus = options.hostStatus ?? (() => ({}));
     this.hall = new Hall(options.hall ?? null, options.hallChanged ?? (() => undefined));
-    this.hallSaid = options.hallSaid ?? (() => undefined);
     this.entrance = new Entrance(
       options.ranked ?? null,
       (token) => this.roomOfToken.has(token) || this.farewells.has(token),
@@ -217,6 +214,7 @@ export class Relay {
       this.rankedDesk,
       this.wallClock,
       this.hall,
+      options.hallSaid ?? (() => undefined),
       options.ranked != null,
     );
     this.lastAdvanceAt = this.now();
@@ -278,9 +276,7 @@ export class Relay {
 
   /** Lines said in the halls of the other official relays, oldest first; those already heard change nothing. */
   hearHall(lines: readonly RemoteChatLine[]): void {
-    const fresh = this.hall.hear(lines);
-    if (fresh !== null) this.sayInHall(fresh);
-    else this.replayHall();
+    this.hallBoard.hear(lines);
   }
 
   /** The accounts whose names the hall here holds. */
@@ -293,25 +289,19 @@ export class Relay {
    *  room. */
   learnNames(names: readonly OfficialName[]): void {
     this.entrance.learn(names);
-    const { chat, players } = this.hall.learn(names);
-    if (chat) this.replayHall();
+    const renamings = this.hallBoard.learn(names);
     const today = new Map(names.map(({ account, name }) => [account, name]));
     for (const client of this.clients) {
       const { account } = client.account ?? {};
       const name = account === undefined ? undefined : today.get(account);
       if (account !== undefined && name !== undefined)
         client.account = name === null ? null : { account, name };
-      const renamed = players.get(client.by);
+      const renamed = renamings.get(client.by);
       if (renamed === undefined || !sameNick(client.chosenNick, renamed.was)) continue;
       client.chosenNick = renamed.name;
       // A room keeps its members' nicks.
       if (client.room === null) this.goByChosenNick(client);
     }
-  }
-
-  /** The next poll greets everybody as an arrival, with the whole chat. */
-  private replayHall(): void {
-    for (const client of this.clients) client.hallHeard.synced = false;
   }
 
   /** The kept lines said in the hall here, oldest first. */
@@ -576,16 +566,6 @@ export class Relay {
     }
   }
 
-  /** Send the hall's newest lines to everybody who has heard it up to them. */
-  private sayInHall(lines: readonly HallChatLine[]): void {
-    const messages = lines.map((line): ServerMessage => ({ kind: 'hallChat', ...line }));
-    for (const client of this.clients) {
-      if (client.token === null || client.room !== null || !client.hallHeard.synced) continue;
-      for (const message of messages) client.connection.send(message);
-      client.hallHeard.said = this.hall.said;
-    }
-  }
-
   /** The nicks `except` may not take: other introduced connections' and every room member's, a
    *  disconnected member's held for its return. */
   private takenNicks(except: Client): string[] {
@@ -705,12 +685,9 @@ export class Relay {
         return null;
       case 'hallChat': {
         if (client.room !== null) return { code: 'alreadyInRoom' };
-        const now = this.now();
-        if (!client.chatAllowance.take(now)) return { code: 'retryTooSoon' };
+        if (!client.chatAllowance.take(this.now())) return { code: 'retryTooSoon' };
         this.goByChosenNick(client);
-        const line = this.hall.say(client.by, client.nick, message.text, this.wallClock(), client.flag);
-        this.sayInHall([shown(line)]);
-        this.hallSaid(line);
+        this.hallBoard.say(client, message.text);
         return null;
       }
       case 'createRoom': {
@@ -947,7 +924,7 @@ export class Relay {
   private goByAccount(client: Client, { account, name }: TicketAccount): void {
     client.account = { account, name };
     client.chosenNick = name;
-    for (const line of this.hall.prove(client.by, account, name)) this.hallSaid(line);
+    this.hallBoard.prove(client.by, account, name);
   }
 
   private newRoomId(): string {

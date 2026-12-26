@@ -1,11 +1,16 @@
 import {
+  type AccountId,
   fittingRooms,
+  type HallChatLine,
   MAX_OFFICIAL_MEMBERS,
   MAX_OFFICIAL_ROOMS,
+  type OfficialChatLine,
+  type OfficialName,
   type OfficialPlayer,
   type OfficialPlayers,
   type PlayerFlag,
   type RecentPlayer,
+  type RemoteChatLine,
   type RoomSummary,
   roomLater,
   type ServerMessage,
@@ -14,7 +19,7 @@ import {
 } from '@open-northland/net-protocol';
 import type { RankedDesk } from '../ranked/desk.js';
 import type { Room } from '../room/room.js';
-import type { Hall } from './hall.js';
+import { type Hall, type Renaming, shown } from './hall.js';
 import { EMPTY_LOBBY, Presence, type RemoteLobby } from './presence.js';
 
 /** How often clients outside a room hear what changed in the room list and among who is online. */
@@ -40,6 +45,8 @@ export interface HallClient {
   readonly connection: { send(message: ServerMessage): void };
   /** Null until it introduced itself: the hall is not for it yet. */
   readonly token: string | null;
+  /** What the hall knows the token by: a digest, as it goes to the host's disk. */
+  readonly by: string;
   readonly nick: string;
   readonly account: TicketAccount | null;
   readonly flag: PlayerFlag | undefined;
@@ -64,6 +71,7 @@ export class HallBoard {
     private readonly rankedDesk: Pick<RankedDesk, 'open'>,
     private readonly wallClock: () => number,
     private readonly hall: Hall,
+    private readonly said: (line: OfficialChatLine) => void,
     official: boolean,
   ) {
     this.presence = new Presence(official);
@@ -88,6 +96,32 @@ export class HallBoard {
   showRemote(lobby: RemoteLobby, now: number): void {
     this.remote = lobby;
     this.remoteAt = now;
+  }
+
+  /** The client says a line in the hall. */
+  say({ by, nick, flag }: HallClient, text: string): void {
+    const line = this.hall.say(by, nick, text, this.wallClock(), flag);
+    this.tell([shown(line)]);
+    this.said(line);
+  }
+
+  /** Lines said in the halls of the other official relays, oldest first; those already heard change nothing. */
+  hear(lines: readonly RemoteChatLine[]): void {
+    const fresh = this.hall.hear(lines);
+    if (fresh !== null) this.tell(fresh);
+    else this.replay();
+  }
+
+  /** The client proved an account: what it said here under the account's name is the account's. */
+  prove(by: string, account: AccountId, name: string): void {
+    for (const line of this.hall.prove(by, account, name)) this.said(line);
+  }
+
+  /** What accounts are called today. Returns the players here whose account has another name. */
+  learn(names: readonly OfficialName[]): Renaming['players'] {
+    const { chat, players } = this.hall.learn(names);
+    if (chat) this.replay();
+    return players;
   }
 
   roomsMessage(now: number): Extract<ServerMessage, { kind: 'rooms' }> {
@@ -151,6 +185,21 @@ export class HallBoard {
       heard.synced = true;
     }
     return refresh;
+  }
+
+  /** Send the chat's newest lines to everybody who has heard it up to them. */
+  private tell(lines: readonly HallChatLine[]): void {
+    const messages = lines.map((line): ServerMessage => ({ kind: 'hallChat', ...line }));
+    for (const { token, room, connection, hallHeard: heard } of this.clients) {
+      if (token === null || room !== null || !heard.synced) continue;
+      for (const message of messages) connection.send(message);
+      heard.said = this.hall.said;
+    }
+  }
+
+  /** The next poll greets everybody as an arrival, with the whole chat. */
+  private replay(): void {
+    for (const { hallHeard } of this.clients) hallHeard.synced = false;
   }
 
   /** The rooms the hall lists: not one whose ranked match is decided, where nobody plays and nobody can come in. */
