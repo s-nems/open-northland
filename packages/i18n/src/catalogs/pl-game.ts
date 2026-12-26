@@ -175,6 +175,8 @@ export const plGame = {
     palisadePanel: {
       finished: 'Ukończona',
       stoneFinished: 'Ukończony',
+      foundation: 'Fundament',
+      foundationHint: 'Budowniczy odbuduje go, gdy w pobliżu nie będzie wroga.',
       mode: 'Tryb bramy',
       open: 'Otwórz',
       close: 'Zamknij',
@@ -187,6 +189,7 @@ export const plGame = {
     },
     demolishPalisade: 'Wyburz palisadę',
     demolishStoneWall: 'Wyburz mur',
+    cancelFoundation: 'Usuń fundament',
     roadSite: 'Plac pod drogę',
     cancelRoadSite: 'Anuluj drogę',
     roadSiteNeeds: 'Potrzeba: {good} {have}/{need}',

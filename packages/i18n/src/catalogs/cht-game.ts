@@ -175,6 +175,8 @@ export const chtGame = {
     palisadePanel: {
       finished: '已完工',
       stoneFinished: '已完工',
+      foundation: '地基',
+      foundationHint: '敵人離開後，建築工人會重建。',
       mode: '柵門模式',
       open: '開啟',
       close: '關閉',
@@ -187,6 +189,7 @@ export const chtGame = {
     },
     demolishPalisade: '拆除木柵欄',
     demolishStoneWall: '拆除石牆',
+    cancelFoundation: '拆除地基',
     roadSite: '道路工地',
     cancelRoadSite: '取消道路',
     roadSiteNeeds: '需要{good}：{have}/{need}',

@@ -31,6 +31,7 @@ import {
   isPrioritizedSite,
   type SiteRanking,
 } from './construction-task-claims.js';
+import type { WallFoundationSafety } from './foundation-safety.js';
 import { ConstructionMaterialResolver, type SiteSupplyReach } from './site-supply.js';
 
 /** What a player's run builds: every road site, or every wall segment still to raise. */
@@ -63,10 +64,11 @@ export class BuilderSiteSearch {
     private readonly spacing: PlannerSpacing,
     private readonly claims: ConstructionTaskClaims,
     private readonly materials: ConstructionMaterialResolver,
+    private readonly foundations: WallFoundationSafety,
   ) {
     const { world, entity: e } = plan;
     this.avoidSite = givenUpStands(plan);
-    this.canStandAt = standableSite(plan, spacing, plan.limit);
+    this.canStandAt = standableSite(plan, spacing, plan.limit, foundations);
     this.hasTask = siteHasTask(claims, materials, this.canStandAt);
     const assigned = world.tryGet(e, SiteAssignment);
     this.crewSite =
@@ -78,7 +80,7 @@ export class BuilderSiteSearch {
    *  area, to any site the builder can walk to. */
   nearestRunSite(mode: BuildRunKind): Entity | null {
     const { targets } = this.plan;
-    const standable = standableSite(this.plan, this.spacing, null);
+    const standable = standableSite(this.plan, this.spacing, null, this.foundations);
     return mode === 'roads'
       ? this.pickRoad(targets.roadSiteCells, standable, null)
       : this.nearestSite(targets.wallSiteCells, standable, null);
@@ -231,7 +233,10 @@ export class BuilderSiteSearch {
 
   private nearestWallTask(): Entity | null {
     if (this.wallTask === undefined) {
-      this.wallTask = this.claims.wallMayHaveTask(this.materials.canSource)
+      this.wallTask = this.claims.wallMayHaveTask(
+        this.materials.canSource,
+        (site) => !this.foundations.underThreat(site),
+      )
         ? this.nearestSite(this.plan.targets.wallSiteCells, this.hasTask)
         : null;
     }
@@ -300,11 +305,12 @@ export function builderWorkBeyondReach(
   spacing: PlannerSpacing,
   claims: ConstructionTaskClaims,
   supply: SiteSupplyReach,
+  foundations: WallFoundationSafety,
 ): NodeId | null {
   if (plan.limit === null) return null;
   const memo = supply.beyondReachByBuilder.get(plan.entity);
   if (memo !== undefined) return memo;
-  const beyond = findWorkBeyondReach(plan, spacing, claims, supply);
+  const beyond = findWorkBeyondReach(plan, spacing, claims, supply, foundations);
   supply.beyondReachByBuilder.set(plan.entity, beyond);
   return beyond;
 }
@@ -314,20 +320,21 @@ function findWorkBeyondReach(
   spacing: PlannerSpacing,
   claims: ConstructionTaskClaims,
   supply: SiteSupplyReach,
+  foundations: WallFoundationSafety,
 ): NodeId | null {
   const { world, ctx, terrain, here } = plan;
   const avoidSite = givenUpStands(plan);
   // The unconfined pick below names work beyond reach only at a site out of reach on this landmass.
   if (!anySiteBeyondReach(plan, spacing)) return null;
   const confined = new ConstructionMaterialResolver(plan, spacing, { confined: supply });
-  if (anyTaskSite(plan, spacing, claims, confined, avoidSite) !== null) return null;
+  if (anyTaskSite(plan, spacing, claims, confined, avoidSite, foundations) !== null) return null;
   const free: PlannerContext = { ...plan, limit: null };
   const landmass = terrain.componentOf(here);
   const ashore = new ConstructionMaterialResolver(free, spacing, {
     anywhere: true,
     rejectSource: (cell) => terrain.componentOf(cell) !== landmass,
   });
-  const site = anyTaskSite(free, spacing, claims, ashore, avoidSite);
+  const site = anyTaskSite(free, spacing, claims, ashore, avoidSite, foundations);
   // A site in reach with no confined task is one whose material alone lies beyond the signposts.
   if (site === null || builderCanReach(plan, spacing, site)) return null;
   return interactionCell(world, ctx, terrain, site, here);
@@ -358,14 +365,17 @@ function anyTaskSite(
   claims: ConstructionTaskClaims,
   materials: ConstructionMaterialResolver,
   avoidSite: ((site: Entity) => boolean) | undefined,
+  foundations: WallFoundationSafety,
 ): Entity | null {
   const { world, here, targets, owner, limit } = plan;
-  const hasTask = siteHasTask(claims, materials, standableSite(plan, spacing, limit));
+  const hasTask = siteHasTask(claims, materials, standableSite(plan, spacing, limit, foundations));
   const found = (sites: InteractionCellIndex): Entity | null =>
     nearestBuilderSite(sites, world, here, planRank(plan), owner, limit ?? undefined, avoidSite, hasTask);
   return (
     found(targets.constructionSiteCells) ??
-    (claims.wallMayHaveTask(materials.canSource) ? found(targets.wallSiteCells) : null) ??
+    (claims.wallMayHaveTask(materials.canSource, (site) => !foundations.underThreat(site))
+      ? found(targets.wallSiteCells)
+      : null) ??
     (claims.roadMayHaveTask(materials.canSource, owner) ? found(targets.roadSiteCells) : null)
   );
 }
@@ -397,6 +407,7 @@ function standableSite(
   plan: PlannerContext,
   spacing: PlannerSpacing,
   limit: NavigationLimit | null,
+  foundations: WallFoundationSafety,
 ): (site: Entity) => boolean {
   const { world, entity: e } = plan;
   return (site) =>
@@ -404,6 +415,7 @@ function standableSite(
     !needsRepair(world, site) &&
     constructionSiteAvailableTo(world, site, e) &&
     !segmentAwaitsClearance(plan, site) &&
+    !foundations.underThreat(site) &&
     builderCanReach(plan, spacing, site, limit);
 }
 

@@ -660,6 +660,7 @@ export const MILITARY: ArticleGroup = {
             "Combat experience doesn't strengthen blows on a stockade.",
             "A soldier doesn't attack a stockade on his own. He strikes it on orders or when it blocks his way to an enemy.",
             'Once one segment falls, soldiers go through the breach and leave the neighbouring ones standing.',
+            'A destroyed stockade or gate leaves a foundation for its owner. Builders rebuild it only once no enemy of that owner is within {{wall.foundationEnemyNear}} hexes; the foundation appears even while enemies are near.',
           ],
         },
         {
@@ -691,7 +692,7 @@ export const MILITARY: ArticleGroup = {
             'Where a piece would end beside another end of the wall without meeting it, the tool shows the few pieces that close the wall and lays them in one click.',
             'Builders raise a wall like a building: several work on one piece at once, and a piece takes as much work as it costs.',
             'The gate is a piece of its own. It opens and closes like a stockade gate. A finished gate starts in automatic mode.',
-            'A stone wall takes damage like a stockade, from the Building column, and a soldier treats it the same way.',
+            'A stone wall takes damage like a stockade, from the Building column, and a soldier treats it the same way. A destroyed piece or gate leaves a foundation, as a stockade does.',
             'A Defence wall that a map stands as a building stays a building. The dungeon walls on maps are scenery and cannot be torn down.',
           ],
         },

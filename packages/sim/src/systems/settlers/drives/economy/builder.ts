@@ -46,6 +46,7 @@ import {
   segmentAwaitsClearance,
 } from './builder-sites.js';
 import type { ConstructionTaskClaims } from './construction-task-claims.js';
+import type { WallFoundationSafety } from './foundation-safety.js';
 import { type RepairCrews, startRepair } from './repair.js';
 import { boundConstructionSite } from './site-staff.js';
 import { ConstructionMaterialResolver, type SiteSupplyReach } from './site-supply.js';
@@ -79,6 +80,7 @@ export function planBuilder(
   repairs: RepairCrews,
   supply: SiteSupplyReach,
   idle: IdleStands,
+  foundations: WallFoundationSafety,
 ): boolean {
   const { world, ctx, entity: e } = plan;
   if (!jobCanBuild(ctx.content, plan.jobType)) {
@@ -91,12 +93,14 @@ export function planBuilder(
   if (pinned !== null && !constructionSiteAvailableTo(world, pinned, e)) return false;
   const mode = world.tryGet(e, BuildMode)?.kind;
   const locked = pinned ?? (mode === undefined ? boundConstructionSite(plan) : null);
+  // A foundation pauses whenever an enemy of its owner stands near, even for a player's pin.
+  if (locked !== null && foundations.underThreat(locked)) return false;
   if (locked !== null) return planLockedSite(plan, spacing, claims, repairs, locked, pinned !== null);
 
   const materials = new ConstructionMaterialResolver(plan, spacing, { confined: supply });
-  const search = new BuilderSiteSearch(plan, spacing, claims, materials);
+  const search = new BuilderSiteSearch(plan, spacing, claims, materials, foundations);
   if (mode !== undefined) {
-    const planned = planRun(plan, spacing, claims, search, mode, idle);
+    const planned = planRun(plan, spacing, claims, search, mode, idle, foundations);
     if (planned !== null) return planned;
     // Nothing of the kind is left to claim: the run is over and normal priorities resume.
     world.remove(e, BuildMode);
@@ -109,7 +113,7 @@ export function planBuilder(
   const site = search.nextSite();
   const planned =
     (site === null ? null : planOpenSite(plan, spacing, claims, materials, site)) ??
-    planStaging(plan, spacing, claims, supply, search, idle);
+    planStaging(plan, spacing, claims, supply, search, idle, foundations);
   if (planned !== null) return planned;
   dropAssignment(plan, claims);
   return false;
@@ -152,9 +156,12 @@ function planRun(
   search: BuilderSiteSearch,
   mode: BuildRunKind,
   idle: IdleStands,
+  foundations: WallFoundationSafety,
 ): boolean | null {
   const { world, entity: e } = plan;
-  const next = keptRunSite(plan, mode, world.tryGet(e, SiteAssignment)?.site) ?? search.nearestRunSite(mode);
+  const next =
+    keptRunSite(plan, mode, world.tryGet(e, SiteAssignment)?.site, foundations) ??
+    search.nearestRunSite(mode);
   if (next === null) return null;
   stampAssignment(plan, claims, next, true);
   if (!holdSegment(plan, claims, next)) return false;
@@ -205,12 +212,16 @@ function planStaging(
   supply: SiteSupplyReach,
   search: BuilderSiteSearch,
   idle: IdleStands,
+  foundations: WallFoundationSafety,
 ): boolean | null {
   const { world, ctx, entity: e } = plan;
   if (world.tryGet(e, LostWay)?.cutOff === true) return null;
   const site = search.stagingSite();
   if (site === null) return null;
-  if (cutOffCheckDue(ctx, plan.owner) && builderWorkBeyondReach(plan, spacing, claims, supply) !== null) {
+  if (
+    cutOffCheckDue(ctx, plan.owner) &&
+    builderWorkBeyondReach(plan, spacing, claims, supply, foundations) !== null
+  ) {
     return null;
   }
   stampAssignment(plan, claims, site, false);
@@ -297,7 +308,12 @@ function repairNearest(
 
 /** The site a road or wall run keeps working: its current one while that is still an unfinished site of
  *  the run's kind on the builder's side that no other builder holds. Reach is not re-tested, like a pin. */
-function keptRunSite(plan: PlannerContext, mode: BuildRunKind, site: Entity | undefined): Entity | null {
+function keptRunSite(
+  plan: PlannerContext,
+  mode: BuildRunKind,
+  site: Entity | undefined,
+  foundations: WallFoundationSafety,
+): Entity | null {
   const { world, entity: e } = plan;
   if (
     site === undefined ||
@@ -305,7 +321,8 @@ function keptRunSite(plan: PlannerContext, mode: BuildRunKind, site: Entity | un
     !world.has(site, UnderConstruction) ||
     !onOwnSide(plan, site) ||
     !constructionSiteAvailableTo(world, site, e) ||
-    segmentAwaitsClearance(plan, site)
+    segmentAwaitsClearance(plan, site) ||
+    foundations.underThreat(site)
   ) {
     return null;
   }

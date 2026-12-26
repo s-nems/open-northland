@@ -847,9 +847,10 @@ none stands within a further margin (`ai-shared/military/defence/posts.ts`). A p
 replaces the one man of each class with the crew its `manTowers` task names, which the towers take
 before any task's band (`map-ai/towers.ts`, MAP-FORMAT.md "Computer seats").
 
-The scripted AI also keeps its town (this build: `systems/map-ai/town.ts`, `families.ts`, `rebuild.ts`
-and `walls.ts`; gates are handled by shared gate control, each pass only while the strategic module owning that concern is off; the
-gates, which no module owns, always):
+The scripted AI also keeps its town (this build: `systems/map-ai/town.ts`, `families.ts`, `rebuild.ts`;
+walls are left to the ordinary foundation and builder rules; gates are handled by shared gate control,
+each pass only while the strategic module owning that concern is off; the gates, which no module owns,
+always):
 
 - First turn: it remembers the seat's first 100 houses, its first 1000 wall points out from the seat's
   centre, and the first 50 gates of any player out from the centre, each as it stands, open or shut.
@@ -893,10 +894,9 @@ This build departs from it here:
   retried.
 - Gates are taken out from the centre in order of distance, ties by entity, not ring by ring, and
   remembered as entities, not points: a gate cut anew where a remembered one fell is not watched.
-- The seat's own gates join the wall list and are raised again as shut gate sites; the original only
-  mends a gate. A wall goes up again over the deposit or neighbouring segment the map stood it on, but
-  not over a building or wall raised there since. Walls, like gates, are taken out from the centre in
-  order of distance, and a wall site draws one builder.
+- The handler remembers no walls or gates and orders no wall sites: a destroyed wall or gate leaves a
+  foundation for the seat's ordinary builders to raise again, once no enemy is near, instead of a
+  remembered wall point raised as a wall site.
 - Not run here: builders for road plans, and the houses a mission result hands the seat joining its
   list.
 

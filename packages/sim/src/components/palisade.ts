@@ -29,6 +29,10 @@ export const Palisade = defineComponent<{
  * its plot but remains passable until the single wood-consuming construction strike finishes. */
 export const PalisadeBlocking = defineComponent<Record<string, never>>('PalisadeBlocking', 'movement');
 
+/** A destroyed wall or gate's site, left for its owner's builders to raise again once no enemy is near.
+ * It rides on the ordinary unfinished `Palisade` shape and stays walkable like any wall site. */
+export const WallFoundation = defineComponent<Record<string, never>>('WallFoundation', 'economy');
+
 export const GATE_MODES = ['open', 'closed', 'automatic'] as const;
 export type GateMode = (typeof GATE_MODES)[number];
 
