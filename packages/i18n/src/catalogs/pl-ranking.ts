@@ -1,9 +1,9 @@
 export const plRanking = {
   title: 'Ranking',
-  close: 'Zamknij ranking',
   table: 'Tabela',
   matches: 'Mecze',
   season: 'Sezon',
+  since: 'od {date}',
   seasonStates: {
     running: 'trwa',
     closing: 'czeka na ostatnie wyniki',
@@ -16,9 +16,10 @@ export const plRanking = {
     ap: 'Azja',
   },
   search: 'Szukaj gracza',
-  showMe: 'Pokaż mnie',
-  notInSeason: 'Nie masz jeszcze miejsca w tym sezonie. Dostaniesz je po pierwszym rozegranym meczu.',
-  notInPastSeason: 'W tym sezonie nie masz żadnego meczu.',
+  inTable: 'Pokaż w tabeli',
+  ownProfile: 'Mój profil',
+  recent: 'Ostatnie mecze',
+  yours: 'Twoje mecze',
   players: {
     one: '{count} gracz',
     few: '{count} graczy',
@@ -50,14 +51,13 @@ export const plRanking = {
   medal: 'Miejsce {place}, {season}',
   empty: {
     noSeason: 'Nie ma jeszcze żadnego sezonu',
-    noSeasonHint: 'Tabela pojawi się razem z pierwszym.',
     seasonStarts: '{season} zaczyna się {date}.',
     nobody: 'Nikt jeszcze nie grał',
-    nobodyHint: 'Tabela ruszy po pierwszym rozegranym meczu.',
     nobodyHere: 'Nikt z tego regionu nie grał w tym sezonie.',
     notFound: 'Nie ma gracza z „{text}” w nazwie',
     clear: 'Wyczyść wyszukiwanie',
     noMatches: 'Nie ma jeszcze meczów',
+    unrated: 'Brak rozegranych meczów w tym sezonie',
   },
   failures: {
     unreachable: 'Serwer nie odpowiada',
@@ -70,14 +70,12 @@ export const plRanking = {
     retry: 'Spróbuj ponownie',
   },
   profile: {
-    last: 'Ostatnia gra: {when}',
     best: 'Najwyższy wynik',
     against: 'Twoje mecze z tym graczem',
-    unrated: 'Brak rozegranych meczów w tym sezonie',
     chart: 'Punkty po każdej grze',
     chartGame: 'Gra {game}',
     chartStart: 'Początek sezonu',
-    seasons: 'Sezony',
+    seasons: 'Inne sezony',
   },
   results: {
     won: 'Wygrana',
@@ -101,6 +99,7 @@ export const plRanking = {
     voided: 'Unieważniony',
   },
   match: {
+    title: 'Mecz',
     said: {
       won: 'Wygrywa {winner}.',
       map: '{winner} osiąga cel mapy i wygrywa.',

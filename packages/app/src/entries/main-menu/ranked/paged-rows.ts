@@ -11,10 +11,10 @@ export interface RowPage<Row> {
 }
 
 export interface PagedRowsSpec<Row> {
+  /** With its head already. */
   readonly table: HTMLTableElement;
-  /** What scrolls the table: its own frame, or the page it stands in. */
+  /** What scrolls the table. */
   readonly scroller: HTMLElement;
-  readonly columns: number;
   readonly load: (offset: number) => Promise<ApiResult<RowPage<Row>>>;
   readonly row: (row: Row) => HTMLTableRowElement;
 }
@@ -66,7 +66,7 @@ export function pagedRows<Row>(spec: PagedRowsSpec<Row>): PagedRows<Row> {
   const gap = (part: Part<Row>, content: HTMLElement | null): void => {
     const row = node('tr', 'ranking-gap');
     const cell = node('td');
-    cell.colSpan = spec.columns;
+    cell.colSpan = table.tHead?.rows[0]?.cells.length ?? 1;
     cell.style.setProperty('--rows', String(part.count));
     if (content !== null) cell.append(content);
     row.append(cell);
@@ -148,6 +148,21 @@ export function pagedRows<Row>(spec: PagedRowsSpec<Row>): PagedRows<Row> {
       scope.abort();
     },
   };
+}
+
+/** The heads of a table's columns, each named by its class. */
+export function columnHeads(
+  columns: readonly (readonly [column: string, title: string])[],
+): HTMLTableSectionElement {
+  const row = node('tr');
+  for (const [column, title] of columns) {
+    const cell = node('th', `is-${column}`, title);
+    cell.scope = 'col';
+    row.append(cell);
+  }
+  const head = node('thead');
+  head.append(row);
+  return head;
 }
 
 /** The arrow keys step from row to row, each held by the button that opens it. */

@@ -17,7 +17,7 @@ const said = () => dialog()?.querySelector('[role="status"]')?.textContent;
 it('keeps what was written until the server takes it, a match it has not heard of yet included', async () => {
   const report = vi.fn<Report>(async () => ({ ok: false, error: { error: 'notFound' } }));
   const sent = vi.fn();
-  const { open } = reportDialog({ report }, MATCH.id, { id: accountId(2), name: 'Astrid' }, sent);
+  const { open } = reportDialog({ report }, MATCH.id, [{ id: accountId(2), name: 'Astrid' }], sent);
   open();
   expect(dialog()?.querySelector('h2')?.textContent).toContain('Astrid');
   note().value = 'Rude';

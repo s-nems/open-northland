@@ -3,7 +3,7 @@ import type { RankedPhase, RankedPlayerView, RankedStake } from '@open-northland
 import type { RankedResultRow } from '../../../../../hud/ranked/model.js';
 import { node } from '../../../dom.js';
 import { formatChange, formatPoints, formatRecord, formatShare, isolated } from '../../../ranked/format.js';
-import { playerLabel } from '../../../ranked/player.js';
+import { isLongName, playerLabel, verifiedMark } from '../../../ranked/player.js';
 import { stakeTexts } from './model.js';
 
 export interface DuelSide {
@@ -28,9 +28,6 @@ export interface DuelView {
   /** The name of a season that began while the room waited. */
   readonly season: string | null;
 }
-
-/** A name longer than this is written smaller, so that the longest an account may have still fits. */
-const SHORT_NAME = 13;
 
 /** Who plays whom, for how much, and which of them is ready. */
 export function duelCard(openProfile: (account: string) => void) {
@@ -111,8 +108,9 @@ function side(own: boolean, openProfile: (account: string) => void) {
       const { account, name } = player;
       if (shown.account !== account || shown.name !== name) {
         shown = { account, name };
-        profile.classList.toggle('is-long', name.length > SHORT_NAME);
-        profile.replaceChildren(playerLabel({ id: account, name, banned: false }, own ? account : null));
+        profile.classList.toggle('is-long', isLongName(name));
+        const viewer = own ? account : null;
+        profile.replaceChildren(playerLabel({ id: account, name, banned: false }, viewer, verifiedMark()));
         const label = formatMessage(copy.room.profileOf, { nick: name });
         profile.title = label;
         profile.setAttribute('aria-label', label);

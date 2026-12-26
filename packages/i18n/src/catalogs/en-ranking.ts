@@ -1,9 +1,9 @@
 export const enRanking = {
   title: 'Ranking',
-  close: 'Close the ranking',
   table: 'Table',
   matches: 'Matches',
   season: 'Season',
+  since: 'since {date}',
   seasonStates: {
     running: 'in progress',
     closing: 'last results pending',
@@ -16,9 +16,10 @@ export const enRanking = {
     ap: 'Asia',
   },
   search: 'Search for a player',
-  showMe: 'Show me',
-  notInSeason: 'You have no place in this season yet. Your first finished match gives you one.',
-  notInPastSeason: 'You did not play in this season.',
+  inTable: 'Show in the table',
+  ownProfile: 'My profile',
+  recent: 'Latest matches',
+  yours: 'Your matches',
   players: {
     one: '{count} player',
     few: '{count} players',
@@ -50,14 +51,13 @@ export const enRanking = {
   medal: 'Place {place} in {season}',
   empty: {
     noSeason: 'There is no season yet',
-    noSeasonHint: 'The table opens with the first one.',
     seasonStarts: '{season} starts on {date}.',
     nobody: 'Nobody has played yet',
-    nobodyHint: 'The first finished match opens the table.',
     nobodyHere: 'Nobody from this region has played in this season.',
     notFound: 'No player has “{text}” in their name',
     clear: 'Clear the search',
     noMatches: 'No matches yet',
+    unrated: 'No finished matches in this season',
   },
   failures: {
     unreachable: 'The server does not answer',
@@ -70,14 +70,12 @@ export const enRanking = {
     retry: 'Try again',
   },
   profile: {
-    last: 'Last game: {when}',
     best: 'Best',
     against: 'You against this player',
-    unrated: 'No finished matches in this season',
     chart: 'Points after each game',
     chartGame: 'Game {game}',
     chartStart: 'Start of the season',
-    seasons: 'Seasons',
+    seasons: 'Other seasons',
   },
   results: {
     won: 'Won',
@@ -101,6 +99,7 @@ export const enRanking = {
     voided: 'Cancelled',
   },
   match: {
+    title: 'Match',
     said: {
       won: '{winner} won.',
       map: '{winner} reached the goal of the map.',

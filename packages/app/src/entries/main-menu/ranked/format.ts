@@ -1,30 +1,32 @@
 import type { RankedMatch } from '@open-northland/data';
 import { bcp47Tag, formatNumber, messages } from '@open-northland/i18n';
-import { formatAgo } from '../network/hall/model.js';
 
 /** How the ranking writes times, lengths and points, in the reader's language. */
 
-const MS_PER_SECOND = 1000;
-const MS_PER_MINUTE = 60 * MS_PER_SECOND;
+const MS_PER_MINUTE = 60_000;
 const MINUTES_PER_HOUR = 60;
-const MS_PER_DAY = 24 * MINUTES_PER_HOUR * MS_PER_MINUTE;
-const DAYS_PER_WEEK = 7;
-const DAYS_PER_MONTH = 30;
-/** From here on whole weeks, then whole months, say enough. */
-const WEEKS_FROM_DAYS = 14;
-const MONTHS_FROM_DAYS = 60;
+const MS_PER_HOUR = MINUTES_PER_HOUR * MS_PER_MINUTE;
+const MS_PER_DAY = 24 * MS_PER_HOUR;
+
+/** The units an age is told in, each from the age where the one before it says too much. */
+const AGES = [
+  { unit: 'month', ms: 30 * MS_PER_DAY, from: 60 * MS_PER_DAY },
+  { unit: 'week', ms: 7 * MS_PER_DAY, from: 14 * MS_PER_DAY },
+  { unit: 'day', ms: MS_PER_DAY, from: MS_PER_DAY },
+  { unit: 'hour', ms: MS_PER_HOUR, from: MS_PER_HOUR },
+  { unit: 'minute', ms: MS_PER_MINUTE, from: MS_PER_MINUTE },
+] as const;
 
 /** A text of any script between names or numbers of another keeps to itself (first strong isolate). */
 export const isolated = (text: string): string => `\u2068${text}\u2069`;
 
-export function formatLastPlayed(iso: string, now = Date.now(), tag = bcp47Tag()): string {
-  const at = Date.parse(iso);
-  const days = Math.floor((now - at) / MS_PER_DAY);
-  if (days < WEEKS_FROM_DAYS) return formatAgo(at, now, tag) ?? messages().network.justNow;
-  const format = new Intl.RelativeTimeFormat(tag, { numeric: 'auto' });
-  return days < MONTHS_FROM_DAYS
-    ? format.format(-Math.floor(days / DAYS_PER_WEEK), 'week')
-    : format.format(-Math.floor(days / DAYS_PER_MONTH), 'month');
+/** How long ago it was, in one short unit. */
+export function formatAge(iso: string, now = Date.now(), tag = bcp47Tag()): string {
+  const age = now - Date.parse(iso);
+  const told = AGES.find(({ from }) => age >= from);
+  if (told === undefined) return messages().network.justNow;
+  const format = new Intl.RelativeTimeFormat(tag, { numeric: 'auto', style: 'short' });
+  return format.format(-Math.floor(age / told.ms), told.unit);
 }
 
 const PERCENT = 100;

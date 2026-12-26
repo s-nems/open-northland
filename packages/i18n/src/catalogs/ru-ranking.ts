@@ -1,9 +1,9 @@
 export const ruRanking = {
   title: 'Рейтинг',
-  close: 'Закрыть рейтинг',
   table: 'Таблица',
   matches: 'Матчи',
   season: 'Сезон',
+  since: 'с {date}',
   seasonStates: {
     running: 'идёт',
     closing: 'ждёт последних результатов',
@@ -16,9 +16,10 @@ export const ruRanking = {
     ap: 'Азия',
   },
   search: 'Найти игрока',
-  showMe: 'Показать меня',
-  notInSeason: 'У вас ещё нет места в этом сезоне. Его даёт первый сыгранный матч.',
-  notInPastSeason: 'Вы не играли в этом сезоне.',
+  inTable: 'Показать в таблице',
+  ownProfile: 'Мой профиль',
+  recent: 'Последние матчи',
+  yours: 'Ваши матчи',
   players: {
     one: '{count} игрок',
     few: '{count} игрока',
@@ -50,14 +51,13 @@ export const ruRanking = {
   medal: 'Место {place}, {season}',
   empty: {
     noSeason: 'Сезонов ещё не было',
-    noSeasonHint: 'Таблица появится с первым сезоном.',
     seasonStarts: '{season}: начало {date}.',
     nobody: 'Никто ещё не играл',
-    nobodyHint: 'Таблица откроется после первого сыгранного матча.',
     nobodyHere: 'Из этого региона в этом сезоне никто не играл.',
     notFound: 'Нет игрока с «{text}» в имени',
     clear: 'Очистить поиск',
     noMatches: 'Матчей ещё нет',
+    unrated: 'В этом сезоне нет сыгранных матчей',
   },
   failures: {
     unreachable: 'Сервер не отвечает',
@@ -70,14 +70,12 @@ export const ruRanking = {
     retry: 'Попробовать снова',
   },
   profile: {
-    last: 'Последняя игра: {when}',
     best: 'Максимум',
     against: 'Вы против этого игрока',
-    unrated: 'В этом сезоне нет сыгранных матчей',
     chart: 'Очки после каждой игры',
     chartGame: 'Игра {game}',
     chartStart: 'Начало сезона',
-    seasons: 'Сезоны',
+    seasons: 'Другие сезоны',
   },
   results: {
     won: 'Победа',
@@ -101,6 +99,7 @@ export const ruRanking = {
     voided: 'Аннулирован',
   },
   match: {
+    title: 'Матч',
     said: {
       won: 'Победитель: {winner}.',
       map: 'Победитель: {winner}. Цель карты достигнута.',

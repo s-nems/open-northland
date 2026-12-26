@@ -9,8 +9,13 @@ const SEAL =
 /** The player's name, or what stands for a deleted account's. */
 export const nameOf = ({ name }: Pick<RankedPlayer, 'name'>): string => name ?? messages().ranking.deleted;
 
-/** The mark every account name carries. */
-function verifiedMark(): HTMLElement {
+/** The longest name that fits a side of a duel in its full size. */
+const SHORT_NAME = 13;
+/** Whether a side of a duel writes the name smaller, so that the longest an account may have still fits. */
+export const isLongName = (name: string): boolean => name.length > SHORT_NAME;
+
+/** The mark of an account's name, for a place where other names stand as well. */
+export function verifiedMark(): HTMLElement {
   const { verified } = messages().ranking;
   const mark = node('span', 'ranking-mark');
   mark.innerHTML = SEAL;
@@ -18,23 +23,24 @@ function verifiedMark(): HTMLElement {
   return mark;
 }
 
-function tag(text: string, className = '', hint = ''): HTMLElement {
-  const element = node('span', `ranking-tag ${className}`.trimEnd(), text);
+function tag(text: string, className: string, hint = ''): HTMLElement {
+  const element = node('span', `ranking-tag ${className}`, text);
   element.title = hint;
   return element;
 }
 
-/** A name with its mark, and a tag where it is the reader's own. A long name gives way, the marks never
+/** A name, `marks` after it, and a tag where it is the reader's own. A long name gives way, the marks never
  *  do. */
-export function playerLabel(player: RankedPlayer, viewer: string | null): HTMLElement {
-  const copy = messages().ranking;
-  const label = node('span', 'ranking-player');
+export function playerLabel(
+  player: RankedPlayer,
+  viewer: string | null,
+  ...marks: readonly HTMLElement[]
+): HTMLElement {
+  const label = node('span', `ranking-player${player.name === null ? ' is-deleted' : ''}`);
   const name = node('bdi', 'ranking-player__name', nameOf(player));
   name.title = nameOf(player);
-  label.append(name);
-  if (player.name === null) label.classList.add('is-deleted');
-  else label.append(verifiedMark());
-  if (player.id === viewer) label.append(tag(copy.you, 'is-you'));
+  label.append(name, ...marks);
+  if (player.id === viewer) label.append(tag(messages().ranking.you, 'is-you'));
   return label;
 }
 
@@ -47,13 +53,15 @@ export function accountLabel(player: RankedPlayer, viewer: string | null): HTMLE
   return label;
 }
 
-/** The places a finished season gives a badge for. */
-export const BADGE_PLACES = 3;
+const MEDALS = ['gold', 'silver', 'bronze'] as const;
 
-/** The badge of a first to third place in a finished season: a coin, its metal by the place. */
-export function placeBadge(place: number, season: string): HTMLElement {
-  const coin = node('span', 'ranking-coin', String(place));
-  coin.dataset.place = String(place);
-  coin.title = formatMessage(messages().ranking.medal, { place, season });
-  return coin;
+/** A place in a season's table: the first three as a medal, the others as a number. */
+export function placeMark(place: number, season: string): HTMLElement {
+  const mark = node('span', 'ranking-place', String(place));
+  const medal = MEDALS[place - 1];
+  if (medal !== undefined) {
+    mark.dataset.medal = medal;
+    mark.title = formatMessage(messages().ranking.medal, { place, season });
+  }
+  return mark;
 }

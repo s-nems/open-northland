@@ -1,9 +1,9 @@
 export const chtRanking = {
   title: '排行榜',
-  close: '關閉排行榜',
   table: '排名',
   matches: '比賽',
   season: '賽季',
+  since: '{date} 開始',
   seasonStates: {
     running: '進行中',
     closing: '等待最後的結果',
@@ -16,9 +16,10 @@ export const chtRanking = {
     ap: '亞洲',
   },
   search: '搜尋玩家',
-  showMe: '找到我',
-  notInSeason: '你在本賽季還沒有名次。打完第一場比賽後就會有。',
-  notInPastSeason: '你沒有參加這個賽季。',
+  inTable: '在排名中顯示',
+  ownProfile: '我的資料',
+  recent: '最近的比賽',
+  yours: '你的比賽',
   players: {
     one: '{count} 名玩家',
     few: '{count} 名玩家',
@@ -50,14 +51,13 @@ export const chtRanking = {
   medal: '{season} 第 {place} 名',
   empty: {
     noSeason: '還沒有賽季',
-    noSeasonHint: '第一個賽季開始後會顯示排名。',
     seasonStarts: '{season} 將於 {date} 開始。',
     nobody: '還沒有人比賽',
-    nobodyHint: '第一場比賽結束後會顯示排名。',
     nobodyHere: '本賽季沒有來自這個地區的玩家。',
     notFound: '沒有名稱包含「{text}」的玩家',
     clear: '清除搜尋',
     noMatches: '還沒有比賽',
+    unrated: '本賽季沒有打完的比賽',
   },
   failures: {
     unreachable: '伺服器沒有回應',
@@ -70,14 +70,12 @@ export const chtRanking = {
     retry: '重試',
   },
   profile: {
-    last: '最近比賽：{when}',
     best: '最高',
     against: '你對這名玩家',
-    unrated: '本賽季沒有打完的比賽',
     chart: '每場比賽後的積分',
     chartGame: '第 {game} 場',
     chartStart: '賽季開始',
-    seasons: '賽季',
+    seasons: '其他賽季',
   },
   results: {
     won: '勝',
@@ -101,6 +99,7 @@ export const chtRanking = {
     voided: '已作廢',
   },
   match: {
+    title: '比賽',
     said: {
       won: '{winner} 獲勝。',
       map: '{winner} 達成了地圖目標。',

@@ -1,7 +1,17 @@
 // @vitest-environment jsdom
 import { messages } from '@open-northland/i18n';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ladder, MATCH, openWindow, PROFILE, player, type Says, SEASON, standing } from './server.js';
+import {
+  ladder,
+  MATCH,
+  matchesOf,
+  openWindow,
+  PROFILE,
+  player,
+  type Says,
+  SEASON,
+  standing,
+} from './server.js';
 
 afterEach(() => document.body.replaceChildren());
 
@@ -9,6 +19,7 @@ const copy = messages().ranking;
 const ranking: Says = (path) => {
   if (path === 'seasons') return { seasons: [SEASON] };
   if (path === 'ladder') return ladder([standing(1, player(3, 'Sigrun')), standing(2, player(1, 'Ogar'))]);
+  if (path === 'matches') return matchesOf(MATCH);
   return path.startsWith('players/') ? PROFILE : { match: MATCH };
 };
 
@@ -19,12 +30,13 @@ describe('the ranking window', () => {
     const view = openWindow({ kind: 'table' }, ranking);
     const title = (): string => view.root.querySelector('h1')?.textContent ?? '';
     await vi.waitFor(() => expect(view.text('td.is-place')).toHaveLength(2));
+    expect(view.text('.main-menu__back')).toEqual([`← ${messages().account.back}`]);
     const row = [...view.root.querySelectorAll<HTMLElement>('.ranking-open')][1];
     row?.focus();
     row?.click();
     await vi.waitFor(() => expect(title()).toContain('Ogar'));
     expect(view.text('.main-menu__back')).toEqual([`← ${copy.title}`]);
-    view.root.querySelector<HTMLElement>('.ranking-table--own .ranking-open')?.click();
+    view.root.querySelector<HTMLElement>('.ranking-table--matches .ranking-open')?.click();
     await vi.waitFor(() => expect(title()).toBe('forest'));
     // The menu below never hears the key.
     const below = vi.fn();

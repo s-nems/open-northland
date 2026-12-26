@@ -1,0 +1,39 @@
+/* The report of a player (report-dialog.ts), in the window of account.css. */
+.ranking-report-host {
+  display: contents;
+}
+.ranking-report__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 6) calc(var(--u) * 20);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ranking-report__choices > legend {
+  margin-bottom: calc(var(--u) * 6);
+  padding: 0;
+}
+.ranking-report__choices > label {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 7);
+  min-width: 0;
+  cursor: var(--cursor-pointer, pointer);
+}
+.ranking-report__choices input {
+  flex: none;
+  width: calc(var(--u) * 17);
+  height: calc(var(--u) * 17);
+  margin: 0;
+  accent-color: var(--bronze);
+}
+.ranking-report-host textarea {
+  resize: vertical;
+}
+.ranking-report__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 10);
+}

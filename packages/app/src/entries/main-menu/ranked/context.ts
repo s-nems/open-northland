@@ -32,8 +32,6 @@ export interface RankingPage {
   readonly name: () => string;
   /** What scrolls, whose place is kept while another page stands over this one. */
   readonly scroller: () => HTMLElement;
-  /** Takes an Escape the page has a use for; false lets it lead back. */
-  readonly escape?: () => boolean;
   readonly dispose?: () => void;
 }
 

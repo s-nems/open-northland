@@ -4,26 +4,32 @@ import { formatMessage, messages, tribeName } from '@open-northland/i18n';
 import { formatSimClock } from '../../../../hud/summary/model.js';
 import { node } from '../../dom.js';
 import { paintMapThumb } from '../../map-select/card.js';
+import { mapPreviewViews } from '../../map-select/model.js';
 import { mapTitle, type RankingContext, type RankingPage } from '../context.js';
 import { formatLength, formatMoment, formatPoints, formatShare } from '../format.js';
 import { failureNotice, waiting } from '../notice.js';
-import { playerLabel } from '../player.js';
-import { changeOf } from './list.js';
-import { reportable, reportForm } from './report.js';
+import { card, pageColumns } from '../parts.js';
+import { isLongName, nameOf, playerLabel } from '../player.js';
+import { changeOf } from './change.js';
+import { reportDialog } from './report-dialog.js';
 import { endingSentence, sidesOf } from './words.js';
 
 const isRelayRegion = (relay: string): relay is keyof ReturnType<typeof messages>['network']['regions'] =>
   Object.hasOwn(messages().network.regions, relay);
 
-/** One match: its map, how it ended and what it did to both players' points. */
+/** Whom the viewer may report: the players of the match but themselves and a deleted account. */
+function reportable({ players }: RankedMatch, viewer: string | null): readonly RankedMatchPlayer[] {
+  return viewer === null ? [] : players.filter(({ id, name }) => id !== viewer && name !== null);
+}
+
+/** One match: who played whom and how it ended, its map, and what it was played under. */
 export function matchPage(context: RankingContext, id: string, known?: RankedMatch): RankingPage {
   const copy = messages().ranking;
-  const element = node('div', 'ranking-page ranking-page--match ranking-scroll');
+  const page = pageColumns();
   const heading = node('span');
   let title = '';
   let viewer: string | null = null;
-  /** The open report form's way out; null while it is put away. */
-  let closeReport: (() => void) | null = null;
+  let closeReport = (): void => undefined;
 
   const facts = (match: RankedMatch): HTMLElement => {
     const list = node('dl', 'ranking-facts');
@@ -38,86 +44,74 @@ export function matchPage(context: RankingContext, id: string, known?: RankedMat
     fact(copy.match.server, isRelayRegion(match.relay) ? regions[match.relay] : match.relay);
     return list;
   };
+  /** One of the two, as the room before the match showed them. */
   const side = (match: RankedMatch, player: RankedMatchPlayer): HTMLElement => {
     const won = player.id === match.winner;
-    const box = node('div', `ranking-side${won ? ' is-winner' : ''}`);
-    const open = node('button', 'ranking-open');
+    const box = node('div', `network-duel__side${won ? ' is-lit' : ''}`);
+    const name = node('h2', 'network-duel__name');
+    const open = node('button', `network-link${isLongName(nameOf(player)) ? ' is-long' : ''}`);
     open.type = 'button';
     open.append(playerLabel(player, viewer));
     open.addEventListener('click', () =>
       context.go({ kind: 'profile', account: player.id, season: match.season }),
     );
-    const about = node('p', 'ranking-aside-line', tribeName(player.nation));
+    name.append(open);
+    const about = node('p', 'network-duel__about', tribeName(player.nation));
     if (won) about.append(' · ', node('strong', '', copy.match.winner));
-    box.append(open, about);
-    if (player.before !== null && player.after !== null) {
-      const points = node('p', 'ranking-side__points');
-      const after = node('strong', '', formatPoints(player.after));
+    box.append(name, about);
+    if (player.after !== null) {
+      const after = node('strong', 'network-duel__points', formatPoints(player.after));
       after.title = copy.columns.points;
-      points.append(after, changeOf(player));
-      box.append(points);
+      const change = changeOf(player);
+      change.classList.add('network-duel__status');
+      box.append(after, change);
     }
     return box;
   };
-  /** The way to report one of `players`. */
-  const reporting = (match: RankedMatch, players: readonly RankedMatchPlayer[]): HTMLElement => {
-    const box = node('div', 'ranking-match__actions');
-    const row = node('div', 'ranking-actions');
-    const status = node('p', 'ranking-message');
-    status.setAttribute('role', 'status');
-    status.hidden = true;
-    const report = node('button', 'main-menu__ghost', copy.report.open);
-    report.type = 'button';
-    report.addEventListener('click', () => {
-      const form = reportForm(context.api, match.id, players, {
-        onClose: () => closeReport?.(),
-        onSent() {
-          closeReport?.();
-          report.disabled = true;
-          status.textContent = copy.report.sent;
-          status.hidden = false;
-        },
-      });
-      // The form stands in for the button.
-      closeReport = () => {
-        closeReport = null;
-        form.replaceWith(row, status);
-        report.focus();
-      };
-      box.replaceChildren(form);
-      form.querySelector('input')?.focus({ preventScroll: true });
-      form.scrollIntoView({ block: 'nearest' });
-    });
-    row.append(report);
-    box.append(row, status);
+  const duel = (match: RankedMatch): HTMLElement => {
+    const box = node('section', 'network-room__card network-duel');
+    const [first, second] = sidesOf(match).map((player) => side(match, player));
+    const middle = node('div', 'network-duel__middle');
+    const versus = node('span', 'network-duel__versus', 'VS');
+    versus.setAttribute('aria-hidden', 'true');
+    middle.append(versus);
+    if (first !== undefined && second !== undefined) box.append(first, middle, second);
+    const note = node('p', 'network-duel__note', endingSentence(match));
+    if (match.weight !== null && match.weight < 1) {
+      const percent = formatShare(match.weight);
+      note.append(' ', node('span', '', formatMessage(copy.match.weight, { percent })));
+    }
+    box.append(note);
     return box;
+  };
+  const reporting = (match: RankedMatch): readonly HTMLElement[] => {
+    const players = reportable(match, viewer);
+    if (players.length === 0) return [];
+    const open = node('button', 'main-menu__ghost', copy.report.open);
+    open.type = 'button';
+    const status = node('p', 'ranking-sent');
+    status.setAttribute('role', 'status');
+    const { open: show, close } = reportDialog(context.api, match.id, players, () => {
+      open.disabled = true;
+      status.textContent = copy.report.sent;
+    });
+    closeReport = close;
+    open.addEventListener('click', show);
+    return [open, status];
   };
   const paint = (match: RankedMatch, maps: ReadonlyMap<string, MapSelectItem>): void => {
     title = mapTitle(maps, match.map);
     heading.textContent = title;
-    const panel = node('div', 'ranking-panel ranking-match');
+    const picture = node('div', 'main-menu__map-thumb ranking-map');
     const map = maps.get(match.map);
-    const picture = node('div', 'main-menu__map-thumb ranking-match__map');
-    if (map === undefined) picture.hidden = true;
-    else paintMapThumb(picture, map);
-    const about = node('div', 'ranking-match__about');
-    about.append(picture, facts(match));
-    const told = node('div', 'ranking-match__told');
-    const sides = node('div', 'ranking-sides');
-    sides.append(...sidesOf(match).map((player) => side(match, player)));
-    told.append(node('p', 'ranking-match__ending', endingSentence(match)), sides);
-    if (match.weight !== null && match.weight < 1) {
-      const percent = formatShare(match.weight);
-      told.append(node('p', 'ranking-aside-line', formatMessage(copy.match.weight, { percent })));
-    }
-    const players = viewer === null ? [] : reportable(match, viewer);
-    if (players.length > 0) told.append(reporting(match, players));
-    panel.append(about, told);
-    element.replaceChildren(panel);
+    if (map !== undefined) paintMapThumb(picture, map, mapPreviewViews(map).at(-1));
+    const about = card(copy.match.title, 'network-own');
+    about.append(facts(match), ...reporting(match));
+    page.show([duel(match), picture], [about]);
   };
 
   const show = async (): Promise<void> => {
-    element.replaceChildren(waiting());
+    page.say(waiting());
     const [answer, maps, self] = await Promise.all([
       known === undefined ? context.api.match(id) : { ok: true as const, value: { match: known } },
       context.maps,
@@ -126,19 +120,15 @@ export function matchPage(context: RankingContext, id: string, known?: RankedMat
     if (context.closed.aborted) return;
     viewer = self;
     if (answer.ok) paint(answer.value.match, maps);
-    else element.replaceChildren(failureNotice(answer.error, () => void show(), copy.failures.noMatch));
+    else page.say(failureNotice(answer.error, () => void show(), copy.failures.noMatch));
   };
   void show();
 
   return {
-    element,
+    element: page.element,
     heading,
     name: () => title,
-    scroller: () => element,
-    escape() {
-      if (closeReport === null) return false;
-      closeReport();
-      return true;
-    },
+    scroller: () => page.element,
+    dispose: () => closeReport(),
   };
 }

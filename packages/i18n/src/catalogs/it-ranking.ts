@@ -1,9 +1,9 @@
 export const itRanking = {
   title: 'Classifica',
-  close: 'Chiudi la classifica',
   table: 'Tabella',
   matches: 'Partite',
   season: 'Stagione',
+  since: 'dal {date}',
   seasonStates: {
     running: 'in corso',
     closing: 'in attesa degli ultimi risultati',
@@ -16,9 +16,10 @@ export const itRanking = {
     ap: 'Asia',
   },
   search: 'Cerca un giocatore',
-  showMe: 'Mostrami',
-  notInSeason: 'Non hai ancora un posto in questa stagione. Lo avrai con la prima partita conclusa.',
-  notInPastSeason: 'Non hai giocato in questa stagione.',
+  inTable: 'Mostra in tabella',
+  ownProfile: 'Il mio profilo',
+  recent: 'Ultime partite',
+  yours: 'Le tue partite',
   players: {
     one: '{count} giocatore',
     few: '{count} giocatori',
@@ -50,14 +51,13 @@ export const itRanking = {
   medal: 'Posto {place}, {season}',
   empty: {
     noSeason: "Non c'è ancora nessuna stagione",
-    noSeasonHint: 'La tabella si apre con la prima.',
     seasonStarts: '{season} inizia il {date}.',
     nobody: 'Nessuno ha ancora giocato',
-    nobodyHint: 'La prima partita conclusa apre la tabella.',
     nobodyHere: 'Nessuno di questa regione ha giocato in questa stagione.',
     notFound: 'Nessun giocatore con «{text}» nel nome',
     clear: 'Cancella la ricerca',
     noMatches: 'Ancora nessuna partita',
+    unrated: 'Nessuna partita conclusa in questa stagione',
   },
   failures: {
     unreachable: 'Il server non risponde',
@@ -70,14 +70,12 @@ export const itRanking = {
     retry: 'Riprova',
   },
   profile: {
-    last: 'Ultima partita: {when}',
     best: 'Massimo',
     against: 'Tu contro questo giocatore',
-    unrated: 'Nessuna partita conclusa in questa stagione',
     chart: 'Punti dopo ogni partita',
     chartGame: 'Partita {game}',
     chartStart: 'Inizio della stagione',
-    seasons: 'Stagioni',
+    seasons: 'Altre stagioni',
   },
   results: {
     won: 'Vinta',
@@ -101,6 +99,7 @@ export const itRanking = {
     voided: 'Annullata',
   },
   match: {
+    title: 'Partita',
     said: {
       won: 'Ha vinto {winner}.',
       map: "{winner} ha raggiunto l'obiettivo della mappa.",

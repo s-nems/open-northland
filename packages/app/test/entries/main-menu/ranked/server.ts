@@ -3,9 +3,11 @@ import { RankedApi } from '@open-northland/client-shell/api/ranked';
 import type {
   RankedLadderAnswer,
   RankedMatch,
+  RankedMatchesAnswer,
   RankedMatchPlayer,
   RankedPlayer,
   RankedProfileAnswer,
+  RankedRegion,
   RankedSeason,
 } from '@open-northland/data';
 import { vi } from 'vitest';
@@ -38,14 +40,18 @@ export const PAST: RankedSeason = {
   endsAt: SEASON.startsAt,
 };
 
-export const standing = (place: number, of: RankedPlayer): RankedLadderAnswer['rows'][number] => ({
+export const standing = (
+  place: number,
+  of: RankedPlayer,
+  region: RankedRegion | null = null,
+): RankedLadderAnswer['rows'][number] => ({
   place,
   rating: 1800 - place,
   won: 9,
   lost: place,
   lastPlayedAt: '2030-02-03T12:00:00.000Z',
   player: of,
-  region: null,
+  region,
 });
 
 export const ladder = (
@@ -78,6 +84,12 @@ export const MATCH: RankedMatch = {
   players: [seated(player(2, 'Astrid'), 0, 1600, 1584), seated(player(1, 'Ogar'), 1, 1612, 1626)],
 };
 
+export const matchesOf = (...matches: RankedMatch[]): RankedMatchesAnswer => ({
+  total: matches.length,
+  offset: 0,
+  matches,
+});
+
 export const PROFILE: RankedProfileAnswer = {
   player: player(1, 'Ogar'),
   season: SEASON,
@@ -88,7 +100,7 @@ export const PROFILE: RankedProfileAnswer = {
     { at: '2030-02-02T13:00:00.000Z', rating: 1612 },
     { at: '2030-02-03T11:12:00.000Z', rating: 1626 },
   ],
-  matches: { total: 1, offset: 0, matches: [MATCH] },
+  matches: matchesOf(MATCH),
   against: null,
   badges: [{ season: PAST.id, name: PAST.name, place: 2 }],
   seasons: [

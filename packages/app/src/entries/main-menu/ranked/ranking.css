@@ -1,6 +1,6 @@
-/* The ranking window (window.ts) in the look of bronze.css: a screen of its own over the menu or a room.
-   Its lists scroll inside it, so the head and the filters stay. */
-
+/* The ranking (window.ts): a screen over the menu or a room, made of the multiplayer screen's own head, columns
+   and cards (network.css, hall.css, ranked.css). Here is only what it adds: the full height, the tables, the
+   chart and the medals. */
 .ranking-window {
   width: 100vw;
   max-width: none;
@@ -11,320 +11,316 @@
   border: 0;
   background: none;
   color: inherit;
+  animation: main-menu-fade 220ms ease-out;
 }
-
 .ranking-window::backdrop {
   background: none;
 }
-
+/* What it was opened from gives way to it whole; the menu's own backdrop goes on behind both. */
+.main-menu:has(> .ranking-window) > :not(.menu-backdrop, .ranking-window) {
+  visibility: hidden;
+}
 .ranking {
-  --ranking-row: calc(var(--u) * 38);
-  --ranking-line: #7a5f4038;
-  /* The chart, the facts of a match and its form need about 640 units of height. */
-  --u-dense-cap: min(var(--u-dense-width-cap), calc(100vh / 620));
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: calc(var(--u) * 16);
-  padding: calc(var(--u) * 28) calc(var(--u) * 32);
-  background: linear-gradient(200deg, #0e1a26, #132330 45%, #0b131b);
   font-variant-numeric: lining-nums;
 }
-
-.ranking [hidden] {
-  display: none;
-}
-
-:where(.ranking) :where(h1, h2, p, dl, dd) {
+:where(.ranking) :where(dl, dd, ul) {
   margin: 0;
+  padding: 0;
+  list-style: none;
 }
-
-.ranking :is(button, input, textarea, [tabindex="0"]):focus-visible {
+.ranking :is(button, input, [tabindex="0"]):focus-visible {
   outline: 2px solid var(--bronze-hi);
   outline-offset: 2px;
 }
 
-/* ---- Head ---- */
+/* ---- The page ---- */
 
-.ranking-head,
-.ranking-body {
-  width: min(100%, calc(var(--u) * 1180));
-}
-
-.ranking-head {
+.ranking .main-menu__screen-head {
   flex: none;
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 20);
+  flex-wrap: nowrap;
   min-height: calc(var(--u) * 40);
 }
-
 .ranking .main-menu__back {
   overflow: hidden;
-  max-width: 30%;
-  color: var(--muted);
-  font: inherit;
+  flex: 0 1 auto;
+  max-width: 34%;
   text-overflow: ellipsis;
 }
-
-.ranking .main-menu__back:is(:hover, :focus-visible) {
-  color: var(--text-hi);
-}
-
-.ranking-head__title {
+.ranking .main-menu__screen-title {
+  overflow: hidden;
   flex: 0 1 auto;
   min-width: 0;
-  font-size: calc(var(--u) * 28);
-  line-height: 1.25;
   outline: none;
+  text-overflow: ellipsis;
 }
-
-.ranking-head__tools {
-  flex: 1;
-  display: flex;
-  min-width: max-content;
-}
-
-.ranking-head__close {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: calc(var(--u) * 36);
-  height: calc(var(--u) * 36);
-  padding: 0;
-  border: 1px solid var(--wood-hi);
-  border-radius: 3px;
-  background: var(--fill);
-  color: var(--text);
-  font: calc(var(--u) * 16) / 1 var(--font-body);
-  cursor: var(--cursor-pointer, pointer);
-}
-
 .ranking-heading {
   display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 14);
-  min-width: 0;
+  align-items: baseline;
+  gap: calc(var(--u) * 16);
+}
+.ranking-heading > .network-menu__muted {
   font-family: var(--font-body);
+  font-weight: 400;
 }
-
-.ranking-tabs {
-  border: 1px solid var(--wood-hi);
-  border-radius: 3px;
-  background: var(--deep);
-}
-
-.ranking-tabs .main-menu__seg-btn {
-  padding: calc(var(--u) * 8) calc(var(--u) * 16);
-  color: var(--muted);
-  font: 500 calc(var(--u) * 16) / 1.25 var(--font-body);
-}
-
-.ranking-tabs .main-menu__seg-btn.is-active {
-  background: var(--bronze);
-  color: var(--ink);
-}
-
-/* ---- Pages ---- */
-
-.ranking-body {
-  flex: 1;
-  display: flex;
+.ranking-page {
+  flex: 1 1 0;
+  grid-template-columns: minmax(0, 2fr) minmax(calc(var(--u) * 320), 1fr);
+  grid-template-rows: minmax(0, 1fr);
   min-height: 0;
 }
-
-.ranking-page {
-  flex: 1;
+.ranking-page:has(> .network-menu__side[hidden]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ranking-page > div {
+  min-height: 0;
+}
+/* A list as tall as the page leaves it, which scrolls under its title. */
+.ranking-list {
+  flex: 1 1 0;
+  min-height: 0;
+  padding-block: calc(var(--u) * 18) calc(var(--u) * 5);
+}
+.ranking-list > .network-own__head {
+  flex: none;
+  align-items: center;
+}
+.ranking-scroll {
+  /* Holds what is only read aloud, which would scroll the page else. */
+  position: relative;
+  flex: 1 1 0;
+  overflow-y: auto;
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
-  gap: calc(var(--u) * 14);
-  min-width: 0;
+  min-height: 0;
+  margin-inline: calc(var(--u) * -14);
+  scrollbar-color: var(--wood-hi) transparent;
+  scrollbar-width: thin;
 }
-
-.ranking-scroll {
-  overflow-y: auto;
-  scrollbar-color: var(--wood-hi) var(--deep);
-}
-
-.ranking-page--table > .ranking-panel {
-  flex: 0 1 auto;
-  min-height: calc(var(--u) * 200);
-}
-
 /* Answers on their way: what is shown stays, dimmed, so nothing jumps. */
-.ranking [aria-busy="true"] > :is(.ranking-table, .ranking-profile) {
+.ranking [aria-busy="true"] :is(.ranking-table, .ranking-chart, .ranking-figures) {
   opacity: 0.55;
   transition: opacity 150ms 120ms;
 }
-
-.ranking-title {
-  color: var(--text-hi);
-  font: 700 calc(var(--u) * 19) / 1.25 var(--font-title);
-}
-
-.ranking-aside-line {
-  color: var(--muted);
-  font-size: calc(var(--u) * 15);
-  font-weight: 400;
-}
-
-/* ---- Filters ---- */
-
-.ranking-toolbar {
-  flex: none;
+.ranking-filters {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
   gap: calc(var(--u) * 10);
+  min-width: 0;
+}
+.ranking-filters > .main-menu__dropdown {
+  flex: none;
+  width: calc(var(--u) * 150);
+}
+.ranking-filters > input {
+  width: calc(var(--u) * 280);
+}
+/* The heads of the first page are as tall as the controls in them, with or without any. */
+.ranking-page:has(.ranking-filters) .ranking-list > header,
+.ranking-season > header {
+  align-items: center;
+  min-height: calc(var(--u) * 42);
 }
 
-.ranking .main-menu__dropdown-btn {
-  min-width: calc(var(--u) * 150);
-  max-width: calc(var(--u) * 280);
-  min-height: calc(var(--u) * 40);
-  padding: calc(var(--u) * 8) calc(var(--u) * 32) calc(var(--u) * 8) calc(var(--u) * 12);
-  border: 1px solid var(--wood-hi);
-  border-radius: 3px;
-  background: var(--deep);
-  color: var(--text);
-  font: inherit;
-}
+/* ---- Cards ---- */
 
-.ranking .main-menu__dropdown-btn::after {
-  right: calc(var(--u) * 13);
+.ranking .network-own {
+  flex: none;
 }
-
-.ranking .main-menu__dropdown-list {
-  border: 1px solid var(--bronze);
-  border-radius: 3px;
-  background: var(--deep);
+.ranking .network-own .main-menu__dropdown-btn {
+  max-width: calc(var(--u) * 230);
 }
-
-.ranking .main-menu__dropdown-option {
-  gap: calc(var(--u) * 20);
-  padding: calc(var(--u) * 8) calc(var(--u) * 10);
-  font: inherit;
-}
-
 .ranking .main-menu__dropdown-option-detail {
   margin-inline-start: auto;
   opacity: 0.75;
   font-size: calc(var(--u) * 14);
 }
-
-.ranking-search {
-  flex: 1 1 calc(var(--u) * 180);
-  min-width: calc(var(--u) * 150);
-  max-width: calc(var(--u) * 320);
-  height: calc(var(--u) * 40);
-  padding: 0 calc(var(--u) * 12);
-  border: 1px solid var(--wood-hi);
-  border-radius: 3px;
-  background: var(--deep);
-  color: var(--text);
-  font: inherit;
+.ranking-figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(var(--u) * 14) calc(var(--u) * 12);
+}
+.ranking-figures > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+.ranking-figures dt {
+  color: var(--muted);
+  font-size: calc(var(--u) * 14);
+}
+.ranking-figures dd {
+  color: var(--text-hi);
+  font: 700 calc(var(--u) * 24) / 1.25 var(--font-body);
+  font-variant-numeric: lining-nums;
+}
+.ranking-figures > :nth-child(2) > dd {
+  color: var(--bronze-hi);
+}
+.ranking-actions {
+  display: flex;
+  gap: calc(var(--u) * 10);
+  margin-top: calc(var(--u) * 4);
+}
+.ranking-actions > button {
+  flex: 1 1 0;
 }
 
-.ranking-search::placeholder {
-  color: var(--muted);
-  opacity: 0.85;
+/* The last matches: names, points and age stand in their columns whatever the names are, and no line is cut
+   where the card ends. */
+.ranking .ranking-recent {
+  --line: calc(var(--u) * 35);
+  flex: 0 1 auto;
+  min-height: calc(var(--u) * 100);
+  padding-block-end: calc(var(--u) * 5);
 }
-
-.ranking-count {
-  margin-inline-start: auto;
-  color: var(--muted);
-  font-size: calc(var(--u) * 15);
+.ranking-recent > div {
+  overflow: hidden;
+  min-height: 0;
+  margin-inline: calc(var(--u) * -10);
+}
+.ranking-recent__list {
+  position: relative;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-content: start;
+  max-height: round(down, 100%, var(--line));
+  scrollbar-color: var(--wood-hi) transparent;
+  scrollbar-width: thin;
+}
+.ranking-recent__list > li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  border-bottom: 1px solid #7a5f4030;
+}
+.ranking-recent__list > li:last-child {
+  border-color: transparent;
+}
+.ranking-recent .ranking-open {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  column-gap: calc(var(--u) * 10);
+  align-items: baseline;
+  height: calc(var(--line) - 1px);
+  padding: calc(var(--u) * 6) calc(var(--u) * 10);
+  font-size: calc(var(--u) * 16);
+}
+.ranking-recent .ranking-open:hover {
+  background: #efd28f0f;
+}
+.ranking-recent__names {
+  display: flex;
+  gap: calc(var(--u) * 5);
+  min-width: 0;
+}
+.ranking-recent__names > bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
-
-.ranking-message {
-  padding: calc(var(--u) * 8) calc(var(--u) * 12);
-  border-left: 3px solid var(--warning);
-  background: var(--deep);
-  color: var(--text);
-  font-size: calc(var(--u) * 16);
+/* A short name stays whole beside a long one. */
+.ranking-recent__names > bdi:first-child:not(:only-child) {
+  flex: none;
+  max-width: 60%;
+}
+.ranking-recent__names > .is-winner {
+  color: var(--text-hi);
+  font-weight: 700;
+}
+.ranking-recent__names > bdi ~ bdi::before {
+  content: "–";
+  margin-inline-end: calc(var(--u) * 5);
+  color: var(--muted);
+}
+.ranking-recent__when {
+  color: var(--muted);
+  font-size: calc(var(--u) * 14);
+  text-align: end;
+  white-space: nowrap;
 }
 
 /* ---- Tables ---- */
 
 .ranking-table {
+  --row: calc(var(--u) * 48);
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
   table-layout: fixed;
 }
-
 .ranking-table th {
   position: sticky;
   top: 0;
   z-index: 1;
-  height: calc(var(--u) * 34);
+  height: calc(var(--u) * 32);
   padding: 0 calc(var(--u) * 10);
-  border-bottom: 1px solid var(--bronze-lo);
-  background: #202e29;
+  border-block: 1px solid #7a5f4080;
+  background: #1c2925;
   color: var(--muted);
-  font: 600 calc(var(--u) * 14) / 1.1 var(--font-body);
+  font: 600 calc(var(--u) * 13) / 1.1 var(--font-body);
+  letter-spacing: 0.06em;
   text-align: start;
+  text-transform: uppercase;
   white-space: nowrap;
 }
-
 .ranking-table td {
   overflow: hidden;
-  height: var(--ranking-row);
+  height: var(--row);
   padding: 0 calc(var(--u) * 10);
-  border-bottom: 1px solid var(--ranking-line);
+  border-bottom: 1px solid #7a5f4030;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
 .ranking-table tr > :first-child {
-  padding-inline-start: calc(var(--u) * 18);
+  padding-inline-start: calc(var(--u) * 14);
 }
-
 .ranking-table tr > :last-child {
-  padding-inline-end: calc(var(--u) * 18);
+  padding-inline-end: calc(var(--u) * 14);
 }
-
-.ranking-table tbody:last-child tr:last-child td {
-  border-bottom: 0;
-}
-
-.ranking-table :is(.is-place, .is-points, .is-record, .is-length) {
+.ranking-table :is(.is-place, .is-points, .is-record, .is-last, .is-ending) {
   text-align: end;
   font-variant-numeric: lining-nums tabular-nums;
 }
-
-.ranking-table .is-points {
-  color: var(--text-hi);
+.ranking-table :is(td.is-last, td.is-ending) {
+  color: var(--muted);
+  font-size: calc(var(--u) * 15);
+}
+.ranking-table td.is-points {
+  color: var(--bronze-hi);
+  font-size: calc(var(--u) * 20);
   font-weight: 700;
 }
-
-.ranking-table th.is-points {
-  color: var(--muted);
-  font-weight: 600;
-}
-
-.ranking-table :is(.is-last, .is-ending, .is-length, .is-record) {
-  color: var(--muted);
-}
-
 .ranking-table tr.is-openable {
   cursor: var(--cursor-pointer, pointer);
 }
-
-.ranking-table tr.is-openable:hover td {
+.ranking-table tr.is-openable:hover > td {
   background: #efd28f0f;
 }
-
-.ranking-table tr:is(.is-own, .is-shown) td {
-  background: #efd28f17;
+/* The first three stand in the light of their medals. */
+.ranking-table--standings tr:has([data-medal]):not(.is-own) {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tint) 20%, transparent), transparent 55%);
 }
-
-/* The row a search for oneself ends on. */
-.ranking-table tr.is-found td {
+.ranking-table--standings tr:has([data-medal="gold"]) {
+  --tint: #e2bb57;
+}
+.ranking-table--standings tr:has([data-medal="silver"]) {
+  --tint: #b9c2c4;
+}
+.ranking-table--standings tr:has([data-medal="bronze"]) {
+  --tint: #b98055;
+}
+.ranking-table tr.is-own {
+  background: linear-gradient(90deg, #efd28f3d, #efd28f17);
+}
+.ranking-table tr.is-own > :first-child {
+  box-shadow: inset 3px 0 var(--bronze-hi);
+}
+/* The row the way to one's own place ends on. */
+.ranking-table tr.is-found > td {
   animation: ranking-found 1.4s ease-out;
 }
-
 @keyframes ranking-found {
   from {
     background: #efd28f66;
@@ -333,74 +329,152 @@
 
 .ranking-table--standings {
   .is-place {
-    width: calc(var(--u) * 96);
+    width: calc(var(--u) * 84);
+    text-align: center;
   }
   .is-points {
-    width: calc(var(--u) * 100);
+    width: calc(var(--u) * 92);
   }
   .is-record {
-    width: calc(var(--u) * 120);
+    width: calc(var(--u) * 156);
   }
   .is-last {
-    width: calc(var(--u) * 200);
-    text-align: end;
+    width: calc(var(--u) * 132);
   }
-  .is-player {
-    padding-inline-start: calc(var(--u) * 24);
+  td.is-player {
+    font-size: calc(var(--u) * 18);
   }
+}
+.ranking-place {
+  color: var(--text);
+  font-size: calc(var(--u) * 20);
+  font-weight: 700;
+}
+/* A medal is a coin: its metal lit from above, a rim, the number struck into it. */
+.ranking-place[data-medal] {
+  --lit: #f7e2a4;
+  --metal: #cf9d3c;
+  --rim: #7d5717;
+  display: inline-grid;
+  place-items: center;
+  width: calc(var(--u) * 32);
+  height: calc(var(--u) * 32);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 25%, var(--lit), var(--metal) 72%);
+  box-shadow:
+    inset 0 0 0 1.5px var(--rim),
+    inset 0 0 0 3px var(--lit),
+    0 1px 3px #0009;
+  color: #2b2317;
+  font-size: calc(var(--u) * 17);
+  line-height: 1;
+}
+.ranking-place[data-medal="silver"] {
+  --lit: #f4f7f8;
+  --metal: #a3adb1;
+  --rim: #59646a;
+}
+.ranking-place[data-medal="bronze"] {
+  --lit: #f0c39a;
+  --metal: #b2713f;
+  --rim: #63381a;
+}
+.ranking-bar {
+  display: inline-block;
+  width: calc(var(--u) * 70);
+  height: calc(var(--u) * 4);
+  margin-inline-end: calc(var(--u) * 12);
+  border-radius: 2px;
+  background: linear-gradient(90deg, #93b076 var(--won), #8c5447 var(--won));
+  vertical-align: middle;
+}
+.ranking-record {
+  display: inline-block;
+  min-width: calc(var(--u) * 44);
 }
 
 .ranking-table--matches {
-  .is-played {
-    width: calc(var(--u) * 158);
-  }
+  --row: calc(var(--u) * 60);
   .is-map {
-    width: 20%;
+    width: 38%;
   }
   .is-ending {
-    width: calc(var(--u) * 190);
+    width: calc(var(--u) * 122);
   }
-  .is-length {
-    width: calc(var(--u) * 134);
-  }
-}
-
-.ranking-table--own {
-  .is-played {
-    width: calc(var(--u) * 158);
-  }
-  .is-map {
-    width: 22%;
-  }
-  .is-result {
-    width: calc(var(--u) * 150);
-  }
-  .is-ending {
-    width: calc(var(--u) * 190);
-  }
-  .is-length {
-    width: calc(var(--u) * 134);
+  .is-side:not(.is-winner) .ranking-player__name {
+    color: var(--text);
+    font-weight: 400;
   }
 }
+.ranking-match-of {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 14);
+}
+.ranking-match-of > .main-menu__map-thumb {
+  width: calc(var(--u) * 64);
+  height: calc(var(--u) * 42);
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px #0007;
+}
+.ranking-match-of > :last-child {
+  min-width: 0;
+}
+.ranking-match-of__map {
+  overflow: hidden;
+  display: block;
+  text-overflow: ellipsis;
+}
+.ranking-under {
+  color: var(--muted);
+  font-size: calc(var(--u) * 14.5);
+  font-variant-numeric: lining-nums;
+}
+.is-unsettled > .is-ending {
+  font-style: italic;
+}
 
-.ranking-table--seasons {
+.ranking .ranking-seasons {
+  flex: 0 1 auto;
+  min-height: calc(var(--u) * 130);
+  padding-block-end: calc(var(--u) * 5);
+}
+.ranking-seasons > .ranking-scroll {
+  flex: 0 1 auto;
+}
+.ranking-seasons .ranking-table {
+  --row: calc(var(--u) * 42);
+  :is(th, td):not(:first-child, :last-child) {
+    padding-inline: calc(var(--u) * 6);
+  }
   .is-place {
-    width: calc(var(--u) * 76);
+    width: calc(var(--u) * 70);
+    text-align: center;
   }
   .is-points {
     width: calc(var(--u) * 70);
   }
   .is-record {
-    width: calc(var(--u) * 92);
+    width: calc(var(--u) * 72);
+  }
+  td.is-points {
+    font-size: calc(var(--u) * 17);
+  }
+  .ranking-place {
+    font-size: calc(var(--u) * 17);
+  }
+  .ranking-place[data-medal] {
+    width: calc(var(--u) * 27);
+    height: calc(var(--u) * 27);
+    font-size: calc(var(--u) * 15);
   }
 }
 
 /* The rows of a page not loaded yet, as tall as they will be. */
 .ranking-table .ranking-gap td {
-  height: calc(var(--ranking-row) * var(--rows));
+  height: calc(var(--row) * var(--rows));
   vertical-align: top;
 }
-
 .ranking-gap__failed {
   position: sticky;
   top: calc(var(--u) * 60);
@@ -415,24 +489,21 @@
 /* The button a row is held by for the keyboard; the whole row takes the press. */
 .ranking-open {
   display: block;
+  overflow: hidden;
   max-width: 100%;
-  padding: calc(var(--u) * 3) 0;
+  padding: calc(var(--u) * 3) calc(var(--u) * 7);
   border: 0;
   background: none;
   color: inherit;
   font: inherit;
   text-align: start;
+  text-overflow: ellipsis;
   cursor: inherit;
 }
-
 .ranking-table .ranking-open {
-  overflow: hidden;
   margin-inline: calc(var(--u) * -7);
-  padding-inline: calc(var(--u) * 7);
-  text-overflow: ellipsis;
 }
-
-.ranking .ranking-table .ranking-open:focus-visible {
+.ranking .ranking-open:focus-visible {
   outline-offset: calc(var(--u) * -2);
 }
 
@@ -441,10 +512,9 @@
 .ranking-player {
   display: flex;
   align-items: center;
-  gap: calc(var(--u) * 6);
+  gap: calc(var(--u) * 7);
   min-width: 0;
 }
-
 .ranking-player__name {
   overflow: hidden;
   min-width: 0;
@@ -453,24 +523,20 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
 .ranking-player.is-deleted > .ranking-player__name {
   color: var(--muted);
   font-style: italic;
   font-weight: 400;
 }
-
 .ranking-mark {
   flex: none;
   display: inline-flex;
 }
-
 .ranking-mark > svg {
   width: calc(var(--u) * 15);
   height: calc(var(--u) * 15);
   fill: var(--bronze);
 }
-
 .ranking-mark path {
   fill: none;
   stroke: var(--ink);
@@ -478,92 +544,29 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-
 .ranking-tag {
   flex: none;
   padding: 0 calc(var(--u) * 7);
-  border: 1px solid var(--wood-hi);
+  border: 1px solid var(--bronze);
   border-radius: 999px;
-  color: var(--text);
+  color: var(--bronze-hi);
   font: 500 calc(var(--u) * 13) / 1.5 var(--font-body);
 }
-
-.ranking-tag.is-you {
-  border-color: var(--bronze);
-  color: var(--bronze-hi);
-}
-
 .ranking-tag.is-banned {
   border-color: #eda08d80;
   color: var(--danger);
 }
-
-/* The first three of a finished season: a small coin in place of the number. */
-.ranking-coin {
-  --metal: #b98055;
-  display: inline-grid;
-  place-items: center;
-  width: calc(var(--u) * 25);
-  height: calc(var(--u) * 25);
-  margin-inline-end: calc(var(--u) * -8);
-  border: 1px solid var(--metal);
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--metal) 26%, transparent);
-  color: var(--text-hi);
-  font: 700 calc(var(--u) * 14) / 1 var(--font-body);
-}
-
-.ranking-coin[data-place="1"] {
-  --metal: #e2bb57;
-}
-
-.ranking-coin[data-place="2"] {
-  --metal: #b9c2c4;
-}
-
 .ranking-change {
   color: var(--muted);
   font-variant-numeric: lining-nums tabular-nums;
+  text-align: end;
 }
-
 .ranking-change.is-gain {
   color: var(--ok);
 }
-
 .ranking-change.is-loss {
   color: var(--danger);
 }
-
-.ranking-pair {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: calc(var(--u) * 16);
-}
-
-.ranking-pair__side {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 8);
-  min-width: 0;
-}
-
-.ranking-pair__side:not(.is-winner) .ranking-player__name {
-  font-weight: 400;
-}
-
-.is-result > .ranking-change {
-  margin-inline-start: calc(var(--u) * 8);
-}
-
-.is-won {
-  color: var(--text-hi);
-  font-weight: 700;
-}
-
-.is-unsettled .is-ending {
-  font-style: italic;
-}
-
 /* Read aloud only. */
 .ranking-aside {
   position: absolute;
@@ -578,28 +581,30 @@
 
 .ranking-notice {
   display: flex;
+  flex: 1;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: calc(var(--u) * 10);
-  padding: calc(var(--u) * 56) calc(var(--u) * 20);
-  color: var(--muted);
+  padding: calc(var(--u) * 20) calc(var(--u) * 14) calc(var(--u) * 60);
   text-align: center;
 }
-
-.ranking-notice > h2 {
+.ranking-notice__title {
   overflow-wrap: anywhere;
   color: var(--text-hi);
   font: 700 calc(var(--u) * 20) / 1.3 var(--font-title);
 }
-
+.ranking-notice.has-shield::before {
+  content: "";
+  width: clamp(calc(var(--u) * 150), 22vh, calc(var(--u) * 250));
+  aspect-ratio: 1;
+  margin-bottom: calc(var(--u) * 10);
+  background: url("/icon-512.png") center / contain no-repeat;
+  filter: drop-shadow(0 calc(var(--u) * 10) calc(var(--u) * 24) #0009);
+}
 .ranking-notice > button {
   margin-top: calc(var(--u) * 8);
 }
-
-.ranking-page > .ranking-notice {
-  margin-block: auto;
-}
-
 .ranking-spinner {
   width: calc(var(--u) * 26);
   height: calc(var(--u) * 26);
@@ -608,25 +613,19 @@
   border-radius: 50%;
   animation: ranking-waiting 900ms linear infinite;
 }
-
 /* A quick answer never shows the spinner. */
 .ranking-notice--waiting {
-  animation: ranking-appear 200ms 250ms backwards;
+  animation: main-menu-fade 200ms 250ms backwards;
 }
-
 @keyframes ranking-waiting {
   to {
     transform: rotate(360deg);
   }
 }
-
-@keyframes ranking-appear {
-  from {
-    opacity: 0;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
+  .ranking-window {
+    animation: none;
+  }
   .ranking-spinner {
     animation-duration: 4s;
   }
@@ -634,98 +633,50 @@
 
 /* ---- Profile ---- */
 
-.ranking-profile {
-  flex: none;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, calc(var(--u) * 430));
-  gap: calc(var(--u) * 16);
-  align-items: stretch;
-}
-
-.ranking-profile > .ranking-seasons[hidden] + *,
-.ranking-profile:has(> .ranking-seasons[hidden]) {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.ranking-summary {
+.ranking-against {
   display: flex;
-  flex-direction: column;
-  gap: calc(var(--u) * 12);
-  padding: calc(var(--u) * 18) calc(var(--u) * 22);
-}
-
-.ranking-summary__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
   justify-content: space-between;
-  gap: calc(var(--u) * 4) calc(var(--u) * 16);
-}
-
-.ranking-summary > .ranking-notice {
-  padding-block: calc(var(--u) * 28);
-}
-
-.ranking-seasons {
-  overflow: hidden auto;
-  /* As tall as the season beside it, however many there are. */
-  height: 0;
-  min-height: 100%;
-  scrollbar-color: var(--wood-hi) var(--deep);
-}
-
-.ranking-figures {
-  display: flex;
-  flex-wrap: wrap;
-  gap: calc(var(--u) * 10) calc(var(--u) * 32);
-}
-
-.ranking-figure {
-  display: flex;
-  flex-direction: column-reverse;
-  justify-content: flex-end;
-}
-
-.ranking-figure > dt {
+  gap: calc(var(--u) * 12);
+  padding-top: calc(var(--u) * 10);
+  border-top: 1px solid #7a5f4050;
   color: var(--muted);
-  font-size: calc(var(--u) * 14);
+  font-size: calc(var(--u) * 15);
 }
-
-.ranking-figure > dd {
+.ranking-against > strong {
   color: var(--text-hi);
-  font: 700 calc(var(--u) * 24) / 1.2 var(--font-body);
 }
-
-.ranking-figure.is-main > dd {
-  color: var(--bronze-hi);
+.ranking-points {
+  flex: 0.8 1 0;
+  min-height: calc(var(--u) * 200);
+  padding-block: calc(var(--u) * 18);
 }
-
+.ranking-best {
+  color: var(--muted);
+  font-size: calc(var(--u) * 15);
+}
+.ranking-best > strong {
+  margin-inline-start: calc(var(--u) * 6);
+  color: var(--text-hi);
+}
 /* The chart draws in shares of its plot; the levels' numbers stand in the margin on its left. */
 .ranking-chart {
   --margin: calc(var(--u) * 48);
-  margin-top: auto;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: calc(var(--u) * 120);
 }
-
-/* The readout stands in the caption's line, so it covers none of the figures above. */
-.ranking-chart__caption {
-  min-height: calc(var(--u) * 26);
-  color: var(--muted);
-  font-size: calc(var(--u) * 14);
-}
-
 .ranking-chart__plot {
   position: relative;
-  height: calc(var(--u) * 150);
-  margin-inline: var(--margin) calc(var(--u) * 10);
-  margin-top: calc(var(--u) * 8);
+  flex: 1;
+  margin-inline: var(--margin) calc(var(--u) * 6);
+  margin-top: calc(var(--u) * 10);
   touch-action: pan-y;
   cursor: var(--cursor-default, default);
 }
-
 .ranking .ranking-chart__plot:focus-visible {
-  outline-offset: calc(var(--u) * 6);
+  outline-offset: calc(var(--u) * 4);
 }
-
 .ranking-chart__plot > svg {
   position: absolute;
   inset: 0;
@@ -733,35 +684,30 @@
   width: 100%;
   height: 100%;
 }
-
 .ranking-chart__line {
   fill: none;
-  stroke: var(--bronze);
-  stroke-width: 2px;
+  stroke: var(--bronze-hi);
+  stroke-width: 2.5px;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-
 .ranking-chart__area {
   fill: var(--bronze);
-  opacity: 0.1;
+  opacity: 0.13;
 }
-
 .ranking-chart__level {
   position: absolute;
   inset-inline: 0;
   border-top: 1px solid #ffffff14;
 }
-
 .ranking-chart__level > span {
   position: absolute;
   left: calc(var(--margin) * -1);
   transform: translateY(-50%);
   color: var(--muted);
-  font-size: calc(var(--u) * 13);
+  font-size: calc(var(--u) * 14);
   font-variant-numeric: lining-nums tabular-nums;
 }
-
 .ranking-chart__cursor {
   position: absolute;
   inset-block: 0;
@@ -769,7 +715,6 @@
   background: var(--muted);
   opacity: 0;
 }
-
 .ranking-chart__dot {
   position: absolute;
   width: calc(var(--u) * 10);
@@ -780,10 +725,9 @@
   box-sizing: content-box;
   transform: translate(-50%, -50%);
 }
-
 .ranking-chart__readout {
   position: absolute;
-  bottom: calc(100% + var(--u) * 3);
+  bottom: calc(100% + var(--u) * 4);
   display: flex;
   align-items: baseline;
   gap: calc(var(--u) * 10);
@@ -797,282 +741,135 @@
   opacity: 0;
   pointer-events: none;
 }
-
 .ranking-chart__readout.is-turned {
   transform: translateX(-100%);
 }
-
 .ranking-chart__readout > strong {
   color: var(--text-hi);
   font-size: calc(var(--u) * 16);
 }
-
 .ranking-chart__change {
   margin-inline-start: calc(var(--u) * 6);
   color: var(--text);
   font-weight: 400;
 }
-
-.is-reading > .ranking-chart__plot > :is(.ranking-chart__cursor, .ranking-chart__readout) {
+.is-reading > .ranking-chart__plot > .ranking-chart__readout {
   opacity: 1;
 }
-
 .is-reading > .ranking-chart__plot > .ranking-chart__cursor {
   opacity: 0.6;
 }
-
 .ranking-chart__ends {
   display: flex;
   justify-content: space-between;
-  margin: calc(var(--u) * 6) calc(var(--u) * 10) 0 var(--margin);
+  margin: calc(var(--u) * 6) calc(var(--u) * 6) 0 var(--margin);
   color: var(--muted);
-  font-size: calc(var(--u) * 13);
+  font-size: calc(var(--u) * 14);
 }
 
 /* ---- Match ---- */
 
-.ranking-match {
-  flex: none;
-  display: grid;
-  grid-template-columns: calc(var(--u) * 320) minmax(0, 1fr);
-  gap: calc(var(--u) * 28);
-  padding: calc(var(--u) * 24);
+.ranking .network-duel {
+  grid-template-columns: minmax(0, 1fr) calc(var(--u) * 92) minmax(0, 1fr);
 }
-
-.ranking-match__about {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--u) * 16);
+.ranking .network-duel__note {
+  color: var(--text);
+  font-size: calc(var(--u) * 16);
+  text-align: center;
 }
-
-.ranking .ranking-match__map {
-  overflow: hidden;
+.ranking-map {
+  flex: 1 1 0;
   width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 10;
-  border: 1px solid var(--wood-hi);
-  border-radius: 3px;
+  min-height: 0;
+  border: 1px solid var(--bronze-lo);
+  box-shadow: 0 12px 36px #0005;
 }
-
-.ranking-match__map > img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
 .ranking-facts {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: calc(var(--u) * 6) calc(var(--u) * 18);
-  font-size: calc(var(--u) * 16);
 }
-
 .ranking-facts > dt {
   color: var(--muted);
 }
-
-.ranking-match__told {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--u) * 16);
-  min-width: 0;
+.ranking-facts > dd {
+  text-align: end;
 }
-
-.ranking-match__ending {
-  color: var(--text-hi);
-  font-size: calc(var(--u) * 20);
-  overflow-wrap: anywhere;
+.ranking-sent {
+  color: var(--ok);
 }
-
-.ranking-sides {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(calc(var(--u) * 220), 1fr));
-  gap: calc(var(--u) * 12);
-}
-
-.ranking-side {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--u) * 2);
-  min-width: 0;
-  padding: calc(var(--u) * 14) calc(var(--u) * 16);
-  border: 1px solid var(--wood-hi);
-  border-radius: 3px;
-  background: var(--deep);
-}
-
-.ranking-side.is-winner {
-  border-color: var(--bronze);
-}
-
-.ranking-side .ranking-open {
-  font-size: calc(var(--u) * 19);
-  cursor: var(--cursor-pointer, pointer);
-}
-
-.ranking-side .ranking-open:hover .ranking-player__name {
-  text-decoration: underline;
-}
-
-.ranking-side .ranking-player__name {
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-.ranking-side__points {
-  display: flex;
-  align-items: baseline;
-  gap: calc(var(--u) * 10);
-  margin-top: calc(var(--u) * 6);
-}
-
-.ranking-side__points > strong {
-  color: var(--text-hi);
-  font-size: calc(var(--u) * 26);
-  line-height: 1.2;
-}
-
-.ranking-match__actions {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--u) * 12);
-  margin-top: auto;
-}
-
-.ranking-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: calc(var(--u) * 10);
-}
-
-.ranking .ranking-report {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--u) * 14);
-  padding: calc(var(--u) * 18) calc(var(--u) * 20);
-  box-shadow: none;
-}
-
-/* The form alone, over the result of a match (matches/report-dialog.ts). */
-.ranking-report-window {
-  max-width: none;
-  max-height: none;
-  margin: auto;
-  padding: 0;
-  border: 0;
-  background: none;
-}
-
-.ranking-report-window::backdrop {
-  background: rgb(6 10 16 / 0.66);
-}
-
-.ranking-report-window > .ranking {
-  position: static;
-  padding: 0;
-  background: none;
-}
-
-.ranking-report-window .ranking-report {
-  overflow-y: auto;
-  width: min(100vw - 24px, calc(var(--u) * 520));
-  max-height: calc(100vh - 24px);
-}
-
-.ranking-report__choices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: calc(var(--u) * 6) calc(var(--u) * 20);
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.ranking-report__choices > legend,
-.ranking-report__note > span {
-  margin-bottom: calc(var(--u) * 6);
-  padding: 0;
-  color: var(--muted);
-  font-size: calc(var(--u) * 15);
-}
-
-.ranking-report__choices > label {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 7);
-  min-width: 0;
-  overflow-wrap: anywhere;
-  cursor: var(--cursor-pointer, pointer);
-}
-
-.ranking-report__choices input {
-  flex: none;
-  width: calc(var(--u) * 17);
-  height: calc(var(--u) * 17);
-  margin: 0;
-  accent-color: var(--bronze);
-}
-
-.ranking-report__note {
-  display: flex;
-  flex-direction: column;
-}
-
-.ranking-report__note > textarea {
-  padding: calc(var(--u) * 8) calc(var(--u) * 10);
-  border: 1px solid var(--wood-hi);
-  border-radius: 3px;
-  background: var(--deep);
-  color: var(--text);
-  font: inherit;
-  resize: vertical;
+.ranking-sent:empty {
+  display: none;
 }
 
 /* ---- Narrow windows ---- */
 
-@media (max-width: 1000px) {
-  .ranking-profile,
-  .ranking-match {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  /* The result comes before the picture, which would fill the window. */
-  .ranking-match__about {
-    flex-direction: row;
-    align-items: center;
-    order: 1;
-    gap: calc(var(--u) * 24);
-  }
-  .ranking .ranking-match__map {
-    flex: none;
-    width: calc(var(--u) * 200);
-  }
-  .ranking-seasons {
-    height: auto;
-    min-height: 0;
-  }
-  /* Of no width rather than not displayed: the cell that stands for rows not loaded yet spans all columns. */
-  .ranking .ranking-table--matches :is(.is-length, .is-ending),
-  .ranking .ranking-table--own .is-length {
-    overflow: hidden;
+/* A column goes by losing its width, not its display: the cell that stands for rows not loaded yet spans all
+   of them. */
+@container (max-width: 38em) {
+  .ranking-table--standings .is-last {
     width: 0;
     padding: 0;
     visibility: hidden;
   }
 }
-
-@media (max-width: 700px) {
-  .ranking {
-    padding: 14px;
-  }
-  .ranking-pair .ranking-tag {
-    display: none;
-  }
-  .ranking .ranking-table--standings .is-last,
-  .ranking .ranking-table--own .is-ending {
-    overflow: hidden;
+@container (max-width: 30em) {
+  .ranking-table--matches .is-ending {
     width: 0;
     padding: 0;
     visibility: hidden;
+  }
+}
+@container (max-width: 27em) {
+  .ranking-table--standings {
+    :is(th, td) {
+      padding-inline: calc(var(--u) * 6);
+    }
+    :is(.is-place, .is-points, .is-record) {
+      width: calc(var(--u) * 64);
+    }
+  }
+  .ranking-bar,
+  .ranking-match-of > .main-menu__map-thumb {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  .ranking .main-menu__screen-head {
+    flex-wrap: wrap;
+  }
+  /* The cards go under the list, which keeps most of the window and scrolls in itself. */
+  .ranking-page {
+    flex: none;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+  .ranking-list {
+    height: calc(100vh - var(--u) * 190);
+    min-height: calc(var(--u) * 360);
+  }
+  .ranking .ranking-map {
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
+}
+@media (max-width: 600px) {
+  .ranking-heading {
+    flex-wrap: wrap;
+  }
+  .ranking-heading .ranking-player__name {
+    white-space: normal;
+  }
+  .ranking .network-hall__card {
+    padding-inline: 20px;
+  }
+  .ranking-filters {
+    flex-basis: 100%;
+  }
+  .ranking .network-duel__side {
+    align-content: start;
+  }
+  .ranking .network-duel__about {
+    white-space: normal;
   }
 }

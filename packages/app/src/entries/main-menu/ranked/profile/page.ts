@@ -1,173 +1,145 @@
-import type { RankedProfileAnswer, RankedSeason } from '@open-northland/data';
-import { formatMessage, messages } from '@open-northland/i18n';
+import type { RankedProfileAnswer, RankedSeason, RankedStanding } from '@open-northland/data';
+import { messages } from '@open-northland/i18n';
 import { node } from '../../dom.js';
 import type { RankingContext, RankingPage } from '../context.js';
-import { formatLastPlayed, formatPoints, formatRecord } from '../format.js';
+import { formatPoints, formatRecord } from '../format.js';
 import { matchList } from '../matches/list.js';
-import { failureNotice, notice, waiting } from '../notice.js';
-import { openRowButton, stepRowsByArrow } from '../paged-rows.js';
-import { accountLabel, nameOf, placeBadge } from '../player.js';
+import { failureNotice, waiting } from '../notice.js';
+import { columnHeads, openRowButton, stepRowsByArrow } from '../paged-rows.js';
+import { card, pageColumns, standingFigures } from '../parts.js';
+import { accountLabel, nameOf, placeMark } from '../player.js';
 import { ratingChart } from './chart.js';
 import { ratingPoints } from './chart-model.js';
 
 interface SeasonLine {
-  readonly id: number;
+  readonly season: number;
   readonly name: string;
-  readonly place: number | null;
-  readonly rating: number | null;
-  readonly won: number;
-  readonly lost: number;
+  /** Null for the running season before the player's first game of it. */
+  readonly standing: Pick<RankedStanding, 'place' | 'rating' | 'won' | 'lost'> | null;
 }
 
-/** The player's seasons, the newest first; the running one stands there before their first game of it. */
-function seasonLines(
-  { seasons }: Pick<RankedProfileAnswer, 'seasons'>,
+/** The player's seasons but the one shown, the newest first. */
+function otherSeasons(
+  { seasons, season: shown }: Pick<RankedProfileAnswer, 'seasons' | 'season'>,
   running: Pick<RankedSeason, 'id' | 'name'> | null,
 ): readonly SeasonLine[] {
-  const played = seasons.map(({ season: id, ...line }): SeasonLine => ({ id, ...line }));
-  if (running === null || played.some(({ id }) => id === running.id)) return played;
-  return [{ id: running.id, name: running.name, place: null, rating: null, won: 0, lost: 0 }, ...played];
+  const played = seasons.map(({ season, name, ...standing }): SeasonLine => ({ season, name, standing }));
+  const fresh = running !== null && !played.some(({ season }) => season === running.id);
+  const all = fresh ? [{ season: running.id, name: running.name, standing: null }, ...played] : played;
+  return all.filter(({ season }) => season !== shown?.id);
 }
 
-/** One player: their season in numbers and as a line, their other seasons and their matches. */
+/** One player: the points over a season and its matches, and beside them the season in numbers and the
+ *  others they played. */
 export function profilePage(context: RankingContext, account: string, season?: number): RankingPage {
   const copy = messages().ranking;
-  const element = node('div', 'ranking-page ranking-page--profile ranking-scroll');
-  const heading = node('span');
+  const page = pageColumns();
+  const heading = node('span', 'ranking-heading');
   let name = '';
-  let shown = season;
   let running: RankedSeason | null = null;
   let viewer: string | null = null;
   let asked = 0;
+  let painted = false;
+  const matches = matchList({ context, of: account });
+  const matchesCard = card(copy.matches, 'ranking-list');
+  matchesCard.append(matches.element);
 
-  const summary = node('div', 'ranking-panel ranking-summary');
-  const seasons = node('div', 'ranking-panel ranking-seasons');
-  const matches = matchList({ context, of: account, scroller: element });
-  const matchesTitle = node('h2', 'ranking-title', copy.matches);
-  const top = node('div', 'ranking-profile');
-  top.append(summary, seasons);
-
-  const figure = (label: string, value: string, className = ''): HTMLElement => {
-    const box = node('div', `ranking-figure ${className}`.trimEnd());
-    box.append(node('dt', '', label), node('dd', '', value));
+  const numbers = ({ season, standing, against }: RankedProfileAnswer): HTMLElement => {
+    const box = card(season?.name ?? copy.season, 'network-own');
+    box.append(
+      standing === null ? node('p', 'network-menu__muted', copy.empty.unrated) : standingFigures(standing),
+    );
+    // Told from the reader's side: what the player won against them, they lost.
+    if (against !== null && against.won + against.lost > 0) {
+      const line = node('p', 'ranking-against', copy.profile.against);
+      line.append(node('strong', '', formatRecord(against.lost, against.won)));
+      box.append(line);
+    }
     return box;
   };
-  const paintSummary = (profile: RankedProfileAnswer): void => {
-    const { standing, against, history } = profile;
-    const head = node('div', 'ranking-summary__head');
-    head.append(node('h2', 'ranking-title', profile.season?.name ?? copy.season));
-    if (standing !== null) {
-      head.append(
-        node(
-          'p',
-          'ranking-aside-line',
-          formatMessage(copy.profile.last, { when: formatLastPlayed(standing.lastPlayedAt) }),
-        ),
-      );
-    }
-    const figures = node('dl', 'ranking-figures');
-    if (standing !== null) {
-      const best = Math.max(standing.rating, ...history.map(({ rating }) => rating));
-      figures.append(
-        figure(copy.columns.points, formatPoints(standing.rating), 'is-main'),
-        figure(copy.columns.place, String(standing.place)),
-        figure(copy.columns.record, formatRecord(standing.won, standing.lost)),
-        figure(copy.profile.best, formatPoints(best)),
-      );
-    }
-    // Told from the reader's side: what the player won against them, they lost.
-    if (against !== null && against.won + against.lost > 0)
-      figures.append(figure(copy.profile.against, formatRecord(against.lost, against.won)));
-    summary.replaceChildren(head);
-    if (figures.childElementCount > 0) summary.append(figures);
-    if (standing === null) summary.append(notice(copy.profile.unrated));
-    else if (history.length > 0)
-      summary.append(ratingChart(ratingPoints(history, standing.won + standing.lost)));
-  };
-  const paintSeasons = (profile: RankedProfileAnswer): void => {
-    const lines = seasonLines(profile, running);
-    seasons.hidden = lines.length === 0;
-    const table = node('table', 'ranking-table ranking-table--seasons');
+  const seasonsCard = (lines: readonly SeasonLine[]): HTMLElement => {
+    const box = card(copy.profile.seasons, 'network-own ranking-seasons');
+    const table = node('table', 'ranking-table');
     stepRowsByArrow(table);
-    const headRow = node('tr');
-    for (const [column, title] of [
-      ['season', copy.profile.seasons],
-      ['place', copy.columns.place],
-      ['points', copy.columns.points],
-      ['record', copy.columns.record],
-    ] as const) {
-      const cell = node('th', `is-${column}`, title);
-      cell.scope = 'col';
-      headRow.append(cell);
-    }
-    const head = node('thead');
-    head.append(headRow);
+    const { columns } = copy;
+    table.append(
+      columnHeads([
+        ['season', copy.season],
+        ['place', columns.place],
+        ['points', columns.points],
+        ['record', columns.record],
+      ]),
+    );
     const body = node('tbody');
-    for (const line of lines) {
-      const row = node('tr', line.id === profile.season?.id ? 'is-shown' : '');
+    for (const { season, name, standing } of lines) {
+      const row = node('tr');
       const title = node('td', 'is-season');
-      title.title = line.name;
-      const button = openRowButton(row, document.createTextNode(line.name), () => {
-        if (line.id !== shown) void show(line.id);
-      });
-      if (line.id === profile.season?.id) button.setAttribute('aria-current', 'true');
-      title.append(button);
+      title.title = name;
+      title.append(openRowButton(row, document.createTextNode(name), () => void show(season)));
       const place = node('td', 'is-place');
-      const badge = profile.badges.some((each) => each.season === line.id);
-      if (line.place !== null) place.append(badge ? placeBadge(line.place, line.name) : String(line.place));
+      if (standing !== null) place.append(placeMark(standing.place, name));
       row.append(
         title,
         place,
-        node('td', 'is-points', line.rating === null ? '' : formatPoints(line.rating)),
-        node('td', 'is-record', line.rating === null ? '' : formatRecord(line.won, line.lost)),
+        node('td', 'is-points', standing === null ? '' : formatPoints(standing.rating)),
+        node('td', 'is-record', standing === null ? '' : formatRecord(standing.won, standing.lost)),
       );
       body.append(row);
     }
-    table.append(head, body);
-    seasons.replaceChildren(table);
+    table.append(body);
+    const frame = node('div', 'ranking-scroll');
+    frame.append(table);
+    box.append(frame);
+    return box;
   };
-  const paintHeading = (profile: RankedProfileAnswer): void => {
-    name = nameOf(profile.player);
-    heading.className = 'ranking-heading';
-    const details: Node[] = [accountLabel(profile.player, viewer)];
-    if (profile.region !== null)
-      details.push(node('span', 'ranking-aside-line', copy.regions[profile.region]));
-    heading.replaceChildren(...details);
+  const paint = (profile: RankedProfileAnswer): void => {
+    const { player, region, standing, history } = profile;
+    name = nameOf(player);
+    heading.replaceChildren(accountLabel(player, viewer));
+    if (region !== null) heading.append(node('span', 'network-menu__muted', copy.regions[region]));
+    const others = otherSeasons(profile, running);
+    const cards = [numbers(profile), ...(others.length > 0 ? [seasonsCard(others)] : [])];
+    const main: HTMLElement[] = [];
+    if (standing !== null && history.length > 0) {
+      const points = ratingPoints(history, standing.won + standing.lost);
+      const best = node('p', 'ranking-best', copy.profile.best);
+      best.append(node('strong', '', formatPoints(Math.max(...points.map(({ rating }) => rating)))));
+      const chart = card(copy.columns.points, 'ranking-points', best);
+      chart.append(ratingChart(points));
+      main.push(chart);
+    }
+    matches.show({ player: account, season: profile.season?.id }, profile.matches);
+    page.show([...main, matchesCard], cards);
   };
 
   const show = async (next: number | undefined): Promise<void> => {
     const mine = ++asked;
     const focused = document.activeElement;
-    const kept = element.contains(top);
-    if (!kept) element.replaceChildren(waiting());
-    element.setAttribute('aria-busy', 'true');
+    if (!painted) page.say(waiting());
+    page.element.setAttribute('aria-busy', 'true');
     viewer = await context.viewer;
     const answer = await context.api.profile(account, { season: next, viewer: viewer ?? undefined });
     if (mine !== asked || context.closed.aborted) return;
-    element.removeAttribute('aria-busy');
+    page.element.removeAttribute('aria-busy');
+    painted = answer.ok;
     if (!answer.ok) {
-      element.replaceChildren(failureNotice(answer.error, () => void show(next), copy.failures.noPlayer));
+      page.say(failureNotice(answer.error, () => void show(next), copy.failures.noPlayer));
       return;
     }
     const profile = answer.value;
     if (next === undefined || profile.season?.state === 'running') running = profile.season;
-    shown = profile.season?.id;
-    paintHeading(profile);
-    paintSummary(profile);
-    paintSeasons(profile);
-    matches.show({ player: account, season: shown }, profile.matches);
-    if (!element.contains(top)) element.replaceChildren(top, matchesTitle, matches.element);
-    // The pressed row was drawn anew: the focus stays with the season.
-    if (kept && focused instanceof HTMLElement && !focused.isConnected)
-      seasons.querySelector<HTMLElement>('[aria-current]')?.focus({ preventScroll: true });
+    paint(profile);
+    // The pressed row gave its place to the season shown before: the keyboard stays with the list.
+    if (focused instanceof HTMLElement && focused.closest('.ranking-seasons') !== null)
+      page.side.querySelector<HTMLElement>('.ranking-open')?.focus({ preventScroll: true });
   };
-  void show(shown);
+  void show(season);
 
   return {
-    element,
+    element: page.element,
     heading,
     name: () => name,
-    scroller: () => element,
+    scroller: () => matches.element,
     dispose: matches.dispose,
   };
 }

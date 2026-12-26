@@ -2,10 +2,10 @@ import type { RankedLadderAnswer, RankedLadderQuery, RankedRegion, RankedSeason 
 import { formatMessage, messages } from '@open-northland/i18n';
 import { node } from '../../dom.js';
 import type { RankingContext } from '../context.js';
-import { formatDay, formatLastPlayed, formatMoment, formatPoints, formatRecord } from '../format.js';
-import { failureNotice, notice, waiting } from '../notice.js';
-import { openRowButton, pagedRows, stepRowsByArrow } from '../paged-rows.js';
-import { accountLabel, BADGE_PLACES, placeBadge } from '../player.js';
+import { formatAge, formatDay, formatMoment, formatPoints, formatRecord } from '../format.js';
+import { emptyPanel, failureNotice, notice, waiting } from '../notice.js';
+import { columnHeads, openRowButton, pagedRows, stepRowsByArrow } from '../paged-rows.js';
+import { accountLabel, placeMark } from '../player.js';
 
 type Standing = RankedLadderAnswer['rows'][number];
 
@@ -21,35 +21,36 @@ export interface StandingsDeps {
   readonly context: RankingContext;
   /** Every season the server has, none when it did not say. */
   readonly seasons: () => Promise<readonly RankedSeason[]>;
-  readonly onCount: (total: number | null) => void;
+  /** What the server said to the filter the table shows now, null for nothing. */
+  readonly onAnswer: (answer: RankedLadderAnswer | null) => void;
   readonly clearSearch: () => void;
   /** The player asks again after no answer. */
   readonly retry: () => void;
 }
 
-const COLUMNS = ['place', 'player', 'points', 'record', 'last'] as const;
+const PERCENT = 100;
 
-function head(): HTMLTableSectionElement {
-  const copy = messages().ranking.columns;
-  const row = node('tr');
-  row.append(
-    ...COLUMNS.map((column) => {
-      const cell = node('th', `is-${column}`, copy[column]);
-      cell.scope = 'col';
-      return cell;
-    }),
-  );
-  const section = node('thead');
-  section.append(row);
-  return section;
+/** The games won and lost, with a bar of the one against the other. */
+function recordCell({ won, lost }: Pick<Standing, 'won' | 'lost'>): HTMLTableCellElement {
+  const cell = node('td', 'is-record');
+  const bar = node('i', 'ranking-bar');
+  bar.style.setProperty('--won', `${(won / (won + lost)) * PERCENT}%`);
+  cell.append(bar, node('span', 'ranking-record', formatRecord(won, lost)));
+  return cell;
 }
 
 /** The season's table: everybody who played, by points. */
-export function standings({ context, seasons, onCount, clearSearch, retry }: StandingsDeps) {
+export function standings({ context, seasons, onAnswer, clearSearch, retry }: StandingsDeps) {
   const copy = messages().ranking;
-  const frame = node('div', 'ranking-panel ranking-scroll');
+  const frame = node('div', 'ranking-scroll');
   const table = node('table', 'ranking-table ranking-table--standings');
-  table.append(head());
+  const head = columnHeads(
+    (['place', 'player', 'points', 'record', 'last'] as const).map((column) => [
+      column,
+      copy.columns[column],
+    ]),
+  );
+  table.append(head);
   stepRowsByArrow(table);
   let filter: StandingsFilter = { season: null, region: null, text: '' };
   let season: RankedSeason | null = null;
@@ -64,21 +65,20 @@ export function standings({ context, seasons, onCount, clearSearch, retry }: Sta
   const rowOf = ({ place, rating, won, lost, lastPlayedAt, player }: Standing): HTMLTableRowElement => {
     const row = node('tr', player.id === viewer ? 'is-own' : '');
     const placeCell = node('td', 'is-place');
-    const honoured = season?.state === 'final' && place <= BADGE_PLACES;
-    placeCell.append(honoured ? placeBadge(place, season?.name ?? '') : String(place));
+    placeCell.append(placeMark(place, season?.name ?? ''));
     const name = node('td', 'is-player');
     name.append(
       openRowButton(row, accountLabel(player, viewer), () =>
         context.go({ kind: 'profile', account: player.id, season: season?.id }),
       ),
     );
-    const last = node('td', 'is-last', formatLastPlayed(lastPlayedAt));
+    const last = node('td', 'is-last', formatAge(lastPlayedAt));
     last.title = formatMoment(lastPlayedAt);
     row.append(
       placeCell,
       name,
       node('td', 'is-points', formatPoints(rating)),
-      node('td', 'is-record', formatRecord(won, lost)),
+      recordCell({ won, lost }),
       last,
     );
     return row;
@@ -86,7 +86,6 @@ export function standings({ context, seasons, onCount, clearSearch, retry }: Sta
   const rows = pagedRows<Standing>({
     table,
     scroller: frame,
-    columns: COLUMNS.length,
     load: (offset) => context.api.ladder({ ...query(), offset }),
     row: rowOf,
   });
@@ -95,10 +94,10 @@ export function standings({ context, seasons, onCount, clearSearch, retry }: Sta
     const { empty } = copy;
     if (season === null) {
       const next = (await seasons()).find(({ state }) => state === 'upcoming');
-      return notice(
+      return emptyPanel(
         empty.noSeason,
         next === undefined
-          ? empty.noSeasonHint
+          ? ''
           : formatMessage(empty.seasonStarts, { season: next.name, date: formatDay(next.startsAt) }),
       );
     }
@@ -106,7 +105,7 @@ export function standings({ context, seasons, onCount, clearSearch, retry }: Sta
       const title = formatMessage(empty.notFound, { text: filter.text });
       return notice(title, '', { label: empty.clear, run: clearSearch });
     }
-    return filter.region === null ? notice(empty.nobody, empty.nobodyHint) : notice(empty.nobodyHere);
+    return filter.region === null ? emptyPanel(empty.nobody) : notice(empty.nobodyHere);
   };
 
   /** The rows of before stay, dimmed, until the answer is here. */
@@ -119,12 +118,12 @@ export function standings({ context, seasons, onCount, clearSearch, retry }: Sta
     if (overtaken()) return null;
     frame.removeAttribute('aria-busy');
     if (!answer.ok) {
-      onCount(null);
       frame.replaceChildren(failureNotice(answer.error, retry));
+      onAnswer(null);
       return null;
     }
     season = answer.value.season;
-    onCount(season === null ? null : answer.value.total);
+    onAnswer(answer.value);
     if (answer.value.total === 0) {
       const empty = await nothing();
       if (!overtaken()) frame.replaceChildren(empty);
@@ -148,20 +147,17 @@ export function standings({ context, seasons, onCount, clearSearch, retry }: Sta
       filter = next;
       void ask();
     },
-    /** Lays the table around the account; false when it has no row in this season. */
-    async showPlayer(next: StandingsFilter, account: string): Promise<boolean | null> {
+    /** Lays the table around the account's row. */
+    async showPlayer(next: StandingsFilter, account: string): Promise<void> {
       filter = next;
       const answer = await ask(account);
-      if (answer === null) return null;
-      const at = answer.rows.findIndex(({ player }) => player.id === account);
-      if (at < 0) return false;
+      const at = answer?.rows.findIndex(({ player }) => player.id === account) ?? -1;
+      if (answer === null || at < 0) return;
       const row = rows.reveal(answer.offset + at);
       // Marked for a moment: a row that was in view already would move nothing.
       row?.classList.add('is-found');
       row?.querySelector<HTMLElement>('.ranking-open')?.focus({ preventScroll: true });
-      return true;
     },
-    season: () => season,
     dispose: rows.dispose,
   };
 }

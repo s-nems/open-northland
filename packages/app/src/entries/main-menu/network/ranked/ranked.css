@@ -1,5 +1,5 @@
 /* Ranked play on the multiplayer screen: its marks in the hall, the player's own card and the ranked room, in
-   the panels of network.css and room.css. */
+   the panels of network.css and room.css. The ranking (ranking.css) builds on the card and the duel. */
 .network-badge {
   flex: none;
   align-self: center;
@@ -178,7 +178,7 @@
 }
 
 /* Who plays whom. */
-.network-ranked .network-duel {
+.network-menu .network-duel {
   display: grid;
   flex: none;
   grid-template-columns: minmax(0, 1fr) calc(var(--u) * 168) minmax(0, 1fr);
@@ -196,15 +196,15 @@
   padding: calc(var(--u) * 11) calc(var(--u) * 20) calc(var(--u) * 14);
   border-top: 3px solid transparent;
 }
-.network-duel__side.is-own {
+.network-duel__side:is(.is-own, .is-lit) {
   border-top-color: var(--bronze);
 }
-/* The opponent faces the player. */
-.network-duel__side:not(.is-own, .network-duel__free) {
+/* The second faces the first. */
+.network-duel__side:not(:first-child, .network-duel__free) {
   grid-template: "points name" auto "status about" auto / auto minmax(0, 1fr);
   text-align: end;
 }
-.network-duel__side:not(.is-own) .ranking-player {
+.network-duel__side:not(:first-child) .ranking-player {
   justify-content: flex-end;
 }
 .network-duel__name {
@@ -234,10 +234,10 @@
   font-variant-numeric: lining-nums tabular-nums;
   line-height: 1;
 }
-.network-duel__side.is-own > :is(.network-duel__points, .network-duel__status) {
+.network-duel__side:first-child > :is(.network-duel__points, .network-duel__status) {
   justify-self: end;
 }
-.network-duel__side:not(.is-own) > :is(.network-duel__points, .network-duel__status) {
+.network-duel__side:not(:first-child) > :is(.network-duel__points, .network-duel__status) {
   justify-self: start;
 }
 .network-duel__about {
@@ -354,28 +354,28 @@
   font-variant-numeric: lining-nums;
   line-height: 1.25;
 }
-.network-ranked .main-menu__seg {
+:is(.network-ranked, .ranking) .main-menu__seg {
   flex: none;
   overflow: hidden;
   border: 1px solid var(--wood-hi);
   border-radius: 4px;
   background: var(--deep);
 }
-.network-ranked .main-menu__seg-btn {
+:is(.network-ranked, .ranking) .main-menu__seg-btn {
   padding: calc(var(--u) * 10) calc(var(--u) * 18);
   border-radius: 0;
   color: var(--muted);
   font: 500 calc(var(--u) * 16) / 1 var(--font-body);
 }
-.network-ranked .main-menu__seg-btn.is-active {
+:is(.network-ranked, .ranking) .main-menu__seg-btn.is-active {
   background: linear-gradient(var(--bronze-hi), var(--bronze));
   color: var(--ink);
   font-weight: 700;
 }
-.network-ranked .main-menu__seg-btn:focus-visible {
+:is(.network-ranked, .ranking) .main-menu__seg-btn:focus-visible {
   outline-offset: -3px;
 }
-.network-ranked .main-menu__seg-btn.is-active:focus-visible {
+:is(.network-ranked, .ranking) .main-menu__seg-btn.is-active:focus-visible {
   outline-color: var(--ink);
 }
 
@@ -777,18 +777,18 @@
   .network-pool__grid.is-long {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .network-ranked .network-duel {
+  .network-menu .network-duel {
     grid-template-columns: minmax(0, 1fr) calc(var(--u) * 104) minmax(0, 1fr);
   }
-  .network-duel__side.is-own,
-  .network-duel__side:not(.is-own, .network-duel__free) {
+  .network-duel__side:first-child,
+  .network-duel__side:not(:first-child, .network-duel__free) {
     grid-template: "name" auto "points" auto "status" auto "about" auto / minmax(0, 1fr);
     padding-inline: calc(var(--u) * 10);
   }
-  .network-duel__side.is-own > :is(.network-duel__points, .network-duel__status) {
+  .network-duel__side:first-child > :is(.network-duel__points, .network-duel__status) {
     justify-self: start;
   }
-  .network-duel__side:not(.is-own) > :is(.network-duel__points, .network-duel__status) {
+  .network-duel__side:not(:first-child) > :is(.network-duel__points, .network-duel__status) {
     justify-self: end;
   }
   .network-ranked__main.is-over {

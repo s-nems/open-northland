@@ -7,13 +7,13 @@ import {
   ratingPoints,
   ratingScale,
 } from '../../../../../src/entries/main-menu/ranked/profile/chart-model.js';
-import { accountId, OGAR, openWindow, PAST, PROFILE, player } from '../server.js';
+import { accountId, OGAR, openWindow, PAST, PROFILE, player, SEASON } from '../server.js';
 
 afterEach(() => document.body.replaceChildren());
 
 const copy = messages().ranking;
 const VIEWER = accountId(2);
-const figures = (view: ReturnType<typeof openWindow>) => view.text('.ranking-figure > dd');
+const figures = (view: ReturnType<typeof openWindow>) => view.text('.ranking-figures dd');
 
 describe('a player profile', () => {
   it('shows the season in numbers, the best one of its history, and the record from the reader’s side', async () => {
@@ -21,18 +21,19 @@ describe('a player profile', () => {
     const view = openWindow({ kind: 'profile', account: OGAR }, () => ({ ...PROFILE, against }), {
       viewer: VIEWER,
     });
-    await vi.waitFor(() => expect(figures(view)).toEqual(['1626', '3', '2-1', '1640', '4-1']));
+    await vi.waitFor(() => expect(figures(view)).toEqual(['3', '1626', '2-1']));
+    expect(view.text('.ranking-best strong')).toEqual(['1640']);
+    expect(view.text('.ranking-against strong')).toEqual(['4-1']);
     expect(view.asked).toEqual([`players/${OGAR}?viewer=${VIEWER}`]);
     expect(view.text('h1 .ranking-player__name')).toEqual(['Ogar']);
-    expect(view.text('.ranking-table--own td').slice(1, 5)).toEqual([
-      'forest',
-      `${copy.results.won}+14`,
-      `Astrid${copy.you}`,
+    expect(view.text('.ranking-table--matches td').slice(1)).toEqual([
+      `${copy.results.won}1626 +14`,
+      `Astrid${copy.you}1584 −16`,
       copy.endings.resigned,
     ]);
   });
 
-  it('switches to a past season and back by its row, badges on the places that earned one', async () => {
+  it('switches to another season and back by its row, with the medal of a place that earned one', async () => {
     const past: RankedProfileAnswer = {
       ...PROFILE,
       season: PAST,
@@ -41,22 +42,21 @@ describe('a player profile', () => {
     const view = openWindow({ kind: 'profile', account: OGAR }, (_, query) =>
       query.get('season') === '1' ? past : PROFILE,
     );
-    await vi.waitFor(() => expect(figures(view)[0]).toBe('1626'));
-    expect(view.text('.ranking-seasons td.is-place')).toEqual(['3', '2']);
-    expect(view.text('.ranking-seasons .ranking-coin')).toEqual(['2']);
+    await vi.waitFor(() => expect(figures(view)[1]).toBe('1626'));
+    expect(view.text('.ranking-seasons td')).toEqual([PAST.name, '2', '1701', '20-9']);
+    expect(view.text('.ranking-seasons [data-medal]')).toEqual(['2']);
+    view.button(PAST.name).focus();
     view.button(PAST.name).click();
-    await vi.waitFor(() => expect(figures(view)[0]).toBe('1701'));
-    expect(view.text('.ranking-seasons [aria-current]')).toEqual([PAST.name]);
+    await vi.waitFor(() => expect(figures(view)[1]).toBe('1701'));
+    expect(document.activeElement).toBe(view.button(SEASON.name));
   });
 
   it('keeps the running season in sight before the first game of it, and has no viewer to compare', async () => {
     const { standing: _, ...rest } = PROFILE;
     const fresh = { ...rest, standing: null, history: [], seasons: PROFILE.seasons.slice(1) };
     const view = openWindow({ kind: 'profile', account: OGAR }, () => fresh);
-    await vi.waitFor(() =>
-      expect(view.text('.ranking-summary .ranking-notice h2')).toEqual([copy.profile.unrated]),
-    );
-    expect(view.text('.ranking-seasons .ranking-open')).toEqual(['Second', 'First']);
+    await vi.waitFor(() => expect(view.text('.network-own')[0]).toBe(`${SEASON.name}${copy.empty.unrated}`));
+    expect(view.text('.ranking-seasons .ranking-open')).toEqual([PAST.name]);
     expect(view.root.querySelector('.ranking-chart')).toBeNull();
     expect(figures(view)).toEqual([]);
   });
@@ -69,7 +69,7 @@ describe('a player profile', () => {
     await vi.waitFor(() => expect(deleted.text('h1 .ranking-player')).toEqual([copy.deleted]));
     deleted.close();
     const nobody = openWindow({ kind: 'profile', account: OGAR }, () => 404);
-    await vi.waitFor(() => expect(nobody.text('.ranking-notice h2')).toEqual([copy.failures.noPlayer]));
+    await vi.waitFor(() => expect(nobody.text('.ranking-notice__title')).toEqual([copy.failures.noPlayer]));
     // Asking again would not help.
     expect(nobody.root.querySelector('.ranking-notice button')).toBeNull();
   });

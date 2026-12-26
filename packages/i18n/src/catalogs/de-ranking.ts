@@ -1,9 +1,9 @@
 export const deRanking = {
   title: 'Rangliste',
-  close: 'Rangliste schließen',
   table: 'Tabelle',
   matches: 'Partien',
   season: 'Saison',
+  since: 'seit {date}',
   seasonStates: {
     running: 'läuft',
     closing: 'letzte Ergebnisse offen',
@@ -16,10 +16,10 @@ export const deRanking = {
     ap: 'Asien',
   },
   search: 'Spieler suchen',
-  showMe: 'Zeig mich',
-  notInSeason:
-    'Du hast in dieser Saison noch keinen Platz. Den bekommst du mit deiner ersten beendeten Partie.',
-  notInPastSeason: 'Du hast in dieser Saison nicht gespielt.',
+  inTable: 'In der Tabelle',
+  ownProfile: 'Mein Profil',
+  recent: 'Letzte Partien',
+  yours: 'Deine Partien',
   players: {
     one: '{count} Spieler',
     few: '{count} Spieler',
@@ -51,14 +51,13 @@ export const deRanking = {
   medal: 'Platz {place}, {season}',
   empty: {
     noSeason: 'Es gibt noch keine Saison',
-    noSeasonHint: 'Mit der ersten beginnt die Tabelle.',
     seasonStarts: '{season} beginnt am {date}.',
     nobody: 'Noch hat niemand gespielt',
-    nobodyHint: 'Die erste beendete Partie eröffnet die Tabelle.',
     nobodyHere: 'Aus dieser Region hat in dieser Saison niemand gespielt.',
     notFound: 'Kein Spieler mit „{text}“ im Namen',
     clear: 'Suche löschen',
     noMatches: 'Noch keine Partien',
+    unrated: 'Keine beendeten Partien in dieser Saison',
   },
   failures: {
     unreachable: 'Der Server antwortet nicht',
@@ -71,14 +70,12 @@ export const deRanking = {
     retry: 'Erneut versuchen',
   },
   profile: {
-    last: 'Letztes Spiel: {when}',
     best: 'Höchststand',
     against: 'Du gegen diesen Spieler',
-    unrated: 'Keine beendeten Partien in dieser Saison',
     chart: 'Punkte nach jedem Spiel',
     chartGame: 'Spiel {game}',
     chartStart: 'Beginn der Saison',
-    seasons: 'Saisons',
+    seasons: 'Andere Saisons',
   },
   results: {
     won: 'Sieg',
@@ -102,6 +99,7 @@ export const deRanking = {
     voided: 'Annulliert',
   },
   match: {
+    title: 'Partie',
     said: {
       won: '{winner} hat gewonnen.',
       map: '{winner} hat das Ziel der Karte erreicht.',

@@ -132,6 +132,6 @@ export function ratingChart(points: readonly RatingPoint[]): HTMLElement {
     node('span', '', end?.at == null ? '' : formatDay(end.at)),
   );
   ends.lang = bcp47Tag();
-  chart.append(node('p', 'ranking-chart__caption', copy.chart), plot, ends);
+  chart.append(plot, ends);
   return chart;
 }

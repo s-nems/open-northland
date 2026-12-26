@@ -1,107 +1,70 @@
-import type { RankedRegion, RankedSeason } from '@open-northland/data';
+import type { RankedLadderAnswer, RankedMatch, RankedRegion, RankedSeason } from '@open-northland/data';
 import { RANKED_REGIONS } from '@open-northland/data';
 import { countText, messages } from '@open-northland/i18n';
-import { type DropdownChoice, dropdownControl } from '@open-northland/ui/parts/dropdown';
+import { dropdownControl } from '@open-northland/ui/parts/dropdown';
 import { quietTextField } from '@open-northland/ui/parts/text-field';
 import { node } from '../../dom.js';
 import type { RankingContext, RankingPage } from '../context.js';
-import { formatDay, formatDays } from '../format.js';
 import { matchList } from '../matches/list.js';
+import { recentCard } from '../matches/recent.js';
+import { card, pageColumns } from '../parts.js';
+import { ownCard, seasonCard } from './cards.js';
 import { type StandingsFilter, standings } from './standings.js';
 
 type View = 'table' | 'matches';
 const VIEWS: readonly View[] = ['table', 'matches'];
 const EVERYWHERE = 'all';
-/** The dropdown's word for the running season while the server has not named the seasons. */
-const RUNNING = 'running';
 /** A pause in typing this long asks the server. */
 const SEARCH_PAUSE_MS = 250;
 /** As long as an account name gets. */
 const MAX_SEARCH = 20;
 
-/** A season as the list names it: the running one by its state, a past one by its days. */
-function seasonChoice({ id, name, state, startsAt, endsAt }: RankedSeason): DropdownChoice<string> {
-  const states = messages().ranking.seasonStates;
-  const detail =
-    state === 'running' || state === 'closing'
-      ? states[state]
-      : endsAt === null
-        ? formatDay(startsAt)
-        : formatDays(startsAt, endsAt);
-  return { id: String(id), label: name, detail };
-}
-
-/** The first page: the table of a season, or its matches. */
+/** The first page: the table of a season or its matches, and beside them the season and the reader's place. */
 export function tablePage(context: RankingContext): RankingPage {
   const copy = messages().ranking;
-  const element = node('div', 'ranking-page ranking-page--table');
   let seasons: Promise<readonly RankedSeason[]> = Promise.resolve([]);
-  /** The last one that began. */
-  let newest: RankedSeason | null = null;
+  /** The ones that began, the newest first. */
+  let begun: readonly RankedSeason[] = [];
   let filter: StandingsFilter = { season: null, region: null, text: '' };
+  /** The season the cards are about, null until the server named it. */
+  let season: RankedSeason | null = null;
+  /** Everybody in it, whatever the filter leaves of them. */
+  let players = 0;
+  let matchTotal: number | null = null;
+  /** Where the players of the season seen so far play from. */
+  let regions = new Set<RankedRegion>();
   let view: View = 'table';
   let viewer: string | null = null;
-
-  const count = node('p', 'ranking-count');
-  count.setAttribute('role', 'status');
-  const message = node('p', 'ranking-message');
-  message.setAttribute('role', 'status');
-  const say = (text: string): void => {
-    message.textContent = text;
-    message.hidden = text === '';
-  };
-  say('');
 
   const table = standings({
     context,
     seasons: () => seasons,
-    retry: () => {
+    retry() {
       seasons = nameSeasons();
-      show();
+      table.show(filter);
     },
-    onCount(total) {
-      if (view === 'table') count.textContent = total === null ? '' : countText(copy.players, total);
-    },
+    onAnswer: (answer) => take(answer),
     clearSearch() {
       search.value = '';
       refilter({ text: '' });
       search.focus();
     },
   });
-  const matches = matchList({
-    context,
-    onCount(total) {
-      if (view === 'matches') count.textContent = total === null ? '' : countText(copy.matchCount, total);
-    },
-  });
+  const matches = matchList({ context });
 
-  const show = (): void => {
-    say('');
-    count.textContent = '';
-    table.element.hidden = view !== 'table';
-    matches.element.hidden = view !== 'matches';
-    for (const part of [region.root, search, showMe]) part.hidden = view !== 'table';
-    if (viewer === null) showMe.hidden = true;
-    if (view === 'table') table.show(filter);
-    else matches.show({ season: filter.season ?? newest?.id });
-  };
   const refilter = (change: Partial<StandingsFilter>): void => {
     clearTimeout(typing);
     filter = { ...filter, ...change };
-    show();
+    table.show(filter);
+  };
+  /** Everybody again, in the running season or the one picked. */
+  const clearFilters = (next: number | null): void => {
+    clearTimeout(typing);
+    search.value = '';
+    region.setActive(EVERYWHERE);
+    filter = { season: next, region: null, text: '' };
   };
 
-  const season = dropdownControl<string>({
-    label: copy.season,
-    className: 'main-menu__dropdown',
-    entries: [{ id: RUNNING, label: copy.season }],
-    active: RUNNING,
-    onPick(id) {
-      season.setActive(id);
-      refilter({ season: Number(id) });
-    },
-  });
-  season.setDisabled(true);
   const region = dropdownControl<RankedRegion | typeof EVERYWHERE>({
     label: copy.region,
     className: 'main-menu__dropdown',
@@ -115,7 +78,7 @@ export function tablePage(context: RankingContext): RankingPage {
       refilter({ region: id === EVERYWHERE ? null : id });
     },
   });
-  const search = quietTextField(node('input', 'ranking-search'));
+  const search = quietTextField(node('input'));
   search.type = 'search';
   search.maxLength = MAX_SEARCH;
   search.placeholder = copy.search;
@@ -126,72 +89,131 @@ export function tablePage(context: RankingContext): RankingPage {
     const text = search.value.trim();
     if (text !== filter.text) typing = setTimeout(() => refilter({ text }), SEARCH_PAUSE_MS);
   });
-  const showMe = node('button', 'main-menu__ghost', copy.showMe);
-  showMe.type = 'button';
-  showMe.hidden = true;
-  showMe.addEventListener('click', () => {
-    if (viewer === null) return;
-    clearTimeout(typing);
-    search.value = '';
-    region.setActive(EVERYWHERE);
-    filter = { ...filter, region: null, text: '' };
-    say('');
-    void table.showPlayer(filter, viewer).then((found) => {
-      if (found !== false) return;
-      const past = table.season()?.state !== 'running';
-      say(past ? copy.notInPastSeason : copy.notInSeason);
-    });
-  });
+  const found = node('span', 'ranking-aside');
+  found.setAttribute('role', 'status');
+  const filters = node('div', 'ranking-filters');
+  filters.append(region.root, search, found);
+  const showFilters = (): void => {
+    filters.hidden = players === 0;
+    region.root.hidden = regions.size < 2;
+  };
+  showFilters();
 
-  const tabs = node('div', 'main-menu__seg ranking-tabs');
+  const seasonPart = seasonCard((id) => {
+    clearFilters(id);
+    table.show(filter);
+  });
+  const own = ownCard({
+    showInTable() {
+      if (viewer === null) return;
+      setView('table');
+      clearFilters(filter.season);
+      void table.showPlayer(filter, viewer);
+    },
+    openProfile() {
+      if (viewer !== null) context.go({ kind: 'profile', account: viewer, season: season?.id });
+    },
+  });
+  /** The last matches of the season, everybody's and the reader's own; null while they are not known. */
+  let latest: readonly RankedMatch[] | null = null;
+  let yours: readonly RankedMatch[] | null = null;
+  const recent = recentCard(context);
+  /** Beside everybody's matches stand the reader's own. */
+  const showRecent = (): void => {
+    if (view === 'table') recent.show(copy.recent, latest, null);
+    else recent.show(copy.yours, yours, viewer);
+  };
+
+  const showSeason = (): void => {
+    if (season !== null) seasonPart.show(season, begun, { players, matches: matchTotal });
+  };
+  /** The cards of a season that was not shown before. */
+  const loadCards = async (of: RankedSeason): Promise<void> => {
+    const [played, profile] = await Promise.all([
+      context.api.matches({ season: of.id }),
+      context.viewer.then((id) => {
+        viewer = id;
+        return id === null ? null : context.api.profile(id, { season: of.id });
+      }),
+    ]);
+    if (season !== of || context.closed.aborted) return;
+    if (played.ok) {
+      matchTotal = played.value.total;
+      latest = played.value.matches;
+      showSeason();
+    }
+    if (profile === null) own.show(null, false);
+    else if (profile.ok) {
+      own.show(profile.value.standing, true);
+      yours = profile.value.matches.matches;
+    }
+    showRecent();
+  };
+  function take(answer: RankedLadderAnswer | null): void {
+    page.side.hidden = answer === null || answer.season === null;
+    if (answer === null || answer.season === null) return;
+    const other = answer.season.id !== season?.id;
+    if (other) {
+      regions = new Set();
+      matchTotal = null;
+      if (view === 'matches') matches.show({ season: answer.season.id });
+    }
+    season = answer.season;
+    const narrowed = filter.region !== null || filter.text !== '';
+    found.textContent = narrowed ? countText(copy.players, answer.total) : '';
+    if (!narrowed) {
+      players = answer.total;
+      for (const { region: from } of answer.rows) if (from !== null) regions.add(from);
+      showFilters();
+    }
+    showSeason();
+    if (other) void loadCards(season);
+  }
+
+  const lists = {
+    table: card(messages().network.players, 'ranking-list', filters),
+    matches: card(copy.matches, 'ranking-list'),
+  };
+  lists.table.append(table.element);
+  lists.matches.append(matches.element);
+  const page = pageColumns();
+  page.show(Object.values(lists), [seasonPart.element, own.element, recent.element]);
+
+  const tabs = node('div', 'main-menu__seg');
   tabs.setAttribute('role', 'group');
   tabs.setAttribute('aria-label', copy.title);
   const tabButtons = VIEWS.map((id) => {
     const button = node('button', 'main-menu__seg-btn', copy[id]);
     button.type = 'button';
-    button.addEventListener('click', () => {
-      if (view === id) return;
-      view = id;
-      markTab();
-      show();
-    });
+    button.addEventListener('click', () => setView(id));
     return { id, button };
   });
-  const markTab = (): void => {
+  tabs.append(...tabButtons.map(({ button }) => button));
+  function setView(next: View): void {
+    const changed = view !== next;
+    view = next;
     for (const { id, button } of tabButtons) {
       button.classList.toggle('is-active', id === view);
       button.setAttribute('aria-pressed', String(id === view));
+      lists[id].hidden = id !== view;
     }
-  };
-  markTab();
-  tabs.append(...tabButtons.map(({ button }) => button));
-  const toolbar = node('div', 'ranking-toolbar');
-  toolbar.append(season.root, region.root, search, showMe, count);
-  element.append(toolbar, message, table.element, matches.element);
+    showRecent();
+    if (changed && view === 'matches') matches.show({ season: season?.id });
+  }
+  setView(view);
 
   async function nameSeasons(): Promise<readonly RankedSeason[]> {
     const answer = await context.api.seasons();
     if (!answer.ok || context.closed.aborted) return [];
-    const begun = answer.value.seasons.filter(({ state }) => state !== 'upcoming');
-    newest = begun[0] ?? null;
-    season.root.hidden = newest === null;
-    if (newest !== null) {
-      season.setEntries(begun.map(seasonChoice));
-      season.setActive(String(filter.season ?? newest.id));
-      season.setDisabled(false);
-    }
+    begun = answer.value.seasons.filter(({ state }) => state !== 'upcoming');
+    showSeason();
     return answer.value.seasons;
   }
   seasons = nameSeasons();
-  void context.viewer.then((id) => {
-    if (context.closed.aborted) return;
-    viewer = id;
-    showMe.hidden = id === null || view !== 'table';
-  });
-  show();
+  table.show(filter);
 
   return {
-    element,
+    element: page.element,
     heading: node('span', '', copy.title),
     tools: tabs,
     name: () => copy.title,

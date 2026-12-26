@@ -1,28 +1,58 @@
 // @vitest-environment jsdom
-import { messages } from '@open-northland/i18n';
+import { countText, messages } from '@open-northland/i18n';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { pageSpans } from '../../../../src/entries/main-menu/ranked/paged-rows.js';
-import { ladder, OGAR, openWindow, PAST, player, type Says, SEASON, standing } from './server.js';
+import {
+  accountId,
+  ladder,
+  MATCH,
+  matchesOf,
+  OGAR,
+  openWindow,
+  PAST,
+  PROFILE,
+  player,
+  type Says,
+  SEASON,
+  standing,
+} from './server.js';
 
 afterEach(() => document.body.replaceChildren());
 
 const copy = messages().ranking;
 const ROWS = [
-  standing(1, player(3, 'Sigrun')),
+  standing(1, player(3, 'Sigrun'), 'eu'),
   // Banned before the account was deleted.
   standing(2, player(4, null, true)),
   standing(3, player(5, 'Torvald', true)),
   standing(4, player(1, 'Ogar')),
 ];
-const seasons = { seasons: [SEASON, PAST] };
+/** The server with `table` as its ladder. */
 const shows =
-  (table: ReturnType<typeof ladder>): Says =>
-  (path) =>
-    path === 'seasons' ? seasons : table;
+  (table: (query: URLSearchParams) => unknown, profile: unknown = PROFILE): Says =>
+  (path, query) => {
+    if (path === 'seasons') return { seasons: [SEASON, PAST] };
+    if (path === 'matches') return matchesOf(MATCH);
+    return path === 'ladder' ? table(query) : profile;
+  };
+const titles = (view: ReturnType<typeof openWindow>) => view.text('.ranking-notice__title');
+const pick = (view: ReturnType<typeof openWindow>, label: string): void =>
+  [...view.root.querySelectorAll<HTMLElement>('[role="option"]')]
+    .find(({ textContent }) => textContent?.startsWith(label))
+    ?.click();
+const searchField = (view: ReturnType<typeof openWindow>): HTMLInputElement => {
+  const search = view.root.querySelector<HTMLInputElement>('input[type="search"]');
+  if (search === null) throw new Error('no search');
+  return search;
+};
 
 describe('the season table', () => {
   it('opens on the running season and tells deleted, banned and own accounts apart', async () => {
-    const view = openWindow({ kind: 'table' }, shows(ladder(ROWS)), { viewer: OGAR });
+    const view = openWindow(
+      { kind: 'table' },
+      shows(() => ladder(ROWS)),
+      { viewer: OGAR },
+    );
     await vi.waitFor(() => expect(view.text('tr.is-own .is-place')).toEqual(['4']));
     expect(view.asked).toContain('ladder');
     expect(view.text('td.is-player')).toEqual([
@@ -32,22 +62,7 @@ describe('the season table', () => {
       `Ogar${copy.you}`,
     ]);
     expect(view.text('tbody tr:first-child td')).toMatchObject(['1', 'Sigrun', '1799', '9-1', {}]);
-    // Only a real account's name carries the mark.
-    expect(view.root.querySelectorAll('.is-deleted .ranking-mark')).toHaveLength(0);
-    expect(view.root.querySelectorAll('td .ranking-mark')).toHaveLength(3);
-  });
-
-  it('gives the first three a badge once the season is final', async () => {
-    const says: Says = (path, query) =>
-      path === 'seasons' ? seasons : ladder(ROWS, query.get('season') === '1' ? PAST : SEASON);
-    const view = openWindow({ kind: 'table' }, says);
-    await vi.waitFor(() => expect(view.text('td.is-place')).toHaveLength(4));
-    expect(view.text('.ranking-coin')).toEqual([]);
-    const past = [...view.root.querySelectorAll<HTMLElement>('[role="option"]')].find((option) =>
-      option.textContent?.startsWith(PAST.name),
-    );
-    past?.click();
-    await vi.waitFor(() => expect(view.text('.ranking-coin')).toEqual(['1', '2', '3']));
+    expect(view.text('[data-medal]')).toEqual(['1', '2', '3']);
   });
 
   it('says why it is empty: no season, nobody yet, nobody of the region, no such name', async () => {
@@ -55,32 +70,60 @@ describe('the season table', () => {
     const none = openWindow({ kind: 'table' }, (path) =>
       path === 'seasons' ? { seasons: [planned] } : ladder([], null),
     );
-    await vi.waitFor(() => expect(none.text('.ranking-notice h2')).toEqual([copy.empty.noSeason]));
-    expect(none.text('.ranking-notice p')[0]).toContain(planned.name);
+    await vi.waitFor(() => expect(titles(none)).toEqual([copy.empty.noSeason]));
+    expect(none.text('.ranking-notice p')[1]).toContain(planned.name);
     none.close();
 
-    const nobody = openWindow({ kind: 'table' }, shows(ladder([])));
-    await vi.waitFor(() => expect(nobody.text('.ranking-notice h2')).toEqual([copy.empty.nobody]));
-    [...nobody.root.querySelectorAll<HTMLElement>('[role="option"]')]
-      .find(({ textContent }) => textContent === copy.regions.ap)
-      ?.click();
-    await vi.waitFor(() => expect(nobody.text('.ranking-notice h2')).toEqual([copy.empty.nobodyHere]));
-    expect(nobody.asked.at(-1)).toBe('ladder?region=ap');
+    const nobody = openWindow(
+      { kind: 'table' },
+      shows(() => ladder([])),
+    );
+    await vi.waitFor(() => expect(titles(nobody)).toEqual([copy.empty.nobody]));
+    // Nobody to look for.
+    expect(searchField(nobody).closest('[hidden]')).not.toBeNull();
     nobody.close();
+
+    const rows = [...ROWS, standing(5, player(6, 'Dave'), 'na')];
+    const abroad = openWindow(
+      { kind: 'table' },
+      shows((query) => ladder(query.has('region') ? [] : rows)),
+    );
+    await vi.waitFor(() => expect(abroad.text('td.is-place')).toHaveLength(5));
+    pick(abroad, copy.regions.ap);
+    await vi.waitFor(() => expect(titles(abroad)).toEqual([copy.empty.nobodyHere]));
+    expect(abroad.asked.at(-1)).toBe('ladder?region=ap');
+  });
+
+  it('asks for a region only where the players come from several', async () => {
+    const region = (view: ReturnType<typeof openWindow>) =>
+      view.root.querySelector(`button[aria-label="${copy.region}"]`)?.closest('[hidden]') ?? null;
+    const near = openWindow(
+      { kind: 'table' },
+      shows(() => ladder(ROWS)),
+    );
+    await vi.waitFor(() => expect(near.text('td.is-place')).toHaveLength(4));
+    expect(region(near)).not.toBeNull();
+    near.close();
+    const far = openWindow(
+      { kind: 'table' },
+      shows(() => ladder([...ROWS, standing(5, player(6, 'Dave'), 'na')])),
+    );
+    await vi.waitFor(() => expect(far.text('td.is-place')).toHaveLength(5));
+    expect(region(far)).toBeNull();
   });
 
   it('searches once the typing pauses and finds its way back from no such name', async () => {
-    const view = openWindow({ kind: 'table' }, (path, query) =>
-      path === 'seasons' ? seasons : ladder(query.has('q') ? [] : ROWS),
+    const view = openWindow(
+      { kind: 'table' },
+      shows((query) => ladder(query.has('q') ? [] : ROWS)),
     );
     await vi.waitFor(() => expect(view.text('td.is-place')).toHaveLength(4));
-    const search = view.root.querySelector<HTMLInputElement>('input[type="search"]');
-    if (search === null) throw new Error('no search');
+    const search = searchField(view);
     for (const typed of ['N', 'Ni', 'Nikt']) {
       search.value = typed;
       search.dispatchEvent(new Event('input'));
     }
-    await vi.waitFor(() => expect(view.text('.ranking-notice h2')[0]).toContain('Nikt'));
+    await vi.waitFor(() => expect(titles(view)[0]).toContain('Nikt'));
     expect(view.asked.filter((path) => path.includes('q='))).toEqual(['ladder?q=Nikt']);
     view.button(copy.empty.clear).click();
     await vi.waitFor(() => expect(view.text('td.is-place')).toHaveLength(4));
@@ -89,44 +132,81 @@ describe('the season table', () => {
 
   it('asks again on demand when the server did not answer', async () => {
     let up = false;
-    const view = openWindow({ kind: 'table' }, (path, query, request) =>
-      up ? shows(ladder(ROWS))(path, query, request) : null,
-    );
-    await vi.waitFor(() => expect(view.text('.ranking-notice h2')).toEqual([copy.failures.unreachable]));
+    const says = shows(() => ladder(ROWS));
+    const view = openWindow({ kind: 'table' }, (...asked) => (up ? says(...asked) : null));
+    await vi.waitFor(() => expect(titles(view)).toEqual([copy.failures.unreachable]));
     up = true;
     view.button(copy.failures.retry).click();
     await vi.waitFor(() => expect(view.text('td.is-place')).toHaveLength(4));
     // The list of seasons, which failed too, is there again.
     await vi.waitFor(() => expect(view.text('[role="option"]').join()).toContain(PAST.name));
   });
+});
 
-  it('lays the table around the reader, or says that they have no place in it', async () => {
-    let placed = true;
-    const view = openWindow(
-      { kind: 'table' },
-      (path, query) => {
-        if (path === 'seasons') return seasons;
-        const rows = ROWS.filter(({ player: { id } }) => placed || id !== OGAR);
-        return query.has('around')
-          ? { ...ladder(rows), total: 90, offset: 60 }
-          : { ...ladder(rows), total: 90 };
-      },
-      { viewer: OGAR },
-    );
-    await vi.waitFor(() => expect(view.button(copy.showMe).hidden).toBe(false));
-    view.button(copy.showMe).click();
-    await vi.waitFor(() => expect(view.root.querySelector('tr.is-found.is-own')).not.toBeNull());
-    expect(view.asked.at(-1)).toBe(`ladder?around=${OGAR}`);
-    placed = false;
-    view.button(copy.showMe).click();
-    await vi.waitFor(() => expect(view.text('.ranking-page > .ranking-message')).toEqual([copy.notInSeason]));
+describe('the cards beside the table', () => {
+  const recent = (view: ReturnType<typeof openWindow>) => view.text('.ranking-recent bdi');
+
+  it('tell of the season, the reader and the last matches, and follow another season', async () => {
+    const past = { ...PROFILE, standing: { ...ROWS[0], place: 2, rating: 1701 } };
+    const says: Says = (path, query, request) =>
+      shows(
+        () =>
+          ladder(
+            query.get('season') === '1' ? ROWS.slice(0, 2) : ROWS,
+            query.get('season') === '1' ? PAST : SEASON,
+          ),
+        query.get('season') === '1' ? past : PROFILE,
+      )(path, query, request);
+    const view = openWindow({ kind: 'table' }, says, { viewer: OGAR });
+    const about = () => view.text('.ranking-season .network-menu__muted')[0];
+    await vi.waitFor(() => expect(view.text('.ranking-figures dd')).toEqual(['3', '1626', '2-1']));
+    expect(about()).toContain(countText(copy.players, 4));
+    expect(about()).toContain(countText(copy.matchCount, 1));
+    // The winner first.
+    expect(recent(view)).toEqual(['Ogar', 'Astrid']);
+
+    pick(view, PAST.name);
+    await vi.waitFor(() => expect(view.text('.ranking-figures dd')[1]).toBe('1701'));
+    expect(about()).toContain(countText(copy.players, 2));
+
+    view.button(copy.matches).click();
+    // Beside everybody's matches the reader's own, told by the opponent.
+    expect(recent(view)).toEqual(['Astrid']);
   });
 
-  it('offers nothing personal to a reader without an account', async () => {
-    const view = openWindow({ kind: 'table' }, shows(ladder(ROWS)));
-    await vi.waitFor(() => expect(view.text('td.is-place')).toHaveLength(4));
-    expect(view.button(copy.showMe).hidden).toBe(true);
-    expect(view.root.querySelector('.is-own')).toBeNull();
+  it('lead the reader to their row, wherever in the table it is', async () => {
+    const view = openWindow(
+      { kind: 'table' },
+      shows((query) => ({ ...ladder(ROWS), total: 90, offset: query.has('around') ? 60 : 0 })),
+      { viewer: OGAR },
+    );
+    await vi.waitFor(() => view.button(copy.inTable));
+    view.button(copy.matches).click();
+    view.button(copy.inTable).click();
+    await vi.waitFor(() => expect(view.root.querySelector('tr.is-found.is-own')).not.toBeNull());
+    expect(view.asked).toContain(`ladder?around=${OGAR}`);
+  });
+
+  it('say so to a reader without a match in the season or without an account', async () => {
+    const fresh = openWindow(
+      { kind: 'table' },
+      shows(() => ladder(ROWS), { ...PROFILE, standing: null }),
+      {
+        viewer: accountId(9),
+      },
+    );
+    await vi.waitFor(() => expect(fresh.text('.network-own').join()).toContain(copy.empty.unrated));
+    expect(fresh.button(copy.inTable).hidden).toBe(true);
+    fresh.close();
+
+    const stranger = openWindow(
+      { kind: 'table' },
+      shows(() => ladder(ROWS)),
+    );
+    const { signedOut } = messages().networkRanked.own;
+    await vi.waitFor(() => expect(stranger.text('.network-own').join()).toContain(signedOut));
+    expect(() => stranger.button(copy.ownProfile)).toThrow();
+    expect(stranger.root.querySelector('.is-own')).toBeNull();
   });
 });
 

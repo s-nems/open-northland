@@ -2,22 +2,30 @@ import type { ApiResult } from '@open-northland/client-shell/api/client';
 import { messages } from '@open-northland/i18n';
 import { node } from '../dom.js';
 
+interface NoticeAction {
+  readonly label: string;
+  readonly run: () => void;
+}
+
 /** What stands in place of a list or a page that has nothing to show. */
-export function notice(
-  title: string,
-  hint = '',
-  action?: { readonly label: string; readonly run: () => void },
-): HTMLElement {
+export function notice(title: string, hint = '', action?: NoticeAction): HTMLElement {
   const box = node('div', 'ranking-notice');
   box.setAttribute('role', 'status');
-  box.append(node('h2', '', title));
-  if (hint !== '') box.append(node('p', '', hint));
+  box.append(node('p', 'ranking-notice__title', title));
+  if (hint !== '') box.append(node('p', 'network-menu__muted', hint));
   if (action !== undefined) {
     const button = node('button', 'main-menu__ghost', action.label);
     button.type = 'button';
     button.addEventListener('click', action.run);
     box.append(button);
   }
+  return box;
+}
+
+/** {@link notice} under the game's shield, where a whole panel is empty. */
+export function emptyPanel(title: string, hint = ''): HTMLElement {
+  const box = notice(title, hint);
+  box.classList.add('has-shield');
   return box;
 }
 

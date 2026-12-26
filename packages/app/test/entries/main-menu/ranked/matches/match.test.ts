@@ -69,10 +69,11 @@ const open = (match: RankedMatch) => openWindow({ kind: 'match', id: match.id },
 describe('a match page', () => {
   it('names the winner first with the points before and after', async () => {
     const view = open({ ...MATCH, weight: 0.5 });
-    await vi.waitFor(() => expect(view.text('.ranking-side .ranking-player')).toEqual(['Ogar', 'Astrid']));
+    await vi.waitFor(() => expect(view.text('.network-duel h2')).toEqual(['Ogar', 'Astrid']));
     expect(view.text('.ranking-facts dd')).toContain('×2');
-    expect(view.text('.ranking-side__points')).toEqual(['1626+14', '1584−16']);
-    expect(view.text('.ranking-match__told > .ranking-aside-line')[0]).toContain('50%');
+    expect(view.text('.network-duel__points')).toEqual(['1626', '1584']);
+    expect(view.text('.network-duel__status')).toEqual(['+14', '−16']);
+    expect(view.text('.network-duel__note')[0]).toContain('50%');
   });
 
   it('tells the minutes the players sat there from the time in the game, as the result window writes it', async () => {
@@ -91,7 +92,7 @@ describe('a match page', () => {
 
   it('takes a report of the other player from one signed in, and none from anybody else', async () => {
     const stranger = open(MATCH);
-    await vi.waitFor(() => expect(stranger.text('.ranking-side')).toHaveLength(2));
+    await vi.waitFor(() => expect(stranger.text('.network-duel h2')).toHaveLength(2));
     expect(() => stranger.button(copy.report.open)).toThrow();
     stranger.close();
 
@@ -108,18 +109,19 @@ describe('a match page', () => {
     );
     await vi.waitFor(() => view.button(copy.report.open));
     view.button(copy.report.open).click();
-    expect(view.text('form h2')[0]).toContain('Astrid');
-    [...view.root.querySelectorAll('label')]
+    const form = document.querySelector('form');
+    if (form === null) throw new Error('no form');
+    expect(form.closest('dialog')?.querySelector('h2')?.textContent).toContain('Astrid');
+    [...form.querySelectorAll('label')]
       .find((label) => label.textContent === copy.report.reasons.abuse)
       ?.click();
-    const send = (): void => view.root.querySelector('form')?.requestSubmit();
-    send();
-    await vi.waitFor(() => expect(view.text('form .ranking-message')).toEqual([copy.report.failed]));
-    status204 = true;
-    send();
+    form.requestSubmit();
     await vi.waitFor(() =>
-      expect(view.text('.ranking-match__actions > .ranking-message')).toEqual([copy.report.sent]),
+      expect(form.querySelector('[role="status"]')?.textContent).toBe(copy.report.failed),
     );
+    status204 = true;
+    form.requestSubmit();
+    await vi.waitFor(() => expect(view.text('.ranking-sent')).toEqual([copy.report.sent]));
     expect(bodies.at(-1)).toEqual({ player: accountId(2), reason: 'abuse', note: '' });
     expect(view.button(copy.report.open).disabled).toBe(true);
   });

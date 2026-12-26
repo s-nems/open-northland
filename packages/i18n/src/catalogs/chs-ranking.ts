@@ -1,9 +1,9 @@
 export const chsRanking = {
   title: '排行榜',
-  close: '关闭排行榜',
   table: '排名',
   matches: '比赛',
   season: '赛季',
+  since: '{date} 开始',
   seasonStates: {
     running: '进行中',
     closing: '等待最后的结果',
@@ -16,9 +16,10 @@ export const chsRanking = {
     ap: '亚洲',
   },
   search: '搜索玩家',
-  showMe: '找到我',
-  notInSeason: '你在本赛季还没有名次。打完第一场比赛后就会有。',
-  notInPastSeason: '你没有参加这个赛季。',
+  inTable: '在排名中显示',
+  ownProfile: '我的资料',
+  recent: '最近的比赛',
+  yours: '你的比赛',
   players: {
     one: '{count} 名玩家',
     few: '{count} 名玩家',
@@ -50,14 +51,13 @@ export const chsRanking = {
   medal: '{season} 第 {place} 名',
   empty: {
     noSeason: '还没有赛季',
-    noSeasonHint: '第一个赛季开始后会显示排名。',
     seasonStarts: '{season} 将于 {date} 开始。',
     nobody: '还没有人比赛',
-    nobodyHint: '第一场比赛结束后会显示排名。',
     nobodyHere: '本赛季没有来自这个地区的玩家。',
     notFound: '没有名称包含“{text}”的玩家',
     clear: '清除搜索',
     noMatches: '还没有比赛',
+    unrated: '本赛季没有打完的比赛',
   },
   failures: {
     unreachable: '服务器没有响应',
@@ -70,14 +70,12 @@ export const chsRanking = {
     retry: '重试',
   },
   profile: {
-    last: '最近比赛：{when}',
     best: '最高',
     against: '你对这名玩家',
-    unrated: '本赛季没有打完的比赛',
     chart: '每场比赛后的积分',
     chartGame: '第 {game} 场',
     chartStart: '赛季开始',
-    seasons: '赛季',
+    seasons: '其他赛季',
   },
   results: {
     won: '胜',
@@ -101,6 +99,7 @@ export const chsRanking = {
     voided: '已作废',
   },
   match: {
+    title: '比赛',
     said: {
       won: '{winner} 获胜。',
       map: '{winner} 达成了地图目标。',
