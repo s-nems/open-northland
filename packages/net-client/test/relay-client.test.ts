@@ -252,6 +252,17 @@ describe('RelayClient behind a display', () => {
     expect(loadedOf(sent)).toHaveLength(2);
   });
 
+  it('reports a world once on a new socket, though it is shown before the relay asks for it', async () => {
+    const { client, sent } = harness({ open: async () => fixtureWorld() }, true);
+    start(client, null);
+    await client.settled();
+    client.hello();
+    client.worldShown(FIRST_WORLD_ID);
+    expect(loadedOf(sent)).toEqual([]);
+    start(client, null);
+    expect(loadedOf(sent)).toEqual([{ kind: 'loaded', tick: 0, world: DESCRIPTOR_WORLD }]);
+  });
+
   it('forgets a held report when its world is dropped before it is shown', async () => {
     const { client, sent } = harness({ open: async () => fixtureWorld() }, true);
     start(client, null);
@@ -291,6 +302,27 @@ describe('RelayClient under a failing or interrupted world port', () => {
     expect(attempts).toBe(2);
     expect(sent.at(-1)).toEqual({ kind: 'loaded', tick: 0, world: DESCRIPTOR_WORLD });
   });
+
+  it.each([
+    { what: 'the world', opened: true, answer: { kind: 'loaded', tick: 0, world: DESCRIPTOR_WORLD } },
+    { what: 'nothing', opened: false, answer: { kind: 'loaded', tick: null } },
+  ])(
+    'answers once on a new socket when the port gave $what before the start came',
+    async ({ opened, answer }) => {
+      const { client, sent } = harness({
+        open: async () =>
+          opened
+            ? { sim: new Simulation({ seed: 3, content: testContent() }), generation: DESCRIPTOR_WORLD }
+            : null,
+      });
+      start(client, 1);
+      client.hello();
+      await client.settled();
+      start(client, 1);
+      await client.settled();
+      expect(sent.filter(({ kind }) => kind === 'loaded')).toEqual([answer]);
+    },
+  );
 
   it('answers a start repeated while the world opens with the one loaded, and applies each frame once', async () => {
     const gate: { release: (() => void) | null } = { release: null };

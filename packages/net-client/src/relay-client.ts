@@ -612,10 +612,11 @@ export class RelayClient extends RelayLobby implements SessionDriver, RelayClien
     this.reportLoaded();
   }
 
-  /** Tell the relay where the adopted world stands, once the host displays it when it must. */
+  /** Tell the relay where the adopted world stands, once the host displays it when it must. On a new
+   *  socket `startSession` does, after the `start` that asks for it: the relay refuses a second word. */
   private reportLoaded(): void {
     const sim = this.sim;
-    if (sim === null) return;
+    if (sim === null || this.awaitingResume) return;
     if (this.options.awaitsDisplay === true && this.shownWorldId !== this.currentWorldId) {
       this.loadedHeld = true;
       return;
@@ -626,6 +627,7 @@ export class RelayClient extends RelayLobby implements SessionDriver, RelayClien
   }
 
   private askForSnapshot(): void {
+    if (this.awaitingResume) return;
     this.snapshotOwed = true;
     this.send({ kind: 'loaded', tick: null });
   }
