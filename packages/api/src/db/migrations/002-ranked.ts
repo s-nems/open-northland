@@ -1,6 +1,6 @@
 /**
- * Ranked play: seasons, their matches and the table made of them, and the operator's log. Times are epoch
- * milliseconds. Players are named by account id alone, so a deleted account keeps nothing here that says
+ * Ranked play: seasons, their matches and the table made of them, what players and re-runs say about a match,
+ * and the operator's log. Times are epoch milliseconds. Players are named by account id alone, so a deleted account keeps nothing here that says
  * who it was. `standings` and the ratings, places and weight of a match hold what the settled matches of a
  * season add up to and are written anew from them.
  */
@@ -9,7 +9,9 @@ CREATE TABLE seasons (
   id INTEGER PRIMARY KEY,
   name TEXT NOT NULL,
   -- A season lasts until the next one starts.
-  starts_at INTEGER NOT NULL UNIQUE
+  starts_at INTEGER NOT NULL UNIQUE,
+  -- Whether the server has told of the start, so that one while it was down is told of once.
+  announced INTEGER NOT NULL DEFAULT 0 CHECK (announced IN (0, 1))
 ) STRICT;
 
 CREATE TABLE matches (
@@ -30,6 +32,8 @@ CREATE TABLE matches (
   weight REAL,
   recording_sha256 TEXT,
   recording_bytes INTEGER,
+  -- The words of players whose accounts were deleted up to this moment are out of the recording.
+  recording_forgot_to INTEGER NOT NULL DEFAULT 0,
   CHECK ((state = 'running') = (ended_at IS NULL)),
   CHECK (state <> 'settled' OR winner_id IS NOT NULL)
 ) STRICT;
@@ -51,6 +55,45 @@ CREATE TABLE match_players (
   PRIMARY KEY (match_id, account_id)
 ) STRICT, WITHOUT ROWID;
 CREATE INDEX match_players_by_account ON match_players (account_id);
+
+-- What players tell the operator about somebody they met in a match, one word from each player for each
+-- match. Deleting the account that wrote one takes its text along.
+CREATE TABLE match_reports (
+  match_id TEXT NOT NULL REFERENCES matches (id),
+  -- Who reports.
+  account_id TEXT NOT NULL REFERENCES accounts (id),
+  -- Who is reported, one of the match's players.
+  player_id TEXT NOT NULL REFERENCES accounts (id),
+  reason TEXT NOT NULL,
+  note TEXT NOT NULL,
+  at INTEGER NOT NULL,
+  PRIMARY KEY (match_id, account_id)
+) STRICT, WITHOUT ROWID;
+CREATE INDEX match_reports_by_time ON match_reports (at);
+CREATE INDEX match_reports_by_player ON match_reports (player_id);
+
+CREATE TRIGGER match_reports_of_deleted AFTER UPDATE OF deleted_at ON accounts
+WHEN NEW.deleted_at IS NOT NULL
+BEGIN
+  UPDATE match_reports SET note = '' WHERE account_id = NEW.id;
+END;
+
+-- What the server found when it ran a match again from its recording, one row for each match it tried or an
+-- operator asked for. Notes name players by seat, so they say nothing of a deleted account.
+CREATE TABLE match_reruns (
+  match_id TEXT PRIMARY KEY REFERENCES matches (id),
+  -- An operator's request nobody has taken up yet.
+  asked_at INTEGER,
+  -- Set while it runs, so that a server that dies with it does not start it over and over.
+  began_at INTEGER,
+  -- The last run that came to an end, and what came of it.
+  ran_at INTEGER,
+  result TEXT,
+  note TEXT NOT NULL DEFAULT '',
+  -- When to try again what failed for a reason outside the match; null does not.
+  retry_at INTEGER,
+  CHECK ((ran_at IS NULL) = (result IS NULL))
+) STRICT, WITHOUT ROWID;
 
 CREATE TABLE standings (
   season_id INTEGER NOT NULL REFERENCES seasons (id),
