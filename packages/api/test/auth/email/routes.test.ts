@@ -47,10 +47,9 @@ describe('the address of an account', () => {
       },
       log: (event, fields) => logged.push(JSON.stringify([event, fields])),
     });
-    const registered = await server.register('Snems');
+    const registered = await server.register('Snems', FIRST);
     id = registered.id;
     mine = bearer(registered.token);
-    server.auth.emails.confirm(id, { address: FIRST, language: 'eng' });
   });
   afterEach(() => server.close());
 
@@ -231,37 +230,71 @@ describe('the address of an account', () => {
     expect(mails).toHaveLength(before);
   });
 
-  it('leads back past everything a thief did after it, and for no longer than a week', async () => {
-    for (const next of [ADDRESS, 'thief@mail.example', 'another@mail.example']) {
-      await have(next);
-      server.pass(MINUTE);
-    }
-    // The thief comes back by an address of theirs first.
-    expect((await reset(await askReset('thief@mail.example'), code())).status).toBe(200);
-    expect((await reset(await askReset(ADDRESS), code())).status).toBe(200);
-    expect(stored()).toEqual([{ id, address: ADDRESS }]);
+  /** Asks for a reset by each address and expects no mail to any of them. */
+  const leadNowhere = async (...addresses: readonly string[]): Promise<void> => {
     const before = mails.length;
-    for (const lost of ['thief@mail.example', 'another@mail.example']) await askReset(lost);
+    for (const address of addresses) await askReset(address);
     expect(mails).toHaveLength(before);
+  };
+  /** Whether each notice so far tells a way back, by the address it went to. */
+  const promised = async () => {
+    await server.auth.outbox.idle();
+    return notices.map(({ to, text }) => [to, text.includes('Forgot your password?')]);
+  };
 
-    server.pass(7 * DAY);
-    await askReset(FIRST);
-    expect(mails).toHaveLength(before);
+  it('leads back alone, past everything that came after it, and for no longer than a week', async () => {
+    const [thiefs, another] = ['thief@mail.example', 'another@mail.example'];
+    // The owner is still signed in and takes a third address, but the thief's must not lead back for that.
+    for (const next of [thiefs, ADDRESS, another]) {
+      await have(next);
+      server.pass(DAY);
+    }
+    expect(await promised()).toEqual([
+      [FIRST, true],
+      [thiefs, false],
+      [ADDRESS, false],
+    ]);
+    await leadNowhere(thiefs, ADDRESS);
+    server.pass(3 * DAY);
+    const last = await askReset(FIRST);
+    const lastCode = code();
+    server.pass(DAY);
+    await leadNowhere(FIRST, thiefs, ADDRESS);
+    expect((await reset(last, lastCode)).body).toEqual({ error: 'codeEnded' });
+    expect(stored()).toEqual([{ id, address: another }]);
+  });
+
+  it('leads back after a theft that followed a change by its owner, whose newer address does not', async () => {
+    await have(ADDRESS);
+    server.pass(DAY);
+    await have('thief@mail.example');
+    expect(await promised()).toEqual([
+      [FIRST, true],
+      [ADDRESS, false],
+    ]);
+    await leadNowhere(ADDRESS);
+    expect((await reset(await askReset(FIRST), code())).status).toBe(200);
+    expect(stored()).toEqual([{ id, address: FIRST }]);
+    await leadNowhere('thief@mail.example');
   });
 
   it('comes back for good when its owner puts it back, whatever a thief put in between', async () => {
     const thiefs = ['thief@mail.example', 'another@mail.example'];
-    for (const next of thiefs) {
+    for (const next of [...thiefs, FIRST]) {
       await have(next);
-      server.pass(MINUTE);
+      server.pass(DAY);
     }
-    await have(FIRST);
-    const before = mails.length;
-    for (const lost of thiefs) await askReset(lost);
-    expect(mails).toHaveLength(before);
-    expect(notices.map(({ to }) => to)).toEqual([FIRST, ...thiefs]);
-    // The last one leads nowhere, so its reader hears of no way back.
-    expect(notices.map(({ text }) => text.includes('Forgot your password?'))).toEqual([true, true, false]);
+    expect(await promised()).toEqual([
+      [FIRST, true],
+      [thiefs[0], false],
+      [thiefs[1], false],
+    ]);
+    await leadNowhere(...thiefs);
+    server.pass(3 * DAY);
+    await leadNowhere(...thiefs);
+    // It is as if it had never been away: the next change gives it a whole week again.
+    await have('later@mail.example');
+    server.pass(6 * DAY);
     expect((await reset(await askReset(FIRST), code())).status).toBe(200);
   });
 

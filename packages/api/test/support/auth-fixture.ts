@@ -29,7 +29,7 @@ export interface AuthServer {
   pass(ms: number): void;
   call(method: string, path: string, body?: unknown, headers?: Record<string, string>): Promise<Answer>;
   /** An account with a password and an address, signed in over the `token` transport. */
-  register(name: string): Promise<{ id: string; token: string; email: string }>;
+  register(name: string, email?: string): Promise<{ id: string; token: string; email: string }>;
   /** Stops the server alone, as a deployment does first. */
   stop(): Promise<void>;
   close(): Promise<void>;
@@ -96,11 +96,11 @@ export async function startAuthServer(options: Partial<AuthOptions> = {}): Promi
       steady += Math.max(0, ms);
     },
     call,
-    register: async (name) => {
+    register: async (name, address) => {
       const passwordHash = await auth.hash(PASSWORD);
       const account = auth.accounts.create({ name, terms: 1, passwordHash });
       if (account === null) throw new Error(`${name} is taken`);
-      const email = `${account.id}@mail.example`;
+      const email = address ?? `${account.id}@mail.example`;
       auth.emails.confirm(account.id, { address: email, language: 'eng' });
       return { id: account.id, token: auth.sessions.start(account.id, 'token'), email };
     },

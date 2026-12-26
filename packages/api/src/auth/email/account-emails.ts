@@ -61,7 +61,7 @@ export class AccountEmails {
   }
 
   /** The id of the account whose password the reader of the address may set anew, or null: its holder, else the
-   *  account that had it until lately. So a thief who changes the address gains nothing by it. */
+   *  account it still leads back to. So a thief who changes the address gains nothing by it. */
   resettable(address: string): string | null {
     const sql = `SELECT account_id AS id FROM former_emails WHERE address = ? AND replaced_at > ?
                  ORDER BY replaced_at DESC LIMIT 1`;
@@ -69,29 +69,28 @@ export class AccountEmails {
     return this.holder(address) ?? former() ?? null;
   }
 
-  /** Stores the address its reader confirmed; the one before leads to the account for some days more. An address
-   *  that still led there comes back instead: it and all that came after it lead there no more, as those may be a
-   *  thief's. Earlier ones stay. False when another account has the address. */
+  /** Stores the address its reader confirmed. The one before leads to the account for some days more, unless an
+   *  older one still does: whatever came after that may be a thief's and never leads back. When the older one
+   *  itself comes back, no other does. False when another account has the address. */
   confirm(accountId: string, { address, language }: Mailbox): boolean {
     return this.database.transaction(() => {
       const holder = this.holder(address);
       if (holder !== null) return holder === accountId;
       const now = this.now();
       this.database.run('DELETE FROM former_emails WHERE replaced_at <= ?', now - FORMER_EMAIL_MS);
-      const cameBack = this.database.run(
-        `DELETE FROM former_emails WHERE account_id = ? AND replaced_at >=
-           (SELECT replaced_at FROM former_emails WHERE account_id = ? AND address = ?)`,
+      const older = this.database.get<{ address: string }>(
+        'SELECT address FROM former_emails WHERE account_id = ?',
         accountId,
-        accountId,
-        address,
       );
-      if (cameBack === 0) {
+      if (older === undefined) {
         this.database.run(
           `INSERT INTO former_emails (account_id, address, replaced_at)
            SELECT account_id, address, ? FROM account_emails WHERE account_id = ?`,
           now,
           accountId,
         );
+      } else if (older.address === address) {
+        this.database.run('DELETE FROM former_emails WHERE account_id = ?', accountId);
       }
       this.database.run(
         `INSERT INTO account_emails (account_id, address, language, confirmed_at) VALUES (?, ?, ?, ?)
