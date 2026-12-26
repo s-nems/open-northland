@@ -22,7 +22,7 @@ export interface RegionPings {
 }
 
 /** How long after one round of pings the next one is. */
-export const REMEASURE_MS = 30_000;
+const REMEASURE_MS = 30_000;
 
 /** A relay's address in the one spelling by which addresses compare. */
 export const relayKey = (url: string): string => relayAddressKey(url) ?? url;

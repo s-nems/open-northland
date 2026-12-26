@@ -13,7 +13,7 @@ import { isolated, signedPoints } from '../../../../../hud/ranked/words.js';
 import { compatibilityIssueText, relayReasonText } from '../../../../../net/relay-reason.js';
 
 /** What the two games differ in. While the map is not known, having none is no fault. */
-export function rankedIssues(room: RoomView): readonly CompatibilityIssue[] {
+function rankedIssues(room: RoomView): readonly CompatibilityIssue[] {
   const issues = compatibilityIssues(room.members, room.creator);
   return room.ranked?.mapId === null ? issues.filter((issue) => issue.kind !== 'map') : issues;
 }
