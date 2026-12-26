@@ -31,7 +31,7 @@ function asksMoreThanDefeat(script: MissionScript, index: number, seen: Set<numb
         return false;
       // Nobody of a player left, as some maps write a defeat.
       case 'Population':
-        return mission.successfullIf !== SUCCESSFUL_IF.none;
+        return (mission.successfullIf === SUCCESSFUL_IF.none) === (goal.negated === true);
       case 'IsMissionDone':
       case 'CheckMission':
       case 'IfMissionIsActive':

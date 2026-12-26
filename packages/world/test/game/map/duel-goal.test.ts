@@ -33,10 +33,13 @@ describe('the win a map gives besides defeating the opponent', () => {
     const defeats = [
       win([{ opcode: 'PlayerDied', player: OPPONENT }]),
       win([{ opcode: 'Population', player: OPPONENT, amount: 1 }], { successfullIf: SUCCESSFUL_IF.none }),
+      win([{ opcode: 'Population', player: OPPONENT, amount: 1, negated: true }]),
       win([{ opcode: 'IsMissionDone', missionIndex: 0 }]),
     ];
     for (const defeat of defeats) expect(ownWinMission({ missions: [defeat, told()] }, SEAT)).toBeNull();
     expect(ownWinMission(undefined, SEAT)).toBeNull();
+    const settled = win([{ opcode: 'Population', player: SEAT, amount: 50 }]);
+    expect(ownWinMission({ missions: [settled, told()] }, SEAT)).toBe(1);
   });
 
   it('is found through the missions the win waits for', () => {
