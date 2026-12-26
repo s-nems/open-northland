@@ -14,6 +14,7 @@ import {
 } from '@open-northland/net-protocol';
 import type { ClientCredentials } from './auth/outside/provider.js';
 import type { OutsideLoginsConfig } from './auth/outside/providers.js';
+import { isLoopbackHost } from './http/origins.js';
 import type { MailConfig } from './mail/resend.js';
 import type { OfficialRelay } from './ranked/link/relays.js';
 import type { NoticesConfig } from './ranked/notices/notices.js';
@@ -301,15 +302,12 @@ function settingPair(env: Environment, first: string, second: string): readonly 
   throw new Error(`${first} and ${second} must be set together`);
 }
 
-const LOOPBACK_HOST = /^(?:localhost|127\.0\.0\.1|\[::1\])$/;
-
 /** The address the other services send browsers back to. */
 function publicUrlSetting(env: Environment): string | null {
   const raw = setting(env, 'API_PUBLIC_URL');
   if (raw === null) return null;
   const url = URL.canParse(raw) ? new URL(raw) : null;
-  const secure =
-    url?.protocol === 'https:' || (url?.protocol === 'http:' && LOOPBACK_HOST.test(url.hostname));
+  const secure = url?.protocol === 'https:' || (url?.protocol === 'http:' && isLoopbackHost(url.hostname));
   if (url === null || !secure || (raw !== url.origin && raw !== `${url.origin}/`)) {
     throw new Error(`API_PUBLIC_URL must be an address like https://api.example.org, got ${raw}`);
   }
@@ -406,7 +404,7 @@ function relaysSetting(env: Environment): readonly OfficialRelay[] {
 function isRelayUrl(raw: string): boolean {
   if (relayAddressKey(raw) === null || raw.length > MAX_RELAY_URL_LENGTH) return false;
   const { protocol, hostname } = new URL(raw);
-  return protocol === 'wss:' || LOOPBACK_HOST.test(hostname);
+  return protocol === 'wss:' || isLoopbackHost(hostname);
 }
 
 function noticesConfig(env: Environment): NoticesConfig | null {
@@ -418,7 +416,7 @@ function noticesConfig(env: Environment): NoticesConfig | null {
   }
   if (url === null) return null;
   const parsed = URL.canParse(url) ? new URL(url) : null;
-  const loopback = parsed?.protocol === 'http:' && LOOPBACK_HOST.test(parsed.hostname);
+  const loopback = parsed?.protocol === 'http:' && isLoopbackHost(parsed.hostname);
   // Whoever has the address can post, so the message leaves it out.
   if (parsed?.protocol !== 'https:' && !loopback)
     throw new Error('RANKED_NOTICE_URL must be an https:// URL');

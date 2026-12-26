@@ -1,6 +1,6 @@
 import type { IncomingMessage } from 'node:http';
+import { isLoopbackHost } from '../http/origins.js';
 
-const LOOPBACK_HOST = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i;
 const MS_PER_SECOND = 1000;
 
 export interface ServerCookieOptions {
@@ -59,6 +59,6 @@ export class ServerCookie {
   }
 
   private isLoopback(request: IncomingMessage): boolean {
-    return !this.options.behindProxy && LOOPBACK_HOST.test(request.headers.host ?? '');
+    return !this.options.behindProxy && isLoopbackHost(request.headers.host ?? '');
   }
 }
