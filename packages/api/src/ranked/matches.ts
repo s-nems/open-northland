@@ -266,7 +266,8 @@ export class Matches {
   }
 
   /** Ends the match by `verdict` if `voice` still may, and rates its season anew when points move.
-   *  `endedAt` and `tick` count for the first verdict alone: a later one is about the same end. */
+   *  `endedAt` and `tick` count for the first verdict alone, a later one being about the same end, and for the
+   *  relay's own on a match given up. */
   decide(
     id: string,
     verdict: Verdict,
@@ -280,7 +281,7 @@ export class Matches {
         throw new Error(`${winner} did not play the match ${id}`);
       }
       const time = endedAt === undefined ? this.now() : this.onOurClock(endedAt);
-      const ended = isGivenUp(match) ? null : match.endedAt;
+      const ended = voice === 'relay' ? null : match.endedAt;
       this.database.run(
         'UPDATE matches SET state = ?, winner_id = ?, ending = ?, ended_at = ?, tick = ? WHERE id = ?',
         verdict.state,

@@ -114,6 +114,26 @@ describe('Matches', () => {
     expect(table(world)).toEqual([]);
   });
 
+  it('keeps the end of a match given up when the operator decides it, and takes the one its relay brings', () => {
+    const { matches } = world.ranked;
+    const given = { state: 'noResult', ending: 'server' } as const;
+    const relayed = START + 10 * 60_000;
+    for (const id of ['judged', 'late']) {
+      world.now = START;
+      world.start(id, ann, bea);
+      world.now += HOUR_MS;
+      matches.decide(id, given, 'silence');
+    }
+    world.now += DAY_MS;
+    const byOperator = { state: 'settled', winner: ann, ending: 'operator' } as const;
+    expect(matches.decide('judged', byOperator, 'operator')?.endedAt).toBe(START + HOUR_MS);
+    const endedAt = { at: relayed, sentAt: world.now };
+    expect(matches.decide('late', won(ann), 'relay', { endedAt, tick: 9 })).toMatchObject({
+      endedAt: relayed,
+      tick: 9,
+    });
+  });
+
   it('counts a match for the season it started in, though it ends or is decided in the next', () => {
     const { seasons, matches } = world.ranked;
     world.now = START + DAY_MS;
