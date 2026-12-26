@@ -18,9 +18,7 @@ export interface CurveLimits {
 /** How a drawn link shows: a curve from column to column, an arc in the gutter right of the one
  *  column both its cards share, `lane` 0 nearest the cards, or a stub on each of its two cards. */
 export type FlowRoute =
-  | { readonly shape: 'curve' }
-  | { readonly shape: 'arc'; readonly lane: number }
-  | { readonly shape: 'stub' };
+  { readonly shape: 'curve' } | { readonly shape: 'arc'; readonly lane: number } | { readonly shape: 'stub' };
 
 /** A card's stub for its stub links of one kind and direction: `out` where the card is the link's
  *  `from`, `in` where it is its `to`. */

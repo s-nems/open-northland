@@ -7,8 +7,7 @@ import { mapTexts } from '../texts/map-texts.js';
 
 /** Why a title names no sub-map: it is empty, or the sub-map at 1-based place `place` carries it. */
 export type TitleRefusal =
-  | { readonly refused: 'empty' }
-  | { readonly refused: 'taken'; readonly place: number };
+  { readonly refused: 'empty' } | { readonly refused: 'taken'; readonly place: number };
 
 /** A title as a sub-map takes it: trimmed and cut to what the format holds. */
 export const subMapTitle = (typed: string): string => clipText(typed.trim(), MAX_TITLE_CHARS).trim();

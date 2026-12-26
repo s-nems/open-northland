@@ -15,8 +15,7 @@ export interface MusicManifest {
 
 /** A fetched manifest as read: its tracks, or no manifest and why, for the caller to log. */
 export type MusicManifestRead =
-  | { readonly manifest: MusicManifest }
-  | { readonly manifest: null; readonly rejected: string };
+  { readonly manifest: MusicManifest } | { readonly manifest: null; readonly rejected: string };
 
 /** Parses a fetched `music/manifest.json`; no manifest when it is not this build's layout. */
 export function parseMusicManifest(raw: unknown): MusicManifestRead {

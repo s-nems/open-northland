@@ -20,8 +20,7 @@ export type BodyTakes = (job: string) => boolean;
 /** What several people hold in one field: the same value for every one of them, or values that differ
  *  between them. */
 export type SharedField<Value> =
-  | { readonly kind: 'same'; readonly value: Value }
-  | { readonly kind: 'mixed' };
+  { readonly kind: 'same'; readonly value: Value } | { readonly kind: 'mixed' };
 
 function shared<Value>(
   people: readonly Figure[],

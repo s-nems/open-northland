@@ -9,8 +9,7 @@ export type FilmSize = 'full' | 'window';
 /** Where the film stands: the game's HUD plane, or a page without one, such as the main menu, which
  *  gets a plane of its own at the HUD `scale` for the film's life. */
 export type FilmHost =
-  | { readonly kind: 'hud'; readonly plane: HTMLElement }
-  | { readonly kind: 'page'; readonly scale: number };
+  { readonly kind: 'hud'; readonly plane: HTMLElement } | { readonly kind: 'page'; readonly scale: number };
 
 /** Where a window first stands in a frame of `frame`'s size, design px: centred in the box this
  *  answers, as wide as the box lets it be. */

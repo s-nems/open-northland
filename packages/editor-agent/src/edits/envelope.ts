@@ -81,12 +81,7 @@ export const BATCH_NAME = /^\$[A-Za-z_][A-Za-z0-9_]*$/;
 
 /** The ops that write rows of one seat's plan. */
 export type RowOpName =
-  | 'add_condition'
-  | 'add_task'
-  | 'set_condition'
-  | 'set_task'
-  | 'remove_condition'
-  | 'remove_task';
+  'add_condition' | 'add_task' | 'set_condition' | 'set_task' | 'remove_condition' | 'remove_task';
 const ROW_OPS: ReadonlySet<string> = new Set<RowOpName>([
   'add_condition',
   'add_task',
@@ -290,8 +285,7 @@ function withId(raw: Readonly<Record<string, unknown>>, type: unknown): Readonly
 }
 
 export type OpParse =
-  | { readonly ok: true; readonly op: ParsedOp }
-  | { readonly ok: false; readonly problems: Problem[] };
+  { readonly ok: true; readonly op: ParsedOp } | { readonly ok: false; readonly problems: Problem[] };
 
 /** Op `index` of the batch, its envelope checked: an object of `op`, `type` and the keys its op takes. */
 export function parseOp(raw: unknown, index: number): OpParse {

@@ -93,8 +93,7 @@ export interface BatchInput {
 }
 
 export type Resolved =
-  | { readonly ok: true; readonly id: string }
-  | { readonly ok: false; readonly problem: Problem };
+  { readonly ok: true; readonly id: string } | { readonly ok: false; readonly problem: Problem };
 
 /** What every op of a batch validates against: the scope as stored and what the batch makes of it. */
 export interface Batch extends BatchInput {

@@ -57,8 +57,7 @@ export function findArticle(articles: LoadedArticles, id: string): Article | und
 export type InlineLinkKind = 'animal' | 'article' | 'building' | 'good' | 'job' | 'vehicle';
 
 export type InlinePart =
-  | { readonly text: string }
-  | { readonly kind: InlineLinkKind; readonly id: string; readonly label: string };
+  { readonly text: string } | { readonly kind: InlineLinkKind; readonly id: string; readonly label: string };
 
 const LINK = /\[\[(good|building|job|article|vehicle|animal):([^|\]]+)\|([^\]]+)\]\]/g;
 const TOKEN = /\{\{([\w.]+)\}\}/g;

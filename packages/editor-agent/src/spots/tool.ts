@@ -126,8 +126,7 @@ const FIND_SPOTS_DESCRIPTION = [
 ].join('\n');
 
 type Answer<Value> =
-  | { readonly ok: true; readonly value: Value }
-  | { readonly ok: false; readonly refusal: string };
+  { readonly ok: true; readonly value: Value } | { readonly ok: false; readonly refusal: string };
 
 const refusal = (code: string, message: string): Answer<never> => ({
   ok: false,

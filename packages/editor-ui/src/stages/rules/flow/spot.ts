@@ -8,8 +8,7 @@ import type { PlanBand } from './plans/band.js';
 
 /** What the overview's spot stands on: a rule's bar or a seat's plan bar. */
 export type SpotTarget =
-  | { readonly kind: 'rule'; readonly rule: RuleId }
-  | { readonly kind: 'plan'; readonly seat: Seat };
+  { readonly kind: 'rule'; readonly rule: RuleId } | { readonly kind: 'plan'; readonly seat: Seat };
 
 /** The overview's bar under the pointer, a button over it that carries its tip and takes its presses. */
 export interface OverviewSpot {

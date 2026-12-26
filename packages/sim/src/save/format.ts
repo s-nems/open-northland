@@ -106,12 +106,7 @@ export interface CommandsSection {
 
 /** A reader treats an unknown section id as fatal. */
 export type SaveGameSection =
-  | EntitiesSection
-  | ComponentSection
-  | NamesSection
-  | RngSection
-  | FogSection
-  | CommandsSection;
+  EntitiesSection | ComponentSection | NamesSection | RngSection | FogSection | CommandsSection;
 
 /** A complete run state at one tick boundary, as canonical plain data (see `exportSaveGame`). */
 export interface SaveGame {

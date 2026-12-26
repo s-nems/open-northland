@@ -150,8 +150,7 @@ export function contentIn(
 
 /** What a value does to a unit's group: leaves it, or puts the unit in a group or in none. */
 export type GroupWrite =
-  | { readonly written: false }
-  | { readonly written: true; readonly group: GroupId | undefined };
+  { readonly written: false } | { readonly written: true; readonly group: GroupId | undefined };
 
 /** The group `written` puts a unit of `kind` in: a group of the kind that holds it once the batch is
  *  applied, an id or a $name; null takes it out of its group on a patch. */

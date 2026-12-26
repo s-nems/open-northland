@@ -76,17 +76,7 @@ export const RECIPE_OP = 'recipe';
 
 /** The shapes recipe parameters share, which the catalogue explains once per answer. */
 export type RecipeType =
-  | 'text'
-  | 'place'
-  | 'group'
-  | 'page'
-  | 'trigger'
-  | 'reward'
-  | 'outcome'
-  | 'ask'
-  | 'troop'
-  | 'taken'
-  | 'sky';
+  'text' | 'place' | 'group' | 'page' | 'trigger' | 'reward' | 'outcome' | 'ask' | 'troop' | 'taken' | 'sky';
 
 /** A recipe run on the stub map: the editor's function with the values read, writing into `folder`. */
 export type RecipeRun = (map: MapContent, subMap: SubMapId | null, folder: FolderChoice) => RecipeEdit;

@@ -90,12 +90,7 @@ interface PlayedRules extends Omit<PresetRules, 'oreYield'> {
 
 /** The custom rules a slider holds. */
 type PercentRuleName =
-  | 'aiDamage'
-  | 'playerDamage'
-  | 'buildingHitpoints'
-  | 'aiHitpoints'
-  | 'playerHitpoints'
-  | 'needsRate';
+  'aiDamage' | 'playerDamage' | 'buildingHitpoints' | 'aiHitpoints' | 'playerHitpoints' | 'needsRate';
 
 /** What the update and a change read of a custom rule's control. */
 interface CustomControl<K extends CustomRuleName> {

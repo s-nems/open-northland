@@ -44,8 +44,7 @@ type Unit = ScriptDocument['units'][number];
 /** An owned unit's edit tried on the map: why not, in words, or the script it makes and the units it put
  *  on a node they did not hold, the edited unit first. */
 export type OwnedTrial =
-  | { readonly refusal: string }
-  | { readonly script: ScriptDocument; readonly placed: readonly Unit[] };
+  { readonly refusal: string } | { readonly script: ScriptDocument; readonly placed: readonly Unit[] };
 
 /** Tries the edits that stand a seat's building, person, monster, vehicle or signpost on a node. */
 export interface OwnedPlacing {

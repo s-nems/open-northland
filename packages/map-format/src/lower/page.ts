@@ -115,9 +115,7 @@ export type BookParagraph = HypertextParagraph & (ParagraphRole | { readonly rol
  *  opens. */
 type BookPicture = HypertextPicture & { readonly film?: AssetId };
 export type BookBlock =
-  | Exclude<HypertextBlock, HypertextParagraph | HypertextPicture>
-  | BookParagraph
-  | BookPicture;
+  Exclude<HypertextBlock, HypertextParagraph | HypertextPicture> | BookParagraph | BookPicture;
 
 /** A briefing page as the mission book reads it, and the language its text is shown in; null for a
  *  text written in the reader's own language. */

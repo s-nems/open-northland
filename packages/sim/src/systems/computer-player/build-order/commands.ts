@@ -32,8 +32,7 @@ import { towerPlan, towerSpot, towerToUpgrade } from './towers/tower-defence.js'
  * acts, carrying the placement its search found when it is one of those kinds.
  */
 export type Verdict =
-  | { readonly kind: 'pass' }
-  | { readonly kind: 'act'; readonly placement: PlayerCommand | null };
+  { readonly kind: 'pass' } | { readonly kind: 'act'; readonly placement: PlayerCommand | null };
 
 export const ACTS: Verdict = { kind: 'act', placement: null };
 

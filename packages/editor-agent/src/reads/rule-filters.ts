@@ -133,8 +133,7 @@ export interface WhereScope {
 }
 
 type ValueRead =
-  | { readonly ok: true; readonly value: Scalar }
-  | { readonly ok: false; readonly refusal: string };
+  { readonly ok: true; readonly value: Scalar } | { readonly ok: false; readonly refusal: string };
 
 /**
  * `written` as a line stores it in a field of `values`: an id of the scope bare, as a line holds it

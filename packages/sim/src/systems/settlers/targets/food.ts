@@ -94,8 +94,7 @@ function hexDisc(terrain: TerrainGraph, here: NodeId, range: number): SpatialGat
 
 /** Source-specific serving details; the walk, confinement and reachability are shared. */
 type Meal =
-  | { readonly kind: 'store'; readonly goodType: number; readonly atHome: boolean }
-  | { readonly kind: 'bush' };
+  { readonly kind: 'store'; readonly goodType: number; readonly atHome: boolean } | { readonly kind: 'bush' };
 
 const RIPE_BUSH: Qualified<Meal> = { payload: { kind: 'bush' } };
 

@@ -118,14 +118,7 @@ export function pickedFolderZip(files: ReadonlyMap<string, Uint8Array>): Uint8Ar
  * - `severalMaps`: the meta documents of more than one map.
  */
 export type MapZipRefusal =
-  | 'tooLarge'
-  | 'noMap'
-  | 'damaged'
-  | 'locked'
-  | 'overfull'
-  | 'badName'
-  | 'sameName'
-  | 'severalMaps';
+  'tooLarge' | 'noMap' | 'damaged' | 'locked' | 'overfull' | 'badName' | 'sameName' | 'severalMaps';
 
 /** The files of the one map a zip holds, by the suffixes their names give after the map id, before
  *  any of them is trusted; or why the zip is not read. */

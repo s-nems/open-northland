@@ -136,15 +136,7 @@ export interface FrameLoopDeps {
 
 /** The part of a frame running when it threw, for the report. */
 type FrameStage =
-  | 'viewport'
-  | 'advance'
-  | 'snapshot'
-  | 'hud'
-  | 'controls'
-  | 'render'
-  | 'overlays'
-  | 'audio'
-  | 'stats';
+  'viewport' | 'advance' | 'snapshot' | 'hud' | 'controls' | 'render' | 'overlays' | 'audio' | 'stats';
 
 /** The entity ids of the settlers and animals in a culled draw list - both draw as the `settler` kind. */
 function drawnCreatureIds(items: readonly DrawItem[]): number[] {

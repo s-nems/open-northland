@@ -67,9 +67,7 @@ const OWN_RULES = 'own:';
 /** What the map is a mode of: nothing, its own rules (an imported base map that names its own rules
  *  among its modes), or another map. */
 export type ModeOf =
-  | { readonly kind: 'none' }
-  | { readonly kind: 'ownRules' }
-  | { readonly kind: 'map'; readonly map: string };
+  { readonly kind: 'none' } | { readonly kind: 'ownRules' } | { readonly kind: 'map'; readonly map: string };
 
 type StaleTag = { readonly text: string; readonly tip: string } | null;
 

@@ -38,8 +38,7 @@ const session: { places: WindowPlaces; open: boolean; offShown: boolean; scale: 
 /** What the window shows, which the map's layers follow: closed, open, or open with `seat`'s plan in its
  *  pane. */
 export type FlowPresence =
-  | { readonly kind: 'closed' | 'open' }
-  | { readonly kind: 'plan'; readonly seat: Seat };
+  { readonly kind: 'closed' | 'open' } | { readonly kind: 'plan'; readonly seat: Seat };
 
 export interface FlowWindowDeps {
   readonly words: EditorMessages['rules']['flow'];

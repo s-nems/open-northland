@@ -17,16 +17,7 @@ type SeatEntry = ScriptDocument['seats'][number];
  *  detail its name, colour, tribe, control, the room's offers (`computer`, `empty`, `idle`) and team, and the
  *  button that deletes it. */
 export type RowControl =
-  | 'number'
-  | 'name'
-  | 'colour'
-  | 'tribe'
-  | 'control'
-  | 'computer'
-  | 'empty'
-  | 'idle'
-  | 'team'
-  | 'remove';
+  'number' | 'name' | 'colour' | 'tribe' | 'control' | 'computer' | 'empty' | 'idle' | 'team' | 'remove';
 
 /** The key of a player's control. */
 export const rowKey = (seat: Seat, control: RowControl): string => `seat.${seat}.${control}`;

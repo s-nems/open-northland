@@ -30,9 +30,7 @@ export interface StackHover {
 }
 
 export type StackHoverAction =
-  | { readonly kind: 'open'; readonly key: string }
-  | { readonly kind: 'close' }
-  | null;
+  { readonly kind: 'open'; readonly key: string } | { readonly kind: 'close' } | null;
 
 export interface StackHoverStep {
   readonly state: StackHover;

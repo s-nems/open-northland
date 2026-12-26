@@ -27,16 +27,7 @@ import { inUseProblem, lineRulesOf, removeNamingLines, scriptUsers, type User } 
 
 /** The things of a script that rules name, each its own entity type. */
 export type ThingType =
-  | 'point'
-  | 'area'
-  | 'square'
-  | 'route'
-  | 'group'
-  | 'signal'
-  | 'tribute'
-  | 'counter'
-  | 'button'
-  | 'question';
+  'point' | 'area' | 'square' | 'route' | 'group' | 'signal' | 'tribute' | 'counter' | 'button' | 'question';
 type Signal = ScriptDocument['signals'][number];
 type Tribute = ScriptDocument['tributes'][number];
 export type ThingRow = Place | Group | Signal | Tribute | AnyCounter | Button | Question;
@@ -131,8 +122,7 @@ export function textOf(
 
 /** What a value does to a thing's label: leaves it, or writes it (undefined for none). */
 export type LabelWrite =
-  | { readonly written: false }
-  | { readonly written: true; readonly label: string | undefined };
+  { readonly written: false } | { readonly written: true; readonly label: string | undefined };
 
 /** The label `value` writes, checked: a string of at most a label's length, "" for none; on a patch
  *  null clears it too. */

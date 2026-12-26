@@ -26,25 +26,10 @@ import { combatTargets, isCatapult, isNamedHeroWeapon, landed, shownWeapons, wea
 import { cadenceText, rangeText, wholeText } from './entry-format.js';
 
 export type EntryCategory =
-  | 'goods'
-  | 'arms'
-  | 'buildings'
-  | 'wonders'
-  | 'jobs'
-  | 'vehicles'
-  | 'animals'
-  | 'tribes';
+  'goods' | 'arms' | 'buildings' | 'wonders' | 'jobs' | 'vehicles' | 'animals' | 'tribes';
 
 export type EntryFamily =
-  | 'good'
-  | 'weapon'
-  | 'armour'
-  | 'building'
-  | 'wonder'
-  | 'job'
-  | 'vehicle'
-  | 'animal'
-  | 'tribe';
+  'good' | 'weapon' | 'armour' | 'building' | 'wonder' | 'job' | 'vehicle' | 'animal' | 'tribe';
 
 export interface EntryPlace {
   readonly category: EntryCategory;

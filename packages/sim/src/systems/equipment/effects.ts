@@ -35,11 +35,7 @@ export function carriesFoodAmulet(world: World, content: ContentSet, e: Entity):
 }
 
 type CarriedEffect =
-  | 'damageDealtPct'
-  | 'criticalHit'
-  | 'damageTakenPct'
-  | 'walkStepTicksSaved'
-  | 'frostOnHitPct';
+  'damageDealtPct' | 'criticalHit' | 'damageTakenPct' | 'walkStepTicksSaved' | 'frostOnHitPct';
 
 /** A carried effect of `e`'s misc row: the first live slot's value, so a second copy adds nothing. */
 function carriedEffect<K extends CarriedEffect>(

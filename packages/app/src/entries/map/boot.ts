@@ -216,8 +216,7 @@ function failedHosting<H extends HostedMapWorld>(plan: MapBootPlan<H>, err: unkn
 }
 
 type HostingOutcome<H> =
-  | { readonly ok: true; readonly hosted: H }
-  | { readonly ok: false; readonly error: unknown };
+  { readonly ok: true; readonly hosted: H } | { readonly ok: false; readonly error: unknown };
 
 /**
  * A world hosted while the boot loads the art. Its outcome is acted on only where the boot looks at it,
