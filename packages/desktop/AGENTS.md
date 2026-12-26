@@ -23,7 +23,10 @@
   game answers `changed` instead of overwriting it.
 - What the shell cannot read is listed with its reason and never written to, renamed or deleted. A folder the
   player renamed keeps its name. Symbolic links are not followed.
-- A map or version is removed through the system trash; when the trash refuses, it stays where it is.
+- A map or version is removed through the system trash. Where the trash refuses a map, the map stays in the
+  library's bin (`editor.binnedAt` in the record). A map emptied from that bin and a removed version go to the
+  system trash, or to the profile's `trash/` folder where the system refuses it (`src/maps/trash.ts`); entries
+  in `trash/` older than 30 days are deleted when the shell starts.
 - A crash at any step of a save leaves the old files or the new ones. `Maps/` does it with staged files and a
   journal the next read finishes, `installed-maps/` with one rename of its manifest.
 - Reads and writes of one store share a queue. An I/O error is a failure, not a missing file: taking it for

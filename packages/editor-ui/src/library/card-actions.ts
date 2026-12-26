@@ -157,11 +157,37 @@ export function createCardActions(deps: CardActionsDeps): CardActions {
   };
   const removedForGood = (count: number): string => countText(own.toast.removedForGood, count, tag);
 
+  /** Moves map `card` into the library's bin and offers its return in the toast. */
+  async function binCard(store: InstalledMapStore, card: MapCard): Promise<void> {
+    const revision = deps.revision();
+    const binnedAt = deps.now();
+    const ended = await moveToBin(store, card.record, revision, binnedAt);
+    told(ended);
+    await refresh();
+    if (ended !== 'done' || card.record.editor === undefined) return;
+    const binned: InstalledMapRecord = {
+      ...card.record,
+      revision,
+      editor: { ...card.record.editor, binnedAt },
+    };
+    toast(formatMessage(own.toast.binned, { name: nameOf(card.name), days: BIN_KEEPS_DAYS }), {
+      label: own.action.restore,
+      // The toast's button leaves with the toast: the keyboard goes to the map brought back.
+      run: () => void restore(binned, card.name).then(() => focusCard(binned.mapId)),
+    });
+  }
+
   async function removeToTrash(store: InstalledMapStore, card: MapCard): Promise<void> {
     try {
       await store.remove(card.record.entryId, card.record.revision);
       toast(formatMessage(own.toast.trashed, { name: nameOf(card.name) }));
     } catch (error) {
+      if (error instanceof MapNotTrashedError) {
+        // The system's trash refused the map, as some desktop environments do with folders: the app's
+        // bin keeps it instead.
+        await binCard(store, card);
+        return;
+      }
       notRemoved(error);
     }
     await refresh();
@@ -305,22 +331,7 @@ export function createCardActions(deps: CardActionsDeps): CardActions {
         );
         return;
       }
-      const revision = deps.revision();
-      const binnedAt = deps.now();
-      const ended = await moveToBin(store, card.record, revision, binnedAt);
-      told(ended);
-      await refresh();
-      if (ended !== 'done' || card.record.editor === undefined) return;
-      const binned: InstalledMapRecord = {
-        ...card.record,
-        revision,
-        editor: { ...card.record.editor, binnedAt },
-      };
-      toast(formatMessage(own.toast.binned, { name: nameOf(card.name), days: BIN_KEEPS_DAYS }), {
-        label: own.action.restore,
-        // The toast's button leaves with the toast: the keyboard goes to the map brought back.
-        run: () => void restore(binned, card.name).then(() => focusCard(binned.mapId)),
-      });
+      await binCard(store, card);
     },
     restore,
     emptyBin() {

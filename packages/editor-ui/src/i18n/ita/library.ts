@@ -119,7 +119,7 @@ export const library = {
   },
   removeToTrash: {
     title: 'Eliminare la mappa «{name}»?',
-    body: 'La mappa finisce nel cestino del sistema.',
+    body: 'La mappa finisce nel cestino.',
     confirm: 'Elimina',
   },
   removeMissing: {
