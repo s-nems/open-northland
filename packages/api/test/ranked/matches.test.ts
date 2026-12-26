@@ -27,16 +27,16 @@ describe('Matches', () => {
     const first = world.end('m', won(ann));
     expect(first).toMatchObject({ state: 'settled', winner: ann, weight: 1 });
     expect(first?.players.map(({ change }) => change)).toEqual([
-      { before: 1500, after: expect.closeTo(1606.94, 2), placeBefore: null, placeAfter: 1 },
-      { before: 1500, after: expect.closeTo(1393.06, 2), placeBefore: null, placeAfter: 2 },
+      { before: 1500, after: expect.closeTo(1600.76, 2), bonus: 50, placeBefore: null, placeAfter: 1 },
+      { before: 1500, after: expect.closeTo(1499.24, 2), bonus: 50, placeBefore: null, placeAfter: 2 },
     ]);
     world.now += HOUR_MS;
     world.start('m', ann, bea);
     expect(world.end('m', won(ann))).toEqual(first);
     expect(world.end('m', won(bea))).toEqual(first);
     expect(table(world)).toEqual([
-      { name: 'Ann', rating: expect.closeTo(1606.94, 2), wins: 1, lost: 0 },
-      { name: 'Bea', rating: expect.closeTo(1393.06, 2), wins: 0, lost: 1 },
+      { name: 'Ann', rating: expect.closeTo(1600.76, 2), wins: 1, lost: 0 },
+      { name: 'Bea', rating: expect.closeTo(1499.24, 2), wins: 0, lost: 1 },
     ]);
   });
 

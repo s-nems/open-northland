@@ -19,6 +19,7 @@ const player = (nick: string, seat: number, before: number | null, after: number
   nation: 1,
   before,
   after,
+  bonus: after === null ? null : 0,
 });
 const match = (change: Partial<RankedMatch>): ApiResult<RankedMatchAnswer> => ({
   ok: true,

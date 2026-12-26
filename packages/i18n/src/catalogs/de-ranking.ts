@@ -119,6 +119,7 @@ export const deRanking = {
     },
     weight:
       'Die beiden haben innerhalb einer Woche oft gegeneinander gespielt, daher zählte die Partie nur {percent} der Punkte.',
+    bonus: 'Bonus {points}',
     winner: 'Sieger',
     clock: 'Spielzeit',
     speed: 'Tempo',

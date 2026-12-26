@@ -281,6 +281,7 @@ function parseChange(value: unknown, at: string): OfficialChange {
     account: parseRankedId(raw.account, `${at}.account`),
     before: asInteger(raw.before, `${at}.before`),
     after: asInteger(raw.after, `${at}.after`),
+    bonus: asCount(raw.bonus, `${at}.bonus`),
     place: asCount(raw.place, `${at}.place`),
     placeBefore: raw.placeBefore === null ? null : asCount(raw.placeBefore, `${at}.placeBefore`),
   };

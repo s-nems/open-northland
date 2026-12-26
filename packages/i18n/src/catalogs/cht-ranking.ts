@@ -118,6 +118,7 @@ export const chtRanking = {
       voided: '管理員已將這場比賽作廢，並收回了積分。',
     },
     weight: '這兩名玩家一週內多次交手，因此本場只計 {percent} 的積分。',
+    bonus: '獎勵 {points}',
     winner: '勝者',
     clock: '遊戲時間',
     speed: '速度',

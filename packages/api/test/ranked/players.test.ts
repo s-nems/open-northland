@@ -22,10 +22,10 @@ it('names the stakes the match then moves, repeats and idle days included', () =
   const moved = (account: string): number => {
     const change = matches.byId('4')?.players.find((player) => player.account === account)?.change;
     if (change === null || change === undefined) throw new Error('unrated');
-    return shownRating(change.after) - shownRating(change.before);
+    return shownRating(change.after) - shownRating(change.before) - change.bonus;
   };
   world.end('4', won(ann));
-  expect(matches.byId('4')?.weight).toBe(0.25);
+  expect(matches.byId('4')?.weight).toBe(0.5);
   expect([moved(ann), -moved(bea)]).toEqual([stakes?.[ann]?.win, stakes?.[bea]?.loss]);
   matches.decide('4', won(bea), 'operator');
   expect([-moved(ann), moved(bea)]).toEqual([stakes?.[ann]?.loss, stakes?.[bea]?.win]);

@@ -218,6 +218,7 @@ function matchView(match: Match): RankedMatch {
       nation,
       before: change === null ? null : shownRating(change.before),
       after: change === null ? null : shownRating(change.after),
+      bonus: change?.bonus ?? null,
     })),
   };
 }

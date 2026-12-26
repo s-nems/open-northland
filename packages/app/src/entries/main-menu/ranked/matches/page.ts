@@ -10,7 +10,7 @@ import { formatLength, formatMoment, formatPoints, formatShare } from '../format
 import { failureNotice, waiting } from '../notice.js';
 import { card, pageColumns } from '../parts.js';
 import { isLongName, nameOf, playerLabel } from '../player.js';
-import { changeOf } from './change.js';
+import { bonusOf, changeOf } from './change.js';
 import { reportDialog } from './report-dialog.js';
 import { endingSentence, sidesOf } from './words.js';
 
@@ -64,6 +64,8 @@ export function matchPage(context: RankingContext, id: string, known?: RankedMat
       after.title = copy.columns.points;
       const change = changeOf(player);
       change.classList.add('network-duel__status');
+      const bonus = bonusOf(player);
+      if (bonus !== null) change.append(node('small', '', bonus));
       box.append(after, change);
     }
     return box;

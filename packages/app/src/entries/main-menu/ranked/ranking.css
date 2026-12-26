@@ -777,6 +777,15 @@
   font-size: calc(var(--u) * 16);
   text-align: center;
 }
+.ranking .network-duel__status small {
+  color: var(--muted);
+  font-size: calc(var(--u) * 14.5);
+  font-weight: 400;
+}
+/* The change stands under the points, on whichever side they are. */
+.ranking .network-duel__side:first-child small {
+  order: -1;
+}
 /* The whole map, over its own blurred picture where the panel has another shape. */
 .ranking-map {
   position: relative;
@@ -885,5 +894,8 @@
   }
   .ranking .network-duel__about {
     white-space: normal;
+  }
+  .ranking .network-duel__side:first-child small {
+    order: 0;
   }
 }

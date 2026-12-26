@@ -44,6 +44,8 @@ CREATE TABLE match_players (
   -- Null unless the match is settled; place_before also before a player's first match.
   rating_before REAL,
   rating_after REAL,
+  -- What of the change is the bonus for one of the season's first games.
+  bonus INTEGER,
   place_before INTEGER,
   place_after INTEGER,
   PRIMARY KEY (match_id, account_id)

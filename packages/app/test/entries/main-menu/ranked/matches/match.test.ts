@@ -76,6 +76,18 @@ describe('a match page', () => {
     expect(view.text('.network-duel__note')[0]).toContain('50%');
   });
 
+  it('tells the bonus of the one it was given to', async () => {
+    const players = MATCH.players.map((player) => ({
+      ...player,
+      bonus: player.id === MATCH.winner ? 50 : 0,
+    }));
+    const view = open({ ...MATCH, players });
+    const bonus = formatMessage(messages().ranking.match.bonus, { points: '+50' });
+    await vi.waitFor(() =>
+      expect(view.text('.network-duel__status').map((text) => text?.includes(bonus))).toEqual([true, false]),
+    );
+  });
+
   it('tells the minutes the players sat there from the time in the game, as the result window writes it', async () => {
     const UNDER_AN_HOUR = 588;
     const view = open({ ...MATCH, tick: UNDER_AN_HOUR * TICKS_PER_SECOND });

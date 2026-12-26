@@ -27,8 +27,8 @@ const LINE = '{"kind":"frame"}\n';
 const RATED: RankedSettlement = {
   state: 'rated',
   changes: [
-    { account: 'ania', before: 1500, after: 1590, place: 1, placeBefore: null },
-    { account: 'bjorn', before: 1500, after: 1410, place: 2, placeBefore: null },
+    { account: 'ania', before: 1500, after: 1590, bonus: 0, place: 1, placeBefore: null },
+    { account: 'bjorn', before: 1500, after: 1410, bonus: 0, place: 2, placeBefore: null },
   ],
 };
 const WON: RankedOutcome = {

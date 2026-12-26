@@ -128,6 +128,8 @@ export interface RankedChange {
   readonly nick: string;
   readonly before: number;
   readonly after: number;
+  /** What of the change is the bonus for one of the season's first games. */
+  readonly bonus: number;
   readonly place: number;
   readonly placeBefore: number | null;
 }

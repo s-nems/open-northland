@@ -1,8 +1,16 @@
+import { RANKED_BONUS_GAMES } from '@open-northland/data';
 import { formatMessage, messages, tribeName } from '@open-northland/i18n';
 import type { RankedPhase, RankedPlayerView, RankedStake } from '@open-northland/net-protocol';
-import type { RankedResultRow } from '../../../../../hud/ranked/model.js';
+import { bonusOfNext, type RankedResultRow } from '../../../../../hud/ranked/model.js';
 import { node } from '../../../dom.js';
-import { formatChange, formatPoints, formatRecord, formatShare, isolated } from '../../../ranked/format.js';
+import {
+  formatChange,
+  formatPoints,
+  formatRecord,
+  formatShare,
+  formatSigned,
+  isolated,
+} from '../../../ranked/format.js';
 import { isLongName, playerLabel, verifiedMark } from '../../../ranked/player.js';
 import { stakeTexts } from './model.js';
 
@@ -74,12 +82,23 @@ export function duelCard(openProfile: (account: string) => void) {
         stake.setAttribute('aria-label', texts.sentence);
         stake.title = texts.sentence;
       }
-      const { newSeason, repeated } = copy.room;
+      const { newSeason, repeated, bonus } = copy.room;
+      const { player } = view.self;
+      const extra = phase === 'decided' ? 0 : bonusOfNext(player);
       const notes = [
         ...(view.season === null ? [] : [formatMessage(newSeason, { season: isolated(view.season) })]),
         ...(stake.hidden || view.share === 1
           ? []
           : [formatMessage(repeated, { percent: formatShare(view.share) })]),
+        ...(extra === 0
+          ? []
+          : [
+              formatMessage(bonus, {
+                points: formatSigned(extra),
+                game: player.games + 1,
+                games: RANKED_BONUS_GAMES,
+              }),
+            ]),
       ].join(' ');
       if (note.textContent !== notes) note.textContent = notes;
       note.hidden = notes === '';

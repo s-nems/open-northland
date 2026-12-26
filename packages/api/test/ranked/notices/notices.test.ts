@@ -56,8 +56,8 @@ describe('notices', () => {
     }
     expect(await said()).toEqual([
       'Ranked match: **Ann\\_A** (1500) - **Bea** (1500), map: Bogata kotlina.',
-      '**Ann\\_A** wins: **Ann\\_A** - **Bea**, map: Bogata kotlina. **Ann\\_A** 1500 → 1607 (place 1), **Bea** 1500 → 1393 (place 2).',
-      '**Ann\\_A** now leads the ranking with 1607 points.',
+      '**Ann\\_A** wins: **Ann\\_A** - **Bea**, map: Bogata kotlina. **Ann\\_A** 1500 → 1601 (place 1), **Bea** 1500 → 1499 (place 2).',
+      '**Ann\\_A** now leads the ranking with 1601 points.',
     ]);
     expect(sent[0]).toMatchObject({ url: HOOK, body: { allowed_mentions: { parse: [] } } });
   });
@@ -103,7 +103,7 @@ describe('notices', () => {
     await server.service.sweep();
     expect(await said()).toEqual([
       'The season **First** has begun.',
-      'The season **Second** has begun. The best of **First**: 1. **Ann\\_A** (1607), 2. **Bea** (1393).',
+      'The season **Second** has begun. The best of **First**: 1. **Ann\\_A** (1601), 2. **Bea** (1499).',
     ]);
   });
 

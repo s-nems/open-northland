@@ -107,7 +107,7 @@ describe('running matches again', () => {
     expect(runner.ran).toEqual(['m']);
     await end(wonBy(1));
     expect(matchOf('m')).toMatchObject({ state: 'settled', winner: bea, ending: 'defeat', tick: TICK });
-    expect(points()).toEqual([1393, 1607]);
+    expect(points()).toEqual([1499, 1601]);
     expect(rerunOf('m')).toMatchObject({ result: 'decided', beganAt: null });
 
     await server.eu.start('n', ann, bea);
@@ -158,7 +158,7 @@ describe('running matches again', () => {
       footer: { tick: TICK, hash: null },
       standings: [well, { ...well, seat: 1, wrong: 1, astraySince: 400 }],
     });
-    expect(points()).toEqual([1607, 1393]);
+    expect(points()).toEqual([1601, 1499]);
     expect(rerunOf('m')).toMatchObject({
       result: 'decided',
       note: expect.stringMatching(/seat 1 was not in/),

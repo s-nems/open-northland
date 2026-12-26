@@ -118,6 +118,7 @@ export const plRanking = {
       voided: 'Administrator unieważnił ten mecz i cofnął jego punkty.',
     },
     weight: 'Ci gracze często grali ze sobą w ciągu tygodnia, więc ten mecz dał tylko {percent} punktów.',
+    bonus: 'Premia {points}',
     winner: 'Zwycięzca',
     clock: 'Czas gry',
     speed: 'Prędkość',

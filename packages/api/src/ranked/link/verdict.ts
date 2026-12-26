@@ -27,6 +27,7 @@ export function resultAnswerOf({ state, players }: Match): OfficialResultAnswer 
               account,
               before: shownRating(change.before),
               after: shownRating(change.after),
+              bonus: change.bonus,
               place: change.placeAfter,
               placeBefore: change.placeBefore,
             },

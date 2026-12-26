@@ -76,6 +76,14 @@ describe('giving a ranked match up', () => {
     expect(rankedExit(rankedSession({ absence: claimable }))).toEqual({ kind: 'safe', nick: 'Bjorn' });
   });
 
+  it('counts in what one of the season’s first games adds, won or lost', () => {
+    const newcomer = rankedSession(
+      {},
+      { players: [rankedPlayer('Ania', { games: 4 }), rankedPlayer('Bjorn')] },
+    );
+    expect(rankedExit(newcomer)).toEqual({ kind: 'loses', points: 34 });
+  });
+
   it('asks without a number when the relay told no stakes', () => {
     const exit = rankedExit(rankedSession({}, { stakes: null }));
     expect(exit).toEqual({ kind: 'loses', points: null });
@@ -92,6 +100,7 @@ describe('the result of a ranked match', () => {
     before: 1500,
     after: 1484,
     place: 4,
+    bonus: 0,
     placeBefore: 3,
   };
 

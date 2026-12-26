@@ -31,8 +31,8 @@ describe('the matches a relay plays', () => {
     expect(parseResultAnswer(first.body)).toEqual({
       state: 'rated',
       changes: [
-        { account: ann, before: 1500, after: 1607, place: 1, placeBefore: null },
-        { account: bea, before: 1500, after: 1393, place: 2, placeBefore: null },
+        { account: ann, before: 1500, after: 1601, bonus: 50, place: 1, placeBefore: null },
+        { account: bea, before: 1500, after: 1499, bonus: 50, place: 2, placeBefore: null },
       ],
     });
     server.pass(HOUR_MS);

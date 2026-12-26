@@ -51,6 +51,7 @@ export const itNetworkRanked = {
     lessThanOne: 'meno di 1',
     repeated:
       'Vi siete affrontati spesso in una settimana, quindi questa partita varrà solo il {percent} dei punti.',
+    bonus: 'In più {points} per aver giocato, comunque vada ({game} di {games}).',
     newSeason: 'È iniziata una nuova stagione ({season}), quindi i punti di tutti ripartono da capo.',
     rulesByHost: 'Mappa e velocità le sceglie {nick}.',
     mapSource: 'Come scegliete la mappa',

@@ -180,6 +180,7 @@ export function parseRankedChanges(value: unknown, at: string): readonly RankedC
       nick: parseNick(raw.nick, `${place}.nick`),
       before: asInteger(raw.before, `${place}.before`),
       after: asInteger(raw.after, `${place}.after`),
+      bonus: asCount(raw.bonus, `${place}.bonus`),
       place: asCount(raw.place, `${place}.place`),
       placeBefore: raw.placeBefore === null ? null : asCount(raw.placeBefore, `${place}.placeBefore`),
     };

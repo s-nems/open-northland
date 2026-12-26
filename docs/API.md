@@ -636,12 +636,15 @@ a season, no match can start. A match under way keeps what it started with.
 ### Rating
 
 Glicko-2 with one update per match and its volatility fixed at 0.06. Everybody starts a season at 1500 with a
-deviation of 250, which falls to 60 at least and grows slowly while a player does not play. A first match
-moves about 110 points, an even one between regular players about 10. The numbers were chosen in a
-simulation of a small ladder.
+deviation of 150, which falls to 60 at least and grows slowly while a player does not play. A first match
+between two newcomers moves about 50 points, an even one between regular players about 10, and a win gives
+at least 3. The numbers were chosen in a simulation of a small ladder.
 
-Matches of the same two players within seven days count 1, 1, 0.5 and then 0.25 of the points. There is no
-rule for large gaps, no trial period and no decay. A player has a place from the first settled match on:
+Each of a player's first five matches of a season adds a bonus of 50 points, won or lost. The points shown
+and the order of the table hold it; the forecast of a match leaves it out, since it says nothing of strength.
+
+Of the matches of the same two players within seven days three count in full and later ones half, the least
+win included. There is no rule for large gaps, no trial period and no decay. A player has a place from the first settled match on:
 by rating, then matches won, then who got there first.
 
 The table and the ratings of a season are only ever computed from all its settled matches in the order they

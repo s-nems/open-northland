@@ -118,6 +118,7 @@ export const enRanking = {
       voided: 'The operator cancelled this match and took its points back.',
     },
     weight: 'These two have met often within a week, so the match counted for {percent} of the points.',
+    bonus: 'Bonus {points}',
     winner: 'Winner',
     clock: 'Game time',
     speed: 'Speed',

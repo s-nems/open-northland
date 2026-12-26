@@ -1,4 +1,4 @@
-import { formatMessage, formatNumber, messages } from '@open-northland/i18n';
+import { formatMessage, messages } from '@open-northland/i18n';
 import type { RankedSession } from '@open-northland/net-client';
 import {
   type CompatibilityIssue,
@@ -10,7 +10,7 @@ import {
 } from '@open-northland/net-protocol';
 import { opponentGone } from '../../../../../hud/ranked/model.js';
 import { compatibilityIssueText, relayReasonText } from '../../../../../net/relay-reason.js';
-import { isolated } from '../../../ranked/format.js';
+import { formatSigned, isolated } from '../../../ranked/format.js';
 
 /** What the two games differ in. While the map is not known, having none is no fault. */
 export function rankedIssues(room: RoomView): readonly CompatibilityIssue[] {
@@ -27,15 +27,12 @@ function issueText(room: RoomView, issue: CompatibilityIssue, nick: string): str
   return formatMessage(copy.noMapOther, { nick: isolated(name) });
 }
 
-/** A change of points with its sign, without the gap some languages put in it. */
-const signed = (points: number): string => formatNumber(points, 0, 0, false, 'exceptZero');
-
 /** What a win brings and a loss takes, short for the card and as a sentence. A stake that rounds to nothing
  *  is still one. */
 export function stakeTexts({ win, loss }: RankedStake) {
   const { stakes, lessThanOne } = messages().networkRanked.room;
-  const short = (value: number): string => (value === 0 ? '<1' : signed(value));
-  const said = (value: number): string => (value === 0 ? lessThanOne : signed(value));
+  const short = (value: number): string => (value === 0 ? '<1' : formatSigned(value));
+  const said = (value: number): string => (value === 0 ? lessThanOne : formatSigned(value));
   return {
     win: short(win),
     loss: short(-loss),

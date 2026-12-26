@@ -87,8 +87,8 @@ describe('an official relay', () => {
     server.result = {
       state: 'rated',
       changes: [
-        { account: 'account-ania', before: 1500, after: 1410, place: 2, placeBefore: null },
-        { account: 'account-bjorn', before: 1500, after: 1590, place: 1, placeBefore: null },
+        { account: 'account-ania', before: 1500, after: 1410, bonus: 0, place: 2, placeBefore: null },
+        { account: 'account-bjorn', before: 1500, after: 1590, bonus: 0, place: 1, placeBefore: null },
       ],
     };
     a.send({ kind: 'resign' });

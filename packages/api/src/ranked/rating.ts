@@ -1,17 +1,17 @@
-import { RANKED_START_RATING } from '@open-northland/data';
+import { RANKED_LEAST_WIN, RANKED_START_RATING } from '@open-northland/data';
 
 /**
  * Glicko-2 with one update per game and a fixed volatility. Every number is the simulated choice for a
  * ladder of a few dozen players, not a rule of the original game.
  */
 
-/** A rating and how far off it may be. */
+/** How strong a player seems and how far off that may be. Their points hold the season's bonus as well. */
 export interface Skill {
   readonly rating: number;
   readonly deviation: number;
 }
 
-export const NEWCOMER: Skill = { rating: RANKED_START_RATING, deviation: 250 };
+export const NEWCOMER: Skill = { rating: RANKED_START_RATING, deviation: 150 };
 /** Keeps a regular player's points moving: about 10 a game against an equal. */
 const MIN_DEVIATION = 60;
 const MAX_DEVIATION = 350;
@@ -36,8 +36,9 @@ export function afterGame(mine: Skill, theirs: Skill, won: boolean, weight: numb
   const expected = 1 / (1 + Math.exp((-impact * (mine.rating - theirs.rating)) / SCALE));
   const information = weight * impact ** 2 * expected * (1 - expected);
   const variance = 1 / (1 / own ** 2 + information);
+  const change = SCALE * variance * weight * impact * ((won ? 1 : 0) - expected);
   return {
-    rating: mine.rating + SCALE * variance * weight * impact * ((won ? 1 : 0) - expected),
+    rating: mine.rating + (won ? Math.max(change, weight * RANKED_LEAST_WIN) : change),
     deviation: Math.max(MIN_DEVIATION, SCALE * Math.sqrt(variance)),
   };
 }

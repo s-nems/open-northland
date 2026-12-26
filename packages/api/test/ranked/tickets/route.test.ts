@@ -62,7 +62,7 @@ describe('tickets', () => {
       for: 'ranked',
       account: ann,
       name: 'Ann',
-      rating: 1607,
+      rating: 1601,
       games: 1,
       won: 1,
       lost: 0,

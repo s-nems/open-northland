@@ -48,6 +48,7 @@ export const chsNetworkRanked = {
     stakes: '胜 {win}，负 {loss}',
     lessThanOne: '不足 1',
     repeated: '你们一周内多次交手，因此本场只计 {percent} 的积分。',
+    bonus: '另外，无论胜负，参赛即得{points}分（第{game}场，共{games}场）。',
     newSeason: '新赛季已开始（{season}），所有人的积分重新计算。',
     rulesByHost: '由 {nick} 选择地图和速度。',
     mapSource: '地图如何决定',

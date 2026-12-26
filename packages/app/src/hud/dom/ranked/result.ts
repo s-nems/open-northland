@@ -279,10 +279,17 @@ function playerCard(
       write(change, after === null ? '' : pointsChange(difference));
       change.dataset.sign = String(Math.sign(difference));
       if (after !== null) setAttribute(figure, 'title', formatMessage(copy.before, { points: points(from) }));
-      write(standing, after === null ? (note ?? '') : placeText(row));
+      write(
+        standing,
+        after === null ? (note ?? '') : [placeText(row), bonusText(after.bonus)].filter(Boolean).join(' · '),
+      );
     },
     count: (share) => void write(figure, points(Math.round(from + (to - from) * share))),
   };
+}
+
+function bonusText(bonus: number): string {
+  return bonus === 0 ? '' : formatMessage(messages().ranking.match.bonus, { points: pointsChange(bonus) });
 }
 
 function placeText({ before, after }: RankedResultRow): string {

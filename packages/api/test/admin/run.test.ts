@@ -199,12 +199,12 @@ describe('operator commands', () => {
     world.start('open', ann, bea);
     await run('match', 'settle', 'm', '--winner', 'Ann', '--why', 'was honest');
     expect(await run('match', 'list', '--player', 'Ann', '--state', 'settled')).toMatch(
-      /^m .*Ann \* 1500 > 1607, Bea 1500 > 1393$/,
+      /^m .*Ann \* 1500 > 1601, Bea 1500 > 1499$/,
     );
     expect(await run('match', 'list', '--relay', 'na')).toBe('');
     expect(await run('match', 'list', '--relay', 'eu')).toMatch(/^open +running +\S+ \S+ +eu .*\nm +settled/);
     expect(await run('match', 'show', 'm')).toMatch(/place - > 1.*was honest/s);
-    expect(await run('player', 'show', 'bea')).toMatch(/place 2, 1393 points, 0 won, 1 lost.*open +running/s);
+    expect(await run('player', 'show', 'bea')).toMatch(/place 2, 1499 points, 0 won, 1 lost.*open +running/s);
     expect(await run('season', 'list')).toMatch(/running .*1 pending +First/);
     expect(await run('accounts', 'count')).toMatch(/accounts +2\n/);
     expect(await run('log')).toMatch(/owner +match settle +m .*was honest/);

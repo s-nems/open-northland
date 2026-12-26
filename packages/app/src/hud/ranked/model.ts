@@ -1,6 +1,12 @@
+import { rankedBonus } from '@open-northland/data';
 import { formatMessage, formatNumber, messages } from '@open-northland/i18n';
 import type { ClockState, RankedDecision, RankedResult, RankedSession } from '@open-northland/net-client';
-import { RANKED_PAUSES, type RankedChange, type RankedReason } from '@open-northland/net-protocol';
+import {
+  RANKED_PAUSES,
+  type RankedChange,
+  type RankedReason,
+  type RankedStanding,
+} from '@open-northland/net-protocol';
 import { TICKS_PER_SECOND } from '@open-northland/sim';
 
 /** What a player sees of the ranked match under way, derived from what the relay last said of it. `now` is
@@ -161,11 +167,15 @@ export function rankedExit(
   const absence = slowNick !== null && slowNick === opponent?.nick ? null : told;
   if (absence?.claimable === true && opponent !== null) return { kind: 'safe', nick: opponent.nick };
   const stakes = self === null ? undefined : room?.stakes?.[self.account];
-  const points = stakes === undefined ? null : -stakes.loss;
+  const points = stakes === undefined || self === null ? null : bonusOfNext(self) - stakes.loss;
   return absence !== null && opponent !== null
     ? { kind: 'away', nick: opponent.nick, points }
     : { kind: 'loses', points };
 }
+
+/** What the player's next game of the season adds whatever its result. */
+export const bonusOfNext = ({ games }: Pick<RankedStanding, 'games'>): number =>
+  rankedBonus(games + 1) - rankedBonus(games);
 
 /** The question before leaving, and whether its answer gives the match away. */
 export function exitQuestion(exit: RankedExit): { readonly message: string; readonly confirm: string } {
@@ -205,7 +215,12 @@ export interface RankedResultRow {
   /** Before the match. */
   readonly before: { readonly points: number; readonly place: number | null };
   /** Once the points are counted. */
-  readonly after: { readonly points: number; readonly place: number | null } | null;
+  readonly after: {
+    readonly points: number;
+    readonly place: number | null;
+    /** What of the change came whatever the result. */
+    readonly bonus: number;
+  } | null;
 }
 
 /** How a decided match reads: `noResult` ended without one, `checking` waits for the recording's check. */
@@ -249,7 +264,7 @@ export function rankedResult(
         ...known,
         account: change.account,
         before: { points: change.before, place: change.placeBefore },
-        after: { points: change.after, place: change.place },
+        after: { points: change.after, place: change.place, bonus: change.bonus },
       };
     return player === undefined
       ? null

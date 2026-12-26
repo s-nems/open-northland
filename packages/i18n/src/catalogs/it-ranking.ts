@@ -119,6 +119,7 @@ export const itRanking = {
     },
     weight:
       'I due si sono affrontati spesso in una settimana, quindi la partita è valsa il {percent} dei punti.',
+    bonus: 'Bonus {points}',
     winner: 'Vincitore',
     clock: 'Tempo di gioco',
     speed: 'Velocità',

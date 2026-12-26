@@ -30,20 +30,20 @@ describe('rateSeason', () => {
     );
     expect(matches.map(({ winner, loser }) => [winner.after, loser.after])).toEqual(
       [
-        [1606.94, 1393.06],
-        [1656.53, 1343.47],
-        [1417.15, 1582.85],
-        [1635.4, 1499.42],
-        [1514.14, 1399.67],
-        [1527.03, 1384.55],
-        [1538.44, 1371.31],
-        [1480.9, 1478.7],
+        [1600.76, 1499.24],
+        [1684.57, 1515.43],
+        [1625.19, 1674.81],
+        [1605.27, 1685.09],
+        [1752.92, 1655.45],
+        [1768.29, 1688.55],
+        [1781.76, 1673.84],
+        [1723.2, 1587.78],
       ].map((pair) => pair.map((rating) => expect.closeTo(rating, 2))),
     );
     expect(standings.map(({ account, deviation }) => [account, deviation])).toEqual([
-      ['ann', expect.closeTo(166.81, 2)],
-      ['bea', expect.closeTo(172.71, 2)],
-      ['cid', expect.closeTo(199.95, 2)],
+      ['ann', expect.closeTo(112.72, 2)],
+      ['bea', expect.closeTo(119.23, 2)],
+      ['cid', expect.closeTo(137.29, 2)],
     ]);
   });
 
@@ -59,7 +59,19 @@ describe('rateSeason', () => {
         [20, 'ann', 'bea'],
       ),
     );
-    expect(matches.map(({ weight }) => weight)).toEqual([1, 1, 1, 0.5, 0.25, 0.25, 1]);
+    expect(matches.map(({ weight }) => weight)).toEqual([1, 1, 1, 1, 0.5, 0.5, 1]);
+  });
+
+  it('adds the bonus of the first five games won or lost, and leaves it out of the forecast', () => {
+    const { matches } = rateSeason(
+      played(...Array.from({ length: 6 }, (_, day) => [day, `foe${day}`, 'ann'] as const)),
+    );
+    expect(matches.map(({ loser }) => loser.bonus)).toEqual([50, 50, 50, 50, 50, 0]);
+    expect(matches.map(({ winner }) => winner.bonus)).toEqual(Array(6).fill(50));
+    // Ann's strength falls with every loss, so each next newcomer wins less by beating her, whatever her points.
+    const gains = matches.map(({ winner }) => winner.after);
+    expect(gains).toEqual([...gains].sort((a, b) => b - a));
+    expect(matches[4]?.loser.after).toBeGreaterThan(START);
   });
 
   it('gives a place from the first game and says how each match moved it', () => {

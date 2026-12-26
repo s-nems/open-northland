@@ -11,8 +11,16 @@ const rated = {
   matchId: 'm1',
   state: 'rated',
   changes: [
-    { nick: 'Ania', account: 'account-Ania', before: 1500, after: 1514, place: 2, placeBefore: 3 },
-    { nick: 'Bjorn', account: 'account-Bjorn', before: 1500, after: 1487, place: 5, placeBefore: 5 },
+    { nick: 'Ania', account: 'account-Ania', before: 1500, after: 1514, bonus: 0, place: 2, placeBefore: 3 },
+    {
+      nick: 'Bjorn',
+      account: 'account-Bjorn',
+      before: 1500,
+      after: 1487,
+      bonus: 0,
+      place: 5,
+      placeBefore: 5,
+    },
   ],
 } as const;
 
@@ -86,6 +94,15 @@ describe('the result of a ranked match', () => {
       formatMessage(placeMoved, { place: '2', before: '3' }),
       formatMessage(place, { place: '5' }),
     ]);
+  });
+
+  it('tells the bonus beside the place of whom it was given', () => {
+    const { at, open, standings } = window();
+    const [own, other] = rated.changes;
+    at.session = { ...at.session, result: { ...rated, changes: [{ ...own, bonus: 50 }, other] } };
+    open();
+    const bonus = formatMessage(messages().ranking.match.bonus, { points: '+50' });
+    expect(standings().map((text) => text?.includes(bonus))).toEqual([true, false]);
   });
 
   it('names each player’s nation, as the start revealed it', () => {

@@ -4,8 +4,8 @@ import { TOKEN_A, TOKEN_B } from '../../support/message-stage.js';
 import { runningMatch } from '../../support/ranked-match.js';
 
 const CHANGES = [
-  { account: 'account-ania', before: 1500, after: 1590, place: 1, placeBefore: null },
-  { account: 'account-bjorn', before: 1500, after: 1410, place: 2, placeBefore: null },
+  { account: 'account-ania', before: 1500, after: 1590, bonus: 0, place: 1, placeBefore: null },
+  { account: 'account-bjorn', before: 1500, after: 1410, bonus: 0, place: 2, placeBefore: null },
 ];
 
 function decidedMatch() {

@@ -80,6 +80,7 @@ it('knows the share a match counts for after others of the same two within a wee
   const other = { ...MATCH.players[1], id: OTHER } as RankedMatch['players'][number];
   const { says, api, news } = server(SEASON, [
     met(1),
+    met(1),
     met(2, { weight: null }),
     met(3, { players: [...MATCH.players.slice(0, 1), other] }),
     met(WEEK_HOURS + 1),

@@ -48,6 +48,7 @@ export const chtNetworkRanked = {
     stakes: '勝 {win}，負 {loss}',
     lessThanOne: '不足 1',
     repeated: '你們一週內多次交手，因此本場只計 {percent} 的積分。',
+    bonus: '另外，無論勝負，參賽即得{points}分（第{game}場，共{games}場）。',
     newSeason: '新賽季已開始（{season}），所有人的積分重新計算。',
     rulesByHost: '由 {nick} 選擇地圖和速度。',
     mapSource: '地圖如何決定',

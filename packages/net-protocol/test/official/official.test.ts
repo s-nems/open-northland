@@ -130,8 +130,8 @@ const stakes: OfficialStakesAnswer = {
 const rated: OfficialResultAnswer = {
   state: 'rated',
   changes: [
-    { account: ANN, before: 1500, after: 1512, place: 1, placeBefore: null },
-    { account: BEA, before: 1500, after: 1488, place: 2, placeBefore: 1 },
+    { account: ANN, before: 1500, after: 1512, bonus: 0, place: 1, placeBefore: null },
+    { account: BEA, before: 1500, after: 1488, bonus: 0, place: 2, placeBefore: 1 },
   ],
 };
 const ticket: OfficialTicket = {

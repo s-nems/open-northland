@@ -1,4 +1,9 @@
-import { RANKED_REPEAT_WINDOW_MS, rankedRepeatWeight } from '@open-northland/data';
+import {
+  RANKED_REPEAT_WINDOW_MS,
+  RANKED_START_RATING,
+  rankedBonus,
+  rankedRepeatWeight,
+} from '@open-northland/data';
 import { afterGame, NEWCOMER, rested, type Skill } from './rating.js';
 
 /** A settled match as the table counts it. */
@@ -10,9 +15,12 @@ export interface CountedMatch {
 }
 
 /** A player's row of a season's table, there from the first settled match. */
-export interface Standing extends Skill {
+export interface Standing {
   readonly account: string;
   readonly place: number;
+  /** The player's points, the season's bonus included. */
+  readonly rating: number;
+  readonly deviation: number;
   readonly won: number;
   readonly lost: number;
   /** When the last match that moved the rating ended. */
@@ -23,6 +31,8 @@ export interface Standing extends Skill {
 export interface RatingChange {
   readonly before: number;
   readonly after: number;
+  /** What of the change is the bonus for one of the first games. */
+  readonly bonus: number;
   /** Null before the player's first match of the season. */
   readonly placeBefore: number | null;
   readonly placeAfter: number;
@@ -104,39 +114,54 @@ export function rateSeason(counted: readonly CountedMatch[]): SeasonTable {
     const loserPlace = loserWas === null ? null : ranking.place(loserWas);
     const winnerSkill = skillAt(winnerWas, endedAt);
     const loserSkill = skillAt(loserWas, endedAt);
-    const winnerIs: Row = {
-      ...afterGame(winnerSkill, loserSkill, true, weight),
-      account: winner,
-      won: (winnerWas?.won ?? 0) + 1,
-      lost: winnerWas?.lost ?? 0,
-      ratedAt: endedAt,
-    };
-    const loserIs: Row = {
-      ...afterGame(loserSkill, winnerSkill, false, weight),
-      account: loser,
-      won: loserWas?.won ?? 0,
-      lost: (loserWas?.lost ?? 0) + 1,
-      ratedAt: endedAt,
-    };
+    const winnerIs = rowOf(
+      winner,
+      afterGame(winnerSkill, loserSkill, true, weight),
+      { won: (winnerWas?.won ?? 0) + 1, lost: winnerWas?.lost ?? 0 },
+      endedAt,
+    );
+    const loserIs = rowOf(
+      loser,
+      afterGame(loserSkill, winnerSkill, false, weight),
+      { won: loserWas?.won ?? 0, lost: (loserWas?.lost ?? 0) + 1 },
+      endedAt,
+    );
     ranking.put(winnerIs);
     ranking.put(loserIs);
-    const change = (before: Skill, after: Row, placeBefore: number | null): RatingChange => ({
-      before: before.rating,
+    const change = (before: Row | null, after: Row, placeBefore: number | null): RatingChange => ({
+      before: before?.rating ?? RANKED_START_RATING,
       after: after.rating,
+      bonus: bonusIn(after) - bonusIn(before),
       placeBefore,
       placeAfter: ranking.place(after),
     });
     return {
       weight,
-      winner: change(winnerSkill, winnerIs, winnerPlace),
-      loser: change(loserSkill, loserIs, loserPlace),
+      winner: change(winnerWas, winnerIs, winnerPlace),
+      loser: change(loserWas, loserIs, loserPlace),
     };
   });
 
   return { matches, standings: ranking.standings() };
 }
 
+function rowOf(
+  account: string,
+  { rating, deviation }: Skill,
+  record: Pick<Standing, 'won' | 'lost'>,
+  ratedAt: number,
+): Row {
+  return { account, rating: rating + bonusIn(record), deviation, ...record, ratedAt };
+}
+
+/** The bonus in the points of a player with this record. */
+function bonusIn(record: Pick<Standing, 'won' | 'lost'> | null): number {
+  return record === null ? 0 : rankedBonus(record.won + record.lost);
+}
+
 /** What the row's player can do at `at`, or a newcomer without one. */
-export function skillAt(row: (Skill & Pick<Standing, 'ratedAt'>) | null, at: number): Skill {
-  return row === null ? NEWCOMER : rested(row, at - row.ratedAt);
+export function skillAt(row: Row | null, at: number): Skill {
+  if (row === null) return NEWCOMER;
+  const skill = { rating: row.rating - bonusIn(row), deviation: row.deviation };
+  return rested(skill, at - row.ratedAt);
 }

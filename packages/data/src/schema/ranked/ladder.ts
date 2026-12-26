@@ -6,8 +6,6 @@ import { RankedSettings } from './settings.js';
 /** What `/v1/ranked/*` answers to everybody. Objects strip unknown keys, and what an older game cannot
  *  name reads as null, since the server deploys apart from the game. Ratings are whole numbers here. */
 
-/** Where every player starts a season. */
-export const RANKED_START_RATING = 1500;
 /** Rows of one answer; `offset` asks for the next ones. */
 export const RANKED_PAGE = 50;
 
@@ -66,6 +64,8 @@ export const RankedMatchPlayer = RankedPlayer.extend({
   /** The rating before and after a match that counts, else null. */
   before: z.number().int().nullable(),
   after: z.number().int().nullable(),
+  /** What of the change is the bonus for one of the season's first games; null like the ratings. */
+  bonus: z.number().int().nullable(),
 });
 export type RankedMatchPlayer = z.infer<typeof RankedMatchPlayer>;
 

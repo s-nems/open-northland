@@ -121,6 +121,7 @@ interface MatchRow extends Omit<Match, 'recording' | 'players'>, MatchSeat {
   readonly banned: number;
   readonly before: number | null;
   readonly after: number | null;
+  readonly bonus: number | null;
   readonly placeBefore: number | null;
   readonly placeAfter: number | null;
 }
@@ -329,8 +330,8 @@ export class Matches {
       if (!counts(match) && changed.state !== 'settled') return changed;
       this.database.run('UPDATE matches SET weight = NULL WHERE id = ?', id);
       this.database.run(
-        `UPDATE match_players SET rating_before = NULL, rating_after = NULL, place_before = NULL,
-           place_after = NULL WHERE match_id = ?`,
+        `UPDATE match_players SET rating_before = NULL, rating_after = NULL, bonus = NULL,
+           place_before = NULL, place_after = NULL WHERE match_id = ?`,
         id,
       );
       this.rate(match.season, changed.endedAt);
@@ -374,10 +375,11 @@ export class Matches {
 
   private writeChange(id: string, account: string, change: RatingChange): void {
     this.database.run(
-      `UPDATE match_players SET rating_before = ?, rating_after = ?, place_before = ?, place_after = ?
-       WHERE match_id = ? AND account_id = ?`,
+      `UPDATE match_players SET rating_before = ?, rating_after = ?, bonus = ?, place_before = ?,
+         place_after = ? WHERE match_id = ? AND account_id = ?`,
       change.before,
       change.after,
+      change.bonus,
       change.placeBefore,
       change.placeAfter,
       id,
@@ -392,7 +394,7 @@ export class Matches {
               recording_bytes AS bytes, player.account_id AS account, seat, nation,
               (SELECT name FROM accounts WHERE accounts.id = player.account_id) AS name,
               EXISTS (SELECT 1 FROM ranked_bans WHERE account_id = player.account_id) AS banned,
-              rating_before AS before, rating_after AS after, place_before AS placeBefore,
+              rating_before AS before, rating_after AS after, bonus, place_before AS placeBefore,
               place_after AS placeAfter
        FROM (SELECT * FROM matches WHERE ${sql} ORDER BY ${LATEST} LIMIT ? OFFSET ?)
        JOIN match_players AS player ON match_id = id ORDER BY ${LATEST}, seat`,
@@ -430,7 +432,7 @@ function matchOf(row: MatchRow): Omit<Match, 'players'> {
 }
 
 function playerOf(row: MatchRow): MatchPlayer {
-  const { before, after, placeBefore, placeAfter } = row;
+  const { before, after, bonus, placeBefore, placeAfter } = row;
   return {
     account: row.account,
     name: row.name,
@@ -438,8 +440,8 @@ function playerOf(row: MatchRow): MatchPlayer {
     seat: row.seat,
     nation: row.nation,
     change:
-      before === null || after === null || placeAfter === null
+      before === null || after === null || bonus === null || placeAfter === null
         ? null
-        : { before, after, placeBefore, placeAfter },
+        : { before, after, bonus, placeBefore, placeAfter },
   };
 }

@@ -56,10 +56,10 @@ function settledWords(
   const unrated = { matchId: id, state: 'unrated' } as const;
   if (state !== 'settled' || winner === null)
     return { decided: { matchId: id, winner: null, reason: openEnding(ending) }, result: unrated };
-  const changes = players.flatMap(({ id: account, before, after }) =>
-    before === null || after === null
+  const changes = players.flatMap(({ id: account, before, after, bonus }) =>
+    before === null || after === null || bonus === null
       ? []
-      : [{ account, nick: nickOf(account), before, after, place: null, placeBefore: null }],
+      : [{ account, nick: nickOf(account), before, after, bonus, place: null, placeBefore: null }],
   );
   // With an ending this game cannot name the match says only who won, as one a server broke off does.
   const reason = ending === undefined ? 'server' : (ending ?? 'differed');

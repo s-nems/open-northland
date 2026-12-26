@@ -65,6 +65,7 @@ const seated = (of: RankedPlayer, seat: number, before: number, after: number): 
   nation: 1,
   before,
   after,
+  bonus: 0,
 });
 
 /** Astrid lost to Ogar, who sat second. */

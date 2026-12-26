@@ -118,6 +118,7 @@ export const chsRanking = {
       voided: '管理员已将这场比赛作废，并收回了积分。',
     },
     weight: '这两名玩家一周内多次交手，因此本场只计 {percent} 的积分。',
+    bonus: '奖励 {points}',
     winner: '胜者',
     clock: '游戏时间',
     speed: '速度',

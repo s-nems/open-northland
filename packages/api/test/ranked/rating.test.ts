@@ -15,23 +15,22 @@ describe('afterGame', () => {
 
   it('moves a newcomer far and makes the rating surer', () => {
     const won = afterGame(NEWCOMER, NEWCOMER, true, 1);
-    expect(won.rating).toBeCloseTo(1606.94, 2);
-    expect(won.deviation).toBeCloseTo(217.78, 2);
+    expect(won.rating).toBeCloseTo(1550.76, 2);
+    expect(won.deviation).toBeCloseTo(139.76, 2);
   });
 
-  it('gives little for beating somebody far weaker and takes much for losing to them', () => {
-    const weaker = { rating: 1000, deviation: 60 };
-    const won = afterGame(REGULAR, weaker, true, 1).rating - REGULAR.rating;
-    const lost = REGULAR.rating - afterGame(REGULAR, weaker, false, 1).rating;
-    expect(won).toBeGreaterThan(0);
-    expect(won).toBeLessThan(2);
-    expect(lost).toBeGreaterThan(15);
+  it('gives three points at least for beating somebody far weaker, and takes much for losing to them', () => {
+    const weaker = { rating: 900, deviation: 60 };
+    expect(afterGame(REGULAR, weaker, true, 1).rating).toBe(REGULAR.rating + 3);
+    expect(afterGame(REGULAR, weaker, true, 0.5).rating).toBe(REGULAR.rating + 1.5);
+    expect(afterGame(REGULAR, weaker, false, 1).rating).toBeCloseTo(1480.38, 2);
+    expect(afterGame(weaker, REGULAR, false, 1).rating).toBeCloseTo(899.34, 2);
   });
 
   it('counts a repeated game for its share, never for nothing', () => {
-    expect([0, 1, 2, 3, 4, 40].map(rankedRepeatWeight)).toEqual([1, 1, 0.5, 0.25, 0.25, 0.25]);
-    const quarter = afterGame(REGULAR, REGULAR, true, 0.25).rating - REGULAR.rating;
-    expect(quarter).toBeCloseTo(2.53, 2);
+    expect([0, 1, 2, 3, 4, 40].map(rankedRepeatWeight)).toEqual([1, 1, 1, 0.5, 0.5, 0.5]);
+    const half = afterGame(REGULAR, REGULAR, true, 0.5).rating - REGULAR.rating;
+    expect(half).toBeCloseTo(5.02, 2);
   });
 });
 

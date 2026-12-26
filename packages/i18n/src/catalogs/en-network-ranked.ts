@@ -49,6 +49,7 @@ export const enNetworkRanked = {
     stakes: 'Win {win}, loss {loss}',
     lessThanOne: 'less than 1',
     repeated: 'You two have met often within a week, so this match counts for {percent} of the points.',
+    bonus: 'Plus {points} for playing, whatever the result ({game} of {games}).',
     newSeason: "A new season has begun ({season}), so everyone's points start again.",
     rulesByHost: '{nick} chooses the map and the speed.',
     mapSource: 'How you get the map',

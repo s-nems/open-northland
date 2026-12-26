@@ -535,6 +535,15 @@ describe('an open ranked room', () => {
     expect(shown(element)).not.toContain(season);
   });
 
+  it('promises the bonus before each of the season’s first games, and not after them', () => {
+    const { element, show } = mount();
+    const bonus = formatMessage(copy.room.bonus, { points: '+50', game: 5, games: 5 });
+    show({}, [{ ...ASTRID, games: 4 }, BJORN]);
+    expect(shown(element)).toContain(bonus);
+    show({}, [{ ...ASTRID, games: 5 }, BJORN]);
+    expect(shown(element)).not.toContain('+50');
+  });
+
   it('says in one sentence why the match did not start', () => {
     const { element, show } = mount();
     show({ setback: { code: 'setupDiffers' } });

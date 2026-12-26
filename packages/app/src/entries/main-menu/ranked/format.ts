@@ -68,8 +68,10 @@ export function formatLength({ startedAt, endedAt }: Pick<RankedMatch, 'startedA
 /** Points as they stand, four digits without a separator. */
 export const formatPoints = (points: number): string => formatNumber(points, 0, 0, false);
 
-/** What a match did to a player's points, with its sign. */
-export const formatChange = (before: number, after: number): string =>
-  formatNumber(after - before, 0, 0, false, 'exceptZero');
+/** Points won or lost, with their sign and without the gap some languages put in it. */
+export const formatSigned = (points: number): string => formatNumber(points, 0, 0, false, 'exceptZero');
+
+/** What a match did to a player's points. */
+export const formatChange = (before: number, after: number): string => formatSigned(after - before);
 
 export const formatRecord = (won: number, lost: number): string => `${won}-${lost}`;
