@@ -157,6 +157,19 @@ export interface SpriteSheet {
   readonly shotShapes?: ShotShapeLookup;
   /** Where the building bodies' chimneys smoke from; absent draws no chimney smoke. */
   readonly chimneys?: import('../../data/scene/chimney-smoke.js').ChimneyLookup;
+  /** Where the drawn bodies shine at night; absent leaves every one dark. */
+  readonly nightLights?: import('../../data/lighting/night-openings.js').NightLightLookup;
+  /** Where the vehicles carry their lanterns; absent hangs none. */
+  readonly vehicleLanterns?: import('../../data/lighting/night-openings.js').VehicleLanternLookup;
   /** Each tribe's blood and steps; absent, everyone bleeds and steps as a person. */
   readonly tribeMarks?: import('../../data/effects/blood-appearance.js').TribeMarkLookup;
+  /** Bumped by the sheet's loader each time it bound more looks into this sheet in place; absent on a
+   *  sheet that never grows. An object of its own, so a copy of the sheet still sees it move. */
+  readonly growth?: { readonly revision: number };
+}
+
+/** What anything kept from the art of `sheet` must compare besides the sheet: a people or a building look
+ *  joins the same object while it draws. */
+export function sheetRevision(sheet: SpriteSheet | undefined): number {
+  return sheet?.growth?.revision ?? 0;
 }

@@ -53,12 +53,15 @@ const ownable = (entry: CatalogueEntry): entry is LandscapeEntry =>
 
 export function createKindSettings(scope: MapScopeModel): KindSettings {
   /** The owner of a wall or a gate, null for „niczyje”, of a unit, and of a herd, null for wild. */
-  let owner: number | null = null;
+  let wallOwner: number | null = null;
   let unitOwner: number | null = null;
   let herdOwner: number | null = null;
   // A closed player is not in the match, so a unit or a herd given to one would vanish from the view at once.
   const openSeats = (): number[] =>
     scope.script.seats.flatMap((entry) => (entry.control === 'none' ? [] : [entry.seat]));
+  /** The owner a wall or a gate is placed for: the one chosen while the map lists it, else nobody. */
+  const wallOwnerNow = (): number | null =>
+    scope.script.seats.some((entry) => entry.seat === wallOwner) ? wallOwner : null;
   /** The owner a herd is placed for: the one chosen while the match holds it, else wild. */
   const herdOwnerNow = (): number | null =>
     herdOwner !== null && openSeats().includes(herdOwner) ? herdOwner : null;
@@ -77,7 +80,7 @@ export function createKindSettings(scope: MapScopeModel): KindSettings {
       : entry.thing === 'herd'
         ? herdOwnerNow()
         : ownable(entry)
-          ? owner
+          ? wallOwnerNow()
           : null;
   const levels = new Map<CatalogueEntry, number>();
   /** The kinds whose level „Losowo” draws. */
@@ -113,7 +116,7 @@ export function createKindSettings(scope: MapScopeModel): KindSettings {
     setOwner(thing, next) {
       if (thing === 'owned') unitOwner = next;
       else if (thing === 'herd') herdOwner = next;
-      else owner = next;
+      else wallOwner = next;
     },
     ownerTribe() {
       const seat = unitOwnerNow();
@@ -125,7 +128,7 @@ export function createKindSettings(scope: MapScopeModel): KindSettings {
         setInfinite(entry, taken.infinite === true);
       }
       if (taken.thing === 'shoal') keepLevel(entry, taken.count);
-      if (taken.thing === 'landscape' && ownable(entry)) owner = taken.owner;
+      if (taken.thing === 'landscape' && ownable(entry)) wallOwner = taken.owner;
       if (taken.thing === 'owned' && taken.owner !== null) unitOwner = taken.owner;
       if (taken.thing === 'herd') herdOwner = taken.owner;
     },

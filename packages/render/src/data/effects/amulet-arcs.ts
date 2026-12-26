@@ -1,3 +1,4 @@
+import { smoothstep } from '../math.js';
 import { frac } from './random.js';
 
 /**
@@ -76,11 +77,6 @@ const BYTE_MAX = 255;
 const RGBA = 4;
 const RED_SHIFT = 16;
 const GREEN_SHIFT = 8;
-
-function smoothstep(edge0: number, edge1: number, x: number): number {
-  const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));
-  return t * t * (3 - 2 * t);
-}
 
 /**
  * One dot frame per colour (0xRRGGBB), side by side in a premultiplied RGBA strip: a near-white middle,

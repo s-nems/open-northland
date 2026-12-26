@@ -191,7 +191,7 @@ export function createMapFields(
     const wrap = element('label', 'editor-first__side');
     const text = element('span', '');
     write(text, caption);
-    const input = quietTextField(element('input', 'editor-number'));
+    const input = quietTextField(element('input', 'editor-textfield editor-number'));
     input.type = 'text';
     input.inputMode = 'numeric';
     input.value = String(DEFAULT_SIDE);
@@ -214,7 +214,7 @@ export function createMapFields(
     own.ground,
     NEW_MAP_GROUNDS,
     (each, tile) => {
-      const chip = element('i', 'editor-first__chip');
+      const chip = element('i', 'editor-groundchip editor-first__chip');
       const groundText = element('span', '');
       const groundLabel = groundName(words.terrain, each);
       write(groundText, groundLabel);

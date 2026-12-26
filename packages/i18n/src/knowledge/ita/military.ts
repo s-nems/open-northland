@@ -707,7 +707,7 @@ export const MILITARY: ArticleGroup = {
             'Se un pezzo finirebbe accanto a un altro capo del muro senza raggiungerlo, lo strumento mostra i pochi pezzi che chiudono il muro e li posa con un clic.',
             'I costruttori alzano un muro come un edificio: su un pezzo lavorano in parecchi insieme, e un pezzo richiede tanto lavoro quanto costa.',
             'Il cancello è un pezzo a sé. Si apre e si chiude come il cancello di una palizzata. Un cancello finito parte in modalità automatica.',
-            'Un muro di pietra subisce i danni come una palizzata, dalla colonna Edificio, e un soldato lo tratta allo stesso modo.',
+            'Un muro di pietra subisce i danni come una palizzata, dalla colonna Edificio, e un soldato lo tratta allo stesso modo. Un pezzo o un cancello distrutto lascia le fondamenta, come una palizzata.',
             'Un Muro difensivo che una mappa colloca come edificio resta un edificio. I muri dei sotterranei sulle mappe sono scenografia e non si possono abbattere.',
           ],
         },

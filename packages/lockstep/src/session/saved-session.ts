@@ -8,6 +8,8 @@ export interface SavedSessionSeat {
 
 /** Bumped with any change to the recorded descriptor's layout. */
 const SAVED_SESSION_VERSION = 16;
+/** The longest nick a player may take. */
+export const MAX_ROSTER_NICK_LENGTH = 24;
 
 export interface SavedSessionMetadata {
   readonly version: typeof SAVED_SESSION_VERSION;
@@ -49,11 +51,13 @@ function parsePresent(value: unknown): SavedSessionMetadata {
       nick !== null &&
       (typeof nick !== 'string' ||
         nick.length === 0 ||
-        nick.length > 24 ||
+        nick.length > MAX_ROSTER_NICK_LENGTH ||
         nick.trim() !== nick ||
         !/^\P{C}+$/u.test(nick))
     )
-      throw new Error('saved roster nick must be null or a printable name of at most 24 characters');
+      throw new Error(
+        `saved roster nick must be null or a printable name of at most ${MAX_ROSTER_NICK_LENGTH} characters`,
+      );
     if (seat.mode !== 'human' && nick !== null) throw new Error('only a human saved seat may have a nick');
     if (nick !== null) {
       if (names.has(nick)) throw new Error('saved roster nick must be unique');

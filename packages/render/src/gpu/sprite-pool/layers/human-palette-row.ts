@@ -6,7 +6,7 @@ import {
 } from '../../../data/palettes/human-palettes.js';
 import type { DrawItem } from '../../../data/scene/index.js';
 import { HUMAN_HEAD_ROW_OFFSET } from '../../textures/human-palette-lut.js';
-import type { SpriteSheet } from '../../textures/sprite-sheet.js';
+import { type SpriteSheet, sheetRevision } from '../../textures/sprite-sheet.js';
 import { cartDriveLook } from './cart-drive.js';
 import { humanCharacter, isUnseenHuman } from './character.js';
 import type { ResolvedLayer } from './resolved-layer.js';
@@ -82,22 +82,25 @@ export function humanPaletteIdentity(
 
 /**
  * One drawn human's LUT row, its palette identity resolved once per draw item: items are immutable, so
- * the identity changes only with the item. The row is still asked for on every frame, which keeps it from
- * eviction.
+ * the identity changes only with the item and the looks the sheet holds. The row is still asked for on
+ * every frame, which keeps it from eviction.
  */
 export class HumanPaletteRow {
   private readonly identity = createHumanPaletteIdentity(BASE_ONLY);
   private item: DrawItem | undefined;
   private sheet: SpriteSheet | undefined;
+  private sheetRevision = 0;
   private indexed = false;
 
   /** The human LUT body row `item` reads this frame, 0 when it draws without the human LUT. */
   row(sheet: SpriteSheet | undefined, item: DrawItem): number {
     const lut = sheet?.palette;
     if (lut === undefined) return 0;
-    if (item !== this.item || sheet !== this.sheet) {
+    const revision = sheetRevision(sheet);
+    if (item !== this.item || sheet !== this.sheet || revision !== this.sheetRevision) {
       this.item = item;
       this.sheet = sheet;
+      this.sheetRevision = revision;
       this.indexed = humanPaletteIdentity(sheet, item, this.identity);
     }
     return this.indexed ? lut.rowFor(item.ref, this.identity) : 0;

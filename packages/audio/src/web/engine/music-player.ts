@@ -35,7 +35,7 @@ export const MUSIC_STOP_FADE_S = 1.5;
  * track is kept on top of these, so a nation's back-to-back handover holds three. A rendered track holds
  * two passes, up to about 254 s, so each decodes to as much as 98 MB of stereo float at 48 kHz.
  */
-export const SPARE_DECODED_TRACKS = 1;
+const SPARE_DECODED_TRACKS = 1;
 
 /**
  * Seconds before a cue's end fade begins that its sequence's standby starts to load, so a map boot
@@ -46,7 +46,7 @@ export const STANDBY_PREFETCH_LEAD_S = 30;
 
 /** Seconds after a cue opens that its standby loads at the latest, so a map's music, one cue looped
  *  for the whole game, still has its fight stem decoded before a fight. Approximation. */
-export const STANDBY_PREFETCH_LATEST_S = 30;
+const STANDBY_PREFETCH_LATEST_S = 30;
 
 const MS_PER_S = 1000;
 

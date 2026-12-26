@@ -97,7 +97,7 @@ export function shapeFits(shape: JsonShape, part: ReportPart): boolean {
  * Nesting a free-form field keeps below where it sits: the report's own levels above a log entry's
  * `data` (document, log, entries, entry) are the deepest any free-form field has.
  */
-export const FREE_FORM_DEPTH = REPORT_JSON_SHAPE.depth - 4;
+const FREE_FORM_DEPTH = REPORT_JSON_SHAPE.depth - 4;
 
 function clippedText(value: unknown): string {
   const text = JSON.stringify(value) ?? '';
@@ -106,13 +106,13 @@ function clippedText(value: unknown): string {
 }
 
 /**
- * A JSON value the server's shape check takes: a container nested past `maxDepth` levels, or an
- * object wider than the server allows, becomes its JSON text, cut.
+ * A JSON value the server's shape check takes: a container nested past {@link FREE_FORM_DEPTH}
+ * levels, or an object wider than the server allows, becomes its JSON text, cut.
  */
-export function boundedJson(value: unknown, maxDepth: number = FREE_FORM_DEPTH): unknown {
+export function boundedJson(value: unknown): unknown {
   const walk = (item: unknown, level: number): unknown => {
     if (typeof item !== 'object' || item === null) return item;
-    if (level >= maxDepth) return clippedText(item);
+    if (level >= FREE_FORM_DEPTH) return clippedText(item);
     if (Array.isArray(item)) return item.map((entry) => walk(entry, level + 1));
     const entries = Object.entries(item);
     if (entries.length > REPORT_JSON_SHAPE.objectMembers) return clippedText(item);

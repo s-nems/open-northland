@@ -42,7 +42,7 @@ function texts(left: readonly ('map' | 'peace')[] = []): MatchRuleTexts {
   };
 }
 
-const SCOPE = { standardOreYield: 2, standardAlliedVision: true } as const;
+const MAP_ORE_YIELD = 2;
 
 const rules = (patch: Partial<SessionRules>): SessionRules => ({ ...NO_RULE_OVERRIDES, ...patch });
 
@@ -72,11 +72,11 @@ describe('the match rules readout', () => {
         needs: false,
         alliedVision: false,
         peace: 60,
-        oreYield: 2,
+        oreYield: MAP_ORE_YIELD,
         buildingCost: 3,
         weather: 'winter',
       }),
-      SCOPE,
+      MAP_ORE_YIELD,
       texts(),
     );
     const changed = Object.values(reads).flatMap((read) => (read.changed ? [read.rule] : []));

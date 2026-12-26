@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { type Change, createHistory, type History } from '@open-northland/editor/history';
 import { bcp47Tag } from '@open-northland/i18n';
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { createAgentActivity } from '../../src/agent/activity.js';
 import { mountAgentActivity } from '../../src/agent-panel/activity.js';
 import { createPopover } from '../../src/controls/popover.js';
@@ -11,15 +11,6 @@ import { type EditorMessages, loadEditorMessages } from '../../src/i18n/index.js
 let words: EditorMessages['agent']['activity'];
 beforeAll(async () => {
   words = (await loadEditorMessages('pol')).agent.activity;
-});
-beforeEach(() => {
-  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-    this.open = false;
-    this.dispatchEvent(new Event('close'));
-  };
 });
 afterEach(() => document.body.replaceChildren());
 

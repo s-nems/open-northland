@@ -50,7 +50,7 @@ const INDEXED_STORE_BYTES = 16 * 1024 * 1024;
 const COVERAGE_CHANNEL = 1;
 
 /** The frame's palette index and coverage per pixel, read exactly from its opaque atlas RGBA. */
-export function indexedPixels(rgba: Uint8ClampedArray): Uint8Array {
+function indexedPixels(rgba: Uint8ClampedArray): Uint8Array {
   const out = new Uint8Array((rgba.length / CHANNELS) * INDEXED_BYTES);
   for (let px = 0, i = 0; i < rgba.length; px += INDEXED_BYTES, i += CHANNELS) {
     out[px] = rgba[i] ?? 0;
@@ -60,7 +60,7 @@ export function indexedPixels(rgba: Uint8ClampedArray): Uint8Array {
 }
 
 /** Recolour indexed pixels through an RGB palette into `out` (RGBA, zeroed); an uncovered pixel stays clear. */
-export function recolourPixels(indexed: Uint8Array, colours: Uint8Array, out: Uint8ClampedArray): void {
+function recolourPixels(indexed: Uint8Array, colours: Uint8Array, out: Uint8ClampedArray): void {
   for (let px = 0, i = 0; px < indexed.length; px += INDEXED_BYTES, i += CHANNELS) {
     const coverage = indexed[px + 1] ?? 0;
     if (coverage === 0) continue;
@@ -73,7 +73,7 @@ export function recolourPixels(indexed: Uint8Array, colours: Uint8Array, out: Ui
 }
 
 /** Row-by-row placement of rectangles on a fixed page; `null` once the page cannot take one more. */
-export class ShelfPacker {
+class ShelfPacker {
   private shelfY = 0;
   private shelfHeight = 0;
   private cursorX = 0;
@@ -107,7 +107,7 @@ export class ShelfPacker {
 
 /** A palette whose every index takes `source`'s glow colour ({@link GLOW_PALETTE_INDEX}), so a recolour
  *  through it keeps only the frame's coverage. */
-export function flatGlowPalette(source: Uint8Array): Uint8Array {
+function flatGlowPalette(source: Uint8Array): Uint8Array {
   const colour = source.subarray(GLOW_PALETTE_INDEX * RGB, (GLOW_PALETTE_INDEX + 1) * RGB);
   const flat = new Uint8Array(HUMAN_PALETTE_BYTES);
   for (let at = 0; at < flat.length; at += RGB) flat.set(colour, at);
@@ -119,7 +119,7 @@ export function flatGlowPalette(source: Uint8Array): Uint8Array {
  * or none for a baked look. Null leaves the layer out: a shadow, whose page holds a mask for the map's
  * shadow pass, and a glow copy of a look without palettes, which the map leaves out too.
  */
-export function layerColours(
+function layerColours(
   layer: ResolvedLayer,
   palettes: HumanPaletteColours | undefined,
   glow: Uint8Array | undefined,

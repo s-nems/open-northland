@@ -4,6 +4,7 @@ import { bcp47Tag, countText, formatMessage } from '@open-northland/i18n';
 import type { FolderId, RuleId } from '@open-northland/map-format';
 import { GLYPH } from '@open-northland/ui/icons';
 import { button, element, setDisabled, setHidden, write } from '@open-northland/ui/parts/dom';
+import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { noteLine } from '../../../controls/note.js';
 import type { PlaceMark, RouteMark } from '../../../marks/layer.js';
 import type { ContentNames } from '../../../reading/content-names.js';
@@ -73,8 +74,8 @@ export interface RecipePanelDeps {
 /** „Gotowe reguły” in the right column while no rule is open. */
 export interface RecipePanel {
   readonly element: HTMLElement;
-  /** Show the list, or recipe `recipe`'s form, the keyboard on it where `focus`. */
-  open(recipe: RecipeId | null, focus?: boolean): void;
+  /** Show the list, or recipe `recipe`'s form, the keyboard on it. */
+  open(recipe: RecipeId | null): void;
   /** Read the map again: the open form's lists, preview and button follow it. */
   show(): void;
   /** The open recipe, which an armed pick of its form belongs to; null on the list. */
@@ -121,7 +122,7 @@ export function createRecipePanel(deps: RecipePanelDeps): RecipePanel {
       const note = element('span', '');
       write(note, own.notes[id]);
       card.append(recipePicture(id), name, note);
-      card.addEventListener('click', () => open(id, true));
+      card.addEventListener('click', () => open(id));
       row.append(card);
     }
     cards.append(heading, row);
@@ -134,7 +135,7 @@ export function createRecipePanel(deps: RecipePanelDeps): RecipePanel {
   const name = element('h3', 'editor-recipe__title');
   const back = button('on-button');
   write(back, own.back);
-  back.addEventListener('click', () => open(null, true));
+  back.addEventListener('click', () => open(null));
   head.append(name, back);
   const note = element('p', 'editor-note');
   // Before the author fills anything: the form writes ordinary rules once, and never opens on them again.
@@ -165,7 +166,7 @@ export function createRecipePanel(deps: RecipePanelDeps): RecipePanel {
     const view = recipe === null ? undefined : views.get(recipe);
     if (view === undefined || recipe === null) return;
     if (view.missing().length > 0) {
-      view.focus();
+      focusFirst(view);
       return;
     }
     const edit = view.write();
@@ -193,11 +194,15 @@ export function createRecipePanel(deps: RecipePanelDeps): RecipePanel {
     views.set(id, made);
     return made;
   }
+  /** The keyboard on the first field of `view`. */
+  function focusFirst(view: RecipeView): void {
+    view.element.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}]`)?.focus();
+  }
   /** Whether the map has the seats a recipe that names players needs. */
   function hasPlayers(): boolean {
     return scope.script.seats.filter((row) => row.control !== 'none').length >= MIN_PLAYERS;
   }
-  function open(next: RecipeId | null, focus = false): void {
+  function open(next: RecipeId | null): void {
     recipe = next;
     const view = recipe === null ? undefined : viewOf(recipe);
     setHidden(list, view !== undefined);
@@ -215,10 +220,9 @@ export function createRecipePanel(deps: RecipePanelDeps): RecipePanel {
       fields.replaceChildren(view.element);
     }
     refresh();
-    if (!focus) return;
     if (view === undefined) cards.querySelector<HTMLElement>('button')?.focus();
     else if (view.players && !hasPlayers()) openPlayers.focus();
-    else view.focus();
+    else focusFirst(view);
   }
   /** The open form as the map and its draft stand: its fields, the preview and the button. */
   function refresh(): void {

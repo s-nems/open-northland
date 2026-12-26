@@ -39,7 +39,7 @@ const NOTICE_SOUNDS: ReadonlyMap<UserMessageType, NoticeSound> = new Map<UserMes
   [USER_MESSAGE_TYPE.canDoNewJob, OWN],
 ]);
 
-export function noticeSoundOf(type: UserMessageType): NoticeSound {
+function noticeSoundOf(type: UserMessageType): NoticeSound {
   return NOTICE_SOUNDS.get(type) ?? CARD;
 }
 

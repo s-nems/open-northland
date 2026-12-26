@@ -29,7 +29,7 @@ export type SpeedBarLook =
   | { readonly kind: 'slowed'; readonly title: string; readonly pressed: RunningGameSpeed | null }
   | { readonly kind: 'held'; readonly title: string };
 
-export function sameSpeedBarLook(a: SpeedBarLook | null, b: SpeedBarLook | null): boolean {
+function sameSpeedBarLook(a: SpeedBarLook | null, b: SpeedBarLook | null): boolean {
   if (a === null || b === null) return a === b;
   if (a.kind !== b.kind || a.title !== b.title) return false;
   return a.kind === 'held' || (b.kind === 'slowed' && a.pressed === b.pressed);

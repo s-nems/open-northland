@@ -6,7 +6,7 @@ import { Provenance } from '../record.js';
  * directional bob cycle whose facings lie back-to-back inside one bob set, so the per-direction stride
  * is `length / dirs` (8 facings for these sprites).
  */
-export const BobSequence = z.strictObject({
+const BobSequence = z.strictObject({
   /** The exact `seq "<name>"` key, e.g. `human_man_generic_walk`. */
   name: z.string(),
   /** The run's first bob id (frame 0 of direction 0). */

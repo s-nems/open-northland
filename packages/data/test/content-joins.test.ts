@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { OriginalSpellings } from '../src/content-joins.js';
-import { type AuthoredJoinRows, contentJoins } from '../src/content-joins.js';
+import { type AuthoredJoinRows, contentJoins, currentName } from '../src/content-joins.js';
 
 const BYZANTINE = 3;
 const DRAGON = 42;
@@ -100,6 +100,13 @@ const RENAMED_PACK: AuthoredJoinRows = {
   animals: [{ tribeType: DEER, hitpointsAdult: 1 }],
   buildingBobs: [{ editName: 'byzantine mansion', level: 0, typeId: MANSION, tribeId: BYZANTINE }],
 };
+
+describe('currentName', () => {
+  it('leaves a name its table does not rename, even one every object answers to', () => {
+    expect(currentName(OLD_SPELLINGS, 'goods', 'sword_shord')).toBe('sword_short');
+    expect(currentName(OLD_SPELLINGS, 'goods', 'constructor')).toBe('constructor');
+  });
+});
 
 describe('contentJoins old spellings', () => {
   it('joins an old spelling it is given as the record, in any case', () => {

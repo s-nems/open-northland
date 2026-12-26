@@ -13,7 +13,7 @@ import { resolveVehicleDraw } from './vehicle.js';
 
 /**
  * Frame selection alone, without the atlas lookup, so the GPU layer can draw one id from several
- * layered atlases without re-deciding per layer. `null` means a terrain tile or an unbound kind.
+ * layered atlases without re-deciding per layer. `null` means an unbound kind.
  */
 export function resolveSpriteBobId(
   item: DrawItem,
@@ -26,8 +26,6 @@ export function resolveSpriteBobId(
   // The unbound checks cover the required-typed keys too: the binding record is content-built, and a
   // caller outside the type system gets the placeholder rather than a crash.
   switch (item.kind) {
-    case 'tile':
-      return null;
     case 'projectile':
       return null;
     case 'fish': {

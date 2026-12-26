@@ -1,10 +1,10 @@
 /** Clamp `v` into the inclusive `[lo, hi]` range (callers pass `lo ≤ hi`). */
 export function clamp(v: number, lo: number, hi: number): number {
-  return v < lo ? lo : v > hi ? hi : v;
+  return Math.min(Math.max(v, lo), hi);
 }
 
 export function clamp01(v: number): number {
-  return v < 0 ? 0 : v > 1 ? 1 : v;
+  return Math.min(Math.max(v, 0), 1);
 }
 
 /** Linear interpolate from `a` to `b` by `t`, unclamped - a bounded blend clamps `t` itself. */
@@ -16,4 +16,14 @@ export function lerp(a: number, b: number, t: number): number {
 export function smoothstep(lo: number, hi: number, v: number): number {
   const t = clamp01((v - lo) / (hi - lo));
   return t * t * (3 - 2 * t);
+}
+
+/** Fast at first, settling into 1. `t` runs 0 to 1. */
+export function easeOutCubic(t: number): number {
+  return 1 - (1 - t) ** 3;
+}
+
+/** Slow at first, like a fall. `t` runs 0 to 1. */
+export function easeInQuad(t: number): number {
+  return t * t;
 }

@@ -3,7 +3,8 @@ import type { Command } from '../../core/commands/index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { hexDistance, nodeOfPosition } from '../../nav/halfcell.js';
 import type { SystemContext } from '../context.js';
-import { isAdultSettler, mayMarry, settleIn } from '../family/index.js';
+import { isAdultSettler, mayMarry } from '../family/eligibility.js';
+import { settleIn } from '../family/households.js';
 import { settlersByNode, spawnLanding } from '../movement/evict.js';
 
 type MarryPlaced = Extract<Command, { kind: 'marryPlaced' }>;
@@ -100,8 +101,7 @@ function hasParents(world: World, e: Entity): boolean {
  */
 function placedOn(world: World, ctx: SystemContext, node: { x: number; y: number }): readonly Entity[] {
   const terrain = ctx.terrain;
-  const inBounds = terrain !== undefined && terrain.inBounds(node.x, node.y);
-  const landing = inBounds
+  const landing = terrain?.inBounds(node.x, node.y)
     ? (spawnLanding(world, ctx, terrain, terrain.nodeAt(node.x, node.y), 'land') ??
       terrain.nodeAt(node.x, node.y))
     : undefined;

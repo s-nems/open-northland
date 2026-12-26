@@ -110,5 +110,5 @@ describe('army orders over the relay', () => {
       if (client.sim === null) throw new Error('lost world');
       expectRouted(client.sim, redirect);
     }
-  }, 60_000);
+  });
 });

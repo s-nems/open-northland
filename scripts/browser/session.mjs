@@ -95,6 +95,13 @@ export async function openBenchPage(browser) {
   await seedHarnessSettings(page);
   return page;
 }
+/** Adds the message of every uncaught page error and console error to `errors`. */
+export function collectPageErrors(page, errors) {
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+}
 /** A window whose one-minute load per CPU exceeds this at either boundary is void. */
 export const MAX_LOAD_PER_CPU = 1.5;
 /** Buildings this close on screen count toward a dense view: about half the window each way. */
@@ -250,16 +257,31 @@ export async function restoreCheckpoint(page, { saveText, header, stateHash, url
   return restored;
 }
 
+/** The first of `points` with the most others within `reach`, and that count, itself included; the origin
+ *  and -1 without points. */
+function densestPoint(points, reach) {
+  let point = points[0] ?? { x: 0, y: 0 };
+  let count = -1;
+  for (const p of points) {
+    const near = points.filter((q) => Math.abs(q.x - p.x) < reach.x && Math.abs(q.y - p.y) < reach.y);
+    if (near.length > count) {
+      count = near.length;
+      point = p;
+    }
+  }
+  return { point, count };
+}
+
 /**
  * The world-screen point with the most buildings nearby, among `seat`'s own when a seat is given, and
  * that count; the browser benchmarks frame their dense view on it.
  */
-export function densestBuildings(page, seat = null) {
-  return page.evaluate(
-    async ({ modules, seat, reach }) => {
+export async function densestBuildings(page, seat = null) {
+  const points = await page.evaluate(
+    async ({ modules, seat }) => {
       const { ONE } = await import(modules.fixed);
       const { tileToScreen } = await import(modules.projection);
-      const points = window.__opennorthland.host
+      return window.__opennorthland.host
         .snapshot()
         .entities.filter(
           (e) =>
@@ -268,16 +290,6 @@ export function densestBuildings(page, seat = null) {
             (seat === null || e.components.Owner?.player === seat),
         )
         .map((e) => tileToScreen(e.components.Position.x / ONE, e.components.Position.y / ONE));
-      let point = points[0] ?? { x: 0, y: 0 };
-      let count = -1;
-      for (const p of points) {
-        const near = points.filter((q) => Math.abs(q.x - p.x) < reach.x && Math.abs(q.y - p.y) < reach.y);
-        if (near.length > count) {
-          count = near.length;
-          point = p;
-        }
-      }
-      return { point: { x: point.x, y: point.y }, count };
     },
     {
       modules: {
@@ -285,18 +297,18 @@ export function densestBuildings(page, seat = null) {
         projection: `/@fs${resolve(repoRoot, 'packages/render/src/data/projection/iso.ts')}`,
       },
       seat,
-      reach: DENSE_REACH,
     },
   );
+  return densestPoint(points, DENSE_REACH);
 }
 
 /**
  * The world-screen point with the most fighters holding a target nearby, where fresh blood sprays, and
  * that count; without any fighting, the densest bone piles. The GPU benchmark's battle view frames it.
  */
-export function densestBattle(page) {
-  return page.evaluate(
-    async ({ modules, reach }) => {
+export async function densestBattle(page) {
+  const { points, of } = await page.evaluate(
+    async ({ modules }) => {
       const { ONE } = await import(modules.fixed);
       const { positionOfNode } = await import(modules.halfcell);
       const { tileToScreen } = await import(modules.projection);
@@ -313,17 +325,7 @@ export function densestBattle(page) {
           bones.push(tileToScreen(at.x / ONE, at.y / ONE));
         }
       }
-      const points = fighters.length > 0 ? fighters : bones;
-      let point = points[0] ?? { x: 0, y: 0 };
-      let count = -1;
-      for (const p of points) {
-        const near = points.filter((q) => Math.abs(q.x - p.x) < reach.x && Math.abs(q.y - p.y) < reach.y);
-        if (near.length > count) {
-          count = near.length;
-          point = p;
-        }
-      }
-      return { point: { x: point.x, y: point.y }, count, of: fighters.length > 0 ? 'fighters' : 'bones' };
+      return fighters.length > 0 ? { points: fighters, of: 'fighters' } : { points: bones, of: 'bones' };
     },
     {
       modules: {
@@ -332,9 +334,9 @@ export function densestBattle(page) {
         legs: `/@fs${resolve(repoRoot, 'packages/sim/src/inspect/walk-legs.ts')}`,
         projection: `/@fs${resolve(repoRoot, 'packages/render/src/data/projection/iso.ts')}`,
       },
-      reach: BATTLE_REACH,
     },
   );
+  return { ...densestPoint(points, BATTLE_REACH), of };
 }
 
 /** A coast view keeps the shore waves this far inside the view's half-size, the rest towards the town. */

@@ -3,7 +3,7 @@ import { hasMissionBehaviour, NoRegeneration } from '../../../../components/inde
 import type { PlayerCommand } from '../../../../core/commands/index.js';
 import type { World } from '../../../../ecs/world.js';
 import type { SystemContext } from '../../../context.js';
-import { isFighter } from '../../../readviews/index.js';
+import { isFighter, isHero } from '../../../readviews/index.js';
 import { homeSettlers } from '../../home-roster.js';
 
 /**
@@ -24,7 +24,8 @@ export function enlistOrders(world: World, ctx: SystemContext, player: number): 
   for (let i = 0; i < settlers.length; i++) {
     const e = settlers[i];
     if (e === undefined) continue;
-    if (!isFighter(world, ctx.content, e)) continue;
+    // `setRegeneration` refuses a hero, so he would be ordered again on every turn.
+    if (!isFighter(world, ctx.content, e) || isHero(world, e)) continue;
     if (world.has(e, NoRegeneration) || hasMissionBehaviour(world, e, MISSION_BEHAVIOUR.NOT_CONTROLLABLE))
       continue;
     commands.push({ kind: 'setRegeneration', entity: e, enabled: false });

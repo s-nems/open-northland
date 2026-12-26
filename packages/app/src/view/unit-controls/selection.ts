@@ -14,8 +14,8 @@ const sameIds = (a: ReadonlySet<number>, b: ReadonlySet<number>): boolean => {
 };
 
 /**
- * The ids `added` leaves on a selection holding `held`, replacing it unless `add`. Owner ruling: a
- * selection of several holds only units; a building, palisade, signpost or site is selected alone.
+ * The ids `added` leaves on a selection holding `held`, replacing it unless `add`. A selection of
+ * several holds only units; a building, palisade, signpost or site is selected alone.
  * So an added non-unit takes the selection alone (the last one added), and a result of several ids
  * keeps its units, or its last id when none is a unit.
  */

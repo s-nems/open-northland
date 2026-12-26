@@ -1,4 +1,4 @@
-export { blankMap, blankScope, type GroundPlan, plannedMap } from './blank-map.js';
+export { blankMap, blankScope, type GroundPlan } from './blank-map.js';
 export { BRUSH_SIZE, type Brush, type BrushShape, brushFootprint, steppedBrushSize } from './brush.js';
 export { type BrushStroke, type BrushTool, beginBrushStroke, type Stroke } from './brush-stroke.js';
 export {
@@ -90,23 +90,12 @@ export {
   previewResize,
   type ResizeLosses,
   type ResizePreview,
-  type ResizeRefusal,
   type ResizeStrays,
 } from './resize/plan.js';
 export { beginRoadStroke, ROAD_WIDTH, type RoadMode, type RoadStroke, roadFootprint } from './road-stroke.js';
 export { type RoughnessException, roughnessExceptionAt } from './roughness-exception.js';
 export { shadeReachOfElevation, shadeReachOfGround } from './terrain-upkeep.js';
-export {
-  BARE_LAYER,
-  LAYERS_PER_CELL,
-  ruledLayer,
-  ruledLayers,
-  TRIANGLES,
-  type TransitionRecord,
-  triangleKinds,
-  VOID_KIND,
-} from './transition-rule.js';
-export { triangleRankA, triangleRankB } from './triangles.js';
+export { TRIANGLES, type TransitionRecord } from './transition-rule.js';
 export {
   commitWeather,
   DENSITY_STEP,

@@ -6,6 +6,7 @@ import {
   type TerrainTextureSet,
   writeCellColoursInBox,
 } from '@open-northland/render';
+import { joinedBox } from '@open-northland/render/data';
 
 /**
  * The colours the ground's pages give the map: one per pattern of the scene's dictionary, and one per
@@ -21,17 +22,6 @@ export interface GroundColours {
   changed(box: CellBox): void;
   /** Bring the cells up to the ground; resolves with the box rewritten, null when nothing changed. */
   settle(): Promise<CellBox | null>;
-}
-
-/** The smallest box holding both; either may be null. */
-export function joinedBox(a: CellBox | null, b: CellBox): CellBox {
-  if (a === null) return b;
-  return {
-    minCol: Math.min(a.minCol, b.minCol),
-    maxCol: Math.max(a.maxCol, b.maxCol),
-    minRow: Math.min(a.minRow, b.minRow),
-    maxRow: Math.max(a.maxRow, b.maxRow),
-  };
 }
 
 /** Null when the pages give no colours, as under a ground the map's own pages do not draw. */

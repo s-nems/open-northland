@@ -18,21 +18,14 @@ import {
 import { desyncNotice } from '../../hud/network/text.js';
 
 /** The scripted states of the network panel's design preview, in the order it cycles through them. */
-export const NET_PREVIEW_STATES = [
-  'ok',
-  'catchingUp',
-  'slowing',
-  'held',
-  'selfCatchingUp',
-  'selfSlowing',
-] as const;
+const NET_PREVIEW_STATES = ['ok', 'catchingUp', 'slowing', 'held', 'selfCatchingUp', 'selfSlowing'] as const;
 export type NetPreviewState = (typeof NET_PREVIEW_STATES)[number];
 
 /** `?netstate=<state>` pins the preview on one state instead of cycling. */
 export const NET_PREVIEW_STATE_PARAM = 'netstate';
 
 /** Wall ms each state shows before the next. */
-export const NET_PREVIEW_STATE_MS = 6000;
+const NET_PREVIEW_STATE_MS = 6000;
 const MS_PER_SECOND = 1000;
 const REQUESTED_SPEED = 3;
 const GOVERNED_SPEED = 2.4;

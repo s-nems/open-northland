@@ -97,10 +97,9 @@ export interface RuleFlowView {
   markOpen(id: RuleId | null, reveal: boolean): void;
   /** Draw the links that switch rules off too. */
   showOff(shown: boolean): void;
-  /** Zoom the board to `scale` (`scale.ts`) at the level shown, the grid under `anchor`, a point of the
-   *  view, kept under it; without one, the open rule's card while it is in view, else the match stepped
-   *  to, else the card at the view's middle. */
-  zoom(scale: number, anchor?: ViewPoint): void;
+  /** Zoom the board to `scale` (`scale.ts`) at the level shown, the open rule's card kept in place while
+   *  it is in view, else the match stepped to, else the card at the view's middle. */
+  zoom(scale: number): void;
   /** Show the cards at `level` at the same zoom, the open rule's card kept in place while it is in view,
    *  else the match stepped to, else the card at the view's middle. */
   setLevel(level: FlowLevel): void;

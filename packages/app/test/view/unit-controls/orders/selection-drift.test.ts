@@ -13,7 +13,7 @@ import {
 } from '../../../../src/view/unit-controls/orders/controller.js';
 import { createUnitSelection, type UnitSelection } from '../../../../src/view/unit-controls/selection.js';
 import type { UnitTargets } from '../../../../src/view/unit-controls/unit-targets.js';
-import { withPointHits } from '../../../support/point-hits.js';
+import { type GroundLists, withPointHits } from '../../../support/point-hits.js';
 import { rightClickSettlers, rightClickWorkFlag } from '../../../support/right-click.js';
 import { STILL_CAMERA } from '../../../support/still-camera.js';
 
@@ -70,13 +70,8 @@ const targets: UnitTargets = {
   owned: () => [],
   buildings: () => [],
   enemies: () => [],
-  flags: () => [],
   signposts: () => [],
-  chests: () => [],
-  goods: () => [],
-  resources: () => [],
   wildlife: () => [],
-  claimableLivestock: () => [],
   ownedSettlersIn: (refs) =>
     UNITS.filter((u) => refs.has(u.id)).map((u) => {
       const node = nodeUnder(u.cell);
@@ -86,7 +81,7 @@ const targets: UnitTargets = {
 
 function harness(
   initiallySelected: readonly number[] = [],
-  overrides: Partial<UnitTargets> = {},
+  overrides: Partial<UnitTargets & GroundLists> = {},
   world: WorldSnapshot = WORLD,
 ): {
   selection: UnitSelection;

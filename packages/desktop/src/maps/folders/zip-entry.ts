@@ -1,11 +1,11 @@
 import type { Stats } from 'node:fs';
 import { assetSuffix, type MapFileSuffix } from '@open-northland/map-format';
 import { MAX_MAP_ZIP_BYTES, type MapZipRefusal, readMapZip } from '@open-northland/map-import/map-zip';
+import type { EntryProblem } from '@open-northland/map-import/maps-folder';
 import { readBoundedFile } from '../local-input.js';
 import type { MapsEntry, ZipEntry } from './cache.js';
 import { readMapOf } from './documents.js';
 import { contentRevision, sha256 } from './folder.js';
-import type { EntryProblem } from './problems.js';
 import { mapRecord } from './record.js';
 
 /** What an entry of the maps folder holds: a map, or why it is none. */

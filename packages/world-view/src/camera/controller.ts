@@ -433,6 +433,7 @@ export function createCameraController(
     setBindings: (next) => {
       activeBindings = next;
       held.clear();
+      heldNumpad.clear();
     },
     jumpTo: (next) => {
       cam = clampCam(onLevel(next));
@@ -539,6 +540,9 @@ export function createCameraController(
       const centre = viewCentre();
       const scale = cam.scale ?? 1;
       cam = clampCam({ offsetX: centre.x - x * scale, offsetY: centre.y - y * scale, scale });
+      // A zoom still gliding ends about the point, not about where the wheel turned.
+      zoomAnchorX = centre.x;
+      zoomAnchorY = centre.y;
     },
     uncoveredView: () => {
       const res = resolution();
@@ -562,6 +566,7 @@ export function createCameraController(
     },
     dispose: () => {
       dragging = false;
+      if (spaceHeld) setSpaceHeld(false);
       dragCapture.dispose();
       canvas.removeEventListener('mousedown', onMouseDown);
       window.removeEventListener('mousemove', onMouseMove);

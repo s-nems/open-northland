@@ -1,4 +1,4 @@
-/** Minimal IndexedDB plumbing shared by the pending-load hand-off and the save list store. */
+/** Minimal IndexedDB plumbing shared by the page's stores. */
 
 /** Opens database `name` at schema `version`; `upgrade` gets the version it was at, 0 for a new one. */
 export function openDb(
@@ -27,4 +27,34 @@ export function completed(txn: IDBTransaction): Promise<void> {
       );
     txn.onabort = () => reject(txn.error ?? new Error('IndexedDB transaction aborted'));
   });
+}
+
+/** Runs `run` in one transaction over `stores` of the just opened `db` and answers what it returned once
+ *  the transaction completed; a throw aborts it. Closes `db` either way. */
+export async function inTransaction<T>(
+  db: IDBDatabase,
+  stores: string | readonly string[],
+  mode: IDBTransactionMode,
+  run: (txn: IDBTransaction) => T,
+  durability: IDBTransactionDurability = 'default',
+): Promise<T> {
+  try {
+    const txn = db.transaction(stores, mode, { durability });
+    const done = completed(txn);
+    try {
+      const result = run(txn);
+      await done;
+      return result;
+    } catch (error) {
+      try {
+        txn.abort();
+      } catch {
+        // It may already have aborted.
+      }
+      await done.catch(() => undefined);
+      throw error;
+    }
+  } finally {
+    db.close();
+  }
 }

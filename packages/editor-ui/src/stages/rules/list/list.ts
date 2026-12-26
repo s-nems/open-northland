@@ -169,7 +169,7 @@ export function createRuleList(
       if (keyboard && at !== undefined) walkTo(at);
     };
     field.addEventListener('keydown', (event) => {
-      if (event.key !== 'Enter' && event.key !== 'Escape') return;
+      if (event.isComposing || (event.key !== 'Enter' && event.key !== 'Escape')) return;
       event.preventDefault();
       event.stopPropagation();
       finish(event.key === 'Enter' ? field.value : null, true);

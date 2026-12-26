@@ -21,7 +21,7 @@ const isEmptyChange = (raw: unknown): boolean => {
  * or converted in the installed store. A removal goes to both, each passing over a map it does not
  * hold; a commit that writes both stores is two steps, the author's maps first.
  */
-export function combinedMapStore(installed: InstalledStore, authors: AuthorMapStore) {
+function combinedMapStore(installed: InstalledStore, authors: AuthorMapStore) {
   const holder = async (rawId: unknown) =>
     (await authors.holds(parseInstalledMapId(rawId))) ? authors : installed;
   return {

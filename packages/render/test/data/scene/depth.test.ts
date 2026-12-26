@@ -6,12 +6,10 @@ import {
   SIGN_DEPTH_EPS,
   screenDepth,
   spriteDepth,
-  UNDER_EVERY_PASS,
 } from '../../../src/data/scene/depth.js';
-import type { DrawKind } from '../../../src/data/scene/index.js';
+import type { SpriteKind } from '../../../src/data/scene/index.js';
 
 const ALL_KINDS = [
-  'tile',
   'building',
   'palisade',
   'roadsite',
@@ -27,10 +25,10 @@ const ALL_KINDS = [
   'projectile',
   'vehicle',
   'craftfx',
-] as const satisfies readonly DrawKind[];
-// A DrawKind missing from the tuple above makes _MissingKind non-never and fails to compile here, so
+] as const satisfies readonly SpriteKind[];
+// A SpriteKind missing from the tuple above makes _MissingKind non-never and fails to compile here, so
 // the pairwise matrix stays exhaustive.
-type _MissingKind = Exclude<DrawKind, (typeof ALL_KINDS)[number]>;
+type _MissingKind = Exclude<SpriteKind, (typeof ALL_KINDS)[number]>;
 const _allKindsListed: [_MissingKind] extends [never] ? true : _MissingKind = true;
 void _allKindsListed;
 
@@ -51,9 +49,9 @@ describe('same-anchor depth keys', () => {
   });
 
   it('keeps the whole kind bias under one tile column (oracle) and one row step (live painter)', () => {
-    // 'projectile' carries the largest bias, 'tile' the zero one, so their gap is the whole bias span.
-    expect(spriteDepth(5, 7, 'projectile') - spriteDepth(5, 7, 'tile')).toBeLessThan(1);
-    expect(screenDepth(340, 133, 'projectile') - screenDepth(340, 133, 'tile')).toBeLessThan(TILE_HALF_H);
+    // 'projectile' carries the largest bias, 'resource' the zero one, so their gap is the whole bias span.
+    expect(spriteDepth(5, 7, 'projectile') - spriteDepth(5, 7, 'resource')).toBeLessThan(1);
+    expect(screenDepth(340, 133, 'projectile') - screenDepth(340, 133, 'resource')).toBeLessThan(TILE_HALF_H);
   });
 
   it('sizes the shadow epsilon above the x-tiebreak so a caster/shadow pair cannot interleave', () => {
@@ -88,9 +86,8 @@ describe('draw passes', () => {
     );
   });
 
-  it('stacks the passes ground, goods, fish, sorted, all above the tile band', () => {
+  it('stacks the passes ground, goods, fish, sorted', () => {
     const farthestKey = spriteDepth(MAX_MAP_TILE_COLS, MAX_MAP_TILE_ROWS - 1, 'projectile');
-    expect(UNDER_EVERY_PASS + farthestKey).toBeLessThan(drawPassDepth('ground'));
     expect(drawPassDepth('ground') + farthestKey).toBeLessThan(drawPassDepth('goods'));
     expect(drawPassDepth('goods') + farthestKey).toBeLessThan(drawPassDepth('fish'));
     expect(drawPassDepth('fish') + farthestKey).toBeLessThan(drawPassDepth('sorted'));

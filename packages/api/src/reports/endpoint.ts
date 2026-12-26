@@ -2,9 +2,9 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { isIP } from 'node:net';
 import { REPORT_COUNTED_BODY, REPORT_ID_SHOWN_CHARS, REPORT_STATUS } from '@open-northland/data';
 import { jsonBody } from '../catalog/snapshot.js';
-import type { Log } from '../catalog/thumbnails.js';
 import type { ReportsConfig } from '../config.js';
 import { send, sendError } from '../http/response.js';
+import type { Log } from '../log.js';
 import type { DecodedUpload } from './decode.js';
 import { ProcessReportDecoder, type ReportDecoder } from './decoder.js';
 import { AbortedError, IntakeError, type IntakeFailure, isGzip, readLimited } from './intake.js';
@@ -369,10 +369,17 @@ interface Refusal {
  */
 function linger(request: IncomingMessage): void {
   if (request.complete) return;
-  const timer = setTimeout(() => request.socket.destroy(), LINGER_MS);
-  const stop = (): void => clearTimeout(timer);
+  const { socket } = request;
+  const timer = setTimeout(() => socket.destroy(), LINGER_MS);
+  // A client that goes away after its answer ends only the socket. A kept-alive one outlives the
+  // request, so it gives its listener back.
+  const stop = (): void => {
+    clearTimeout(timer);
+    request.off('end', stop);
+    socket.off('close', stop);
+  };
   request.once('end', stop);
-  request.socket.once('close', stop);
+  socket.once('close', stop);
   request.resume();
 }
 

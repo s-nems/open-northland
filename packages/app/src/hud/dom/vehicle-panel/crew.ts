@@ -39,7 +39,7 @@ const HELM_FIT: WellFigureFit = { zoom: 0.68, feetInset: 6 };
 
 /** A rider's tooltip: the commander's role and the rider's name, or only the name on an ordinary seat.
  *  Another seat's rider shows its trade in place of the name. */
-export function riderTooltip(rider: VehicleRiderModel, foreign: boolean, role: string | null): string {
+function riderTooltip(rider: VehicleRiderModel, foreign: boolean, role: string | null): string {
   const who = foreign ? rider.job : rider.name;
   return role === null ? who : `${role} · ${who}`;
 }
@@ -51,7 +51,7 @@ export type SeatWell =
   | { readonly kind: 'add' }
   | { readonly kind: 'free' };
 
-export function seatWells(crew: VehicleCrewModel): SeatWell[] {
+function seatWells(crew: VehicleCrewModel): SeatWell[] {
   let offered = crew.assign !== true || crew.commander === null;
   return crew.seats.map((seat): SeatWell => {
     if (seat !== null) return { kind: 'rider', rider: seat };
@@ -106,7 +106,7 @@ function lightSeatPick(well: HTMLElement, seating: boolean): void {
 
 /** A land vehicle's line beside its commander's well: the role, and the trade, the walk to the door
  *  or the seat to fill. */
-export function commanderCaption(model: Pick<VehiclePanelModel, 'vehicleClass' | 'crew'>): {
+function commanderCaption(model: Pick<VehiclePanelModel, 'vehicleClass' | 'crew'>): {
   role: string;
   detail: string;
   missing: boolean;

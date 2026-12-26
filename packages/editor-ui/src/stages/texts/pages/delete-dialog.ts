@@ -1,3 +1,4 @@
+import type { MapModel } from '@open-northland/editor/model';
 import { countText, formatMessage } from '@open-northland/i18n';
 import { element, write } from '@open-northland/ui/parts/dom';
 import { type EditorDialog, openEditorDialog } from '../../../controls/dialog.js';
@@ -14,6 +15,7 @@ export interface PageDeleteDialogDeps {
   /** The rules that show the page, as the list names them. */
   readonly rules: readonly string[];
   readonly localeTag: string;
+  readonly model: MapModel;
   /** The interface scale of the editor's plane, which the dialog's own plane takes. */
   readonly scale: number;
   readonly confirm: () => void;
@@ -39,6 +41,7 @@ export function openPageDeleteDialog(deps: PageDeleteDialogDeps): EditorDialog {
     subtitle: countText(words.shownBy, count, deps.localeTag),
     width: DIALOG_WIDTH,
     scale: deps.scale,
+    about: deps.model,
     closed: deps.closed,
     actions: {
       cancel: words.cancel,

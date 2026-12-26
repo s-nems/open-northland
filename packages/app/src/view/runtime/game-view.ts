@@ -1,22 +1,14 @@
 import type { SceneryObject, SoundStatsView, UiCue, VoiceCall } from '@open-northland/audio';
 import { teamSwatch } from '@open-northland/client-shell/accessibility/team-colour';
-import { editorReturnEntry, editorReturnOf } from '@open-northland/client-shell/address/editor-address';
 import { clearCanvasCursors } from '@open-northland/client-shell/cursors/element';
 import { FrameStats } from '@open-northland/client-shell/diag/frame-stats';
 import { setReportGameView } from '@open-northland/client-shell/diag/report/view';
-import { playFilm } from '@open-northland/client-shell/film/player';
 import { filmSoundSource } from '@open-northland/client-shell/page/sound-background';
-import {
-  createEntryExit,
-  createExitLatch,
-  type SwapEntry,
-} from '@open-northland/client-shell/runtime/entry-exit';
+import { createEntryExit, type SwapEntry } from '@open-northland/client-shell/runtime/entry-exit';
 import type { RafLoop } from '@open-northland/client-shell/runtime/raf-loop';
 import { patchStoredSettings, readStoredSettings } from '@open-northland/client-shell/settings/store';
-import { targetSearch } from '@open-northland/client-shell/target-search';
 import { setUpdateContinuation } from '@open-northland/client-shell/update/watcher';
 import { emblemBuildingType } from '@open-northland/content/building-gfx/emblems';
-import type { WorldTribes } from '@open-northland/content/catalog/civilizations';
 import { pickerEntries } from '@open-northland/content/catalog/professions';
 import { loadGuiArt } from '@open-northland/content/gui/art';
 import { loadPlayerPaletteLut } from '@open-northland/content/gui/player-palettes';
@@ -29,8 +21,8 @@ import {
 } from '@open-northland/content/map-source/briefing-voices';
 import type { MapFilmFiles } from '@open-northland/content/map-source/films';
 import type { FellingClips } from '@open-northland/content/object-gfx/felling-clips';
-import type { Campaign, MapText, ScriptMusic } from '@open-northland/data';
-import { BUILDING_KIND, FULL_DARKNESS_PCT, jobCanPray, type MapRelationFlag } from '@open-northland/data';
+import type { Campaign, MapText } from '@open-northland/data';
+import { FULL_DARKNESS_PCT, type MapRelationFlag } from '@open-northland/data';
 import { currentLocale, formatMessage, mapTextLanguage, messages } from '@open-northland/i18n';
 import {
   type DayNightMode,
@@ -39,40 +31,21 @@ import {
   type WeatherMode,
 } from '@open-northland/lockstep';
 import { hasDebugFlag } from '@open-northland/platform/debug-flags';
-import {
-  floatParam,
-  introParam,
-  menuSearch,
-  tintParam,
-  weatherParam,
-} from '@open-northland/platform/url-params';
+import { floatParam, introParam, tintParam, weatherParam } from '@open-northland/platform/url-params';
 import type {
   DoorBadge,
   ElevationField,
-  EntityBounds,
   MapObjectSprite,
   SceneTerrain,
   SpriteSheet,
-  WorldEnhancements,
   WorldRenderer,
 } from '@open-northland/render';
+import { fogTileVisible, gpuAdapterName, hudPeopleOf, projectNode } from '@open-northland/render';
 import {
-  fogTileVisible,
-  gpuAdapterName,
-  hudPeopleOf,
-  mapObjectBounds,
-  mapObjectPixelHit,
-  projectNode,
-} from '@open-northland/render';
-import {
-  adminCommand,
-  type Command,
   type Entity,
   type Paper,
   type PlayerCommand,
-  playerCommand,
   type SaveGame,
-  type ScriptMusicChoice,
   type SimEvent,
   systems,
   type WorldSnapshot,
@@ -82,7 +55,6 @@ import { displayViewOf, uiScaleFor } from '@open-northland/ui/layout/ui-scale';
 import { createTooltip, TOOLTIP_Z_INDEX } from '@open-northland/ui/parts/tooltip';
 import { mountHudDomRoot } from '@open-northland/ui/root';
 import { currentDiagGameSession, setDiagGameSession } from '@open-northland/world/diag/session';
-import { assistantShortagesOf } from '@open-northland/world/game/assistant-shortages';
 import { recordedName, settlerName } from '@open-northland/world/game/character-names/index';
 import {
   installPetNames,
@@ -91,6 +63,7 @@ import {
 } from '@open-northland/world/game/character-names/pet-names';
 import type { MissionBriefSource } from '@open-northland/world/game/map/mission-brief';
 import type { ObserverSeatEntry } from '@open-northland/world/game/match/observer-seats';
+import { numberedSeat } from '@open-northland/world/game/match/seat-names';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
 import {
   customRulesIn,
@@ -99,63 +72,33 @@ import {
   seatPeaceEndTickOf,
 } from '@open-northland/world/game/snapshot/index';
 import { technologyName, vehicleLabel } from '@open-northland/world/game/technology';
-import {
-  fixedViewerSeat,
-  PLAYERS_SIGHT,
-  pickableSeat,
-  switchableViewerSeat,
-  type ViewerSeat,
-} from '@open-northland/world/game/viewer-seat';
+import { pickableSeat } from '@open-northland/world/game/viewer-seat';
 import type { OffThreadTickCost, SessionHost } from '@open-northland/world/session/index';
 import type { AmbientWeather } from '@open-northland/world-view/ambient-weather';
 import { createGoodIconPainter } from '@open-northland/world-view/art/good-art';
 import { DRAG_SCROLL_CLASS } from '@open-northland/world-view/camera/drag-capture';
 import type { CameraController } from '@open-northland/world-view/camera/index';
-import {
-  cameraCenteredOnWorld,
-  cameraWithWorldAt,
-  clientToScreen as clientToScreenPx,
-} from '@open-northland/world-view/camera/index';
 import { holdWorldOnContextLoss } from '@open-northland/world-view/graphics/context-restore';
-import {
-  detailModeOf,
-  drawnEnhancementsOf,
-  enhancementsOf,
-} from '@open-northland/world-view/graphics/enhancements';
-import { applyWhenWarmed } from '@open-northland/world-view/graphics/shader-warmup';
 import { createSignpostMapOverlay } from '@open-northland/world-view/map-overlays/signposts';
 import type { MapOverlayControls } from '@open-northland/world-view/map-overlays/toolbar';
 import { minimapFeatureOfGoodTypes } from '@open-northland/world-view/minimap/live-objects';
 import { minimapPlayerColour } from '@open-northland/world-view/minimap/palette';
 import { nodeBounds } from '@open-northland/world-view/picking';
 import { makeGhostPlotAt } from '@open-northland/world-view/placement/ghost-plot';
-import type { LaidPiece } from '@open-northland/world-view/placement/wall-pieces';
 import { mountScriptTints } from '@open-northland/world-view/script/tints';
 import { createWeatherFeed } from '@open-northland/world-view/weather-feed';
 import { type Application, Container } from 'pixi.js';
-import { campaignFailureDialog } from '../../campaign/failure-dialog.js';
-import { campaignFilm } from '../../campaign/film.js';
-import { campaignLanguage, localizedText } from '../../campaign/locale.js';
-import { createCampaignRuntime } from '../../campaign/runtime.js';
 import { installSessionInstruments } from '../../diag/instruments.js';
 import { createProductSelectionCache } from '../../hud/details-panel/model/settler-work.js';
 import { createDiplomacyMap, type DiplomacyMap } from '../../hud/diplomacy-map/index.js';
-import type { DiplomacyPanelRow } from '../../hud/dom/diplomacy-window/model.js';
 import { createHoverCard } from '../../hud/dom/hover-card.js';
 import {
   createMatchResultOverlay,
   keepsPlayingAfterResult,
   type MatchResultOverlay,
-  type ReplayOffer,
 } from '../../hud/dom/match-result.js';
-import { createLinkLostScreen, type LinkLostScreen } from '../../hud/dom/network/link-lost-screen.js';
 import { createSystemMenu } from '../../hud/dom/system/menu.js';
 import { createHighlightOverlay } from '../../hud/highlights.js';
-import { type BuildingHoverContext, buildingHoverModel } from '../../hud/hover-card/building.js';
-import type { HoverOwnerContext } from '../../hud/hover-card/owner.js';
-import { palisadeHoverModel, wallHovers } from '../../hud/hover-card/palisade.js';
-import { type SettlerHoverContext, settlerHoverModel } from '../../hud/hover-card/settler.js';
-import { vehicleHoverModel } from '../../hud/hover-card/vehicle.js';
 import { type RulesReadoutSource, rulesReadout } from '../../hud/match-rules/model.js';
 import { type MinimapHandle, mountMinimap } from '../../hud/minimap/index.js';
 import type { NetPanelSource } from '../../hud/network/model.js';
@@ -165,21 +108,11 @@ import { resultSummarySource } from '../../hud/statistics/result/summary.js';
 import { snapshotPeople } from '../../hud/statistics/seat-people.js';
 import type { ScreenPoint } from '../../hud/statistics/window.js';
 import { seatArmy, seatStandings } from '../../hud/summary/standings.js';
-import { type MetSeat, NOTICE_GALLERY_DEBUG_FLAG } from '../../hud/tool-panel/messages/index.js';
+import { NOTICE_GALLERY_DEBUG_FLAG } from '../../hud/tool-panel/messages/index.js';
 import { soundShownNote } from '../../hud/tool-panel/messages/sounds.js';
 import { storageLayoutOf } from '../../hud/tool-panel/messages/storage-full.js';
-import {
-  MEAD_GOOD_ID,
-  type ResidentsProjectionContext,
-  residentRows,
-} from '../../hud/tool-panel/residents/projection.js';
-import type { ResidentRow } from '../../hud/tool-panel/residents/rows.js';
 import { inGroup } from '../../hud/tool-panel/residents/rows.js';
 import { presentationPack } from '../../presentation/pack.js';
-import { seatBookingsOf } from '../assistant/bookings.js';
-import { assistantCountersSeam } from '../assistant/counters.js';
-import { assistantArmorSeam, assistantWeaponSeam } from '../assistant/gear-lines.js';
-import { assistantGrantsSeam } from '../assistant/grants.js';
 import { createDiplomacyActions } from '../diplomacy-actions.js';
 import {
   applyGameSpeed,
@@ -191,51 +124,48 @@ import {
 } from '../game-tool-panel.js';
 import { type NetSignalSource, pingColour } from '../map-ping/pings.js';
 import { createMapPingSession } from '../map-ping/session.js';
-import { mountNetOverlays } from '../net/overlays.js';
 import type { NetReadout } from '../net/readout.js';
 import { createSeatSurrender } from '../net/surrender.js';
 import { createPlacementGates } from '../placement/gates.js';
+import { isPlacing } from '../placement/held.js';
 import {
   amuletArcColours,
   createFogGates,
-  diplomacyMapNations,
-  diplomacyMetSeats,
-  diplomacyPanelRows,
   draughtGlowColours,
-  entityAnchor,
   memoBySnapshot,
   messageTargetAnchor,
-  storeSharingPartners,
   templeAuraRadius,
   windTrailGoods,
 } from '../projections/index.js';
-import { mountScriptButtons } from '../script/buttons.js';
 import { createScriptEffects } from '../script/effects.js';
 import { createScriptFilms, type ScriptFilms } from '../script/films.js';
 import { createGroundMarkers, type LoadMarkerObjects } from '../script/ground-markers.js';
 import { createScriptMarkers } from '../script/markers.js';
-import { heardMusic, type MapSoundtrack, onceMusic } from '../script/music.js';
-import { mountScriptNotices } from '../script/notices.js';
+import { createScriptMusic, type MapSoundtrack } from '../script/music.js';
 import { createScriptPresentation } from '../script/presentation.js';
-import { mountScriptQuestions } from '../script/questions.js';
 import { createScriptSounds } from '../script/sounds.js';
 import { installSpectatorKeys } from '../spectator-keys.js';
 import { createShortfallLook } from '../speed-shortfall.js';
 import { type ControlGroupMembers, isControlGroupMember } from '../unit-controls/control-groups.js';
 import { createUnitControls, type UnitControls } from '../unit-controls/index.js';
 import { createWorldHover } from '../world-hover.js';
+import { createCampaignSession } from './campaign-session.js';
 import { installDebugHandle } from './debug-handle.js';
 import { mountDebugOverlays } from './debug-mounts.js';
+import { createDrawnTargets } from './drawn-targets.js';
 import { startFrameLoop } from './frame-loop.js';
 import { createLiveGameSettings } from './game-live-settings.js';
 import { mountGamePresentation } from './game-presentation.js';
 import type { GameSettingsRuntime } from './game-settings.js';
 import { createHostAnswers } from './host-answers.js';
+import { createHoverModels } from './hover-models.js';
 import { createKnowledgeSource } from './knowledge-source.js';
+import { createMatchProgress } from './match/progress.js';
 import { createMissionTexts } from './mission-texts.js';
-import { orderAnswerOf } from './order-answer.js';
+import { mountNetScreens, type NetScreens } from './net-screens.js';
+import { noticeContentOf } from './notice-content.js';
 import { ownRoadSiteAt } from './own-road-sites.js';
-import { ownWallPieces } from './own-wall-pieces.js';
+import { createWallPieces } from './own-wall-pieces.js';
 import { createPauseHolds } from './pause-holds.js';
 import { mountPerfReadout } from './perf-readout.js';
 import { createPlaytest } from './playtest.js';
@@ -252,18 +182,23 @@ import {
 } from './save-load/index.js';
 import { otherWorldLoader } from './save-load/other-world.js';
 import { mountQuickSave } from './save-load/quick-save.js';
+import { type CaptureReplayFile, createSessionRecording } from './save-load/recording.js';
+import { browserReplayStore } from './save-load/replay-store.js';
 import { worldScreenshot, worldThumbnail } from './save-load/thumbnail.js';
+import { mountScriptHud } from './script-hud.js';
+import { createSeatAssistant } from './seat/assistant.js';
+import { createSeatDiplomacy } from './seat/diplomacy.js';
+import { createLocalSeat } from './seat/local-seat.js';
+import { createSeatOrders } from './seat/orders.js';
+import { createSeatResidents } from './seat/residents.js';
 import { noteRestartOnLeave } from './settings-restart.js';
-import {
-  createSubMissions,
-  type PrepareSubMission,
-  type RestartSubMission,
-  replayPlan,
-  startReplay,
-} from './sub-missions.js';
-import { rememberedFog, viewerFog } from './viewer-fog.js';
+import { createSubMissions, type PrepareSubMission, type RestartSubMission } from './sub-missions.js';
+import { createViewJumps } from './view-jumps.js';
 import { createWorldEventHandler } from './world/events.js';
+import { createWorldExit } from './world/exit.js';
 import { createWorldTeardown } from './world/teardown.js';
+import { createWaysOut } from './world/ways-out.js';
+import { createWorldLook } from './world-look.js';
 
 /** The assembled world and per-session flags a playable entry (`?map=` or `?scene=`) hands the shared runtime. */
 export interface GameViewDeps {
@@ -295,7 +230,7 @@ export interface GameViewDeps {
   readonly captureSaveFile?: SaveLoadSessionOptions['captureSaveFile'];
   /** Present when the sim runs on another thread: the session's replay capture as file bytes made
    *  there. A session playing a recording back keeps none. */
-  readonly captureReplayFile?: SaveLoadSessionOptions['captureReplayFile'];
+  readonly captureReplayFile?: CaptureReplayFile;
   /** When the running session began, which keys and names its replay slot; absent, the first capture
    *  stamps it. */
   readonly sessionStartedAt?: number;
@@ -358,8 +293,6 @@ export interface GameViewDeps {
   /** Owner slot to its roster tribe, stamping the buildings a seat places and the admin panel's spawns.
    *  Default {@link PRIMARY_TRIBE} for every seat. */
   readonly seatTribeOf?: (player: number) => number;
-  /** The civilizations this world fields - the tribes whose art the sheet loaded. */
-  readonly tribes?: WorldTribes;
   /** Spectator session: no fog view, every player's entities pickable, and the HUD's command seam a
    *  no-op, so a selection can inspect but never re-task. */
   readonly observer?: boolean;
@@ -459,6 +392,7 @@ export interface GameViewHandle {
   presentation(): string | null;
 }
 
+const PAUSE_HOLDER_EXIT = 'exit';
 const PAUSE_HOLDER_MENU = 'menu';
 const PAUSE_HOLDER_QUICKLOAD = 'quickload';
 const PAUSE_HOLDER_MISSION = 'mission';
@@ -467,7 +401,6 @@ const PAUSE_HOLDER_VERDICT = 'verdict';
 const PAUSE_HOLDER_DIPLOMACY = 'diplomacy';
 const PAUSE_HOLDER_DIPLOMACY_MAP = 'diplomacyMap';
 const NO_PAPERS: readonly Paper[] = [];
-const NO_RESIDENTS: readonly ResidentRow[] = [];
 /** Above the world layers, below the HUD plane the tool panel and the minimap share. */
 const SCRIPT_OVERLAY_Z = 900;
 /** The ship-water warning chip stacks over the other cursor chips, so a hover tip never hides it. */
@@ -479,16 +412,14 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
   installPetNames(deps.petNames ?? petNamesOf());
   const { app, canvas, params, renderer, host, driver, cameraCtl } = deps;
   const localPlayer = deps.localPlayer ?? HUMAN_PLAYER;
-  // Shared players start on their own seat and may switch to observation after a result.
-  let watching = deps.observer === true;
-  const switchableSeat =
-    deps.observerSeats === undefined ? null : switchableViewerSeat(watching ? PLAYERS_SIGHT : localPlayer);
-  const viewer: ViewerSeat = switchableSeat ?? fixedViewerSeat(localPlayer);
-  /** The seat a read needing one answers for; watching the whole map reads as the fallback seat. */
-  const viewerPlayer = (): number => viewer.seat() ?? localPlayer;
-  const sightSeats = (deps.observerSeats ?? []).map((entry) => entry.player);
-  const fogViewOf = viewerFog(host, viewer, sightSeats, deps.mapSize);
-  const rememberedFogOf = rememberedFog(host, sightSeats, () => watching);
+  const localSeat = createLocalSeat({
+    host,
+    player: localPlayer,
+    observer: deps.observer === true,
+    observerSeats: deps.observerSeats,
+    mapSize: deps.mapSize,
+  });
+  const { viewer, viewerPlayer, sightSeats, switchable: switchableSeat, watching, readOnly } = localSeat;
   const seatTribeOf = deps.seatTribeOf ?? ((): number => PRIMARY_TRIBE);
   const sharedClock = deps.sharedClock === true;
   // A relay refuses a tempo past its cap, so a shared clock keeps the original's three.
@@ -500,7 +431,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
 
   let loop: RafLoop | null = null;
   let systemMenu: ReturnType<typeof createSystemMenu> | null = null;
-  let linkLost: LinkLostScreen | null = null;
+  let netScreens: NetScreens | null = null;
   const cleanup: (() => void)[] = [];
   cleanup.push(() => clearCanvasCursors(canvas));
   let verdict: MatchResultOverlay | null = null;
@@ -523,7 +454,17 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     return savedView(seat, controlGroupMembers(), (id) => isControlGroupMember(snapshot, id, seat));
   };
   const presentationMemory = (): string | null => deps.presentation?.() ?? null;
-  const exit = createExitLatch();
+  const recording = createSessionRecording({
+    content: host.content,
+    capture: deps.captureReplayFile,
+    store: browserReplayStore(),
+    startedAt: deps.sessionStartedAt,
+  });
+  const exit = createWorldExit({
+    hold: () => pauseHolds.hold(PAUSE_HOLDER_EXIT),
+    release: () => pauseHolds.release(PAUSE_HOLDER_EXIT),
+    record: recording.onLeave,
+  });
   // Bound once the HUD plane mounts; until then no film holds anything back.
   let scriptFilms: ScriptFilms | null = null;
   const saveLoad = createSaveLoadSession({
@@ -534,14 +475,12 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     presentation: presentationMemory,
     captureSave: (options) => driver.captureSave(options),
     ...(deps.captureSaveFile !== undefined ? { captureSaveFile: deps.captureSaveFile } : {}),
-    ...(deps.captureReplayFile !== undefined ? { captureReplayFile: deps.captureReplayFile } : {}),
     host,
     worldToken: deps.worldToken ?? null,
     subMapId: deps.subMapId ?? null,
     mapRulesFingerprint: deps.mapRulesFingerprint ?? null,
     ...(deps.subMapTitle === undefined ? {} : { worldTitle: deps.subMapTitle }),
     worldSeed: deps.worldSeed ?? null,
-    ...(deps.sessionStartedAt === undefined ? {} : { sessionStartedAt: deps.sessionStartedAt }),
     captureThumbnail: () => worldThumbnail(renderer, app.screen.width),
     ...(deps.saveEntrySearch !== undefined ? { entrySearch: deps.saveEntrySearch } : {}),
     loadOtherWorld: otherWorldLoader(teardownWorld, deps.swapEntry, deps.validateSavedMap),
@@ -560,6 +499,13 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     );
     cleanup.push(() => setUpdateContinuation(null));
   }
+  const jumps = createViewJumps({
+    app,
+    canvas,
+    cameraCtl,
+    elevation: deps.elevation,
+    snapshot: () => host.snapshot(),
+  });
   // Each overlay that holds the sim paused holds under its own key, so none can release another's.
   const pauseHolds = createPauseHolds(saveLoad, !sharedClock);
   const holdPause =
@@ -591,46 +537,21 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     if (currentDiagGameSession()?.host === host) setDiagGameSession(null);
     if (errors.length > 0) throw new AggregateError(errors, 'Game view cleanup failed');
   };
-  const leaveWorld = createEntryExit({
-    teardown: teardownWorld,
-    swap: deps.swapEntry,
-    before: () => {
-      if (!sharedClock) driver.setPaused(true);
-      return saveLoad.recordOnLeave();
-    },
+  const waysOut = createWaysOut({
+    exit,
+    params,
+    sharedClock,
+    campaign: deps.campaign,
+    parentSave: deps.parentSave,
+    restartSubMission: deps.restartSubMission,
+    enter: createEntryExit({ teardown: teardownWorld, swap: deps.swapEntry }),
+    onReturnToMenu: deps.onReturnToMenu,
+    destroy,
   });
-  const onReturnToMenu = deps.onReturnToMenu;
-  const quitToMenu = (): void => {
-    if (!exit.claim()) return;
-    if (onReturnToMenu !== undefined) {
-      void saveLoad.recordOnLeave().then(() => {
-        destroy();
-        onReturnToMenu();
-      });
-      return;
-    }
-    const search = new URLSearchParams(menuSearch());
-    if (deps.campaign !== undefined) {
-      search.set('menu', 'campaign');
-      search.set('campaign', deps.campaign.id);
-    }
-    leaveWorld(`?${search}`);
-  };
-  // A local match started from the editor leads back to it; no shared one ever does. It records like
-  // any local match, and the way back writes the recording as the way to the menu does.
-  const editorReturn = sharedClock ? null : editorReturnOf(params);
-  const replayStart = sharedClock ? null : replayPlan(params, deps.parentSave, deps.restartSubMission);
-  const replay: ReplayOffer | undefined =
-    replayStart === null
-      ? undefined
-      : { scope: replayStart.scope, start: () => startReplay(replayStart, exit, leaveWorld) };
 
   try {
     const storedSettings = readStoredSettings();
-    renderer.setSelectionStyle(storedSettings.selectionStyle);
-    renderer.setHoverOutline(storedSettings.hoverOutline);
-    renderer.setGroupNumbersShown(storedSettings.groupNumbers);
-    renderer.setDetailMode(detailModeOf(storedSettings.distantDetail));
+    const look = createWorldLook(renderer, storedSettings);
     // `?uiscale` pins an absolute HUD scale for reproducible diagnostics; only a positive value pins.
     const uiScaleParam = floatParam(params, 'uiscale', 0);
     const pinnedUiScale = uiScaleParam > 0 ? uiScaleParam : null;
@@ -679,16 +600,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
 
     const placementGates = createPlacementGates(host, fogGates, localPlayer);
     cleanup.push(() => placementGates.dispose());
-    const wallJoints = wallJointsOf(host);
-    // Read once per wall layout and seat: the stone wall tool asks on every frame it is held.
-    let wallPieces: { layout: string; owner: number; pieces: readonly LaidPiece[] } | null = null;
-    const wallPiecesFor = (snapshot: WorldSnapshot, owner: number): readonly LaidPiece[] => {
-      const layout = host.palisadeLayoutVersion();
-      if (wallPieces?.layout !== layout || wallPieces.owner !== owner) {
-        wallPieces = { layout, owner, pieces: ownWallPieces(snapshot, owner, wallJoints) };
-      }
-      return wallPieces.pieces;
-    };
+    const wallPiecesOf = createWallPieces(host, wallJointsOf(host));
     const {
       canPlaceAt,
       canPlaceSignpostAt,
@@ -717,7 +629,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
             source: deps.netSignals,
             bindings: keyBindings,
             canvas,
-            seat: () => (watching ? null : localPlayer),
+            seat: () => (watching() ? null : localPlayer),
             roster: deps.rosterPlayers ?? [],
             stance: (from, to) => host.diplomacyStance(from, to),
             nodes: nodeBounds(deps.mapSize),
@@ -735,51 +647,27 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     // the sim on every mousemove.
     const pointerAt = trackCanvasPointer(canvas, lifetime.signal);
 
-    // A spectator, and a seat the sim refuses as a defeated one, drop every HUD command here. Setup
-    // commands enqueue on the world's builder.
-    const readOnly = (): boolean => watching || host.seatOrdersRefused(localPlayer);
-    /** Why the HUD issues no orders, which its standing line says; null while it does. */
-    const ordersRefusal = (): string | null => {
-      const copy = messages().hud;
-      if (deps.observer !== true && host.seatOrdersRefused(localPlayer)) return copy.ordersRefusedDefeated;
-      return watching ? copy.ordersRefusedWatching : null;
-    };
-    // A watcher keeps the seat it follows.
-    const startWatching = (): void => {
-      watching = true;
-      switchableSeat?.watch(PLAYERS_SIGHT);
-    };
-    // A trusted command has no wire: a shared session drops it rather than hand it to the relay, and
-    // a playback refuses it whole: its recording alone decides what applies, and a submitted one
-    // would crash the session's clock.
-    const issueTrusted = (command: Command): void => {
-      if (!sharedClock && deps.replayPlayback !== true) driver.submit(adminCommand(command));
-    };
+    const orders = createSeatOrders({
+      driver,
+      seat: localSeat,
+      sharedClock,
+      replayPlayback: deps.replayPlayback === true,
+      sound: soundDriver,
+    });
     const playtest = createPlaytest({
       params,
       sharedClock,
       readOnly: () => readOnly() || lifetime.signal.aborted,
       tick: () => host.tick,
-      submit: issueTrusted,
+      submit: orders.trusted,
       saveLoad,
     });
-    const issueCommand = (command: PlayerCommand): void => {
-      if (readOnly()) {
-        uiCue('fail');
-        return;
-      }
-      driver.submit(playerCommand(localPlayer, command));
-      // The ordered settlers answer at once, as in the original, whatever the sim then makes of the order.
-      const answer = orderAnswerOf(command);
-      if (answer !== null) soundDriver?.respond(answer);
-    };
-
     const goodLabelByType = goodLabelsFromContent(host.content);
     const answers = createHostAnswers(host, seatTribeOf, viewer.seat);
     cleanup.push(() => answers.dispose());
     // A delivered page must follow restored chapters even before the first cached answer lands.
     await answers.askMissionBriefing();
-    const { diplomacyView, buildAvailability } = answers;
+    const { buildAvailability } = answers;
     const nationEmblemType = emblemBuildingType(host.content.buildings);
     const goodIdByType = new Map(host.content.goods.map((good) => [good.typeId, good.id]));
     const mapText = deps.mapText ?? ((): undefined => undefined);
@@ -797,40 +685,18 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     });
     cleanup.push(missionTexts.dispose);
     const mission = missionTexts.mission;
-    const diplomacyRows = (): readonly DiplomacyPanelRow[] =>
-      diplomacyPanelRows(diplomacyView, {
-        localPlayer: viewerPlayer(),
-        rosterPlayers: deps.rosterPlayers ?? [],
-        observer: viewer.wholeMap(),
-        goodLabelOf: (goodType) => goodLabelByType.get(goodType),
-        goodIdOf: (goodType) => goodIdByType.get(goodType),
-        ...(deps.mapText !== undefined ? { mapText: deps.mapText } : {}),
-        tribeOf: seatTribeOf,
-        canPay: !readOnly(),
-        canDeclare: !readOnly(),
-        ...(deps.relationFlags !== undefined ? { relationFlags: deps.relationFlags } : {}),
-        ...(deps.seatNameOf !== undefined ? { seatNameOf: deps.seatNameOf } : {}),
-        ...(deps.playerColourOf !== undefined ? { playerColourOf: deps.playerColourOf } : {}),
-      });
-    const metSeats = (): readonly MetSeat[] =>
-      diplomacyMetSeats(diplomacyView, {
-        localPlayer: viewerPlayer(),
-        rosterPlayers: deps.rosterPlayers ?? [],
-        observer: viewer.wholeMap(),
-        ...(deps.relationFlags !== undefined ? { relationFlags: deps.relationFlags } : {}),
-      });
-    const sharingPartners = memoBySnapshot(
-      () =>
-        storeSharingPartners(diplomacyView, {
-          localPlayer: viewerPlayer(),
-          rosterPlayers: deps.rosterPlayers ?? [],
-          observer: viewer.wholeMap(),
-          ...(deps.relationFlags !== undefined ? { relationFlags: deps.relationFlags } : {}),
-          ...(deps.seatNameOf !== undefined ? { seatNameOf: deps.seatNameOf } : {}),
-          ...(deps.playerColourOf !== undefined ? { playerColourOf: deps.playerColourOf } : {}),
-        }),
-      () => viewer.version(),
-    );
+    const diplomacy = createSeatDiplomacy({
+      view: answers.diplomacyView,
+      seat: localSeat,
+      rosterPlayers: deps.rosterPlayers,
+      relationFlags: deps.relationFlags,
+      seatNameOf: deps.seatNameOf,
+      playerColourOf: deps.playerColourOf,
+      tribeOf: seatTribeOf,
+      goodLabelOf: (goodType) => goodLabelByType.get(goodType),
+      goodIdOf: (goodType) => goodIdByType.get(goodType),
+      mapText,
+    });
     // The unit controls mount after the panel and the minimap, so a note's Select and a minimap order
     // reach them through these slots.
     let selectEntity: ((id: number) => void) | null = null;
@@ -838,35 +704,23 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       UnitControls,
       'select' | 'selectedIds' | 'selectionVersion' | 'ownWallsAt' | 'panelModelContext'
     > | null = null;
+    /** Selects what a window's list names, bringing a single one into view when `show` asks for it. */
+    const selectListed = (ids: readonly number[], show: boolean, on: ScreenPoint | null = null): void => {
+      unitSelection?.select(ids);
+      const [only] = ids;
+      if (show && ids.length === 1 && only !== undefined) jumps.toEntity(only, on);
+    };
     const NO_SELECTION: ReadonlySet<number> = new Set();
     const NO_SEATS: readonly number[] = [];
-    const meadGood = host.content.goods.find((good) => good.id === MEAD_GOOD_ID)?.typeId;
-    // What each worker is set to make, read through the unit controls' panel context once they mount.
-    let residentsProducts: ResidentsProjectionContext['products'];
-    const residentsFor = memoBySnapshot(
-      (snapshot: WorldSnapshot) => {
-        const seat = viewer.seat();
-        return seat === null
-          ? NO_RESIDENTS
-          : residentRows(snapshot, {
-              localPlayer: seat,
-              content: host.content,
-              mapText,
-              meadGood,
-              products: residentsProducts,
-            });
-      },
-      // A worker's products wait on the technology answers and the controls' mount, which a paused
-      // snapshot would otherwise never relist for.
-      () => viewer.version() + answers.versions.technology() + Number(residentsProducts !== undefined),
-    );
+    const residents = createSeatResidents({
+      viewer,
+      content: host.content,
+      mapText,
+      technologyVersion: answers.versions.technology,
+    });
     const personJobOf = personJobResolver(host.content);
     const standingsFor = memoBySnapshot((snapshot: WorldSnapshot) =>
       seatStandings(snapshot, sightSeats, (seat) => host.matchOutcome(seat), personJobOf),
-    );
-    const assistantBookingsFor = memoBySnapshot(
-      (snapshot: WorldSnapshot) => seatBookingsOf(snapshot, viewer.seat()),
-      () => viewer.version(),
     );
     const assistantTip = createTooltip();
     const goodIcons = createGoodIconPainter(pack, host.content);
@@ -896,11 +750,9 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     cleanup.push(() => highlights.dispose());
     // The system bar's debug corner: the frame-rate counter and the debug tools' toggle stand here.
     const barLead = document.createElement('div');
-    const vehicleSiteTypes = new Set(
-      host.content.buildings.filter((b) => b.kind === BUILDING_KIND.vehicle).map((b) => b.typeId),
-    );
+    const noticeContent = noticeContentOf(host.content);
     const modalOpen = (): boolean =>
-      systemMenu?.isOpen() === true || linkLost?.isOpen() === true || verdict?.isOpen() === true;
+      systemMenu?.isOpen() === true || netScreens?.linkLost() === true || verdict?.isOpen() === true;
     // A restored save can ask for its pending campaign film while the view still mounts; a film's
     // sound follows the live settings, which mount later in this body.
     let settingsMounted: (settings: GameSettingsRuntime) => void = () => undefined;
@@ -931,25 +783,18 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       signal: lifetime.signal,
     });
     scriptFilms = films;
-    const summarySeats = (): readonly number[] =>
-      deps.matchParticipants ??
-      [...new Set([...host.matchRanking().map((rank) => rank.player), localPlayer])].sort((a, b) => a - b);
-    /** Whether every seat's statistics may show: no person still plays the match on whom another seat's
-     *  figures could help. A game on one machine has only its own player; a shared one waits for every
-     *  seat's verdict or every person's. Once over, it stays over. */
-    let statisticsOpen = !sharedClock;
-    const matchOver = (): boolean => {
-      if (statisticsOpen) return true;
-      const seats = summarySeats();
-      statisticsOpen =
-        deps.playersDecided?.() === true ||
-        (seats.length > 0 && seats.every((seat) => host.matchOutcome(seat) !== 'undecided'));
-      return statisticsOpen;
-    };
+    const localWatcher = deps.observer === true && !sharedClock;
+    const match = createMatchProgress({
+      host,
+      localPlayer,
+      participants: deps.matchParticipants,
+      sharedClock,
+      playersDecided: deps.playersDecided,
+      localWatcher,
+      replayUntilTick: deps.replayUntilTick,
+    });
     const seatName = (seat: number): string =>
-      deps.playerNickOf?.(seat) ??
-      deps.seatNameOf?.(seat) ??
-      formatMessage(messages().hud.matchRankSeat, { n: seat + 1 });
+      deps.playerNickOf?.(seat) ?? deps.seatNameOf?.(seat) ?? numberedSeat(seat);
     const seatColour = (player: number): number =>
       minimapPlayerColour(teamSwatch(deps.playerColourOf?.(player) ?? player));
     const toolPanel = await mountGameToolPanel({
@@ -961,19 +806,15 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       barLead,
       camera: () => cameraCtl.camera(),
       cameraGestures: cameraCtl.gestures,
-      enqueue: issueCommand,
-      ...(sharedClock ? {} : { enqueueTrusted: issueTrusted }),
-      assistant: {
-        counters: assistantCountersSeam(host, viewer.seat, issueCommand, !readOnly()),
-        switches: assistantGrantsSeam(host, host.content, viewer.seat, issueCommand, !readOnly()),
-        weapons: assistantWeaponSeam(host, viewer.seat, issueCommand, !readOnly()),
-        armor: assistantArmorSeam(host, viewer.seat, issueCommand, !readOnly()),
-        bookings: () => assistantBookingsFor(host.snapshot()),
-        shortages: () => assistantShortagesOf(host.snapshot(), host.content, viewer.seat()),
-        access: () => (viewer.seat() === null ? 'noSeat' : readOnly() ? 'watching' : 'control'),
+      enqueue: orders.player,
+      ...(sharedClock ? {} : { enqueueTrusted: orders.trusted }),
+      assistant: createSeatAssistant({
+        host,
+        seat: localSeat,
+        submit: orders.player,
         tooltip: assistantTip,
         paintGood: goodIcons,
-      },
+      }),
       papers: {
         read: () => {
           const seat = viewer.seat();
@@ -982,7 +823,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         banned: () => !papersRuleEnabled(host.snapshot()),
       },
       residents: {
-        rows: () => residentsFor(host.snapshot()),
+        rows: () => residents.rows(host.snapshot()),
         tick: () => host.snapshot().tick,
         canBecome: (id, pick) =>
           answers.canChooseJob(id, pick.jobType) &&
@@ -993,35 +834,24 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
           ids: () => unitSelection?.selectedIds() ?? NO_SELECTION,
           version: () => unitSelection?.selectionVersion() ?? 0,
         },
-        onSelect: (ids, show) => {
-          unitSelection?.select(ids);
-          const [only] = ids;
-          if (!show || ids.length !== 1 || only === undefined) return;
-          const at = entityAnchor(host.snapshot(), only, deps.elevation);
-          if (at !== null) jumpToWorld(at.x, at.y);
-        },
+        onSelect: selectListed,
       },
       statistics: {
         host,
-        viewer: () => ({ seat: viewer.seat(), matchOver: matchOver() }),
+        viewer: () => ({ seat: viewer.seat(), matchOver: match.over() }),
         tick: () => host.snapshot().tick,
         watchedName: () => {
           const seat = viewer.seat();
-          if (seat === null || (!watching && deps.replayPlayback !== true)) return null;
+          if (seat === null || (!watching() && deps.replayPlayback !== true)) return null;
           return seatName(seat);
         },
         idle: () =>
-          residentsFor(host.snapshot())
+          residents
+            .rows(host.snapshot())
             .filter((row) => inGroup(row, 'civilians'))
             .map((row) => row.id),
         selection: () => unitSelection?.selectedIds() ?? NO_SELECTION,
-        onSelect: (ids, show, on) => {
-          unitSelection?.select(ids);
-          const [only] = ids;
-          if (!show || ids.length !== 1 || only === undefined) return;
-          const at = entityAnchor(host.snapshot(), only, deps.elevation);
-          if (at !== null) jumpToWorldAt(at.x, at.y, on);
-        },
+        onSelect: selectListed,
         buildings: snapshotBuildings(
           () => host.snapshot(),
           () => unitSelection?.panelModelContext,
@@ -1031,10 +861,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         seatName,
         seatColour,
         peaceEnd: (seat) => seatPeaceEndTickOf(host.snapshot(), seat),
-        centreOn: (at, on) => {
-          const point = projectNode(deps.elevation, at.hx, at.hy);
-          jumpToWorldAt(point.x, point.y, on);
-        },
+        centreOn: jumps.toNode,
         deadName: (entry) => recordedName({ jobs: host.content.jobs, mapText }, entry),
         result: {
           shown: () => verdict?.hasShown() === true,
@@ -1044,15 +871,13 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
           ? {}
           : {
               watchable: {
-                seats: () => (watching ? sightSeats : NO_SEATS),
-                watch: (seat: number) => {
-                  if (watching) switchableSeat.watch(seat);
-                },
+                seats: () => (watching() ? sightSeats : NO_SEATS),
+                watch: localSeat.watch,
               },
             }),
       },
       diplomacy: {
-        rows: diplomacyRows,
+        rows: diplomacy.rows,
         tick: () => host.tick,
         viewer: viewer.seat,
         ...createDiplomacyActions({
@@ -1062,7 +887,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
           wholeMap: viewer.wholeMap,
           roster: deps.rosterPlayers ?? [],
           flags: deps.relationFlags ?? [],
-          submit: issueCommand,
+          submit: orders.player,
         }),
       },
       diplomacyMap: {
@@ -1072,8 +897,8 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         toggle: () => diplomacyMap?.toggle(),
       },
       onDiplomacyHold: holdPause(PAUSE_HOLDER_DIPLOMACY),
-      metSeats,
-      fogView: fogViewOf,
+      metSeats: diplomacy.metSeats,
+      fogView: localSeat.fogView,
       canPlaceAt,
       canPlacePalisadeAt,
       palisadeBuiltAt,
@@ -1087,7 +912,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       ownWallsAt: (points) => unitSelection?.ownWallsAt(points) ?? [],
       placementClickAsks: placementGates,
       palisadeTools: palisadeToolsOf(host),
-      wallPiecesOf: (owner) => wallPiecesFor(host.snapshot(), owner),
+      wallPiecesOf,
       mapSize: deps.mapSize,
       ...(deps.elevation !== undefined ? { elevation: deps.elevation } : {}),
       buildings: menuEntriesFromContent(
@@ -1129,10 +954,8 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
             observer: {
               seats: deps.observerSeats,
               ...(deps.seatedNickOf === undefined ? {} : { nickOf: deps.seatedNickOf }),
-              enabled: () => watching,
-              onWatch: (seat) => {
-                if (watching) switchableSeat.watch(seat);
-              },
+              enabled: watching,
+              onWatch: localSeat.watch,
               standings: () => standingsFor(host.snapshot()),
               army: (seat) => seatArmy(host.snapshot(), seat, host.content),
               ...(deps.observer === true && !sharedClock ? { matchSummary: () => verdict?.peek() } : {}),
@@ -1140,7 +963,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
           }
         : {}),
       onSpeed: (spec, cause) => {
-        if (!sharedClock || !watching) applyGameSpeed(driver, spec, cause);
+        if (!sharedClock || !watching()) applyGameSpeed(driver, spec, cause);
       },
       ...(deps.replayUntilTick !== undefined ? { replay: { untilTick: deps.replayUntilTick } } : {}),
       devSpeeds,
@@ -1176,17 +999,14 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       },
       pauseStopsClock: !sharedClock,
       onShowOnMap: (target) => {
-        const at =
-          target.kind === 'node'
-            ? projectNode(deps.elevation, target.hx, target.hy)
-            : entityAnchor(host.snapshot(), target.ref, deps.elevation);
-        if (at !== null) jumpToWorld(at.x, at.y);
+        if (target.kind === 'node') jumps.toNode(target);
+        else jumps.toEntity(target.ref);
       },
       onCentreView: (target) => {
         // A briefing moves the view the way its script does: a glide, never a cut.
         const centreOn = (hx: number, hy: number): void => {
           const at = projectNode(deps.elevation, hx, hy);
-          if (presentation === null) jumpToWorld(at.x, at.y);
+          if (presentation === null) jumps.toWorld(at.x, at.y);
           else presentation.glideTo(at.x, at.y);
         };
         if (target.kind === 'node') centreOn(target.hx, target.hy);
@@ -1199,7 +1019,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       ...(deps.playerColourOf !== undefined ? { playerColourOf: deps.playerColourOf } : {}),
       onSelectMessageTarget: (target) => {
         const at = messageTargetAnchor(host.snapshot(), target, deps.elevation);
-        if (at !== null) jumpToWorld(at.x, at.y);
+        if (at !== null) jumps.toWorld(at.x, at.y);
         if (target.entity !== null) selectEntity?.(target.entity);
       },
       onAttackShown: (at) => minimap?.ping(at),
@@ -1218,21 +1038,14 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       ...(hasDebugFlag(params, NOTICE_GALLERY_DEBUG_FLAG)
         ? { noticeGallery: { goodType: goodLabelByType.keys().next().value ?? null } }
         : {}),
-      prayerNeeds: new Set(
-        host.content.jobs
-          .filter(
-            (job) =>
-              systems.jobNeedsReligion(host.content, job.typeId) && jobCanPray(host.content.jobs, job.typeId),
-          )
-          .map((job) => job.typeId),
-      ),
+      prayerNeeds: noticeContent.prayerNeeds,
       workshops: {
-        types: host.content.buildings.filter((b) => b.recipes.length > 0).map((b) => b.typeId),
+        types: noticeContent.workshopTypes,
         workStatus: answers.noticeWorkStatus,
         storage: storageLayoutOf(host.content),
       },
       sites: { supply: answers.noticeConstructionSupply },
-      isVehicleSite: (typeId) => vehicleSiteTypes.has(typeId),
+      isVehicleSite: noticeContent.isVehicleSite,
       onUiCue: uiCue,
       ...(deps.netPanel !== undefined ? { network: deps.netPanel } : {}),
     });
@@ -1259,14 +1072,13 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     // verdict to hear, and a local one sees the result when every seat has its verdict or the
     // recording it watches ends.
     const defeats = createDefeatLog();
-    const localWatcher = deps.observer === true && !sharedClock;
     const summary = resultSummarySource({
       host,
-      seats: summarySeats,
-      matchOver,
+      seats: match.seats,
+      matchOver: match.over,
       observer: localWatcher,
-      viewerSeat: () => (watching ? viewer.seat() : localPlayer),
-      watching: () => watching,
+      viewerSeat: () => (watching() ? viewer.seat() : localPlayer),
+      watching,
       livePopulation: (seat) => hudPeopleOf(host.snapshot(), seat).population,
       tick: () => host.tick,
       outcome: (seat) => host.matchOutcome(seat),
@@ -1275,26 +1087,14 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       seatName,
       seatColour,
       peaceEnd: () => {
-        const ends = summarySeats()
+        const ends = match
+          .seats()
           .map((seat) => seatPeaceEndTickOf(host.snapshot(), seat))
           .filter((tick): tick is number => tick !== null);
         return ends.length === 0 ? null : Math.min(...ends);
       },
       mapName: deps.mapName ?? null,
     });
-    /** A local spectator's result: every seat has its verdict, or the watched recording reached its end.
-     *  Asked once a tick until it fires, then never again. */
-    let localWatchFinished = !localWatcher;
-    let localWatchAskedAt = -1;
-    const localWatchEnded = (tick: number): boolean => {
-      if (localWatchFinished || tick === localWatchAskedAt) return false;
-      localWatchAskedAt = tick;
-      const seats = summarySeats();
-      localWatchFinished =
-        (deps.replayUntilTick !== undefined && tick >= deps.replayUntilTick) ||
-        (seats.length > 0 && seats.every((seat) => host.matchOutcome(seat) !== 'undecided'));
-      return localWatchFinished;
-    };
     verdict = createMatchResultOverlay({
       localPlayer: deps.observer === true ? null : localPlayer,
       sharedClock,
@@ -1307,19 +1107,19 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       setCameraSuspended: cameraCtl.setSuspended,
       pause: () => pauseHolds.hold(PAUSE_HOLDER_VERDICT),
       resume: () => pauseHolds.release(PAUSE_HOLDER_VERDICT),
-      onQuit: quitToMenu,
+      onQuit: waysOut.toMenu,
       ...(sharedClock ? {} : { onLoad: (back) => systemMenu?.openPage('load', back) }),
-      ...(replay !== undefined ? { playAgain: replay } : {}),
-      ...(saveLoad.canSaveReplay
-        ? { recordReplay: () => saveLoad.saveReplay().then((outcome) => outcome.kind) }
+      ...(waysOut.replay !== null ? { playAgain: waysOut.replay } : {}),
+      ...(recording.available
+        ? { recordReplay: () => recording.save().then((outcome) => outcome.kind) }
         : {}),
-      ...(sharedClock ? { holdsSeat: () => !watching } : {}),
+      ...(sharedClock ? { holdsSeat: () => !watching() } : {}),
       summary,
       onContinue: () => {
         if (localWatcher) return;
-        if (!sharedClock) issueTrusted({ kind: 'continueMatch', player: localPlayer });
-        else if (!watching) {
-          startWatching();
+        if (!sharedClock) orders.trusted({ kind: 'continueMatch', player: localPlayer });
+        else if (!watching()) {
+          localSeat.startWatching();
           deps.onWatchAfterResult?.();
         }
       },
@@ -1329,9 +1129,9 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         ? createSeatSurrender({
             player: localPlayer,
             outcome: () => host.matchOutcome(localPlayer),
-            watching: () => watching,
-            submit: issueCommand,
-            watch: startWatching,
+            watching,
+            submit: orders.player,
+            watch: localSeat.startWatching,
             release: () => deps.onWatchAfterResult?.(),
           })
         : null;
@@ -1344,38 +1144,21 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       tick: host.tick,
     });
     cleanup.push(() => scriptTints.dispose());
-    const notices = mountScriptNotices({
-      plane: hudDom.element,
-      mapText,
-      now: () => performance.now(),
-      seat: () => (viewer.wholeMap() ? null : viewerPlayer()),
-    });
-    cleanup.push(() => notices.dispose());
-    const scriptButtons = mountScriptButtons({
+    const scriptHud = mountScriptHud({
       plane: hudDom.element,
       host,
-      seat: () => (viewer.wholeMap() ? null : viewer.seat()),
-      canCommand: () => !readOnly() && !lifetime.signal.aborted,
+      seat: localSeat,
+      lifetime: lifetime.signal,
       modalOpen,
       mapText,
       goodLabel: (goodType) => goodLabelByType.get(goodType),
-      submit: issueCommand,
-      bindings: keyBindings,
-      cue: uiCue,
-    });
-    cleanup.push(() => scriptButtons.dispose());
-    const scriptQuestions = mountScriptQuestions({
-      plane: hudDom.element,
-      host,
-      seat: () => (viewer.wholeMap() ? null : viewer.seat()),
-      canCommand: () => !readOnly() && !lifetime.signal.aborted,
-      mapText,
       pictureUrl: deps.assetPictureUrl ?? (() => null),
-      submit: issueCommand,
+      submit: orders.player,
+      bindings: keyBindings,
       hold: holdPause(PAUSE_HOLDER_QUESTION),
       cue: uiCue,
     });
-    cleanup.push(() => scriptQuestions.dispose());
+    cleanup.push(...scriptHud.disposers);
     const modeTitle = deps.modeTitle ?? null;
     if (modeTitle !== null)
       toolPanel.controller.setModeMark(formatMessage(messages().hud.modeMark, { mode: modeTitle }));
@@ -1387,7 +1170,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       captureSave: (options) => driver.captureSave(options),
       viewState,
       presentation: presentationMemory,
-      recordOnLeave: saveLoad.recordOnLeave,
+      exit,
       params,
       worldToken: deps.worldToken ?? null,
       subMapId: deps.subMapId ?? null,
@@ -1411,13 +1194,11 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       verdict: (events) => {
         defeats.onEvents(events, host.tick);
         surrender?.onEvents(events);
-        if (deps.observer !== true && !watching) verdict?.onEvents(events);
+        if (deps.observer !== true && !watching()) verdict?.onEvents(events);
       },
       presentation: (events) => {
         presentation?.onEvents(events);
-        notices.onEvents(events);
-        scriptButtons.onEvents(events);
-        scriptQuestions.onEvents(events);
+        scriptHud.onEvents(events);
         scriptSounds.onEvents(events);
       },
     });
@@ -1425,48 +1206,25 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     const finishScript = (): void => {
       if (scriptEndsVictory && host.matchOutcome(localPlayer) === 'victory' && verdict !== null) {
         verdict.finish('victory');
-      } else queueMicrotask(quitToMenu);
+      } else {
+        // A restored world can be over before its view stands, which nothing could then take down whole.
+        void mountedSettings.then(waysOut.endOfScript);
+      }
     };
 
     // A watched recording replays its mission events; none of them may write campaign progress.
     const campaign =
       !sharedClock && deps.replayPlayback !== true
-        ? createCampaignRuntime({
-            ...(deps.campaign === undefined ? {} : { campaign: deps.campaign }),
-            language:
-              deps.campaign === undefined
-                ? mapTextLanguage(currentLocale())
-                : campaignLanguage(deps.campaign, currentLocale()),
-            // The world, a sub-map apart from its map: no sub-map is a campaign stage.
-            ...(saveLoad.worldToken === null ? {} : { worldToken: saveLoad.worldToken }),
+        ? createCampaignSession({
+            campaign: deps.campaign,
+            worldToken: saveLoad.worldToken,
             localPlayer,
-            storage: {
-              getItem: (key) => localStorage.getItem(key),
-              setItem: (key, value) => localStorage.setItem(key, value),
-            },
-            pause: () => pauseHolds.hold('campaign'),
-            resume: () => pauseHolds.release('campaign'),
-            play: async (movie) => {
-              if (movie === undefined) return;
-              const language = mapTextLanguage(currentLocale());
-              const settings = await mountedSettings;
-              // In its turn among the map's films, so no two play at once.
-              await films.campaign((signal) =>
-                playFilm({
-                  ...campaignFilm(movie, language),
-                  host: { kind: 'hud', plane: hudDom.element },
-                  size: 'full',
-                  ...(deps.campaign === undefined
-                    ? {}
-                    : { title: localizedText(deps.campaign.title, language) }),
-                  sound: filmSoundSource(settings),
-                  ...(soundDriver === null ? {} : { silenceMusic: () => soundDriver.silenceMusic() }),
-                  signal,
-                }),
-              );
-            },
+            plane: hudDom.element,
+            pauses: pauseHolds,
+            films,
+            settings: mountedSettings,
+            silenceMusic: soundDriver === null ? undefined : () => soundDriver.silenceMusic(),
             exit: finishScript,
-            failed: (recovery) => campaignFailureDialog(hudDom.element, recovery, lifetime.signal),
             signal: lifetime.signal,
           })
         : null;
@@ -1480,21 +1238,6 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       });
     };
 
-    // Injected rather than imported: `hud/` never imports `view/`.
-    const clientToScreen = (clientX: number, clientY: number): { x: number; y: number } =>
-      clientToScreenPx(canvas, app.renderer.resolution, clientX, clientY);
-    const jumpToWorld = (wx: number, wy: number, zoom = cameraCtl.camera().scale ?? 1): void => {
-      cameraCtl.jumpTo(cameraCenteredOnWorld(wx, wy, zoom, app.screen.width, app.screen.height));
-    };
-    /** Bring a world point under `on` (client px), or to the screen's centre without one. */
-    const jumpToWorldAt = (wx: number, wy: number, on: ScreenPoint | null): void => {
-      if (on === null) {
-        jumpToWorld(wx, wy);
-        return;
-      }
-      const at = clientToScreen(on.x, on.y);
-      cameraCtl.jumpTo(cameraWithWorldAt(wx, wy, cameraCtl.camera().scale ?? 1, at.x, at.y));
-    };
     // Mounted after the tool panel (draw order) and before the unit controls, so that a minimap click
     // never falls through to unit selection or a world order.
     const mapOverlayState: MapOverlayControls = { active: null };
@@ -1533,11 +1276,11 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       uiscale,
       frame: storedSettings.minimapFrame,
       camera: () => cameraCtl.camera(),
-      onJump: jumpToWorld,
+      onJump: jumps.toWorld,
       // The overview has its own canvas, so a held mode's right press does not stop on the game canvas.
       onOrder: (worldX, worldY, event) =>
         toolPanel.controller.callOffHeld(event) || (overviewPress?.(worldX, worldY, event) ?? false),
-      toScreenPx: clientToScreen,
+      toScreenPx: jumps.clientToScreen,
       onOverviewButton: toolPanel.controller.toggleDiplomacyMap,
       ...(mapPing === undefined ? {} : { onSignalButton: () => toggleMapPing?.() }),
     });
@@ -1553,18 +1296,9 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     showDiplomacyMapKey();
     const mountedDiplomacyMap = createDiplomacyMap({
       minimap: mountedMinimap,
-      nations: () =>
-        diplomacyMapNations(diplomacyView, {
-          localPlayer: viewerPlayer(),
-          rosterPlayers: deps.rosterPlayers ?? [],
-          observer: viewer.wholeMap(),
-          tribeOf: seatTribeOf,
-          ...(deps.relationFlags !== undefined ? { relationFlags: deps.relationFlags } : {}),
-          ...(deps.seatNameOf !== undefined ? { seatNameOf: deps.seatNameOf } : {}),
-          ...(deps.playerColourOf !== undefined ? { playerColourOf: deps.playerColourOf } : {}),
-        }),
+      nations: diplomacy.nations,
       snapshot: () => host.snapshot(),
-      fog: fogViewOf,
+      fog: localSeat.fogView,
       memory: deps.renderer.fogMemory,
       paintEmblem: toolPanel.controller.paintNationEmblem,
       uiScale: hudDom.currentScale,
@@ -1587,16 +1321,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     let pickableDoorBadges: (() => readonly DoorBadge[]) | undefined;
 
     const restoredGroups = restoredControlGroups(deps.restoredView, pickableSeat(viewer));
-    const boundsOf = (ref: number): EntityBounds | undefined => {
-      const sprite = deps.staticHarvestableSprite?.(ref);
-      return sprite === undefined ? renderer.entityBounds(ref) : mapObjectBounds(sprite, host.tick);
-    };
-    const pixelHitOf = (ref: number, wx: number, wy: number): boolean | undefined => {
-      const sprite = deps.staticHarvestableSprite?.(ref);
-      return sprite === undefined
-        ? renderer.entityPixelHit(ref, wx, wy)
-        : mapObjectPixelHit(sprite, host.tick, wx, wy);
-    };
+    const drawn = createDrawnTargets(renderer, deps.staticHarvestableSprite, () => host.tick);
     const controls = await createUnitControls({
       requestFormationSlots: (...args) => host.formationSlots(...args),
       technologyStatus: answers.technologyStatus,
@@ -1625,13 +1350,13 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       content: host.content,
       mapText,
       ...(deps.playerColourOf !== undefined ? { playerColourOf: deps.playerColourOf } : {}),
-      enqueue: issueCommand,
+      enqueue: orders.player,
       readOnly,
       ...(host.missions !== undefined ? { missions: host.missions } : {}),
-      centerOn: jumpToWorld,
+      centerOn: jumps.toWorld,
       drawnItems: () => renderer.drawnItems(),
       resourceVisible: (tileX, tileY) => {
-        const fog = fogViewOf();
+        const fog = localSeat.fogView();
         return fog === null || fogTileVisible(fog, tileX, tileY);
       },
       doorBadges: () => pickableDoorBadges?.() ?? [],
@@ -1655,11 +1380,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       tradeHouseAttachAnswer: answers.tradeHouseAttachAnswer,
       vehicleAttachAnswer: answers.vehicleAttachAnswer,
       tradeShipPinAnswer: answers.tradeShipPinAnswer,
-      hintSuppressed: () =>
-        hudHidden ||
-        toolPanel.controller.placementBuilding() !== null ||
-        toolPanel.controller.palisadeGfxIndex() !== null ||
-        toolPanel.controller.roadActive(),
+      hintSuppressed: () => hudHidden || isPlacing(toolPanel.controller),
       cursorHints: storedSettings.cursorHints,
       askAttachToVehicle: answers.askAttachToVehicle,
       askMooring: placementGates.askMooring,
@@ -1667,8 +1388,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       askPlaceSignpostAt: placementGates.askPlaceSignpostAt,
       signpostAnswerAt: placementGates.signpostAnswerAt,
       placementAnswersVersion: placementGates.answersVersion,
-      boundsOf,
-      pixelHitOf,
+      ...drawn,
       siteFlagHitOf: (ref, wx, wy) => renderer.siteFlagHit(ref, wx, wy),
       claimPointer: (x: number, y: number) => toolPanel.claimPointer() || mountedMinimap.claimsPointer(x, y),
       onUiCue: uiCue,
@@ -1685,7 +1405,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         scale: hudDom.currentScale,
         pack,
         uiString: toolPanel.controller.uiString,
-        residents: () => residentsFor(host.snapshot()),
+        residents: () => residents.rows(host.snapshot()),
         centralWindows: toolPanel.controller.centralWindows,
         highlights,
         ...(deps.sheet !== undefined
@@ -1694,7 +1414,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       },
       workStatus: answers.workStatus,
       diplomacyStance: (owner) => host.diplomacyStance(viewerPlayer(), owner),
-      storeSharingPartners: () => sharingPartners(host.snapshot()),
+      storeSharingPartners: () => diplomacy.sharingPartners(host.snapshot()),
       ...(deps.seatNameOf !== undefined ? { seatNameOf: deps.seatNameOf } : {}),
     });
     controlGroupMembers = controls.controlGroupMembers;
@@ -1703,28 +1423,13 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     cleanup.push(() => controls.dispose());
     selectEntity = controls.selectEntity;
     unitSelection = controls;
-    residentsProducts = createProductSelectionCache(controls.panelModelContext, answers.versions.technology);
+    residents.setProducts(
+      createProductSelectionCache(controls.panelModelContext, answers.versions.technology),
+    );
     escapeClaimed = controls.claimsEscape;
     overviewPress = controls.overviewPress;
 
-    const {
-      goodLabel,
-      buildingGeometry,
-      houseBodyOf,
-      overlayFrame,
-      signpostOverlayFrame,
-      litOverlayFrame,
-      dockOverlayFrame,
-      hudModelFor,
-      doorBadgesFor,
-      drawnDoorBadgesFor,
-      constructionSignsFor,
-      settlerBubblesFor,
-      lifeHeartsFor,
-      experienceStarsFor,
-      openDoorsFor,
-      roadEntrancesFor,
-    } = await createViewReadModels({
+    const models = await createViewReadModels({
       signpostReach: answers.signpostReach,
       inventoryVersion: answers.versions.unitPanel,
       probes: placementGates.probes,
@@ -1736,8 +1441,8 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       ...(deps.playerColourOf !== undefined ? { playerColourOf: deps.playerColourOf } : {}),
       selection: { ids: controls.selectedIds, version: controls.selectionVersion },
     });
-    pickableDoorBadges = () => drawnDoorBadgesFor(host.snapshot());
-    renderer.setHouseBodies(houseBodyOf);
+    pickableDoorBadges = () => models.drawnDoorBadgesFor(host.snapshot());
+    renderer.setHouseBodies(models.houseBodyOf);
 
     // The script's GUI markers draw over the world and under every HUD plane.
     const scriptOverlay = new Container();
@@ -1755,7 +1460,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       seat: viewer.seat,
       toolPanel,
       controls,
-      centerOn: jumpToWorld,
+      centerOn: jumps.toWorld,
       screen: () => app.screen,
       // A camera drag takes the canvas out of hit-testing; the HUD it pans under stays where it was.
       worldShowsAt: (x, y) => dragScrolling() || document.elementFromPoint(x, y) === app.canvas,
@@ -1774,18 +1479,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       highlights,
       ...(soundDriver === null || deps.soundtrack === undefined
         ? {}
-        : {
-            music: (choices: readonly ScriptMusicChoice[], seat: number | null) => {
-              if (deps.soundtrack === undefined) return;
-              const heard = heardMusic(deps.soundtrack, choices, seat);
-              soundDriver.setMapMusic(heard.music, heard.chosen);
-            },
-            musicOnce: (music: ScriptMusic) => {
-              if (deps.soundtrack === undefined) return;
-              const once = onceMusic(deps.soundtrack, music);
-              if (once !== null) soundDriver.playMusicOnce(once);
-            },
-          }),
+        : createScriptMusic(deps.soundtrack, soundDriver)),
       weather: createWeatherFeed(
         deps.mapSize,
         (field) => renderer.setWeatherField(field),
@@ -1818,17 +1512,16 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       allowWorldEdits: !sharedClock,
       // The debug tools are a dev channel rather than part of the seat's HUD, so a read-only spectator
       // still pokes with it.
-      enqueue: issueTrusted,
+      enqueue: orders.trusted,
       renderer,
       cameraCtl,
       ...(deps.elevation !== undefined ? { elevation: deps.elevation } : {}),
-      geometryOf: buildingGeometry,
-      clientToScreen,
-      boundsOf,
-      pixelHitOf,
+      geometryOf: models.buildingGeometry,
+      clientToScreen: jumps.clientToScreen,
+      ...drawn,
       clientToTile: (x, y) => toolPanel.clientToTile(x, y),
       claimPointer: (x, y) => controls.claimsPointer(x, y),
-      goodLabel,
+      goodLabel: models.goodLabel,
       seatTribeOf,
       seats: deps.rosterPlayers ?? [],
       ...(deps.playerColourOf !== undefined ? { seatColourOf: deps.playerColourOf } : {}),
@@ -1850,23 +1543,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       controls.setHudHidden(hudHidden);
       debugMounts.setHudHidden(hudHidden);
       // The ghost marks follow at once, not at the next settings change.
-      applyGraphicsEnhancements(enhancementsOf(liveSettings.settings.current()));
-    };
-
-    // A building's card reads content alone: names, store slots and construction bills. No species
-    // filter, so a farm's herd is one of its store lines, as the original's card lists it; the details
-    // panel filters it out only because its own Production window already counts the herd.
-    const hoverOwners: HoverOwnerContext = {
-      viewer,
-      seatNameOf: deps.seatNameOf,
-      diplomacyStance: (owner) => host.diplomacyStance(viewerPlayer(), owner),
-      playerColourOf: deps.playerColourOf,
-    };
-    const settlerHoverContext: SettlerHoverContext = { ...controls.panelModelContext, ...hoverOwners };
-    const hoverContext: BuildingHoverContext = {
-      buildings: host.content.buildings,
-      goods: host.content.goods,
-      ...hoverOwners,
+      look.chromeHidden(hudHidden, liveSettings.settings.current());
     };
 
     // The parchment card a hovered settler, building or vehicle opens, on the DOM plane the redesigned
@@ -1882,13 +1559,14 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     const worldHover = createWorldHover({
       renderer,
       camera: () => cameraCtl.camera(),
-      clientToScreen,
+      clientToScreen: jumps.clientToScreen,
       card: hoverCard,
-      buildingModel: (snapshot, entityId) => buildingHoverModel(snapshot, entityId, hoverContext),
-      settlerModel: (snapshot, entityId) => settlerHoverModel(snapshot, entityId, settlerHoverContext),
-      vehicleModel: (snapshot, entityId) => vehicleHoverModel(snapshot, entityId, settlerHoverContext),
-      palisadeModel: (snapshot, entityId) => palisadeHoverModel(snapshot, entityId, hoverContext),
-      wallHovers: (entity) => wallHovers(entity, hoverContext),
+      ...createHoverModels(host.content, controls.panelModelContext, {
+        viewer,
+        seatNameOf: deps.seatNameOf,
+        diplomacyStance: (owner) => host.diplomacyStance(viewerPlayer(), owner),
+        playerColourOf: deps.playerColourOf,
+      }),
       // Both only grow, so their sum moves whenever either does.
       modelVersion: () => viewer.version() + answers.versions.unitPanel(),
       pixelHitOf: (ref, wx, wy) => renderer.entityPixelHit(ref, wx, wy),
@@ -1896,9 +1574,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       pointer: pointerAt,
       suppressed: (clientX, clientY) =>
         hudHidden ||
-        toolPanel.controller.placementBuilding() !== null ||
-        toolPanel.controller.palisadeGfxIndex() !== null ||
-        toolPanel.controller.roadActive() ||
+        isPlacing(toolPanel.controller) ||
         toolPanel.claimPointer() ||
         controls.claimsPointer(clientX, clientY),
     });
@@ -1910,7 +1586,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     switchableSeat?.onSwitch(() => {
       uiCue('confirm');
       // The gates follow at once, so a click before the next frame reads the new seat's fog.
-      fogGates.setFrame(fogViewOf());
+      fogGates.setFrame(localSeat.fogView());
       controls.select([]);
     });
     if (switchableSeat !== null) {
@@ -1918,24 +1594,12 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         installSpectatorKeys({
           bindings: keyBindings,
           seats: sightSeats,
-          active: () => watching && !modalOpen(),
-          watch: (target) => switchableSeat.watch(target),
+          active: () => watching() && !modalOpen(),
+          watch: localSeat.watch,
         }),
       );
     }
 
-    // Turning an effect on may need its programs linked first; turning it off draws nothing new. The
-    // weather sound follows at once either way.
-    const turnedOn = (enabled: boolean): boolean => enabled;
-    const setWeatherDrawn = applyWhenWarmed(
-      (enabled: boolean) => renderer.setWeatherEnabled(enabled),
-      turnedOn,
-    );
-    // While the chrome hides, the ghost marks stay off: a screenshot or a recording wants the plain
-    // world. The stored settings keep their values, so showing the chrome applies them again.
-    const applyGraphicsEnhancements = applyWhenWarmed((next: WorldEnhancements) => {
-      renderer.setGraphicsEnhancements(drawnEnhancementsOf(next, hudHidden));
-    });
     const liveSettings = createLiveGameSettings({
       screen: app.screen,
       initialViewport: deps.initialViewport,
@@ -1948,14 +1612,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       hudDom,
       sound: soundDriver,
       setDebugToolsEnabled: debugMounts.setToolsEnabled,
-      setSelectionStyle: (style) => renderer.setSelectionStyle(style),
-      setHoverOutline: (enabled) => renderer.setHoverOutline(enabled),
-      setGroupNumbersShown: (shown) => renderer.setGroupNumbersShown(shown),
-      setGraphicsEnhancements: applyGraphicsEnhancements,
-      setDistantDetail: (enabled) => renderer.setDetailMode(detailModeOf(enabled)),
-      setBloodEnabled: applyWhenWarmed((enabled) => renderer.setBloodEnabled(enabled), turnedOn),
-      setBonesFade: (fades) => renderer.setBonesFade(fades),
-      setEquipmentEffects: (shown) => renderer.setEquipmentEffects(shown),
+      ...look.settings,
       setFpsCounterShown: perfReadout.setShown,
       setFpsLimit: (limit) => {
         loop?.setFpsLimit(limit);
@@ -1963,7 +1620,8 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       },
       setWeatherEnabled: (enabled) => {
         const drawn = enabled && weatherAllowed;
-        setWeatherDrawn(drawn);
+        // The weather's sound follows at once, whatever its picture waits for.
+        look.setWeatherDrawn(drawn);
         soundDriver?.setWeatherEnabled(drawn);
         scriptTints.setWeatherShown(drawn);
       },
@@ -1973,22 +1631,16 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         cameraCtl.setBindings(next);
         showDiplomacyMapKey();
         toolPanel.controller.showKeys();
-        scriptButtons.showKeys();
+        scriptHud.showKeys();
       },
     });
     cleanup.push(() => liveSettings.dispose());
     settingsMounted(liveSettings.settings);
 
     systemMenu = createSystemMenu({
-      onQuit: quitToMenu,
-      ...(replay !== undefined ? { restart: replay } : {}),
-      ...(editorReturn === null
-        ? {}
-        : {
-            returnToEditor: () => {
-              if (exit.claim()) leaveWorld(targetSearch(editorReturnEntry(editorReturn)));
-            },
-          }),
+      onQuit: waysOut.toMenu,
+      ...(waysOut.replay !== null ? { restart: waysOut.replay } : {}),
+      ...(waysOut.toEditor === null ? {} : { returnToEditor: waysOut.toEditor }),
       saveLoad: {
         ...saveLoad,
         forcePause: () => pauseHolds.hold(PAUSE_HOLDER_MENU),
@@ -2007,38 +1659,22 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       ...(deps.rulesReadout === undefined ? {} : { rules: rulesReadout(deps.rulesReadout) }),
     });
 
-    const netOverlays =
-      deps.netPanel === undefined
-        ? null
-        : mountNetOverlays({
-            source: deps.netPanel,
-            scale: hudDom.currentScale,
-            controller: toolPanel.controller,
-            cue: uiCue,
-            notify: (notification) => soundDriver?.notify(notification),
-          });
-    if (netOverlays !== null) cleanup.push(() => netOverlays.dispose());
-    let followLink: (() => void) | null = null;
     if (deps.netPanel !== undefined) {
-      const netPanel = deps.netPanel;
-      const screen = createLinkLostScreen({
+      const screens = mountNetScreens({
+        source: deps.netPanel,
         hud: hudDom,
+        controller: toolPanel.controller,
+        cue: uiCue,
+        notify: (notification) => soundDriver?.notify(notification),
         setCameraSuspended: cameraCtl.setSuspended,
-        onLeave: quitToMenu,
+        onLeave: waysOut.toMenu,
+        closeMenu: () => systemMenu?.close(),
+        suspendVerdict: (suspended) => verdict?.setSuspended('linkLost', suspended),
       });
-      linkLost = screen;
-      cleanup.push(() => screen.dispose());
-      // The lost link takes the page over, the open game menu included, until the relay is heard again.
-      followLink = () => {
-        const loss = netPanel.model()?.link.loss ?? null;
-        if (loss !== null) {
-          systemMenu?.close();
-          verdict?.setSuspended('linkLost', true);
-        }
-        screen.refresh(loss);
-        if (loss === null) verdict?.setSuspended('linkLost', false);
-      };
+      netScreens = screens;
+      cleanup.push(...screens.disposers);
     }
+    const mountedNetScreens = netScreens;
 
     installDebugHandle({
       ...(playtest === null ? {} : { playtest: playtest.handle }),
@@ -2072,29 +1708,26 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         onFrame: (snapshot) => {
           // Put off while a film holds events, which the save would lose.
           if (!films.holding()) autosave?.update(snapshot.tick, liveSettings.settings.current());
-          notices.frame();
-          scriptButtons.frame(snapshot.tick);
-          scriptQuestions.frame();
-          toolPanel.controller.setOrdersRefused(ordersRefusal());
+          scriptHud.frame(snapshot.tick);
+          toolPanel.controller.setOrdersRefused(localSeat.ordersRefusal(), localSeat.watching());
           scriptTints.frame(snapshot.tick);
-          netOverlays?.refresh();
+          mountedNetScreens?.frame();
           // A spectator's seat switch or a rebinding changes what the ping button says.
           mapPing?.refresh();
-          followLink?.();
           // Read per frame over the seats alone: a person leaving decides it as a verdict does.
           if (verdict !== null && deps.playersDecided?.() === true)
-            verdict.playersDecided(watching ? 'undecided' : host.matchOutcome(localPlayer));
-          if (verdict !== null && localWatchEnded(snapshot.tick)) verdict.finish('undecided');
+            verdict.playersDecided(watching() ? 'undecided' : host.matchOutcome(localPlayer));
+          if (verdict !== null && match.watchEnds(snapshot.tick)) verdict.finish('undecided');
           deps.onFrame?.(snapshot);
         },
       },
       suspended: () => subMissions.isPending() || campaign?.isPending() === true || films.holding(),
       fpsLimit: liveSettings.settings.current().fpsLimit,
       withScriptSounds: scriptSounds.heard,
-      fogView: fogViewOf,
-      rememberedFog: rememberedFogOf,
+      fogView: localSeat.fogView,
+      rememberedFog: localSeat.rememberedFog,
       viewer,
-      onMatchEnd: () => verdict?.finish(watching ? 'undecided' : host.matchOutcome(localPlayer)),
+      onMatchEnd: () => verdict?.finish(watching() ? 'undecided' : host.matchOutcome(localPlayer)),
       isDisposed: () => destroyed,
       ...(deps.onFirstFrameShown === undefined ? {} : { onFirstFrameShown: deps.onFirstFrameShown }),
       driver,
@@ -2111,18 +1744,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       // A screenshot with the chrome hidden wants every occluder at its full opacity.
       fadeOccluders: () => revealOn && !hudHidden,
       geometryDebug: debugMounts.geometryDebug,
-      overlayFrame,
-      signpostOverlayFrame,
-      litOverlayFrame,
-      dockOverlayFrame,
-      hudModelFor,
-      doorBadgesFor,
-      constructionSignsFor,
-      settlerBubblesFor,
-      lifeHeartsFor,
-      experienceStarsFor,
-      openDoorsFor,
-      roadEntrancesFor,
+      models,
       canPlaceAt,
       shipWaterAt: placementGates.shipWaterAt,
       onShipWaterHint: (at) => {
@@ -2139,9 +1761,9 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       presentation,
       perfReadout,
       worldHeld,
-      ...(netOverlays === null ? {} : { clockHeld: () => netOverlays.clockHeld() }),
+      ...(mountedNetScreens === null ? {} : { clockHeld: mountedNetScreens.clockHeld }),
       // A relayed room's pace reaches the bar through the network panel's model instead.
-      ...(sharedClock || netOverlays !== null
+      ...(sharedClock || mountedNetScreens !== null
         ? {}
         : {
             onSpeedShortfall: (delivered: number | null, requested: number) =>
@@ -2158,7 +1780,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     return {
       destroy,
       lifetime: lifetime.signal,
-      issue: issueCommand,
+      issue: orders.player,
       soundStats: () => soundDriver?.stats ?? null,
       viewState,
       presentation: presentationMemory,

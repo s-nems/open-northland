@@ -28,14 +28,8 @@ import {
   type WalkLengths,
 } from '../../nav/node-circle.js';
 import { NO_COMPONENT, type NodeId, type TerrainGraph } from '../../nav/terrain/index.js';
-import {
-  isCarrierJobRow,
-  isDruidJob,
-  isFighterJob,
-  isHunterJob,
-  isScoutJob,
-  personJobOf,
-} from '../readviews/index.js';
+import { isCarrierJobRow, isDruidJob, isFighterJob, isHunterJob, isScoutJob } from '../readviews/jobs.js';
+import { personJobOf } from '../readviews/people/stage.js';
 import type { RankFrom } from '../spatial/walk-rank.js';
 import { floodMayEnter, GenerationalCache, type WalkReach, walkReachLimitAt } from './reach.js';
 

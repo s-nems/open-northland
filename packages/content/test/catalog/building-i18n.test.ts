@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest';
-import { untranslatedBuildingIds } from '../../src/catalog/building-i18n.js';
+import { messages } from '@open-northland/i18n';
+import { expect, it } from 'vitest';
+import { VIKING_BUILDINGS } from '../../src/catalog/buildings.js';
 
-describe('building name localization', () => {
-  it('has a Polish name for every catalog building (no drift)', () => {
-    expect(untranslatedBuildingIds('pol')).toEqual([]);
-  });
+it('has a Polish name for every catalog building', () => {
+  const names: Readonly<Record<string, string | undefined>> = messages('pol').building;
+  expect(VIKING_BUILDINGS.filter(({ id }) => names[id] === undefined).map(({ id }) => id)).toEqual([]);
 });

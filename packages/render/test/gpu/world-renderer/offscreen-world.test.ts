@@ -131,14 +131,8 @@ describe('OffscreenWorld at night', () => {
     lit.isRenderGroup = true;
     Object.assign(renderer, {
       type: RendererType.WEBGL,
-      gl: {
-        COLOR_ATTACHMENT0: 0x8ce0,
-        NONE: 0,
-        drawBuffers: () => {},
-        useProgram: () => {},
-        clear: () => {},
-        getFragDataLocation: () => -1,
-      },
+      renderTarget: { ...renderer.renderTarget, adaptor: { setFragmentOutputs: () => {} } },
+      shader: { _activeProgram: null },
       renderPipes: { renderGroup: { execute: () => {} } },
     });
     const night = { light: Texture.WHITE, lit: [1, 1, 1] as const };

@@ -16,10 +16,6 @@ export function lineQuad(mesh: WashMesh, x0: number, y0: number, x1: number, y1:
   mesh.shape.quad(ax - uy, ay + ux, bx - uy, by + ux, bx + uy, by - ux, ax + uy, ay - ux);
 }
 
-/** The light red of what a click would not place: a refused ghost's tint and a refused outline's line.
- *  An editor design value. */
-export const REFUSED_TINT = 0xff6a5a;
-
 /** Half the width of the dark line under every area's outline over the map, in screen px. */
 export const AREA_INK_HALF_PX = 2.5;
 

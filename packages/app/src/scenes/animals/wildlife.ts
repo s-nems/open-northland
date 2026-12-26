@@ -1,4 +1,3 @@
-import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '@open-northland/content/catalog/terrain';
 import {
   cellAnchorNode,
   components,
@@ -18,6 +17,7 @@ import {
   buildSandboxAnimals,
 } from '@open-northland/world/game/sandbox/content/catalog/animals';
 import { settlersOfTribe } from '../sandbox-queries.js';
+import { groundWithWater } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
 
 const MAP_W = 26;
@@ -70,15 +70,7 @@ function countOffBirthNode(sim: Simulation, animals: readonly Entity[]): number 
 export const wildlifeScene: SceneDefinition = {
   id: 'wildlife',
   seed: 31,
-  terrain: {
-    width: MAP_W,
-    height: MAP_H,
-    typeIds: Array.from({ length: MAP_W * MAP_H }, (_, i) =>
-      i % MAP_W >= 18 && i % MAP_W < 25 && Math.floor(i / MAP_W) >= 1 && Math.floor(i / MAP_W) < 6
-        ? TERRAIN_IMPASSABLE
-        : TERRAIN_OPEN,
-    ),
-  },
+  terrain: groundWithWater(MAP_W, MAP_H, (x, y) => x >= 18 && x < 25 && y >= 1 && y < 6),
   build,
   // Needs ON against the scene default: with the rule disabled, no bar could rise whatever needsSystem did.
   needs: true,

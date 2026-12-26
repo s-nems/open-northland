@@ -24,8 +24,6 @@ export const plSurfaces = {
       credits: 'Informacje',
       exit: 'Wyjście',
     },
-    comingSoon: 'wkrótce',
-    comingSoonTip: 'Wkrótce',
     fullscreenPrompt: 'Włącz pełny ekran',
     fullscreenButton: 'Pełny ekran',
     news: {
@@ -901,10 +899,7 @@ export const plSurfaces = {
       'Przeglądarka nie daje teraz grze grafiki (WebGL), zwykle po awarii sterownika karty graficznej. Zamknij całkiem grę albo przeglądarkę i uruchom ją ponownie; jeśli to się powtórzy, zaktualizuj sterownik karty graficznej.',
     availableScenes: 'Dostępne światy:',
     unknownScene: 'Nieznany świat: „{id}”',
-    copied: 'skopiowano',
-    recordings: 'nagrań',
     noRecordings: '(brak nagrań w banku)',
-    randomMore: '▶ losowy (+{count} więcej)',
   },
   // Shared by the in-game save panels and the main menu's load screen.
   saveList: {
@@ -1069,7 +1064,6 @@ export const plSurfaces = {
     intro: 'Wybierz atlas, filtruj nazwy klatek i kliknij kafel, aby skopiować identyfikator.',
     missingDetail:
       'Uruchom pipeline assetów na paczce danych Open Northland, aby przeglądać lokalne zdekodowane atlasy.',
-    atlas: 'Atlas',
     filter: 'Filtruj klatki…',
     zoom: 'Powiększenie',
     loadFailed: 'Nie udało się wczytać {stem} (/bobs/atlases.json)',

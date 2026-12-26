@@ -154,7 +154,7 @@ export function createSheetToolbar(words: SheetWords, events: ToolbarEvents): Sh
     if (event.target instanceof HTMLElement && stops.includes(event.target)) rove(event.target);
   });
   root.addEventListener('keydown', (event) => {
-    const at = stops.findIndex((stop) => stop === event.target);
+    const at = stops.indexOf(event.target as HTMLElement);
     const next = rowWalk(event.key, at, stops.length, false);
     const to = next === null ? undefined : stops[next];
     if (at < 0 || to === undefined) return;

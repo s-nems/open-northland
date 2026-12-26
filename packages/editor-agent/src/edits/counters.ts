@@ -33,6 +33,7 @@ import {
   labelOf,
   PER_SEAT,
   perSeatOf,
+  recordPatched,
   recordThing,
   roomProblem,
   rowOf,
@@ -245,11 +246,6 @@ const patch: OpHandler<'patch'> = {
     return {
       ok: true,
       apply(draft) {
-        if (!own) {
-          // The label step writes the label and reports it changed.
-          recordThing(draft, [], { type: TYPE, id, change: 'unchanged' });
-          return;
-        }
         // A thing of the counter type has a counter id.
         const counter = id as CounterRef;
         const before = draft.script;
@@ -262,7 +258,7 @@ const patch: OpHandler<'patch'> = {
         if (option.option !== undefined)
           draft.script = setCounterOption(draft.script, counter, option.option).script;
         if (perSeat.perSeat === true) writePerSeat(draft, id, true);
-        recordThing(draft, draft.script === before ? [] : ['rules'], { type: TYPE, id, change: 'patched' });
+        recordPatched(draft, before, TYPE, id);
       },
     };
   },

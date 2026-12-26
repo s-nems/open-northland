@@ -17,8 +17,8 @@ export const buttonIconMarkup = (icon: ButtonIcon): string =>
 
 export interface IconPicker {
   readonly element: HTMLElement;
-  /** Light `icon`, null for no picture, and let the author pick another while `enabled`. */
-  show(icon: ButtonIcon | null, enabled: boolean): void;
+  /** Light `icon`, null for no picture. */
+  show(icon: ButtonIcon | null): void;
   /** Put the keyboard on the lit cell. */
   focus(): void;
 }
@@ -70,12 +70,11 @@ export function createIconPicker(options: {
   rovingGrid(root, lines, () => [...cells]);
   return {
     element: root,
-    show(icon, enabled) {
+    show(icon) {
       const walking = root.contains(document.activeElement);
       for (const [at, each] of cells.entries()) {
         const lit = iconAt(at) === icon;
         setAttribute(each, 'aria-pressed', String(lit));
-        each.disabled = !enabled;
         // The tab stop rests on the lit picture, unless the keyboard walks the grid now.
         if (!walking) each.setAttribute('tabindex', lit ? '0' : '-1');
       }

@@ -1,9 +1,8 @@
 import { openingBriefing } from '@open-northland/editor/rules';
 import { formatMessage } from '@open-northland/i18n';
 import { element, setTip } from '@open-northland/ui/parts/dom';
-import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { type RecipeContext, textField } from './fields/form.js';
-import { pageChoice, pageField, pageGone, pageWaits } from './fields/page.js';
+import { pageChoice, pageField, pageGaps } from './fields/page.js';
 import { humanSeat } from './fields/seats.js';
 import { blankOutcome, formHeading, type OutcomeDraft, outcomeFields } from './outcome.js';
 import type { RecipeView } from './view.js';
@@ -23,16 +22,7 @@ export function createOpeningForm(ctx: RecipeContext): RecipeView {
     key: 'recipe.opening.page',
     label: said.page,
     optional: false,
-    read: () => draft,
-    write: (next) => {
-      draft.page = next;
-    },
-    title: (text) => {
-      draft.title = text;
-    },
-    body: (text) => {
-      draft.body = text;
-    },
+    draft: () => draft,
   });
   const objective = textField(
     ctx,
@@ -62,11 +52,7 @@ export function createOpeningForm(ctx: RecipeContext): RecipeView {
       objective.show();
       after.show();
     },
-    focus: () => root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}]`)?.focus(),
-    missing: () => [
-      ...(pageGone(ctx, draft) ? [own.field.page] : pageWaits(draft) ? [said.parts.body] : []),
-      ...after.missing(),
-    ],
+    missing: () => [...pageGaps(ctx, draft, said.parts.body), ...after.missing()],
     write() {
       const shown = pageChoice(draft) ?? { title: draft.title, body: draft.body };
       const outcome = after.outcome();

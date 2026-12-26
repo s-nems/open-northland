@@ -12,7 +12,7 @@ import { fileName } from './files.js';
 
 /** The most characters of a text a sentence quotes. An agent design value: the text's id beside it
  *  leads to the whole text. */
-export const SENTENCE_TEXT_CHARS = 80;
+const SENTENCE_TEXT_CHARS = 80;
 
 const ENGLISH = new Intl.PluralRules('en');
 

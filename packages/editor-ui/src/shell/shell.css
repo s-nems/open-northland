@@ -25,41 +25,6 @@
   pointer-events: auto;
 }
 
-/* ---------- the parts every stage shares ---------- */
-.on-hud.editor .on-button {
-  min-height: var(--editor-min-target);
-  padding: 4px 10px;
-  border-radius: 3px;
-}
-.on-hud.editor .on-button[aria-pressed="true"] {
-  background: linear-gradient(#e8c479, #b58a3f);
-  color: var(--ink);
-  font-weight: 700;
-  box-shadow: inset 0 1px 3px #0006;
-}
-/* A refused control keeps a readable label; the dashed edge, not faintness, says "not now". Its focus
-   ring stays. A dialog's primary button the dialog refuses is disabled outright. */
-.on-hud.editor :is(.on-button, .on-medallion):is([aria-disabled="true"], :disabled) {
-  border-style: dashed;
-  border-color: #fff4;
-  background: #0003;
-  color: #b3ab99;
-  text-shadow: none;
-  cursor: var(--cursor-not-allowed, not-allowed);
-}
-.on-hud.editor :is(.on-button, .on-medallion):is([aria-disabled="true"], :disabled):not(:focus-visible) {
-  box-shadow: none;
-}
-.on-hud.editor .on-glyph {
-  width: 18px;
-  height: 18px;
-}
-/* The game's unselected tab label measures 4.2:1 on the lightest part of its wood; the editor uses the
-   brighter label colour. */
-.on-hud.editor .on-tab:not([aria-selected="true"]) {
-  color: #fff6de;
-}
-
 /* A stage's row of tabs (controls/tab-row.ts). */
 /* Every tab's name stays whole: in a column too narrow for one line the row wraps onto a second. */
 .on-hud .editor-tabs {
@@ -210,6 +175,10 @@
   line-height: 1;
 }
 .on-hud .editor-top__map {
+  /* What the map's name keeps of a narrow bar, about six of its letters. */
+  --editor-mapname-least: 64px;
+  --editor-versions-gap: 6px;
+  position: relative;
   display: flex;
   align-items: center;
   flex: 1 1 0;
@@ -236,16 +205,13 @@
   .on-hud .editor-mapname {
     field-sizing: content;
     width: auto;
-    min-width: 6ch;
+    min-width: var(--editor-mapname-least);
   }
 }
 .on-hud .editor-mapname:hover,
 .on-hud .editor-mapname:focus {
   border-color: var(--bronze);
   background: #0006;
-}
-.on-hud .editor-top__map {
-  position: relative;
 }
 .on-hud .editor-mapname__refusal {
   position: absolute;
@@ -263,17 +229,14 @@
 .on-hud .editor-mapname__refusal[hidden] {
   display: none;
 }
-/* The versions button beside the map's name (top/versions-button.ts): a chip with the working copy's
-   version, cut short with an ellipsis; its tip holds the whole label. */
-.on-hud .editor-versions-button {
+/* A chip of the top bar: the versions and the map shown (sub-maps/sub-maps.css). */
+.on-hud .editor-topchip {
   display: flex;
   align-items: center;
   gap: 6px;
-  flex: 0 1 auto;
   min-width: 0;
   max-width: 200px;
   min-height: 34px;
-  margin-left: 6px;
   padding: 4px 10px;
   border: 1px solid #8d7549;
   border-radius: 6px;
@@ -283,14 +246,24 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.on-hud .editor-versions-button:hover {
+.on-hud .editor-topchip:hover {
   border-color: var(--bronze);
+}
+/* The versions button beside the map's name (top/versions-button.ts): the working copy's version. In a
+   narrow bar the name, a longer text, gives up its room first; what still does not fit is cut short with
+   an ellipsis, and the button's tip holds the whole label. */
+.on-hud .editor-versions-button {
+  flex-shrink: 0;
+  max-width: min(200px, 100% - var(--editor-mapname-least) - var(--editor-versions-gap));
+  margin-left: var(--editor-versions-gap);
+}
+.on-hud .editor-versions-button:hover {
   background: rgb(0 0 0 / 0.36);
 }
 .on-hud .editor-versions-button[hidden] {
   display: none;
 }
-.on-hud .editor-versions-button .on-glyph {
+.on-hud.editor .editor-versions-button .on-glyph {
   flex-shrink: 0;
   width: 15px;
   height: 15px;
@@ -1012,7 +985,7 @@
 .on-hud .editor-mouse__joint {
   color: var(--muted);
 }
-.on-hud .editor-mouse-glyph.on-glyph {
+.on-hud.editor .editor-mouse-glyph.on-glyph {
   width: 16px;
   height: 16px;
   color: #e8dcbd;
@@ -1275,40 +1248,7 @@
   height: 13px;
 }
 
-/* ---------- toasts and popovers ---------- */
-.on-hud .editor-toasts {
-  position: absolute;
-  bottom: calc(var(--editor-status-height) + 10px);
-  left: 50%;
-  z-index: 400;
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-.on-hud .editor-toast {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  max-width: 620px;
-  padding: 8px 14px;
-  border: 1px solid var(--bronze);
-  border-radius: 3px;
-  background: #0f1512;
-  box-shadow: 0 6px 16px #0009;
-}
-.on-hud .editor-toast__action {
-  flex-shrink: 0;
-  min-height: var(--editor-min-target);
-  padding: 0 6px;
-  border: 0;
-  background: none;
-  color: var(--bronze-hi);
-  font: inherit;
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  white-space: nowrap;
-  pointer-events: auto;
-}
+/* ---------- popovers ---------- */
 .on-hud .editor-popover {
   /* Placed against the scaled plane, which the frame fills, wherever it sits beside its control. */
   position: fixed;
@@ -1319,22 +1259,6 @@
 }
 .on-hud .editor-popover .on-section:first-child {
   margin-top: 0;
-}
-/* The primary button of a dialog whose action takes something off the map: red wax, light ink. Its
-   label says what goes, so the colour is never the only sign. */
-.on-hud .on-button.on-button--primary.editor-danger {
-  background: linear-gradient(#b8513c, var(--wax-danger));
-  border-color: #5c1f14;
-  color: #fff6de;
-  text-shadow: 0 1px #0006;
-}
-.on-hud .on-button.on-button--primary.editor-danger:hover {
-  background: linear-gradient(#c8604a, #93382a);
-  color: #fff6de;
-}
-/* Last, over every glyph's own colour above: a refused button's glyph takes its faded label's. */
-.on-hud.editor :is(.on-button, .on-medallion)[aria-disabled="true"] .on-glyph {
-  color: inherit;
 }
 
 /* ---------- the armed map: a banner at the top centre and a gold inner edge ---------- */
@@ -1369,21 +1293,6 @@
   flex: none;
   width: var(--editor-min-target);
   height: var(--editor-min-target);
-}
-
-/* A line beside a control that says what the map refused, or how a typed value was taken (note.ts). */
-.on-hud .editor-fieldnote {
-  margin: 4px 0 0;
-  padding: 4px 8px;
-  border-left: 3px solid var(--warning);
-  background: #0003;
-  color: var(--text-hi);
-  font-size: 13px;
-}
-/* A note that keeps its line while silent: what it says later shifts no field. */
-.on-hud .editor-fieldnote.editor-fieldnote--reserved[hidden] {
-  display: block;
-  visibility: hidden;
 }
 
 /* What a hex allows is read off the editor world: dimmed while that world is built again. */
@@ -1474,7 +1383,7 @@
 .on-hud .editor-show-on-map[hidden] {
   display: none;
 }
-.on-hud .editor-show-on-map .on-glyph {
+.on-hud.editor .editor-show-on-map .on-glyph {
   width: 16px;
   height: 16px;
 }

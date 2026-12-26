@@ -135,6 +135,9 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
   /** Whether this load's documents went to the relay: the creator's one upload of the map, which the
    *  relay keeps and serves every member who asks. */
   let uploaded = false;
+  /** This load's upload failed and its error was told: only the next ask tries it again, not the room
+   *  views that arrive with every ping. */
+  let uploadFailed = false;
   /** The first member who asked for the map before this load's documents went up. */
   let asker: string | null = null;
   /** What the creator uploaded in this room: the map's fingerprint, and whether no file of its copy
@@ -221,6 +224,7 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
   function upload() {
     if (
       uploaded ||
+      uploadFailed ||
       (shipped && asker === null) ||
       room?.state !== 'lobby' ||
       room.creator !== options.client.nick ||
@@ -234,7 +238,10 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
       !isDeliverableMapOrigin(deliveryOrigin) ||
       deliveryOrigin !== room.settings.mapOrigin
     ) {
-      if (asker !== null) reportError(new Error('Local map origin does not permit delivery'));
+      if (asker !== null) {
+        uploadFailed = true;
+        reportError(new Error('Local map origin does not permit delivery'));
+      }
       return;
     }
     if (asker === null && !isDepositedOrigin(deliveryOrigin)) return;
@@ -270,8 +277,8 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
       },
       (error: unknown) => {
         if (!current()) return;
-        // A write that failed went nowhere: the next ask may try again.
         uploaded = false;
+        uploadFailed = true;
         reportError(error);
       },
     );
@@ -288,6 +295,7 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
     requested = false;
     stopAsking();
     uploaded = false;
+    uploadFailed = false;
     asker = null;
     shipped = false;
     const mapId = room?.settings.world.kind === 'map' ? room.settings.world.mapId : null;
@@ -405,11 +413,14 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
         loading = false;
         return;
       }
-      const key = `${next.id}:${next.creator}:${JSON.stringify(next.settings.world)}`;
+      const key = `${next.id}:${next.creator}:${JSON.stringify(next.settings.world)}:${next.settings.initialSave?.fingerprint ?? ''}:${next.settings.mapOrigin ?? ''}:${next.settings.catalogMap?.fingerprint ?? ''}`;
       if (key !== identity) {
         identity = key;
         roomPrepared = prepared;
         prepared = null;
+        // The relay drops the kept map when a room replaces its world, so the new map goes up again.
+        sent = null;
+        depositOnly = false;
         stopAsking();
         generation++;
         abort?.abort();
@@ -431,6 +442,7 @@ export function createRoomMapTransfer(options: RoomMapTransferOptions) {
         if (message.kind === 'mapRequest') {
           if (room.creator !== options.client.nick) return;
           asker ??= message.from;
+          uploadFailed = false;
           upload();
           return;
         }

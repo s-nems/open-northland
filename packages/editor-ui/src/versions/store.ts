@@ -42,8 +42,23 @@ export function newestFirst(a: MapVersionEntry, b: MapVersionEntry): number {
   return b.madeAt - a.madeAt || (a.name < b.name ? 1 : a.name > b.name ? -1 : 0);
 }
 
+/** `made` and the other `versions` in the order they were made, the newest first. One dated after `made`
+ *  was made before the clock was set back: it ranks among the others by its map's revision, which every
+ *  save raises and only a file put in the map's place may lower. */
+function inOrderMade(versions: readonly MapVersionEntry[], made: MapVersionEntry): MapVersionEntry[] {
+  const others = versions.filter((version) => version.name !== made.name).sort(newestFirst);
+  const ahead = others.filter((version) => version.madeAt > made.madeAt);
+  const order = [made];
+  for (const version of others.slice(ahead.length)) {
+    while (ahead[0] !== undefined && (ahead[0].revision ?? 0) > (version.revision ?? 0))
+      order.push(...ahead.splice(0, 1));
+    order.push(version);
+  }
+  return [...order, ...ahead];
+}
+
 /**
- * The automatic versions a prune removes of `versions`, one map's: all but the newest
+ * The automatic versions a prune removes of `versions`, one map's, once `made` was made: all but the newest
  * `KEPT_AUTO_VERSIONS` and the newest one of each map format other than `currentFormat`, the only way
  * back from before a migration; of the newest, the oldest past `AUTO_VERSIONS_BUDGET_BYTES`, the newest
  * one always staying. The copy of an older format and a named version are never pruned for the budget
@@ -51,9 +66,13 @@ export function newestFirst(a: MapVersionEntry, b: MapVersionEntry): number {
  */
 export function prunedVersions(
   versions: readonly MapVersionEntry[],
+  made: MapVersionEntry,
   currentFormat: number,
 ): readonly MapVersionEntry[] {
-  const autos = versions.filter((version) => version.kind === 'auto').sort(newestFirst);
+  const autos = inOrderMade(
+    versions.filter((version) => version.kind === 'auto'),
+    made,
+  );
   const kept = new Set<MapVersionEntry>();
   const formats = new Set<number>();
   for (const version of autos) {

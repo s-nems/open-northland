@@ -1,18 +1,9 @@
 import type { Viewport } from '@open-northland/render';
-import { Container, Graphics, Text } from 'pixi.js';
-import {
-  drawLabelPlate,
-  GOLD,
-  INK,
-  LABEL_BACK,
-  LABEL_FONT,
-  LABEL_PAD_X_PX,
-  LABEL_PX,
-  LIGHT,
-  WARM_LABEL_BACK,
-} from '../layers/map-label.js';
+import { Container, Graphics } from 'pixi.js';
+import { GOLD, INK, LABEL_BACK, LABEL_PAD_X_PX, LIGHT, WARM_LABEL_BACK } from '../layers/map-label.js';
 import { DRAWN_MARGIN } from '../layers/range.js';
 import { dashedOutline, dashedSegment, hexagonCorners, type NodeWorld, type WorldBox } from './hexagon.js';
+import { createLabelPool } from './label-pool.js';
 import type { PlanLook, PlanMark } from './plan-marks.js';
 
 /** The marks' look in screen px. Editor design values. */
@@ -36,8 +27,8 @@ const LABEL_UNDER_PX = 18;
  *  is still drawn. */
 const MARK_REACH_PX = 120;
 const HALF = 0.5;
-/** A label's text is drawn white and coloured by its tint. */
-const TINTED_FILL = 0xffffff;
+const LABEL_PLATE = { fill: LABEL_BACK, edge: null } as const;
+const BADGE_PLATE = { fill: WARM_LABEL_BACK, edge: GOLD } as const;
 
 /** A mark with its place in world px, worked out once when the marks change. */
 type Placed =
@@ -144,11 +135,8 @@ function firstCrossing(
 export function createPlanTaskMarks(world: NodeWorld): PlanTaskMarks {
   const container = new Container();
   const shapes = new Graphics();
-  const labels = new Container();
-  container.addChild(shapes, labels);
-  // Canvas text as the starts' marks use, sharp at every zoom; a plan's labels are few.
-  const pool: { readonly box: Container; readonly back: Graphics; readonly text: Text }[] = [];
-  let used = 0;
+  const labels = createLabelPool();
+  container.addChild(shapes, labels.container);
   let placed: readonly Placed[] = [];
   let shown = true;
   let stale = true;
@@ -188,47 +176,11 @@ export function createPlanTaskMarks(world: NodeWorld): PlanTaskMarks {
     }
   };
 
-  /** A plate of words centred on `(x, y)` in world px: its container and its width on screen. */
-  const label = (
-    x: number,
-    y: number,
-    words: string,
-    badge: boolean,
-    scale: number,
-  ): { readonly box: Container; readonly width: number } => {
-    let made = pool[used];
-    if (made === undefined) {
-      const text = new Text({
-        text: '',
-        style: { fontFamily: LABEL_FONT, fontSize: LABEL_PX, fontWeight: 'bold', fill: TINTED_FILL },
-      });
-      text.anchor.set(HALF);
-      made = { box: new Container(), back: new Graphics(), text };
-      made.box.addChild(made.back, made.text);
-      labels.addChild(made.box);
-      pool.push(made);
-    }
-    used += 1;
-    made.box.visible = true;
-    made.box.position.set(x, y);
-    made.box.scale.set(1 / scale);
-    made.text.text = words;
-    made.text.tint = badge ? GOLD : LIGHT;
-    const { width, height } = made.text;
-    drawLabelPlate(
-      made.back,
-      { left: -width * HALF, top: -height * HALF, width, height },
-      badge ? WARM_LABEL_BACK : LABEL_BACK,
-      badge ? GOLD : null,
-    );
-    return { box: made.box, width };
-  };
-
   /** A label and, beside it, a badge, as one row centred on `(x, y)`. */
   const words = (x: number, y: number, text: string | null, badge: string | null, scale: number): void => {
-    const main = text === null ? null : label(x, y, text, false, scale);
+    const main = text === null ? null : labels.place(x, y, text, scale, LIGHT, LABEL_PLATE);
     if (badge === null) return;
-    const made = label(x, y, badge, true, scale);
+    const made = labels.place(x, y, badge, scale, GOLD, BADGE_PLATE);
     // Right of the label; each plate reaches its padding past its words.
     if (main !== null)
       made.box.x = x + ((main.width + made.width) * HALF + 2 * LABEL_PAD_X_PX + BADGE_GAP_PX) / scale;
@@ -333,8 +285,7 @@ export function createPlanTaskMarks(world: NodeWorld): PlanTaskMarks {
     const margin = Math.max(box.maxX - box.minX, box.maxY - box.minY) * DRAWN_MARGIN;
     const reach = grown(box, margin);
     shapes.clear();
-    for (const each of pool) each.box.visible = false;
-    used = 0;
+    labels.clear();
     const markReach = MARK_REACH_PX / scale;
     for (const each of placed) if (meets(grown(each.box, markReach), reach)) drawOne(each, scale, reach);
     drawn = { box: reach, scale };

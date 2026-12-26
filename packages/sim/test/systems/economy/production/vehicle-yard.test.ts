@@ -653,6 +653,22 @@ describe('building the vehicle', () => {
     expect(s.checkInvariants()).toEqual([]);
   });
 
+  it('lets go of a worker posted at the yard as the vehicle is launched', () => {
+    const s = sim();
+    const { worker } = yardWorld(s);
+    for (let i = 0; i < BUILD_BUDGET_TICKS && sitesOf(s, HANDCART_YARD).length === 0; i++) s.step();
+    const [yard] = sitesOf(s, HANDCART_YARD);
+    if (yard === undefined) throw new Error('no yard opened');
+    const hauler = personAt(s, { x: fx.fromInt(10), y: fx.fromInt(10) }, CIVILIAN);
+    s.world.add(hauler, JobAssignment, { workplace: yard });
+
+    for (let i = 0; i < BUILD_BUDGET_TICKS && vehiclesOf(s, HANDCART).length === 0; i++) s.step();
+
+    expect(vehiclesOf(s, HANDCART)).toHaveLength(1);
+    expect(s.world.has(hauler, JobAssignment)).toBe(false);
+    expect(s.world.has(worker, JobAssignment)).toBe(true); // the workshop's own crew keeps its post
+  });
+
   /** The yard world on `map`, its store at `storeAt`, with a ship site anchored off the shore and its crew
    *  asked for a ship, and the lands the site's perimeter borders. */
   function offShoreShip(map: TerrainMap, storeAt?: { readonly x: number; readonly y: number }) {

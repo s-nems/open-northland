@@ -57,7 +57,7 @@ export function metaLine(item: MapSelectItem): string {
 
 /** The card's credit line: the original game a map comes from, else its author; null when neither
  *  is known, as for a map downloaded from the catalogue. */
-export function creditLabel(item: MapSelectItem): string | null {
+function creditLabel(item: MapSelectItem): string | null {
   if (item.game !== undefined) return gameSourceLabel(item.game);
   if (item.author === undefined) return null;
   return formatMessage(messages().mainMenu.mapSelect.author, { author: item.author });
@@ -65,7 +65,7 @@ export function creditLabel(item: MapSelectItem): string | null {
 
 /** "Game types: <base>, <modes>" for a base map that offers modes, "Game type: <mode>" for a map that
  *  names the rules it plays by, else null. */
-export function modeTagLabel(item: MapSelectItem): string | null {
+function modeTagLabel(item: MapSelectItem): string | null {
   const select = messages().mainMenu.mapSelect;
   if (item.modes.length > 0) {
     const base = item.mode?.name ?? messages().mainMenu.lobby.mapModeOriginal;
@@ -101,7 +101,7 @@ export function refusedReason(item: MapSelectItem): string | null {
 }
 
 /** The version a map's author named, as it stands beside the title; null for a map without one. */
-export function versionLabel(item: MapSelectItem): string | null {
+function versionLabel(item: MapSelectItem): string | null {
   return item.version === undefined
     ? null
     : mapVersionText(item.version, messages().mainMenu.mapSelect.versionChanged);
@@ -133,7 +133,7 @@ const NARRATOR_GLYPH_PATH =
   'M6 4h8v13a3 3 0 0 1-3 3H5a2 2 0 0 1-2-2v-1h8M6 4a2 2 0 0 0-2 2v9M8.5 8.5h3M8.5 12h3M17 9.5a3.5 3.5 0 0 1 0 5M19.5 7a7 7 0 0 1 0 10';
 
 /** "Narrated briefing: <languages>" for a map whose briefing ships narration in any language, else null. */
-export function narrationLabel(item: MapSelectItem): string | null {
+function narrationLabel(item: MapSelectItem): string | null {
   if (item.narration.length === 0) return null;
   const select = messages().mainMenu.mapSelect;
   const languages = item.narration.map((lang) => select.narratedLanguageNames[lang]).join(', ');

@@ -30,6 +30,7 @@ export interface SettlerPanelHost {
   readonly pinTradeShip: (id: number) => void;
   readonly ringCommand: (id: ActionOrderId, targets: readonly number[], queued?: boolean) => void;
   readonly cue: (cue: UiCue) => void;
+  readonly orderCue: (cue: UiCue) => void;
 }
 
 /**
@@ -43,7 +44,7 @@ export function settlerPanelActions(
   contract: SettlerContractCommands,
   equipPicker: EquipPickController | null,
 ): SettlerPanelActions {
-  const order = ownedOrder(opts.snapshot, opts.viewer, host.cue);
+  const order = ownedOrder(opts.snapshot, opts.viewer, host.orderCue);
   /** A press that only moves the view or the selection. */
   const view =
     <A extends unknown[]>(run: (...args: A) => void) =>

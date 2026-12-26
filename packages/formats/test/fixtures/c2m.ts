@@ -1,5 +1,5 @@
-import { ByteWriter } from '../../src/byte-cursor.js';
 import { C2M_VERSION } from '../../src/c2m.js';
+import { ByteWriter } from '../support/bytes.js';
 
 /** The editor's export root, under which every authored `.c2m` stores its files. */
 export const C2M_ROOT = 'currentusermap';

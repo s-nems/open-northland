@@ -6,7 +6,7 @@ import { diag } from './log.js';
 
 /** The player-facing settings that survive a menu/game switch; every other param is dropped. The
  *  `?uiscale` diagnostic pin is deliberately not carried: sticky, it would mask the scale setting. */
-export const CARRIED_PARAMS = [
+const CARRIED_PARAMS = [
   'lang',
   'speed',
   'fog',
@@ -45,34 +45,6 @@ export const HUMAN_TRIBE_PARAM = 'tribe';
 
 /** `?subMap=<id>`: the sub-map of the `?map=` map an entry plays. */
 export const SUB_MAP_PARAM = 'subMap';
-
-/** The world and seat selection a save records so a menu load can relaunch the session; carried
- *  settings and diagnostic pins stay out, so a relaunch takes those from the player's own session. */
-const ENTRY_PARAMS = [
-  'map',
-  SUB_MAP_PARAM,
-  'scene',
-  'player',
-  'colors',
-  'tribes',
-  'options',
-  HUMAN_TRIBE_PARAM,
-  'computer',
-  'idle',
-  'absent',
-  'difficulty',
-  'seed',
-] as const;
-
-export function entrySearch(current = new URLSearchParams(window.location.search)): string | null {
-  const target = new URLSearchParams();
-  for (const key of ENTRY_PARAMS) {
-    const value = current.get(key);
-    if (value !== null) target.set(key, value);
-  }
-  const search = formatSearch(target);
-  return search === '' ? null : search;
-}
 
 /** `?<name>=` as one of `accepted`, matched as spelled; null when absent, and when unrecognized after a
  *  warning naming the accepted values, so a mistyped flag does not silently keep the default. */

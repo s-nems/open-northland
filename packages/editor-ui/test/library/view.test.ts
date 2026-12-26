@@ -19,16 +19,14 @@ import {
   storeRevision,
   watchedStorage,
 } from '../save/support.js';
+import { stubObjectUrls } from '../support/game-sounds.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.parse('2026-11-27T10:00:00Z');
 const OTHER_ID = '3d4e5f60-7182-4c9d-8e0f-2a3b4c5d6e7f';
 const COPY_OF_COPY = '4e5f6071-8293-4dae-9f10-3b4c5d6e7f80';
 
-/** The most a wait for the store takes: a loaded machine stretches it past the default second. */
-const STORE_WAIT_MS = 10_000;
-const settled = (check: () => void | Promise<void>): Promise<void> =>
-  vi.waitFor(check, { interval: 1, timeout: STORE_WAIT_MS });
+const settled = (check: () => void | Promise<void>): Promise<void> => vi.waitFor(check, { interval: 1 });
 
 let words: EditorMessages;
 beforeAll(async () => {
@@ -37,13 +35,6 @@ beforeAll(async () => {
 beforeEach(() => {
   vi.stubGlobal('indexedDB', new IDBFactory());
   vi.stubGlobal('IDBKeyRange', IDBKeyRange);
-  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-    this.open = false;
-    this.dispatchEvent(new Event('close'));
-  };
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -325,7 +316,7 @@ describe('„Moje mapy”', () => {
     const exported: string[] = [];
     const downloads: string[] = [];
     let openMapExports = 0;
-    vi.stubGlobal('URL', { ...URL, createObjectURL: () => 'blob:map', revokeObjectURL: () => undefined });
+    stubObjectUrls();
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
       downloads.push(this.download);
     });
@@ -381,7 +372,7 @@ describe('„Moje mapy”', () => {
   it('removes a map kept unread for good only after a question that offers to save its files first', async () => {
     const removed: string[] = [];
     const exported: string[] = [];
-    vi.stubGlobal('URL', { ...URL, createObjectURL: () => 'blob:map', revokeObjectURL: () => undefined });
+    stubObjectUrls();
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
     const { library } = await twoMaps((store) => ({
       store: () => ({
@@ -437,6 +428,27 @@ describe('„Moje mapy”', () => {
       'Usunięto na zawsze 1 mapę.',
     );
     vi.restoreAllMocks();
+  });
+
+  it('says a map that lacked files is gone for good, once a question let it go past the bin', async () => {
+    const { store, library } = await twoMaps((held) => ({
+      store: () => ({
+        ...held,
+        inventory: async () => ({
+          ...(await held.inventory()),
+          missing: new Map([[OTHER_ID, ['.terrain.json' as const]]]),
+        }),
+      }),
+    }));
+    library.show();
+    await settled(() => expect(cardOf(OTHER_ID)).toBeDefined());
+    press(cardOf(OTHER_ID), 'Usuń');
+    press(document.querySelector('dialog[open]:not(.editor-library)') ?? undefined, 'Usuń na zawsze');
+    await settled(() => expect(cardOf(OTHER_ID)).toBeUndefined());
+    expect((await store.list()).map((record) => record.mapId)).toEqual([COPY_ID]);
+    expect(document.querySelector('.editor-library .editor-toast')?.textContent).toBe(
+      'Usunięto na zawsze 1 mapę.',
+    );
   });
 
   it('draws a card it cannot draw as a map that does not read, and the rest of the list with it', async () => {

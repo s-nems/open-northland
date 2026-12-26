@@ -16,7 +16,7 @@ type Unit = ScriptDocument['units'][number];
 type Building = Extract<Unit, { readonly kind: 'building' }>;
 
 /** Every form an anchor is written in, which a refusal of one and the anchors concept list. */
-export const ANCHOR_WORDS = `an anchor is a node (${NODE_FORMS}), a place or continent id, {"seat": n} or {"between": [a, b]}`;
+const ANCHOR_WORDS = `an anchor is a node (${NODE_FORMS}), a place or continent id, {"seat": n} or {"between": [a, b]}`;
 
 /** A node, a place or continent id, or a seat's start. A string is a node when it reads "hx,hy". */
 const SingleAnchor = z.union(

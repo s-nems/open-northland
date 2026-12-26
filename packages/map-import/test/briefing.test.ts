@@ -1,7 +1,6 @@
 import type { HypertextBlock } from '@open-northland/data';
 import { INT32_MAX } from '@open-northland/data';
 import { DecodeLimitError } from '@open-northland/formats/limit';
-import { encodePcx } from '@open-northland/formats/pcx';
 import {
   assetIdOf,
   type GroupId,
@@ -11,6 +10,7 @@ import {
 } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { rampPalette } from '../../formats/test/fixtures/palette.js';
+import { encodePcx } from '../../formats/test/fixtures/pcx.js';
 import {
   briefingDocument,
   cutsceneIdsOf,

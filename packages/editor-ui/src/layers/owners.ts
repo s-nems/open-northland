@@ -43,12 +43,9 @@ interface Pennant {
   readonly container: Container;
   readonly flag: Graphics;
   readonly number: BitmapText;
-  /** The owner, its colour and the fixed-point feet it was last drawn for: an edit moves or re-owns a
-   *  thing under the same id. */
+  /** The owner and its colour it was last drawn for: an edit re-owns a thing under the same id. */
   player: number;
   colour: number;
-  x: number;
-  y: number;
 }
 
 /**
@@ -91,7 +88,7 @@ export function createOwnersLayer(
     });
     number.anchor.set(HALF);
     number.position.set(FLAG_W_PX / 2, -POLE_PX + FLAG_H_PX / 2);
-    const pennant = { container: new Container(), flag, number, player: -1, colour: -1, x: 0, y: 0 };
+    const pennant = { container: new Container(), flag, number, player: -1, colour: -1 };
     pennant.container.addChild(flag, number);
     container.addChild(pennant.container);
     return pennant;
@@ -117,20 +114,18 @@ export function createOwnersLayer(
         wanted.add(id);
         const colour = colourOf(player);
         const held = shown.get(id);
-        const same = held?.player === player && held.colour === colour;
-        if (same && held.x === at.x && held.y === at.y) continue;
         const pennant = held ?? spare.pop() ?? makePennant();
-        if (!same) {
+        if (pennant.player !== player || pennant.colour !== colour) {
           pennant.flag.context = shapeOf(colour);
           pennant.number.text = String(player);
           pennant.number.tint = seatInk(colour);
           pennant.player = player;
           pennant.colour = colour;
         }
+        // Read anew at each draw: an edit moves the thing, or the ground under it.
         const foot = projectTile(elevation, at.x / ONE, at.y / ONE);
         pennant.container.position.set(foot.x, foot.y);
-        pennant.x = at.x;
-        pennant.y = at.y;
+        if (held !== undefined) continue;
         pennant.container.visible = true;
         fit(pennant);
         shown.set(id, pennant);

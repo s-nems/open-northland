@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Owner, Position, ResourceFootprint, Signpost, Stockpile } from '../../../src/components/index.js';
 import { positionOfNode } from '../../../src/nav/halfcell.js';
-import { reachContains, searchReach } from '../../../src/nav/range-search.js';
+import { floodReach, reachContains } from '../../../src/nav/range-search.js';
 import { buildTerrainGraph } from '../../../src/nav/terrain/map.js';
 import { Simulation } from '../../../src/simulation.js';
 import { collectTargets, nearestStoreHolding } from '../../../src/systems/settlers/targets/index.js';
@@ -42,31 +42,31 @@ describe('terrain-aware goods reach', () => {
   });
   it('uses the strict 40-node boundary on plain land and a smaller reach on resistant ground', () => {
     const grass = buildTerrainGraph(testContent(), grassNodeMap(120, 100));
-    const area = searchReach(grass, empty, 50, 50, 40);
+    const area = floodReach(grass, empty, 50, 50, 40).area;
     expect(reachContains(area, 89, 50)).toBe(true);
     expect(reachContains(area, 90, 50)).toBe(false);
     const rough = buildTerrainGraph(
       testContent(),
       roughNodeMap(120, 100, () => 5),
     );
-    const short = searchReach(rough, empty, 50, 50, 40);
+    const short = floodReach(rough, empty, 50, 50, 40).area;
     expect(reachContains(short, 66, 50)).toBe(true);
     expect(reachContains(short, 67, 50)).toBe(false);
     rough.syncRoads(
       1,
       Array.from({ length: 40 }, (_, i) => rough.nodeAt(50 + i, 50)),
     );
-    expect(reachContains(searchReach(rough, empty, 50, 50, 40), 89, 50)).toBe(true);
+    expect(reachContains(floodReach(rough, empty, 50, 50, 40).area, 89, 50)).toBe(true);
   });
 
   it('rejects nearby goods behind an obstacle whose only detour exceeds the search budget', () => {
     const terrain = buildTerrainGraph(testContent(), grassNodeMap(100, 110));
     const wall = new Set(Array.from({ length: 95 }, (_, y) => terrain.nodeAt(40, y)));
-    const area = searchReach(terrain, wall, 30, 20, 40);
+    const area = floodReach(terrain, wall, 30, 20, 40).area;
     expect(reachContains(area, 35, 20)).toBe(true);
     expect(reachContains(area, 45, 20)).toBe(false);
     wall.delete(terrain.nodeAt(40, 20));
-    expect(reachContains(searchReach(terrain, wall, 30, 20, 40), 45, 20)).toBe(true);
+    expect(reachContains(floodReach(terrain, wall, 30, 20, 40).area, 45, 20)).toBe(true);
   });
 
   it('updates existing links and goods reach when an obstacle appears and disappears, without owner-churn invalidation', () => {

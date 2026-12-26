@@ -4,7 +4,7 @@ import type { MusicCue, MusicSequence } from './sequence.js';
 /** Seconds an interlude rises over as it cuts in under the outgoing music's fade. Approximation. */
 export const INTERLUDE_FADE_IN_S = 1.5;
 /** Seconds an interlude fades over at its end: short, since the file carries its own ending. */
-export const INTERLUDE_FADE_S = 1;
+const INTERLUDE_FADE_S = 1;
 
 /**
  * One track played once through in front of the running music, which then carries on. The player

@@ -117,11 +117,12 @@ describe('PlacementGhostLayer', () => {
     layer.destroy();
   });
 
-  it('draws a look whose art loads after it was picked once the sheet says it grew', () => {
+  it('draws a look whose art loads after it was picked once the sheet grew', () => {
     const WONDER_HOUSE = 9;
     const binding = lookBinding({}, { default: { layer: 'houses', bob: BODY_BOB } });
+    const growth = { revision: 0 };
     const layer = new PlacementGhostLayer(
-      { ...sheet, bindings: { ...sheet.bindings, building: binding } },
+      { ...sheet, bindings: { ...sheet.bindings, building: binding }, growth },
       new TextureCache(),
     );
     const ghost = { kind: 'building', col: 4, row: 6, buildingType: HOUSE_TYPE, look: WONDER_HOUSE } as const;
@@ -134,9 +135,7 @@ describe('PlacementGhostLayer', () => {
     expect(frameX()).toBe(0); // the default house
     const art: LookArt = { level: 0, stages: [{ bodies: [{ layer: 'houses', bob: SARACEN_BOB }] }] };
     (binding.byLook as (LookArt | undefined)[])[WONDER_HOUSE] = art;
-    layer.set(ghost, FLAT);
-    expect(frameX()).toBe(0); // the stack is cached until the sheet grows
-    layer.sheetGrew();
+    growth.revision++;
     layer.set(ghost, FLAT);
     expect(frameX()).toBe(20);
   });

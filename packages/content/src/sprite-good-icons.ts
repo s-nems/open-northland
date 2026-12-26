@@ -44,7 +44,10 @@ const atlasByStem = new Map<string, Promise<AtlasManifest | null>>();
 export function servedAtlas(stem: string): Promise<AtlasManifest | null> {
   let pending = atlasByStem.get(stem);
   if (pending === undefined) {
-    pending = loadAtlasManifest(stem);
+    pending = loadAtlasManifest(stem).then((atlas) => {
+      if (atlas === null) atlasByStem.delete(stem);
+      return atlas;
+    });
     atlasByStem.set(stem, pending);
   }
   return pending;
@@ -124,7 +127,7 @@ function vehicleIcon(ir: ContentIr, content: ContentSet, vehicleHouse: number) {
 }
 
 /** The stem and bob an animal tribe stands in; null for a tribe with no bound body. */
-export function animalIconBob(
+function animalIconBob(
   ir: ContentIr,
   tribe: number,
 ): { readonly stem: string; readonly bobId: number } | null {

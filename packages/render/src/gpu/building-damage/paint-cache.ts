@@ -19,14 +19,15 @@ interface Pair {
   readonly bytes: number;
 }
 
+/** The pixels the cache may hold. */
+const MAX_CACHED_BYTES = 8 * 1024 * 1024;
+
 /** Immutable source rasters own their cache keys. Retain only the current pair, under a separate
  * CPU budget, so interpolating health cannot displace another building's original pixels or atlas slot. */
 export class DamagePaintCache {
   private readonly pairs = new Map<DamageRaster, Pair>();
   private bytes = 0;
   readonly stats = { endpointPaints: 0, blends: 0, hits: 0, evictions: 0 };
-
-  constructor(private readonly maxBytes = 8 * 1024 * 1024) {}
 
   get retainedBytes(): number {
     return this.bytes;
@@ -42,8 +43,8 @@ export class DamagePaintCache {
     const upper = lowerLevel === upperLevel ? lower : this.endpoint(surface, upperLevel, held);
     this.forget(surface);
     const bytes = lower.pixels.byteLength + (upper === lower ? 0 : upper.pixels.byteLength);
-    if (bytes <= this.maxBytes) {
-      while (this.bytes + bytes > this.maxBytes) {
+    if (bytes <= MAX_CACHED_BYTES) {
+      while (this.bytes + bytes > MAX_CACHED_BYTES) {
         const oldest = this.pairs.keys().next().value;
         if (oldest === undefined) break;
         this.forget(oldest);

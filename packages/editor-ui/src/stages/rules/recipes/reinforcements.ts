@@ -12,12 +12,11 @@ import { playsAsMultiplayer } from '@open-northland/editor/players';
 import { firstNode, type PlaceChoice, reinforcements, type Troop } from '@open-northland/editor/rules';
 import { formatMessage } from '@open-northland/i18n';
 import { element, setHidden, write } from '@open-northland/ui/parts/dom';
-import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { noteLine } from '../../../controls/note.js';
 import type { ShipChoice } from '../../../reading/choices.js';
 import { type AmountRow, amountRows } from './fields/amounts.js';
 import { choiceField, contentEntries, type RecipeContext, switchField } from './fields/form.js';
-import { type PageDraft, pageChoice, pageField, pageGone, pageWaits } from './fields/page.js';
+import { type PageFields, pageChoice, pageField, pageGaps } from './fields/page.js';
 import { liveChoice, placeField, placeMark } from './fields/place.js';
 import { humanSeat, seated, seatField } from './fields/seats.js';
 import { tribeOf } from './reward.js';
@@ -34,7 +33,7 @@ const LEAST_MEN = 1;
 const LAND = 'land';
 const SHIP = 'ship';
 
-interface Draft {
+interface Draft extends PageFields {
   player: Seat | null;
   tribe: string | null;
   troops: AmountRow[];
@@ -45,9 +44,6 @@ interface Draft {
   board: PlaceChoice<'point'> | null;
   trigger: TriggerDraft;
   camera: boolean;
-  page: PageDraft;
-  title: string;
-  body: string;
 }
 
 /** „Posiłki”: who gets which men, where they arrive, by land or by ship,
@@ -207,16 +203,7 @@ export function createReinforcementsForm(ctx: RecipeContext): RecipeView {
     key: 'recipe.reinforcements.page',
     label: said.page,
     optional: true,
-    read: () => draft,
-    write: (next) => {
-      draft.page = next;
-    },
-    title: (text) => {
-      draft.title = text;
-    },
-    body: (text) => {
-      draft.body = text;
-    },
+    draft: () => draft,
   });
   const who = element('div', 'editor-form__grid');
   who.append(seat.element, tribeField.element, arrival.element);
@@ -296,7 +283,6 @@ export function createReinforcementsForm(ctx: RecipeContext): RecipeView {
       setHidden(tooMany, fits());
       setHidden(room, !draft.camera || !playsAsMultiplayer(ctx.model.meta, ctx.scope.subMap));
     },
-    focus: () => root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}]`)?.focus(),
     missing() {
       const parts: string[] = [];
       if (player() === null || tribe() === null) parts.push(said.parts.player);
@@ -307,8 +293,7 @@ export function createReinforcementsForm(ctx: RecipeContext): RecipeView {
       if (draft.byShip && (liveChoice(ctx, draft.board) === null || !boardsBeside()))
         parts.push(said.parts.board);
       parts.push(...trigger.missing());
-      if (pageGone(ctx, draft)) parts.push(own.field.page);
-      else if (pageWaits(draft)) parts.push(said.parts.body);
+      parts.push(...pageGaps(ctx, draft, said.parts.body));
       return parts;
     },
     write() {

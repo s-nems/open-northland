@@ -37,7 +37,7 @@ export interface SummarySnapshot {
 
 /** The saved picture's file name: the map's and the client's local date and time, as a file system
  *  takes them. */
-export function snapshotFileName(mapName: string | null, at: Date): string {
+function snapshotFileName(mapName: string | null, at: Date): string {
   const pad = (value: number): string => String(value).padStart(2, '0');
   const date = `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
   const time = `${pad(at.getHours())}${pad(at.getMinutes())}`;
@@ -82,7 +82,7 @@ const BYTE = 255;
 const HEX_COLOUR = /^#[0-9a-f]{6}$/i;
 
 /** A `#rrggbb` colour at `alpha`; any other colour as it is. */
-export function withAlpha(colour: string, alpha: number): string {
+function withAlpha(colour: string, alpha: number): string {
   if (!HEX_COLOUR.test(colour)) return colour;
   return `${colour}${Math.round(alpha * BYTE)
     .toString(16)

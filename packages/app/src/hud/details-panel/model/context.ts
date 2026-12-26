@@ -13,6 +13,7 @@ import {
   type WorkStatus,
   type WorldSnapshot,
 } from '@open-northland/sim';
+import { seatNumber } from '@open-northland/world/game/match/seat-names';
 import { jobDisplayName } from '@open-northland/world/game/names';
 import {
   type PostFlagTrade,
@@ -128,6 +129,8 @@ export interface UnitPanelModelContext {
     | undefined;
   /** The viewer seat's stance toward another owner, for a foreign person's owner line. */
   readonly diplomacyStance?: ((owner: number) => DiplomacyStance) | undefined;
+  /** Another seat's name in play, as the hover card shows it; absent or unnamed, the seat's number. */
+  readonly seatNameOf?: ((player: number) => string | undefined) | undefined;
   /** The players the viewer's seat may open a storehouse to (the sim's `canShareStoreWith`): the humans
    *  it has met and holds `friend` with both ways. Absent offers no sharing. */
   readonly storeSharingPartners?: (() => readonly StoreSharingPartner[]) | undefined;
@@ -177,7 +180,10 @@ export function foreignOwnerLine(
   tribe: number | undefined,
 ): string {
   const copy = messages().hud;
-  const values = { player: owner ?? '-', tribe: tribeName(tribe, contentTribeName(ctx, tribe)) };
+  const values = {
+    player: owner === undefined ? '-' : seatNumber(owner),
+    tribe: tribeName(tribe, contentTribeName(ctx, tribe)),
+  };
   const stance = owner === undefined ? undefined : ctx.diplomacyStance?.(owner);
   return stance === undefined
     ? formatMessage(copy.settlerPanel.foreignOwnerPlain, values)

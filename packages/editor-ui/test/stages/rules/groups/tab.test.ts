@@ -132,6 +132,13 @@ describe('the Grupy tab', () => {
     ]);
   });
 
+  it('takes everyone out of a group as one step, which the toast takes back', async () => {
+    const { model, undoToasts } = await openTab();
+    click(formButton('Usuń wszystkich z grupy'));
+    expect(groupOf(model.main.script, 'u1')).toBeUndefined();
+    expect(undoToasts).toEqual(['Grupa „Bjarni” nie ma już nikogo na mapie.']);
+  });
+
   it('asks before deleting a group rules, members and map views use, emptying their fields and taking the views in one step', async () => {
     const { model, history } = await openTab();
     const { briefing } = model.main;

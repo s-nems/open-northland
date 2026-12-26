@@ -24,7 +24,7 @@ import { valuePath } from '../things.js';
 import { contentIn } from '../units/value.js';
 import { namesRule } from '../users.js';
 
-export const ENDING_ID = 'ending';
+const ENDING_ID = 'ending';
 const FOLDER_TYPE = 'folder';
 const EDITED = 'edited';
 

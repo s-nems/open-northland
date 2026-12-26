@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { type LineScope, lowerResult } from '../../src/lower/lines.js';
-import { lineSchema, lineTable } from '../../src/script/lines.js';
+import { lineTable } from '../../src/script/line-table.js';
+import { lineSchema } from '../../src/script/lines.js';
 
 const NOTHING: LineScope = {
   places: new Map(),

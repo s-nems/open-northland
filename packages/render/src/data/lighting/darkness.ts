@@ -10,9 +10,9 @@ import type { LightGrade } from './types.js';
  */
 
 /** The script grade a full darkness reaches, as dark as the North Guard night. */
-export const FULL_DARKNESS_GRADE: LightGrade = [0.56, 0.56, 0.56];
+const FULL_DARKNESS_GRADE: LightGrade = [0.56, 0.56, 0.56];
 /** Game seconds a change of darkness takes. */
-export const DARKNESS_FADE_SECONDS = 3;
+const DARKNESS_FADE_SECONDS = 3;
 
 /** A darkness on its way from one level to another, eased so each change starts and ends softly. */
 export interface DarknessFade {
@@ -22,9 +22,9 @@ export interface DarknessFade {
   progress: number;
 }
 
-/** A darkness resting at `level`. */
-export function restingDarkness(level = 0): DarknessFade {
-  return { from: level, to: level, progress: 1 };
+/** A darkness resting at none. */
+export function restingDarkness(): DarknessFade {
+  return { from: 0, to: 0, progress: 1 };
 }
 
 /** Rest `fade` at `level` at once: the state a world was loaded in. */

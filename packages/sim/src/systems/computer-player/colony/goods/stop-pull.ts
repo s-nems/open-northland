@@ -39,18 +39,14 @@ function wantedAtStores(env: SeatEnv, pulled: readonly number[]): Map<Entity, Se
 }
 
 /**
- * The orders that keep each `pulled` good, by default {@link PULLED_MATERIAL_IDS}, priority at a home store
- * while any of the seat's colonies routed through it holds less than its mark fills it up to: the store's
+ * The orders that keep each of {@link PULLED_MATERIAL_IDS} priority at a home store while any of the seat's colonies routed through it holds less than its mark fills it up to: the store's
  * porters fetch the good from the workshops that made it. Every other home store, one no live route stops
  * at any more among them, has the mark lifted. Once per seat, so colonies sharing a store agree; only a
  * change issues an order.
  */
-export function stopPullOrders(
-  env: SeatEnv,
-  pulled: readonly string[] = PULLED_MATERIAL_IDS,
-): PlayerCommand[] {
+export function stopPullOrders(env: SeatEnv): PlayerCommand[] {
   const { world, ctx, seat } = env;
-  const goods = pulled.flatMap((id) => goodTypeByContentId(ctx.content, id)?.typeId ?? []);
+  const goods = PULLED_MATERIAL_IDS.flatMap((id) => goodTypeByContentId(ctx.content, id)?.typeId ?? []);
   const wanted = wantedAtStores(env, goods);
   const index = contentIndex(ctx.content);
   const commands: PlayerCommand[] = [];

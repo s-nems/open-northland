@@ -52,9 +52,18 @@ export type GuiStrings = Record<string, Record<string, string>>;
 /** Look up the decoded UI string for `(table, id)`, else the pinned fallback label. */
 export type UiString = (table: string, id: number, fallback: string) => string;
 
-/** The shared `(table, id, fallback)` lookup over one loaded string set (or none - always the fallback). */
+const FALLBACKS: UiString = (_table, _id, fallback) => fallback;
+const lookups = new WeakMap<GuiStrings, UiString>();
+
+/** The shared `(table, id, fallback)` lookup over one loaded string set (or none - always the fallback):
+ *  one function per set, so what was read through it can be kept by it. */
 export function uiStringLookup(strings: GuiStrings | null): UiString {
-  return (table, id, fallback) => strings?.[table]?.[String(id)] ?? fallback;
+  if (strings === null) return FALLBACKS;
+  const kept = lookups.get(strings);
+  if (kept !== undefined) return kept;
+  const lookup: UiString = (table, id, fallback) => strings[table]?.[String(id)] ?? fallback;
+  lookups.set(strings, lookup);
+  return lookup;
 }
 
 /** The served root for the GUI text/cursor assets (atlases + LUT ride `/bobs/`). */

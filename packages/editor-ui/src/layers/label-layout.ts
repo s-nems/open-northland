@@ -2,7 +2,7 @@ import { formatMessage } from '@open-northland/i18n';
 import { LABEL_PAD_X_PX, LABEL_PAD_Y_PX } from './map-label.js';
 
 /** The kinds of thing „Podpisy” writes at, from the one it keeps longest in a crowd. */
-export const LABEL_KINDS = ['building', 'chest', 'vehicle', 'goods', 'animal', 'person', 'signpost'] as const;
+const LABEL_KINDS = ['building', 'chest', 'vehicle', 'goods', 'animal', 'person', 'signpost'] as const;
 export type LabelKind = (typeof LABEL_KINDS)[number];
 
 /** What „Podpisy” writes at a thing of the world. */
@@ -37,7 +37,7 @@ export type TextSize = (text: string) => { readonly width: number; readonly heig
 
 /** Labels alike closer than this, in screen px, merge into one with their count. An editor design
  *  value: about a settler's width at 100 %. */
-export const MERGE_PX = 40;
+const MERGE_PX = 40;
 /** Screen px between a thing's feet and the top of its label's words, which hang under it. */
 export const DROP_PX = 4;
 /** The side of a cell of the grid the placed labels are looked up by, in screen px. */

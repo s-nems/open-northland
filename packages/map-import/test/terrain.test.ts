@@ -1,12 +1,13 @@
 import { MAP_PLAYER_SLOTS } from '@open-northland/data';
+import { describe, expect, it, vi } from 'vitest';
 import {
+  buildMapDat,
   encodeMapDat,
   encodeMapSize,
+  encodeStringList,
   packMapLayer,
   packX6elLayer,
-} from '@open-northland/formats/mapdat/index';
-import { describe, expect, it, vi } from 'vitest';
-import { buildMapDat, encodeStringList } from '../../formats/test/fixtures/mapdat.js';
+} from '../../formats/test/fixtures/mapdat.js';
 import { mapDatRoads, mapDatToTerrain } from '../src/terrain/index.js';
 
 function fishPayload(

@@ -12,7 +12,6 @@ import { bobAtlasDocument } from '../../../content/test/support/bob-atlases.js';
 // Transform the graph once, outside any test body: it pulls in `@open-northland/render`.
 await import('@open-northland/world-view/art/good-art');
 
-const LOADER_TIMEOUT_MS = 30_000;
 const VIKING = 1;
 const HANDCART = 1;
 const OXCART = 2;
@@ -155,7 +154,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('a good with no pile icon', { timeout: LOADER_TIMEOUT_MS }, () => {
+describe('a good with no pile icon', () => {
   it('draws a vehicle good as the standing vehicle from its baked body atlas', async () => {
     stubServer();
     const goodIconSource = await freshIconSource();

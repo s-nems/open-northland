@@ -24,8 +24,6 @@ export const chsSurfaces = {
       credits: '关于',
       exit: '退出',
     },
-    comingSoon: '即将推出',
-    comingSoonTip: '即将推出',
     fullscreenPrompt: '全屏游玩，体验更佳',
     fullscreenButton: '全屏',
     news: {
@@ -873,10 +871,7 @@ export const chsSurfaces = {
       '浏览器目前无法为游戏提供图形功能（WebGL），通常是在显卡驱动出错之后。请完全关闭游戏或浏览器后重新启动；如果再次发生，请更新显卡驱动。',
     availableScenes: '可用的世界：',
     unknownScene: '未知的世界：“{id}”',
-    copied: '已复制',
-    recordings: '录音',
     noRecordings: '（库中没有录音）',
-    randomMore: '▶ 随机（另有 {count} 个）',
   },
   // Shared by the in-game save panels and the main menu's load screen.
   saveList: {
@@ -1035,7 +1030,6 @@ export const chsSurfaces = {
     title: '精灵图集',
     intro: '选择一个图集，筛选帧名称，点击图块即可复制其帧 ID。',
     missingDetail: '请在 Open Northland 数据包上运行资源管线，以浏览本地解码的图集。',
-    atlas: '图集',
     filter: '筛选帧…',
     zoom: '缩放',
     loadFailed: '无法载入 {stem} (/bobs/atlases.json)',

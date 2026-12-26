@@ -1,7 +1,6 @@
 /**
- * `map.dat` chunk container: the `hoix`-chunk table walk, the raw `lsiz` grid dims, and the faithful
- * encoders used to round-trip test without committing copyrighted fixtures. The 0x20-byte chunk
- * header layout and the payload checksum are documented in `docs/formats/MAPDAT.md`.
+ * `map.dat` chunk container: the `hoix`-chunk table walk and the raw `lsiz` grid dims. The 0x20-byte
+ * chunk header layout and the payload checksum are documented in `docs/formats/MAPDAT.md`.
  *
  * Group chunks (`logi`, `lgmm`, `emmm`) and the `xend`/`tend` terminators carry length 0 and their
  * sub-chunks follow immediately, so one `offset += 0x20 + length` walk visits every chunk.
@@ -56,16 +55,6 @@ function idToTag(id: number): string {
   const b2 = (id >>> 16) & 0xff;
   const b3 = (id >>> 24) & 0xff;
   return decodeLatin1(Uint8Array.of(b3, b2, b1, b0));
-}
-
-/** A 4-char ASCII tag ("lsiz") to its raw u32 id (the disk bytes are the tag reversed). */
-export function tagToId(tag: string): number {
-  if (tag.length !== 4) throw new Error(`mapdat: tag "${tag}" must be exactly 4 chars`);
-  const b0 = tag.charCodeAt(3) & 0xff; // last tag char is the low disk byte
-  const b1 = tag.charCodeAt(2) & 0xff;
-  const b2 = tag.charCodeAt(1) & 0xff;
-  const b3 = tag.charCodeAt(0) & 0xff;
-  return (b0 | (b1 << 8) | (b2 << 16) | (b3 << 24)) >>> 0;
 }
 
 /**
@@ -144,49 +133,4 @@ export function decodeMapSize(map: MapDat, maxCells = Number.POSITIVE_INFINITY):
     throw new DecodeLimitError(`mapdat: lsiz ${width}x${height} is more than ${maxCells} cells`);
   }
   return { width, height };
-}
-
-/** One chunk to serialize: its tag plus the raw payload bytes (header fields are derived/defaulted). */
-export interface MapDatChunkInput {
-  readonly tag: string;
-  readonly version?: number;
-  readonly depth?: number;
-  readonly checksum?: number;
-  readonly payload?: Uint8Array;
-}
-
-/**
- * Inverse of {@link decodeMapDat}, laying each header and payload out sequentially. Kept faithful so
- * decode can be round-trip tested without committing copyrighted fixtures. `checksum` is written as
- * given (default 0), never recomputed, and the decoder does not validate it, so round-trips are exact.
- */
-export function encodeMapDat(chunks: readonly MapDatChunkInput[]): Uint8Array {
-  let total = 0;
-  for (const c of chunks) total += CHUNK_HEADER_SIZE + (c.payload?.length ?? 0);
-
-  const out = new Uint8Array(total);
-  const view = new DataView(out.buffer);
-  let p = 0;
-  for (const c of chunks) {
-    const payload = c.payload ?? new Uint8Array(0);
-    view.setUint32(p + 0x00, HOIX_MARKER, true);
-    view.setUint32(p + 0x04, tagToId(c.tag), true);
-    view.setUint32(p + 0x08, (c.version ?? 0) >>> 0, true);
-    view.setUint32(p + 0x0c, payload.length, true);
-    view.setUint32(p + 0x10, (c.depth ?? 0) >>> 0, true);
-    view.setUint32(p + 0x14, (c.checksum ?? 0) >>> 0, true);
-    // +0x18 / +0x1C reserved - left zero.
-    out.set(payload, p + CHUNK_HEADER_SIZE);
-    p += CHUNK_HEADER_SIZE + payload.length;
-  }
-  return out;
-}
-
-/** Serializes an `lsiz` payload: `[u32 width][u32 height]`. */
-export function encodeMapSize(size: MapDatSize): Uint8Array {
-  const out = new Uint8Array(8);
-  const view = new DataView(out.buffer);
-  view.setUint32(0, size.width >>> 0, true);
-  view.setUint32(4, size.height >>> 0, true);
-  return out;
 }

@@ -219,7 +219,8 @@ export function displaceSignpostsFromFootprint(world: World, ctx: SystemContext,
   for (const post of canonicalById(enclosed)) {
     const from = entityNode(world, terrain, post);
     const ground = terrain.componentOf(from);
-    const standable = (n: NodeId): boolean => !doors.has(n) && terrain.componentOf(n) === ground;
+    const standable = (n: NodeId): boolean =>
+      !doors.has(n) && terrain.componentOf(n) === ground && terrain.allowsRoadOrWall(n);
     const neighbours = world.get(post, Signpost).links.map((e) => entityNode(world, terrain, e));
     const keepsLinks = (n: NodeId): boolean =>
       neighbours.every(

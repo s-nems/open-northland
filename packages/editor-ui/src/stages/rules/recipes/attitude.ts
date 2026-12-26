@@ -2,26 +2,22 @@ import type { Seat } from '@open-northland/data';
 import { playsAsMultiplayer } from '@open-northland/editor/players';
 import { attitudeChange, endsByLastStanding } from '@open-northland/editor/rules';
 import { element, setHidden, write } from '@open-northland/ui/parts/dom';
-import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { noteLine } from '../../../controls/note.js';
 import { choiceField, type RecipeContext, switchField } from './fields/form.js';
-import { type PageDraft, pageChoice, pageField, pageGone, pageWaits } from './fields/page.js';
-import { computerSeat, humanSeat, seated, seatField } from './fields/seats.js';
+import { type PageFields, pageChoice, pageField, pageGaps } from './fields/page.js';
+import { computerSeat, humanSeat, liveSeat, seatField } from './fields/seats.js';
 import { blankTrigger, type TriggerDraft, triggerFields } from './trigger.js';
 import type { RecipeView } from './view.js';
 
 const STANCES = ['friend', 'neutral', 'enemy'] as const;
 type Stance = (typeof STANCES)[number];
 
-interface Draft {
+interface Draft extends PageFields {
   player: Seat | null;
   other: Seat | null;
   stance: Stance;
   trigger: TriggerDraft;
   lock: boolean;
-  page: PageDraft;
-  title: string;
-  body: string;
 }
 
 /** „Zmiana stosunku”: the two seats, the new attitude between them, when,
@@ -40,14 +36,8 @@ export function createAttitudeForm(ctx: RecipeContext): RecipeView {
     body: '',
   });
   let draft = blank();
-  const player = (): Seat | null => {
-    const seat = draft.player ?? humanSeat(ctx.scope);
-    return seated(ctx.scope, seat) ? seat : null;
-  };
-  const other = (): Seat | null => {
-    const seat = draft.other ?? computerSeat(ctx.scope, player());
-    return seated(ctx.scope, seat) ? seat : null;
-  };
+  const player = (): Seat | null => liveSeat(ctx.scope, draft.player ?? humanSeat(ctx.scope));
+  const other = (): Seat | null => liveSeat(ctx.scope, draft.other ?? computerSeat(ctx.scope, player()));
   const playerField = seatField(ctx, 'recipe.attitude.player', said.player, player, (seat) => {
     draft.player = seat;
   });
@@ -86,16 +76,7 @@ export function createAttitudeForm(ctx: RecipeContext): RecipeView {
     key: 'recipe.attitude.page',
     label: said.page,
     optional: true,
-    read: () => draft,
-    write: (next) => {
-      draft.page = next;
-    },
-    title: (text) => {
-      draft.title = text;
-    },
-    body: (text) => {
-      draft.body = text;
-    },
+    draft: () => draft,
   });
   // On a map whose match the game ends by itself, friends left alone win it.
   const friends = noteLine(said.lobbyFriends);
@@ -128,14 +109,12 @@ export function createAttitudeForm(ctx: RecipeContext): RecipeView {
           !endsByLastStanding(script),
       );
     },
-    focus: () => root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}]`)?.focus(),
     missing() {
       const parts: string[] = [];
       if (player() === null) parts.push(said.parts.player);
       if (other() === null || !apart()) parts.push(said.parts.other);
       parts.push(...trigger.missing());
-      if (pageGone(ctx, draft)) parts.push(own.field.page);
-      else if (pageWaits(draft)) parts.push(said.parts.body);
+      parts.push(...pageGaps(ctx, draft, said.parts.body));
       return parts;
     },
     write() {

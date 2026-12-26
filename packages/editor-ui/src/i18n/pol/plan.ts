@@ -308,6 +308,7 @@ export const planWords = {
   window: { title: 'Wybierz: {noun}' },
   usersTitle: 'Wiersze, które go używają',
   removeRow: 'Usuń ten wiersz planu',
+  removeCondition: 'Usunąć ten warunek?',
   handle: 'Przeciągnij, by przestawić (Alt + ↑ / ↓)',
   goCondition: 'Przejdź do tego warunku',
   options: {

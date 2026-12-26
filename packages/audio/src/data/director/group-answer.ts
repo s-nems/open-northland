@@ -39,7 +39,7 @@ export const ANSWER_MAX_PAN = 0.35;
 
 /** The group sizes at which each further layer joins: one at 1-4 speakers, two at 5-19, three from
  *  20. A layer still needs a member of another pool than the lines already chosen. */
-export const LAYER_GROUP_SIZES: readonly number[] = [1, 5, 20];
+const LAYER_GROUP_SIZES: readonly number[] = [1, 5, 20];
 
 /** Speakers a group needs before its answer lays a murmur bed under the lines. */
 export const MURMUR_MIN_GROUP = 50;
@@ -62,7 +62,7 @@ export const MURMUR_COOLDOWN_S = 2;
 export const SELECT_COOLDOWN_S = 1.5;
 /** Seconds before any selection speaks again, whoever it picks: a run of clicks over a crowd voices
  *  once, not once per settler. */
-export const SELECT_ANY_COOLDOWN_S = 1;
+const SELECT_ANY_COOLDOWN_S = 1;
 /** The key every selection line shares its {@link SELECT_ANY_COOLDOWN_S} under. */
 const SELECT_ANY_KEY = 'select';
 

@@ -5,6 +5,7 @@ import { marksGround } from '../../data/effects/footfall.js';
 import { frostMelts, packedFrost } from '../../data/effects/frost.js';
 import type { GhostSource } from '../../data/fog/index.js';
 import { BEARER_GLOW, HOUSE_GLOW, type LightSiteList, lightOn } from '../../data/lighting/light-sites.js';
+import { clamp01 } from '../../data/math.js';
 import {
   type Camera,
   cameraScreenX,
@@ -27,7 +28,6 @@ import {
   type SpriteScene,
 } from '../../data/scene/index.js';
 import {
-  buildingArtGrew,
   DEFAULT_FACING,
   resolveBuildingDraw,
   vehicleAfloat,
@@ -38,9 +38,11 @@ import type { ViewDetail } from '../../data/view-detail.js';
 import type { WindSway } from '../../data/weather/climate.js';
 import { BuildingDamage, type FallenBody } from '../building-damage/building-damage.js';
 import { type ShipBody, ShipDamage } from '../building-damage/ship-damage.js';
+import { damageLevel } from '../building-damage/surface.js';
 import type { WreckAnchor } from '../demolition/collapse-layer.js';
 import { ShipSinkLayer, type SinkingHull } from '../demolition/ship-sink-layer.js';
-import { PalettedQuad } from '../paletted-sprite/index.js';
+import { OpeningPages } from '../lighting/opening-page.js';
+import { PalettedQuad, PalettedSprite } from '../paletted-sprite/index.js';
 import type { PlanRoadTextures } from '../placement/plan-road.js';
 import type { PlanStakeTextures } from '../placement/plan-stake.js';
 import {
@@ -52,7 +54,7 @@ import {
   targetMarkBreath,
 } from '../selection/style.js';
 import type { ErasedRegion } from '../textures/erased-frame-cache.js';
-import type { SpriteSheet } from '../textures/sprite-sheet.js';
+import { type SpriteSheet, sheetRevision } from '../textures/sprite-sheet.js';
 import type { TextureCache } from '../textures/texture-cache.js';
 import type { ShadowStyle } from '../world-batch/shadow-style.js';
 import { DepthSortedLayer, drawLayerOf } from '../world-renderer/depth-sorted-layer.js';
@@ -65,6 +67,7 @@ import { cullBox, type KindReach, type KindReaches, kindReaches } from './cull-r
 import { damageScaffoldLayers } from './layers/building.js';
 import { resolvesWithoutClock } from './layers/resolve.js';
 import type { ResolvedLayer } from './layers/resolved-layer.js';
+import { LitOpenings } from './lit-openings.js';
 import { NightBearers } from './night-bearers.js';
 import { type GhostOccluder, ghostTintOf, OcclusionGhosts, occludes } from './occlusion.js';
 import {
@@ -88,12 +91,7 @@ import {
 import { PortraitSubject } from './portrait-subject.js';
 import { atRest, SNAP_DISTANCE } from './presentation/motion.js';
 import { presentEntity } from './presentation/present-entity.js';
-import {
-  forgetPresent,
-  presentAtRest,
-  repeatsInTick,
-  repeatWithinTick,
-} from './presentation/present-item.js';
+import { presentAtRest, repeatsInTick, repeatWithinTick } from './presentation/present-item.js';
 import { loopStepOf } from './presentation/presentation.js';
 import { reconcileSprites } from './reconcile.js';
 import { SpriteSceneCache } from './scene-cache.js';
@@ -108,12 +106,16 @@ import { SelectionEffects } from './selection-effects.js';
  */
 const POOL_REAP_BUDGET = 32;
 
+/** The damage level a house's lamps are out at, one level after they start to fail: the first holes open
+ *  through its walls between the two. */
+const LAMPS_OUT_DAMAGE_LEVEL = 3;
+
 const NO_REFS: ReadonlySet<number> = new Set();
 const NO_CHIMNEY_HOUSES: readonly ChimneyHouse[] = [];
 const NO_TENDED_HEARTHS: ReadonlyMap<number, number> = new Map();
 
 /** A finished building drawn on the map as it stands now: not a site, an upgrade or a fog ghost. */
-function standsFinished(item: SpriteDrawItem): boolean {
+function standsFinished(item: DrawItem): boolean {
   return (
     item.builtPct === undefined &&
     item.upgradePct === undefined &&
@@ -394,6 +396,8 @@ export class SpritePool {
     return pe?.attached === true ? pe : undefined;
   };
   private readonly damagedShips: DamagedShip[] = [];
+  private readonly openingPages = new OpeningPages();
+  private readonly litOpenings = new LitOpenings(this.openingPages);
   private readonly chimneyHouses: ChimneyHouse[] = [];
   private readonly chimneySmoke = new ChimneySmoke(() => this.buildingDamage.effectArt().smoke);
   private readonly shipDamage = new ShipDamage(() => this.buildingDamage.effectArt(), hullDamageSeed);
@@ -406,28 +410,66 @@ export class SpritePool {
 
   /**
    * Light this frame's night `level` (0 day, 1 full night) on the bearers drawn on the map: an owned
-   * settler outside a house or an owned vehicle lights its own figure, a finished house its walls and a
-   * pool round its feet, appended to `out`. Wildlife, sites, fog ghosts and settlers inside stay dark.
+   * settler outside a house or an owned vehicle lights its own figure, a finished house its lower walls,
+   * the openings on its body and what they shine on, appended to `out`. Wildlife, sites, fog ghosts and
+   * settlers inside stay dark.
    */
   lightNight(level: number, out: LightSiteList): void {
     this.nightBearers.begin();
+    this.litOpenings.begin();
     if (level > 0) {
       for (const pe of this.attached) {
         const item = pe.bound.item;
         if (item === undefined || item.ghost === true || item.portraitOnly === true) continue;
         if (item.kind === 'settler' || item.kind === 'vehicle') {
-          if (item.player !== undefined && !drawnIndoors(item))
-            this.nightBearers.mark(pe, level * BEARER_GLOW, false);
+          if (item.player === undefined || drawnIndoors(item)) continue;
+          this.nightBearers.mark(pe, level * BEARER_GLOW, false);
+          this.hangLantern(pe, item, out);
         } else if (item.kind === 'building' && item.builtPct === undefined) {
-          const on = lightOn('building', item.ref, level);
-          if (on <= 0) continue;
-          this.nightBearers.mark(pe, on * HOUSE_GLOW, true);
-          const { x, y } = pe.container.position;
-          out.push('building', item.ref, x, y);
+          this.lightHouse(pe, item, level, out);
         }
       }
     }
     this.nightBearers.end();
+    this.litOpenings.end();
+  }
+
+  /** A finished house glows low on its walls and spills light round its foot. The openings marked on its
+   *  body shine through the glow, each group from its own point of the dusk. */
+  private lightHouse(pe: PooledEntity, item: DrawItem, level: number, out: LightSiteList): void {
+    // The lamps go out as holes open in the walls they shine through.
+    const burning = clamp01(LAMPS_OUT_DAMAGE_LEVEL - damageLevel(item.hpFrac ?? 1));
+    if (burning === 0) return;
+    const { x, y } = pe.container.position;
+    const on = lightOn('building', item.ref, level) * burning;
+    if (on > 0) {
+      this.nightBearers.mark(pe, on * HOUSE_GLOW, true);
+      out.push('building', item.ref, x, y, 0, burning);
+    }
+    const houses = this.sheet?.bindings.building;
+    if (pe.paletted || houses === undefined || !standsFinished(item)) return;
+    const body = resolveBuildingDraw(houses, item);
+    const lights = this.sheet?.nightLights?.(body.layer, body.bob);
+    if (lights === undefined) return;
+    const scale = this.litOpenings.show(pe, lights, item.ref, level, burning);
+    if (scale !== undefined) out.pushBody(lights, item.ref, level, x, y, scale, burning);
+  }
+
+  /** Hide the lit openings from the views drawn by day, or show them again. */
+  showOpenings(shown: boolean): void {
+    this.litOpenings.setVisible(shown);
+  }
+
+  /** A ship carries a lantern, which leans with its mast. */
+  private hangLantern(pe: PooledEntity, item: DrawItem, out: LightSiteList): void {
+    const ship = this.drawsAsHull(pe) ? pe.sprites[0] : undefined;
+    if (!(ship instanceof PalettedSprite)) return;
+    const place = this.sheet?.vehicleLanterns?.(item.typeId ?? 0, item.tribe, item.facing ?? 0);
+    if (place === undefined) return;
+    const [x = 0, y = 0] = place;
+    const { drawX, drawY } = pe.motion;
+    const { artDx, artDy, artScale, shear } = ship;
+    out.push('lantern', item.ref, drawX + artDx + (x + shear * y) * artScale, drawY + artDy + y * artScale);
   }
 
   private drawDamage(frame: PoolFrame): void {
@@ -500,6 +542,8 @@ export class SpritePool {
   private readonly epoch = new FrameEpoch();
   /** What each kind can draw around its anchor; a kind absent here is culled by the scene's box alone. */
   private reaches: KindReaches;
+  /** The sheet's revision {@link reaches} and the overlay lists were read at. */
+  private artRevision: number;
   /** Whether this pass culls by the same boxes as the last one: the screen's alone, the camera, screen
    *  and cast shear unchanged. */
   private cullsStand = false;
@@ -579,24 +623,12 @@ export class SpritePool {
     this.portrait = new PortraitSubject(spriteLayer);
     this.binder = new LayerBinder(textures, sheet, stakes, roads);
     this.reaches = kindReaches(sheet);
+    this.artRevision = sheetRevision(sheet);
     this.sinkings = new ShipSinkLayer(
       spriteLayer,
       (ref) => this.captureSinkingHull(ref),
       () => this.buildingDamage.effectArt(),
     );
-  }
-
-  /** The sheet took more looks or pages: measure what each kind can draw again, once, cull the next pass
-   *  whole by the new reaches, and bind every drawn entity again. */
-  sheetGrew(): void {
-    const building = this.sheet?.bindings.building;
-    if (building !== undefined && typeof building !== 'number') buildingArtGrew(building);
-    this.reaches = kindReaches(this.sheet);
-    this.cullScreenOnly = false;
-    // A house drawn with the default body before its look's art came presents and binds again, though
-    // its item holds. A grown sheet is rare, so the one walk over the pool costs nothing per frame.
-    this.epoch.sheetGrew();
-    for (const pe of this.pool.values()) forgetPresent(pe);
   }
 
   /** The snapshots drawn from the next pass on are of another world, built anew, where an id may name
@@ -614,7 +646,8 @@ export class SpritePool {
     [this.framed, this.framing] = [this.framing, this.framed];
     this.framing.length = 0;
     const scene = this.sceneFor(frame);
-    this.epoch.advance(frame, this.textures.textureRevision);
+    const artRevision = sheetRevision(this.sheet);
+    this.epoch.advance(frame, this.textures.textureRevision, artRevision);
     this.snapResolution = frame.snapResolution;
     this.reviseShadowedSubject(frame);
     this.restlessOccluders.length = 0;
@@ -635,8 +668,15 @@ export class SpritePool {
     // A kept bind placed its paletted layers for the camera it was bound under. Re-placed before the
     // visits, so a selection outline copies where its body draws under this camera.
     if (this.epoch.viewMoved) this.placePaletted(frame.camera, frame.screenW, frame.screenH);
+    const grew = artRevision !== this.artRevision;
+    if (grew) {
+      this.artRevision = artRevision;
+      this.reaches = kindReaches(this.sheet);
+      // What the last pass kept by the old reaches is tested again.
+      this.cullScreenOnly = false;
+    }
     // The cached build of an unchanged scene: last frame's entities, damage and ships all still hold.
-    const repeated = scene.items === this.lastItems;
+    const repeated = scene.items === this.lastItems && !grew;
     if (!repeated) this.collectOverlays(scene.items);
     this.moving.length = 0;
     this.movingRefs.clear();
@@ -1575,6 +1615,8 @@ export class SpritePool {
   destroy(): void {
     this.bloodCoats.setEnabled(false);
     this.chimneySmoke.destroy();
+    this.litOpenings.destroy();
+    this.openingPages.destroy();
     this.buildingDamage.destroy();
     this.shipDamage.destroy();
     this.sinkings.destroy();

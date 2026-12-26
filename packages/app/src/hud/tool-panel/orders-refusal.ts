@@ -6,9 +6,9 @@ import type { NavEntryId } from './nav-effects.js';
 export interface OrdersRefusal {
   /** Why the seat's orders are refused now; null while they are accepted. */
   reason(): string | null;
-  /** A change shows or clears the standing line and the construction entry's refusal; a new refusal also
-   *  drops what the seat held. */
-  set(reason: string | null): void;
+  /** A change marks or clears the construction entry's refusal, and a new refusal drops what the seat
+   *  held. The standing line shows the reason except to a watcher, who chose to give no orders. */
+  set(reason: string | null, watching: boolean): void;
   dispose(): void;
 }
 
@@ -27,11 +27,11 @@ export function createOrdersRefusal(deps: OrdersRefusalDeps): OrdersRefusal {
   deps.plane.append(line);
   return {
     reason: () => current,
-    set(reason) {
+    set(reason, watching) {
+      setHidden(line, reason === null || watching);
       if (reason === current) return;
       current = reason;
       line.textContent = reason ?? '';
-      setHidden(line, reason === null);
       deps.nav.setUnavailable('build', reason);
       if (reason !== null) deps.dropHeld();
     },

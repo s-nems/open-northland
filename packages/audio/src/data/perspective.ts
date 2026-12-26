@@ -49,10 +49,10 @@ export const NEAR_ZOOM_SCALE = 1;
 export const FAR_ZOOM_SCALE = 0.35;
 
 /** The low-pass corner on muffled layers at 1:1: above hearing, so the filter is transparent. */
-export const MUFFLE_OPEN_HZ = 20_000;
+const MUFFLE_OPEN_HZ = 20_000;
 /** The low-pass corner on muffled layers at {@link FAR_ZOOM_SCALE}: a gentle roll-off that keeps speech
  *  and tools recognisable while their sparkle goes. Approximation. */
-export const MUFFLE_FAR_HZ = 3000;
+const MUFFLE_FAR_HZ = 3000;
 
 /**
  * How far out the camera is, 0 at {@link NEAR_ZOOM_SCALE} or closer to 1 at {@link FAR_ZOOM_SCALE} or

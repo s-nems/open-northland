@@ -15,3 +15,14 @@ export function growBox(box: CellBox, cells: number, width: number, height: numb
     maxRow: Math.min(height - 1, box.maxRow + cells),
   };
 }
+
+/** The smallest box holding both; `a` may be null. */
+export function joinedBox(a: CellBox | null, b: CellBox): CellBox {
+  if (a === null) return b;
+  return {
+    minCol: Math.min(a.minCol, b.minCol),
+    maxCol: Math.max(a.maxCol, b.maxCol),
+    minRow: Math.min(a.minRow, b.minRow),
+    maxRow: Math.max(a.maxRow, b.maxRow),
+  };
+}

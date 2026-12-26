@@ -1,16 +1,5 @@
-import {
-  BUS_PREVIEWS,
-  MUSIC_SOURCES,
-  type MusicSource,
-  type SoundBus,
-  UNIT_RESPONSE_MODES,
-  type UnitResponses,
-  VOLUME_CHANNELS,
-  VOLUME_MAX,
-  type VolumeChannel,
-} from '@open-northland/audio';
-import { SOUND_QUALITIES, type SoundQuality } from '@open-northland/data';
-import { LOCALE_CODES, type Locale, messages } from '@open-northland/i18n';
+import type { SoundBus } from '@open-northland/audio';
+import { type Locale, messages } from '@open-northland/i18n';
 import { recommendedSettings } from '../graphics/startup.js';
 import {
   defaultDisplayMode,
@@ -20,18 +9,12 @@ import {
   onFullscreenChange,
 } from '../page/fullscreen.js';
 import { desktopOriginalGame } from '../page/original-game-check.js';
-import {
-  readOnlyValue,
-  segControl,
-  settingRow,
-  settingsHeading,
-  sliderControl,
-  togglePill,
-} from './controls.js';
+import { audioSettingsRows } from './audio-tab.js';
 import { createControlsTab } from './controls-tab.js';
 import { createSettingsDisplayMode, type DisplayMode } from './display-mode.js';
+import { gameplaySettingsRows } from './gameplay-tab.js';
 import { graphicsSettingsRows } from './graphics-tab.js';
-import { type MenuSettings, SCROLL_SPEED_MAX, SCROLL_SPEED_MIN } from './store.js';
+import type { MenuSettings } from './store.js';
 
 export type SettingsTab = 'graphics' | 'audio' | 'gameplay' | 'controls';
 
@@ -60,10 +43,6 @@ export interface SettingsPageHandle {
 }
 
 const SETTINGS_TABS: readonly SettingsTab[] = ['graphics', 'audio', 'gameplay', 'controls'];
-const LANGUAGE_CHOICES: readonly Locale[] = LOCALE_CODES;
-const SCROLL_SPEED_STEP = 0.05;
-const VOLUME_MIN = 0;
-const VOLUME_STEP = 1;
 
 export function initialSettingsMemory(): SettingsMemory {
   return { tab: 'graphics' };
@@ -154,11 +133,6 @@ export function createSettingsPage(opts: {
     );
     target?.focus();
   };
-  const markSegment = (root: HTMLElement, prefix: string): void => {
-    for (const [index, button] of [...root.querySelectorAll<HTMLButtonElement>('button')].entries()) {
-      button.dataset.settingsFocus = `${prefix}:${index}`;
-    }
-  };
   const liveDisplayMode = (): DisplayMode => (isFullscreen() ? 'fullscreen' : 'window');
   const displayMode = createSettingsDisplayMode({
     current: liveDisplayMode,
@@ -223,256 +197,20 @@ export function createSettingsPage(opts: {
     };
 
     const graphicsRows = (): HTMLElement[] =>
-      graphicsSettingsRows(
-        opts.settings,
-        liveDisplayMode,
-        (mode) => displayMode.request(mode),
-        applyUiScale,
-        markSegment,
-      );
+      graphicsSettingsRows(opts.settings, liveDisplayMode, (mode) => displayMode.request(mode), applyUiScale);
 
-    const audioRows = (): HTMLElement[] => {
-      const settings = opts.settings.current();
-      const sound = togglePill(settings.soundEnabled, (enabled) => {
-        void opts.settings.update({ soundEnabled: enabled });
+    const pickLanguage = (locale: Locale): void => {
+      if (locale === opts.settings.current().language) return;
+      void opts.settings.update({ language: locale }).then((applied) => {
+        if (!applied) return;
+        opts.onLanguageChange?.();
+        if (root.isConnected) render();
       });
-      sound.setAttribute('aria-label', text.soundEnabled);
-      sound.dataset.settingsFocus = 'sound-enabled';
-      const volumeRow = (channel: VolumeChannel): HTMLDivElement => {
-        const label = text.volumes[channel];
-        const control = sliderControl(label, {
-          min: VOLUME_MIN,
-          max: VOLUME_MAX,
-          step: VOLUME_STEP,
-          value: settings.volumes[channel],
-          format: (position) => `${position}%`,
-          onCommit: (position) => {
-            // Patch from the live settings, so a second slider moved in one render keeps the first.
-            const volumes = { ...opts.settings.current().volumes, [channel]: position };
-            void opts.settings.update({ volumes });
-          },
-          live: true,
-        });
-        const input = control.querySelector<HTMLInputElement>('input');
-        if (input !== null) input.dataset.settingsFocus = `${channel}-volume`;
-        const tip = channel === 'master' || channel === 'music' ? undefined : text.volumeTips[channel];
-        const preview = opts.settings.previewBus;
-        if (preview !== undefined) control.append(previewButton(channel, label, preview));
-        return settingRow(label, control, tip === undefined ? undefined : { tip });
-      };
-      // A bus without a clip keeps an invisible button, so every slider ends at the same place.
-      const previewButton = (
-        channel: VolumeChannel,
-        label: string,
-        preview: (bus: SoundBus) => void,
-      ): HTMLButtonElement => {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'main-menu__ghost main-menu__settings-test';
-        button.textContent = text.volumeTest;
-        if (channel === 'master' || BUS_PREVIEWS[channel] === undefined) {
-          button.classList.add('is-placeholder');
-          button.tabIndex = -1;
-          button.setAttribute('aria-hidden', 'true');
-          return button;
-        }
-        button.setAttribute('aria-label', `${text.volumeTest}: ${label}`);
-        button.dataset.settingsFocus = `${channel}-test`;
-        button.addEventListener('click', () => preview(channel));
-        return button;
-      };
-      const choice = (
-        key: 'soundInBackground' | 'monoSound' | 'jinglesEnabled',
-        focus: string,
-        tip: string,
-      ): HTMLDivElement => {
-        const toggle = togglePill(settings[key], (on) => {
-          void opts.settings.update({ [key]: on });
-        });
-        toggle.setAttribute('aria-label', text[key]);
-        toggle.dataset.settingsFocus = focus;
-        return settingRow(text[key], toggle, { tip });
-      };
-      const responses = segControl<UnitResponses>(
-        UNIT_RESPONSE_MODES.map((mode) => ({ id: mode, label: text.unitResponseModes[mode] })),
-        settings.unitResponses,
-        (unitResponses) => {
-          void opts.settings.update({ unitResponses });
-          responses.setActive(unitResponses);
-        },
-      );
-      markSegment(responses.root, 'unit-responses');
-      const musicRow = (): HTMLDivElement => {
-        const music = segControl<MusicSource>(
-          MUSIC_SOURCES.map((source) => ({ id: source, label: text.musicSources[source] })),
-          settings.musicSource,
-          (musicSource) => {
-            void opts.settings.update({ musicSource });
-            music.setActive(musicSource);
-          },
-        );
-        markSegment(music.root, 'music-source');
-        return settingRow(text.musicSource, music.root, { tip: text.musicSourceTip });
-      };
-      const quality = segControl<SoundQuality>(
-        SOUND_QUALITIES.map((id) => ({ id, label: text.soundQualities[id] })),
-        settings.soundQuality,
-        (soundQuality) => {
-          void opts.settings.update({ soundQuality });
-          quality.setActive(soundQuality);
-        },
-      );
-      markSegment(quality.root, 'sound-quality');
-      // The engine fetches its banks once, so a game already running keeps the ones it started with.
-      const qualityTip =
-        opts.settings.bootOwnedChangesDeferred === true
-          ? `${text.soundQualityTip} ${text.nextGameTip}`
-          : text.soundQualityTip;
-      return [
-        settingRow(text.soundEnabled, sound),
-        choice('soundInBackground', 'sound-in-background', text.soundInBackgroundTip),
-        choice('monoSound', 'mono-sound', text.monoSoundTip),
-        choice('jinglesEnabled', 'jingles', text.jinglesEnabledTip),
-        settingRow(text.unitResponses, responses.root, { tip: text.unitResponsesTip }),
-        ...(opts.settings.inGame === true ? [musicRow()] : []),
-        settingRow(text.soundQuality, quality.root, { tip: qualityTip }),
-        settingsHeading(text.volumeHeading),
-        ...VOLUME_CHANNELS.map(volumeRow),
-      ];
-    };
-
-    const gameplayRows = (): HTMLElement[] => {
-      const settings = opts.settings.current();
-      const language = segControl(
-        LANGUAGE_CHOICES.map((locale) => ({ id: locale, label: text.languageNames[locale] })),
-        settings.language,
-        (locale) => {
-          if (locale === opts.settings.current().language) return;
-          void opts.settings.update({ language: locale }).then((applied) => {
-            if (!applied) return;
-            opts.onLanguageChange?.();
-            if (root.isConnected) render();
-          });
-        },
-      );
-      markSegment(language.root, 'language');
-      const mapTextTranslation = togglePill(settings.mapTextTranslation, (on) => {
-        void opts.settings.update({ mapTextTranslation: on });
-      });
-      mapTextTranslation.setAttribute('aria-label', text.mapTextTranslation);
-      mapTextTranslation.dataset.settingsFocus = 'map-text-translation';
-      const scrollSpeed = (
-        label: string,
-        value: number,
-        patch: (value: number) => Partial<MenuSettings>,
-        focusKey: string,
-      ): HTMLDivElement => {
-        const control = sliderControl(label, {
-          min: SCROLL_SPEED_MIN,
-          max: SCROLL_SPEED_MAX,
-          step: SCROLL_SPEED_STEP,
-          value,
-          onCommit: (next) => {
-            void opts.settings.update(patch(next));
-          },
-          live: true,
-        });
-        const input = control.querySelector<HTMLInputElement>('input');
-        if (input !== null) input.dataset.settingsFocus = focusKey;
-        return control;
-      };
-      const edgeScroll = togglePill(settings.edgeScrollEnabled, (edgeScrollEnabled) => {
-        void opts.settings.update({ edgeScrollEnabled });
-      });
-      edgeScroll.setAttribute('aria-label', text.edgeScroll);
-      edgeScroll.dataset.settingsFocus = 'edge-scroll';
-      const invertDragScroll = togglePill(settings.invertDragScroll, (enabled) => {
-        void opts.settings.update({ invertDragScroll: enabled });
-      });
-      invertDragScroll.setAttribute('aria-label', text.invertDragScroll);
-      invertDragScroll.dataset.settingsFocus = 'invert-drag-scroll';
-      const noticeToggle = (
-        key: 'noticeNewSoldier' | 'noticeAdultMan' | 'noticeAdultWoman',
-        focus: string,
-      ): HTMLDivElement => {
-        const toggle = togglePill(settings[key], (on) => {
-          void opts.settings.update({ [key]: on });
-        });
-        toggle.setAttribute('aria-label', text[key]);
-        toggle.dataset.settingsFocus = focus;
-        return settingRow(text[key], toggle, { tip: text[`${key}Tip`] });
-      };
-      const debugTools = togglePill(settings.debugToolsEnabled, (enabled) => {
-        void opts.settings.update({ debugToolsEnabled: enabled });
-      });
-      debugTools.setAttribute('aria-label', text.debugTools);
-      debugTools.dataset.settingsFocus = 'debug-tools';
-      const autoReports = togglePill(settings.autoErrorReports, (enabled) => {
-        void opts.settings.update({ autoErrorReports: enabled });
-      });
-      autoReports.setAttribute('aria-label', text.autoReports);
-      autoReports.dataset.settingsFocus = 'auto-reports';
-      return [
-        settingRow(
-          text.language,
-          language.root,
-          opts.settings.bootOwnedChangesDeferred === true ? { tip: text.nextGameTip } : undefined,
-        ),
-        settingRow(text.mapTextTranslation, mapTextTranslation, { tip: text.mapTextTranslationTip }),
-        settingsHeading(text.cameraHeading),
-        settingRow(
-          text.keyboardScrollSpeed,
-          scrollSpeed(
-            text.keyboardScrollSpeed,
-            settings.keyboardScrollSpeed,
-            (keyboardScrollSpeed) => ({ keyboardScrollSpeed }),
-            'keyboard-scroll-speed',
-          ),
-        ),
-        settingRow(
-          text.edgeScrollSpeed,
-          scrollSpeed(
-            text.edgeScrollSpeed,
-            settings.edgeScrollSpeed,
-            (edgeScrollSpeed) => ({ edgeScrollSpeed }),
-            'edge-scroll-speed',
-          ),
-        ),
-        settingRow(text.edgeScroll, edgeScroll),
-        settingRow(
-          text.dragScrollSpeed,
-          scrollSpeed(
-            text.dragScrollSpeed,
-            settings.dragScrollSpeed,
-            (dragScrollSpeed) => ({ dragScrollSpeed }),
-            'drag-scroll-speed',
-          ),
-        ),
-        settingRow(text.invertDragScroll, invertDragScroll, { tip: text.invertDragScrollTip }),
-        settingsHeading(text.noticesHeading),
-        noticeToggle('noticeNewSoldier', 'notice-new-soldier'),
-        noticeToggle('noticeAdultMan', 'notice-adult-man'),
-        noticeToggle('noticeAdultWoman', 'notice-adult-woman'),
-        settingsHeading(text.debugHeading),
-        settingRow(text.debugTools, debugTools, { tip: text.debugToolsTip }),
-        settingRow(text.autoReports, autoReports, { tip: text.autoReportsTip }),
-        settingRow(
-          text.originalGame,
-          readOnlyValue(
-            originalGamePath ??
-              settings.originalGameFolder ??
-              settings.originalGameLabel ??
-              text.originalGameUnknown,
-          ),
-          { tip: text.originalGameTip },
-        ),
-      ];
     };
 
     controls = createControlsTab({
       current: opts.settings.current,
       update: opts.settings.update,
-      settingRow,
       repaintPanel: (focusKey) => {
         renderPanel();
         restoreFocus(focusKey ?? null);
@@ -480,8 +218,8 @@ export function createSettingsPage(opts: {
     });
     const rowsFor: Record<SettingsTab, () => HTMLElement[]> = {
       graphics: graphicsRows,
-      audio: audioRows,
-      gameplay: gameplayRows,
+      audio: () => audioSettingsRows(opts.settings),
+      gameplay: () => gameplaySettingsRows(opts.settings, pickLanguage, originalGamePath),
       controls: controls.rows,
     };
     renderPanel = (): void => {

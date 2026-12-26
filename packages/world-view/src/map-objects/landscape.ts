@@ -31,7 +31,7 @@ const NO_LANDSCAPE: DrawnLandscape = { staticObjects: undefined, groundWaves: ne
  * `embr` accented by elevation hillshade, shared with the ground so an object cannot disagree with the
  * ground under it. The original art's loader keeps each object type it resolved for the lists after.
  */
-export function landscapeObjectLoader(
+function landscapeObjectLoader(
   app: Application,
   renderer: WorldRenderer,
   ir: ContentIr,

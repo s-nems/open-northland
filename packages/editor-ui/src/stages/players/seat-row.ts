@@ -3,11 +3,12 @@ import { roomOffers, shownControl, teamOf } from '@open-northland/editor/players
 import { formatMessage, messages } from '@open-northland/i18n';
 import type { ScriptDocument } from '@open-northland/map-format';
 import { GLYPH } from '@open-northland/ui/icons';
-import { element, setAttribute, setStyleVar, setTip, write } from '@open-northland/ui/parts/dom';
+import { element, setAttribute, setTip, write } from '@open-northland/ui/parts/dom';
 import { KEY_ATTRIBUTE } from '../../controls/control-key.js';
-import { seatChipOf, seatColourName } from '../../shell/seat-ink.js';
+import { seatColourName } from '../../shell/seat-ink.js';
 import { contentName, controlName } from '../../units/names.js';
 import type { PlayersContext } from './context.js';
+import { showSeatChip } from './seat-badge.js';
 import { type PlayersView, seatName } from './view.js';
 
 type SeatEntry = ScriptDocument['seats'][number];
@@ -70,10 +71,7 @@ export function createSeatRow(ctx: PlayersContext, seat: Seat, select: () => voi
     show(view, entry, selected, armed) {
       const reads = shownControl(view.script, view.kind, entry);
       const closed = reads === 'closed';
-      const chip = seatChipOf(entry.color);
-      setStyleVar(number, '--editor-seat-fill', chip.fill);
-      setStyleVar(number, '--editor-seat-ink', chip.ink);
-      write(number, String(seat));
+      showSeatChip(number, seat, entry.color);
       setTip(
         number,
         formatMessage(closed ? own.row.numberClosed : own.row.number, {

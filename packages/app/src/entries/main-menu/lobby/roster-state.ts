@@ -1,5 +1,6 @@
 import { isCivilizationTribe, isMultiplayerMapType, type MapsIndexPlayerSlot } from '@open-northland/data';
 import type { ComputerDifficulty, LocalSeat } from '@open-northland/lockstep';
+import type { RoomSeatSetup } from '@open-northland/net-protocol';
 import { isReservedMapAiSeat } from '@open-northland/world/game/match/session-url';
 
 /**
@@ -17,19 +18,19 @@ export type VacantMode = 'map-ai' | 'idle' | 'computer' | 'absent';
 export { OBSERVER_SEAT } from '@open-northland/lockstep';
 
 /** How hard a seat a network room hands to the computer plays until someone picks another level. */
-export const DEFAULT_COMPUTER_DIFFICULTY: ComputerDifficulty = 'medium';
+const DEFAULT_COMPUTER_DIFFICULTY: ComputerDifficulty = 'medium';
 
 /** How hard a saved world's computer seat plays when the save names no level: `setAiControl`'s own. */
 export const SAVED_COMPUTER_DIFFICULTY: ComputerDifficulty = 'hard';
 
 /** How hard the map's own computer seat plays until someone picks a level: `setAiControl`'s own, which it
  *  played before the lobby offered one. */
-export const MAP_COMPUTER_DIFFICULTY: ComputerDifficulty = 'hard';
+const MAP_COMPUTER_DIFFICULTY: ComputerDifficulty = 'hard';
 
 /** How hard a seat the single-player lobby hands to the computer plays until the person picks a level. */
-export const LOCAL_COMPUTER_DIFFICULTY: ComputerDifficulty = 'hard';
+const LOCAL_COMPUTER_DIFFICULTY: ComputerDifficulty = 'hard';
 
-/** The level `slot` starts at in a fresh lobby or room. */
+/** The level `slot` starts at in a fresh room. */
 export function startingDifficulty(slot: MapPlayerSlot): ComputerDifficulty {
   return isReservedMapAiSeat(slot) ? MAP_COMPUTER_DIFFICULTY : DEFAULT_COMPUTER_DIFFICULTY;
 }
@@ -84,6 +85,20 @@ export function offersDifficulty(slot: MapPlayerSlot): boolean {
   );
 }
 
+/** `slot` as a network room opens it: its authored colour, tribe and mode, and a computer's starting level
+ *  where the seat offers one. */
+export function authoredSeatSetup(slot: MapPlayerSlot): RoomSeatSetup {
+  return {
+    player: slot.player,
+    color: slot.colorId,
+    mode: authoredVacantMode(slot),
+    offers: vacantOffers(slot),
+    claimable: slot.claimable && !slot.hidden,
+    authoredTribe: slot.tribeId,
+    ...(offersDifficulty(slot) ? { difficulty: startingDifficulty(slot) } : {}),
+  };
+}
+
 /** False for an all-AI roster, where the menu must not gate Start on a seat that cannot exist. */
 export function hasClaimableSeat(players: readonly MapPlayerSlot[]): boolean {
   return players.some((p) => p.claimable && !p.hidden);
@@ -99,7 +114,7 @@ export interface RosterState {
   readonly tribes: ReadonlyMap<number, number>;
   /** Per-slot vacant mode, initialised from the authored type. */
   readonly vacantModes: ReadonlyMap<number, VacantMode>;
-  /** The level picked per slot; an unpicked computer seat plays its {@link startingDifficulty}. */
+  /** The level picked per slot; an unpicked seat plays its {@link slotDifficulty}. */
   readonly difficulties: ReadonlyMap<number, ComputerDifficulty>;
 }
 

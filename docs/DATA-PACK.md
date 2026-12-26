@@ -37,6 +37,8 @@ The base tree has these source namespaces:
   have. See [Attack alerts](#attack-alerts).
 - `rules/buildings/building-sets.json`: required; the building sets and the looks a map can place.
   See [Building sets](#building-sets).
+- `rules/night-lights.json`: optional; where the drawn buildings, ships and map objects shine at night, an
+  addition the original does not have. See [Night lights](#night-lights).
 
 Text languages are `pol`, `eng`, `ger`, `rus` and `ita`, in `text/<language>/` and
 `Data/text/<language>/` folders and campaign `locales/<language>/`. Italian text is CP1252. Italian is
@@ -311,6 +313,38 @@ stays silent.
 - `tribes`: a settler tribe as `rules/tribes/tribetypes.ini` names it (the IR `tribes[].id`), at most
   once, with the group for an attack on its settlement (`base`) and on its people in the field
   (`units`). A tribe without a row has no alert.
+
+## Night lights
+
+`base/rules/night-lights.json` lists the openings of each drawn body that shine at night, traced by hand on
+the sprites. A body is keyed by its bob set and bob id, so every building, level and nation that draws it
+shares the row. A body without a row, or with an empty list, shows no lit opening.
+
+```json
+{
+  "version": 1,
+  "bodies": [
+    { "bmd": "data/engine2d/bin/bobs/ls_houses_viking.bmd", "bob": 41, "openings": [
+      { "kind": "window", "panes": "dark", "outline": [-54, -97, -50, -101, -39, -86, -39, -64] }
+    ] }
+  ],
+  "vehicles": [
+    { "vehicleType": 3, "places": [[-6, -158], [-4, -156], [-2, -156], [-3, -156], [-3, -156], [-4, -156], [-3, -156], [-4, -156]] },
+    { "vehicleType": 3, "tribes": [2, 3, 4], "places": [[88, -124], [69, -91], [-65, -89], [-87, -122], [-57, -151], [68, -146], [-1, -162], [2, -76]] }
+  ]
+}
+```
+
+| Field | Rule |
+| --- | --- |
+| `version` | exactly 1; unknown fields are errors |
+| `vehicles` | optional; the lantern hung on a vehicle type, which no sprite draws: `[x, y]` for each of the eight directions its graphics record lists, from the bob's draw anchor; only ships show it. A row with `tribes` holds for those that draw the type by a body of their own, one without for every other; a type at most once per tribe and once without |
+| `(bmd, bob)` | unique; `bmd` as the graphics records name it, lower case with forward slashes |
+| `kind` | `window`, `door` (an open doorway on the ground, which lights the ground before it), `fire` (a forge, an oven mouth, a torch basket), `lantern` (a lamp drawn on a wall) or `glow` (a spell or a crystal, which lights its body and the place round it) |
+| `panes` | on every window and on nothing else: whether the glass is the `dark` or the `light` part of the pixels inside the outline; the other part is bars |
+| `strength` | optional; its share of a full light, above 0 and below 1, for a gap or a loft dimmer than the rooms |
+| `colour` | on every glow and on nothing else: what it shines in, `#rrggbb` lower case |
+| `outline` | three corners or more in order, `x, y` after `x, y`, in whole pixels from the bob's draw anchor, y down |
 
 ## Building sets
 

@@ -40,6 +40,7 @@ import {
   labelText,
   PER_SEAT,
   perSeatOf,
+  recordPatched,
   recordThing,
   roomProblem,
   rowOf,
@@ -354,15 +355,10 @@ function placePatch(kind: NodeKind): OpHandler<'patch'> {
           const spotted = moved !== before;
           follow(draft, id, follows);
           const seats = writeSeats(draft, id, write);
-          const same = draft.script === before;
           const size = range ?? placeSize(place);
           if (spotted) noteGround(batch, draft, kind, id, node ?? place, size);
           for (const each of seats) noteGround(batch, draft, kind, id, each.node, size, each.seat);
-          recordThing(draft, same ? [] : ['rules'], {
-            type: kind,
-            id,
-            change: same ? 'unchanged' : 'patched',
-          });
+          recordPatched(draft, before, kind, id);
         },
       };
     },
@@ -533,12 +529,7 @@ const routePatch: OpHandler<'patch'> = {
           draft.script = edit.script;
           noteRoute(batch, draft, id, nodes, route.nodes);
         }
-        const same = draft.script === before;
-        recordThing(draft, same ? [] : ['rules'], {
-          type: 'route',
-          id,
-          change: same ? 'unchanged' : 'patched',
-        });
+        recordPatched(draft, before, 'route', id);
       },
     };
   },

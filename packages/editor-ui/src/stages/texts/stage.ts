@@ -239,7 +239,7 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
     filmPreview: deps.filmPreview,
     languages: () => [required(), ...languages.optional()],
     scale: deps.scale,
-    toast: (text) => deps.toast(text),
+    toast: deps.toast,
     open(next) {
       if (tab === next) return;
       tab = next;
@@ -291,8 +291,13 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
       text(field, language, value) {
         const entry = texts.entryOf({ kind: field });
         // The map's name takes typing as the top bar and „Nowa mapa” take it.
-        if (entry !== undefined) commitText(entry, language, field === 'title' ? typedMapName(value) : value);
+        const typed = field === 'title' ? typedMapName(value) : value;
+        if (entry !== undefined) commitText(entry, language, typed);
         showMap();
+        // A name the format requires keeps its last language, so emptying that one changed nothing.
+        const kept = typed.trim() === '' && texts.entryOf({ kind: field })?.words[language] !== undefined;
+        if (!kept) return null;
+        return field === 'title' ? words.shell.mapNameEmpty : words.rules.things.nameEmpty;
       },
       author(value) {
         const edit = setAuthor(model, value);

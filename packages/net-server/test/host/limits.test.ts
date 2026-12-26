@@ -6,11 +6,14 @@ import { WebSocket } from 'ws';
 import { MESSAGE_BURST, RECOVERY_BURST } from '../../src/host/socket-budget.js';
 import { type RelayHost, startRelayHost } from '../../src/host/ws-host.js';
 
+/** The address the clients name: a host on every interface may share its port with another process's
+ *  loopback server, which would answer them. */
+const LOOPBACK = '127.0.0.1';
 /** More recovery requests than the burst holds. */
 const RECOVERY_REQUESTS = RECOVERY_BURST + 2;
 
 async function introduced(port: number, token: string): Promise<WebSocket> {
-  const socket = new WebSocket(`ws://127.0.0.1:${port}`);
+  const socket = new WebSocket(`ws://${LOOPBACK}:${port}`);
   await once(socket, 'open');
   const welcomed = once(socket, 'message');
   socket.send(JSON.stringify({ kind: 'hello', protocol: PROTOCOL_VERSION, token, nick: 'Peer' }));
@@ -26,22 +29,22 @@ describe('host resource limits', () => {
   });
 
   it('bounds TCP sockets that never send HTTP headers, then recovers capacity', async () => {
-    host = await startRelayHost({ port: 0, maxConnections: 1 });
+    host = await startRelayHost({ port: 0, host: LOOPBACK, maxConnections: 1 });
     const held: Socket[] = [];
     try {
       for (let i = 0; i < 17; i++) {
-        const socket = connect(host.port, '127.0.0.1');
+        const socket = connect(host.port, LOOPBACK);
         held.push(socket);
         await once(socket, 'connect');
       }
-      const excess = connect(host.port, '127.0.0.1');
+      const excess = connect(host.port, LOOPBACK);
       held.push(excess);
       await once(excess, 'close');
       expect(held.slice(0, 17).every((socket) => !socket.destroyed)).toBe(true);
       const closed = held.slice(0, 17).map((socket) => once(socket, 'close'));
       for (const socket of held) socket.destroy();
       await Promise.all(closed);
-      expect((await fetch(`http://127.0.0.1:${host.port}/healthz`)).status).toBe(200);
+      expect((await fetch(`http://${LOOPBACK}:${host.port}/healthz`)).status).toBe(200);
     } finally {
       for (const socket of held) socket.destroy();
     }
@@ -51,12 +54,13 @@ describe('host resource limits', () => {
     const statuses: Record<string, unknown>[] = [];
     host = await startRelayHost({
       port: 0,
+      host: LOOPBACK,
       maxConnections: 1,
       log: (event, fields = {}) => {
         if (event === 'status') statuses.push(fields);
       },
     });
-    const url = `ws://127.0.0.1:${host.port}`;
+    const url = `ws://${LOOPBACK}:${host.port}`;
     const admitted = new WebSocket(url);
     await once(admitted, 'open');
     const excess = new WebSocket(url);
@@ -71,7 +75,7 @@ describe('host resource limits', () => {
     expect(status).toBe(503);
     expect(host.relay.clientCount).toBe(1);
     expect(admitted.readyState).toBe(WebSocket.OPEN);
-    expect((await fetch(`http://127.0.0.1:${host.port}/healthz`)).status).toBe(200);
+    expect((await fetch(`http://${LOOPBACK}:${host.port}/healthz`)).status).toBe(200);
     // The census the stop closes the log with counts the refusal.
     await host.close();
     host = null;
@@ -81,15 +85,15 @@ describe('host resource limits', () => {
 
   it('refuses a reconnect past the admission budget while an admitted client plays on', async () => {
     // A burst of two, refilled too slowly to matter within the test.
-    host = await startRelayHost({ port: 0, maxConnections: 2, admissionsPerSecond: 0.001 });
+    host = await startRelayHost({ port: 0, host: LOOPBACK, maxConnections: 2, admissionsPerSecond: 0.001 });
     const admitted = await introduced(host.port, 'admission-budget-token');
-    const churned = new WebSocket(`ws://127.0.0.1:${host.port}`);
+    const churned = new WebSocket(`ws://${LOOPBACK}:${host.port}`);
     await once(churned, 'open');
     churned.close();
     await once(churned, 'close');
     const relay = host.relay;
     await vi.waitFor(() => expect(relay.clientCount).toBe(1));
-    const reconnect = new WebSocket(`ws://127.0.0.1:${host.port}`);
+    const reconnect = new WebSocket(`ws://${LOOPBACK}:${host.port}`);
     reconnect.on('error', () => undefined);
     const status = await new Promise<number | undefined>((resolve) => {
       reconnect.on('unexpected-response', (_request, response) => {
@@ -111,8 +115,8 @@ describe('host resource limits', () => {
   });
 
   it.each(['ping', 'pong'] as const)('bounds WebSocket %s floods before automatic replies', async (kind) => {
-    host = await startRelayHost({ port: 0 });
-    const socket = new WebSocket(`ws://127.0.0.1:${host.port}`);
+    host = await startRelayHost({ port: 0, host: LOOPBACK });
+    const socket = new WebSocket(`ws://${LOOPBACK}:${host.port}`);
     await once(socket, 'open');
     let replies = 0;
     socket.on('pong', () => replies++);
@@ -129,12 +133,12 @@ describe('host resource limits', () => {
     expect(String(reason)).toBe('trafficLimit');
     expect(replies).toBeLessThan(MESSAGE_BURST * 2);
     expect(host.relay.clientCount).toBe(0);
-    expect((await fetch(`http://127.0.0.1:${host.port}/healthz`)).status).toBe(200);
+    expect((await fetch(`http://${LOOPBACK}:${host.port}/healthz`)).status).toBe(200);
   });
 
   it('stops repeated recovery requests before dispatching expensive relay work', async () => {
-    host = await startRelayHost({ port: 0 });
-    const socket = new WebSocket(`ws://127.0.0.1:${host.port}`);
+    host = await startRelayHost({ port: 0, host: LOOPBACK });
+    const socket = new WebSocket(`ws://${LOOPBACK}:${host.port}`);
     await once(socket, 'open');
     const welcomed = once(socket, 'message');
     socket.send(
@@ -154,11 +158,11 @@ describe('host resource limits', () => {
     expect(String(reason)).toBe('trafficLimit');
     expect(receive).toHaveBeenCalledTimes(4);
     expect(host.relay.clientCount).toBe(0);
-    expect((await fetch(`http://127.0.0.1:${host.port}/healthz`)).status).toBe(200);
+    expect((await fetch(`http://${LOOPBACK}:${host.port}/healthz`)).status).toBe(200);
   });
 
   it('refuses saves past the recovery budget and keeps the connection', async () => {
-    host = await startRelayHost({ port: 0 });
+    host = await startRelayHost({ port: 0, host: LOOPBACK });
     const socket = await introduced(host.port, 'recovery-save-token');
     const rejections: unknown[] = [];
     socket.on('message', (data) => {
@@ -189,7 +193,7 @@ describe('host resource limits', () => {
 
   it('logs a fault while refusing traffic instead of throwing from the socket listener', async () => {
     const events: string[] = [];
-    host = await startRelayHost({ port: 0, log: (event) => events.push(event) });
+    host = await startRelayHost({ port: 0, host: LOOPBACK, log: (event) => events.push(event) });
     const socket = await introduced(host.port, 'refusal-fault-token');
     vi.spyOn(host.relay, 'disconnect').mockImplementation(() => {
       throw new Error('departure fault');
@@ -200,11 +204,11 @@ describe('host resource limits', () => {
     expect(code).toBe(1013);
     // One from the refusal itself, one from the close that follows it.
     await vi.waitFor(() => expect(events.filter((event) => event === 'disconnect failed')).toHaveLength(2));
-    expect((await fetch(`http://127.0.0.1:${host.port}/healthz`)).status).toBe(200);
+    expect((await fetch(`http://${LOOPBACK}:${host.port}/healthz`)).status).toBe(200);
   });
 
   it('reports the bytes of a message still arriving, and nothing once a frame completes', async () => {
-    host = await startRelayHost({ port: 0 });
+    host = await startRelayHost({ port: 0, host: LOOPBACK });
     const socket = await introduced(host.port, 'progress-report-token');
     const receiving = vi.spyOn(host.relay, 'receiving');
     const head = '{"kind":"chat","text":"';
@@ -223,8 +227,8 @@ describe('host resource limits', () => {
   });
 
   it('disconnects a message flood without stopping the relay', async () => {
-    host = await startRelayHost({ port: 0 });
-    const socket = new WebSocket(`ws://127.0.0.1:${host.port}`);
+    host = await startRelayHost({ port: 0, host: LOOPBACK });
+    const socket = new WebSocket(`ws://${LOOPBACK}:${host.port}`);
     await once(socket, 'open');
     const welcomed = once(socket, 'message');
     socket.send(
@@ -242,6 +246,6 @@ describe('host resource limits', () => {
     expect(code).toBe(1013);
     expect(String(reason)).toBe('trafficLimit');
     expect(host.relay.clientCount).toBe(0);
-    expect((await fetch(`http://127.0.0.1:${host.port}/healthz`)).status).toBe(200);
+    expect((await fetch(`http://${LOOPBACK}:${host.port}/healthz`)).status).toBe(200);
   });
 });

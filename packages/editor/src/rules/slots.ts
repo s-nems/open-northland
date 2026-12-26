@@ -51,10 +51,10 @@ import {
   TRIBE_FIELD,
 } from './catalogue.js';
 import { type LinePeople, ofOwnSeat, shownSlot, shownValue } from './figure-slots.js';
+import { goalRow, type RowView, resultRow } from './rows.js';
 import { blankGoal, blankResult } from './script/blank.js';
 import { COUNT_FIELD, isPeopleLine, PEOPLE_COUNT } from './script/people.js';
 import type { GroupKind, PlaceKind } from './script/things.js';
-import { goalRow, type RowView, resultRow } from './sentences/line.js';
 
 /** The ranges a line's own distance field offers, in hexes. An editor design value: a place's size
  *  takes the game's whole range instead. */
@@ -96,7 +96,7 @@ export const flipsInWords = (field: LineField): boolean =>
 
 /** What a field a flip switches holds once flipped from `stored`; an unfilled one reads as its first
  *  value does, a flag on. */
-export function flippedValue(field: LineField, stored: unknown): unknown {
+function flippedValue(field: LineField, stored: unknown): unknown {
   const [first, second] = choicesOf(field) ?? [];
   if (first === undefined) return stored === false;
   return stored === second ? first : second;

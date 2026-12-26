@@ -2,7 +2,7 @@ import { WEATHER_SNAP_SECONDS } from '../weather/climate.js';
 import type { LightGrade } from './types.js';
 
 /** Game seconds a step in the scene grade takes to settle (about 95% of the way). */
-export const LIGHT_FADE_SECONDS = 4;
+const LIGHT_FADE_SECONDS = 4;
 /** An exponential fade closes 1 - e^-3, about 95%, of the gap in three time constants. */
 const FADE_TIME_CONSTANTS = 3;
 /** Closer than one 8-bit colour step to the target snaps onto it, so a fade ends on exact daylight and

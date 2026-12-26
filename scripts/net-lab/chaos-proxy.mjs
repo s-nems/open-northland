@@ -1016,7 +1016,7 @@ async function main(argv) {
     maxQueuedBytes: integer(values['max-queued-bytes'], DEFAULT_MAX_QUEUED_BYTES),
   });
   const stop = () => {
-    proxy.close().then(() => process.exit(0));
+    void proxy.close().then(() => process.exit(0));
   };
   process.once('SIGINT', stop);
   process.once('SIGTERM', stop);

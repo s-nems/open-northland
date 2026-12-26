@@ -148,7 +148,7 @@ describe('assistantGrantsSeam', () => {
       CONTENT,
       () => 0,
       (c) => sent.push(c),
-      false,
+      () => false,
     );
     expect(seam.set('giveBoots', true)).toBe(false);
     expect(seam.set('moveFlags', true)).toBe(false);

@@ -15,7 +15,7 @@ export const COMPUTER_DECISION_INTERVAL_TICKS = 60;
  * How far apart neighbouring decision slots lie, in ticks (authored, a performance trade): every player
  * slot gets a slot of its own around the interval ({@link computerDecisionSlot}).
  */
-export const AI_SEAT_SLOT_STEP_TICKS = 3;
+const AI_SEAT_SLOT_STEP_TICKS = 3;
 
 /** Seats whose decisions tile the interval first, every second slot apart, so their decisions' module
  *  phases (`COMPUTER_MODULE_PHASE_TICKS` apart, under two slot steps in all) never share a tick; the

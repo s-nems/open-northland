@@ -1,13 +1,7 @@
 import type { ChimneyLookup, ChimneyPoint } from '@open-northland/render';
-import { bmdAtlasBase } from '../ir/joins.js';
+import { bmdAtlasBase, bobSetOf } from '../ir/joins.js';
 import type { ContentIr } from '../ir/rows.js';
 import { HOUSE_ATLAS } from './families.js';
-
-/** The bob set a served atlas stem (`<bob set>.<palette>`) recolours. */
-function bobSetOf(stem: string): string {
-  const dot = stem.indexOf('.');
-  return dot < 0 ? stem : stem.slice(0, dot);
-}
 
 /**
  * Where a drawn building body smokes from, whatever palette it wears: its `GfxChimneyPoint` anchors, in

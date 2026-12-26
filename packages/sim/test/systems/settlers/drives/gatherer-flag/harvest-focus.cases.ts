@@ -8,17 +8,12 @@ import {
   MoveGoal,
   Owner,
   Position,
-  Resource,
   UnreachableGoals,
   WorkFlag,
 } from '../../../../../src/components/index.js';
 import type { Entity } from '../../../../../src/ecs/world.js';
 import { ONE, positionOfNode, Simulation } from '../../../../../src/index.js';
-import {
-  plannerSystem,
-  resourceStanceCells,
-  stampResourceFootprint,
-} from '../../../../../src/systems/index.js';
+import { plannerSystem, resourceStanceCells } from '../../../../../src/systems/index.js';
 import { setGatherGood, setWorkFlag } from '../../../../../src/systems/orders/work/selection.js';
 import { dropGroundPile } from '../../../../../src/systems/settlers/atomics/effects/goods/piles.js';
 import { standingHouse } from '../../../../fixtures/buildings.js';
@@ -30,16 +25,12 @@ import {
   WOOD,
   WOOD_ATOMIC,
 } from '../../../footprint/resource-footprint/content.js';
-import { ctxOf, placeWoodcutter, terrainOf } from '../../../footprint/resource-footprint/support.js';
-
-/** A footprinted tree (walk-blocks its anchor; work cells left/right) at half-cell node (x,y). */
-function placeFootprintedTree(sim: Simulation, x: number, y: number): Entity {
-  const e = sim.world.create();
-  sim.world.add(e, Position, positionOfNode(x, y));
-  sim.world.add(e, Resource, { goodType: WOOD, remaining: 3, harvestAtomic: WOOD_ATOMIC });
-  expect(stampResourceFootprint(sim.world, sim.content, e, WOOD)).toBe(true);
-  return e;
-}
+import {
+  ctxOf,
+  placeResource,
+  placeWoodcutter,
+  terrainOf,
+} from '../../../footprint/resource-footprint/support.js';
 
 describe('flag-bound gatherer - returning to the node its stroke cadence left part-worked', () => {
   function flagBoundCutter(sim: Simulation): Entity {
@@ -55,8 +46,8 @@ describe('flag-bound gatherer - returning to the node its stroke cadence left pa
     const sim = new Simulation({ seed: 1, content: content(), map: grassCellMap(12, 5) });
     const terrain = terrainOf(sim);
     const gatherer = flagBoundCutter(sim);
-    placeFootprintedTree(sim, 3, 1); // nearer to the flag
-    const remembered = placeFootprintedTree(sim, 7, 1);
+    placeResource(sim, WOOD, WOOD_ATOMIC, 3, 1); // nearer to the flag
+    const remembered = placeResource(sim, WOOD, WOOD_ATOMIC, 7, 1);
     sim.world.add(gatherer, HarvestFocus, { node: remembered });
 
     plannerSystem(sim.world, ctxOf(sim));
@@ -75,7 +66,7 @@ describe('flag-bound gatherer - returning to the node its stroke cadence left pa
       for (let seed = 1; seed <= 6; seed++) {
         const sim = new Simulation({ seed, content: content(), map: grassCellMap(12, 5) });
         const gatherer = flagBoundCutter(sim);
-        const tree = placeFootprintedTree(sim, 7, 1);
+        const tree = placeResource(sim, WOOD, WOOD_ATOMIC, 7, 1);
         if (seal === 'block') {
           const hut = sim.world.create();
           sim.world.add(hut, Position, positionOfNode(8, 1));
@@ -98,8 +89,8 @@ describe('flag-bound gatherer - returning to the node its stroke cadence left pa
     const sim = new Simulation({ seed: 1, content: content(), map: grassCellMap(12, 5) });
     const terrain = terrainOf(sim);
     const gatherer = flagBoundCutter(sim);
-    const remembered = placeFootprintedTree(sim, 7, 1);
-    const near = placeFootprintedTree(sim, 3, 1);
+    const remembered = placeResource(sim, WOOD, WOOD_ATOMIC, 7, 1);
+    const near = placeResource(sim, WOOD, WOOD_ATOMIC, 3, 1);
     sim.world.add(gatherer, HarvestFocus, { node: remembered, stance: terrain.nodeAt(8, 1) });
     sim.world.add(gatherer, UnreachableGoals, { entries: [{ cell: terrain.nodeAt(8, 1), until: 10_000 }] });
 
@@ -113,7 +104,7 @@ describe('flag-bound gatherer - returning to the node its stroke cadence left pa
     const sim = new Simulation({ seed: 1, content: content(), map: grassCellMap(12, 5) });
     const gatherer = flagBoundCutter(sim);
     sim.world.add(gatherer, Owner, { player: 0 }); // orders reach owned settlers only
-    const remembered = placeFootprintedTree(sim, 7, 1);
+    const remembered = placeResource(sim, WOOD, WOOD_ATOMIC, 7, 1);
     sim.world.add(gatherer, HarvestFocus, { node: remembered });
     setGatherGood(sim.world, ctxOf(sim), { kind: 'setGatherGood', entity: gatherer, goodType: WOOD });
     expect(sim.world.has(gatherer, HarvestFocus)).toBe(false);
@@ -123,7 +114,7 @@ describe('flag-bound gatherer - returning to the node its stroke cadence left pa
     const sim = new Simulation({ seed: 1, content: content(), map: grassCellMap(12, 5) });
     const gatherer = flagBoundCutter(sim);
     sim.world.add(gatherer, Owner, { player: 0 });
-    const remembered = placeFootprintedTree(sim, 7, 1);
+    const remembered = placeResource(sim, WOOD, WOOD_ATOMIC, 7, 1);
     sim.world.add(gatherer, HarvestFocus, { node: remembered });
     setWorkFlag(sim.world, ctxOf(sim), { kind: 'setWorkFlag', entity: gatherer, x: 9, y: 3 });
     expect(sim.world.has(gatherer, HarvestFocus)).toBe(false);
@@ -133,7 +124,7 @@ describe('flag-bound gatherer - returning to the node its stroke cadence left pa
     const sim = new Simulation({ seed: 1, content: content(), map: grassCellMap(12, 5) });
     const gatherer = flagBoundCutter(sim);
     const rival = placeWoodcutter(sim, 6, 1);
-    const remembered = placeFootprintedTree(sim, 7, 1);
+    const remembered = placeResource(sim, WOOD, WOOD_ATOMIC, 7, 1);
     sim.world.add(gatherer, HarvestFocus, { node: remembered });
     sim.world.add(rival, CurrentAtomic, {
       atomicId: WOOD_ATOMIC,
@@ -155,7 +146,7 @@ describe('fresh collector scans consider alternate work stances', () => {
       const sim = new Simulation({ seed: 7, content: content(), map: grassCellMap(12, 5) });
       const terrain = terrainOf(sim);
       const gatherer = placeWoodcutter(sim, 1, 1);
-      const tree = placeFootprintedTree(sim, 7, 1);
+      const tree = placeResource(sim, WOOD, WOOD_ATOMIC, 7, 1);
       const flag = sim.world.create();
       sim.world.add(flag, Position, positionOfNode(exclusion === 'flag boundary' ? 9 : 1, 1));
       sim.world.add(flag, DeliveryFlag, {});

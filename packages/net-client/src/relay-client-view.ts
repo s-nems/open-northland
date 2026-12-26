@@ -26,6 +26,7 @@ const LOBBY_ACTIONS = [
   'moveMember',
   'banMember',
   'setSettings',
+  'setMap',
   'requestInitialSave',
   'requestMap',
   'setCompatibility',

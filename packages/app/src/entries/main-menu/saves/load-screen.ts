@@ -15,6 +15,7 @@ import { relaunchSearch } from '../../../view/runtime/save-load/relaunch.js';
 import { node } from '../dom.js';
 import type { MenuScreen, MountedScreen } from '../model.js';
 import { screenHead } from '../screen-head.js';
+import { createSaveHandoff } from './handoff.js';
 import { menuSavesPanel } from './panel.js';
 
 /** The main menu's load screen: the save store's slots, launched into their own worlds. */
@@ -44,14 +45,11 @@ export function loadScreen(open: (screen: MenuScreen) => void, launch: LaunchEnt
   panel.leading.append(fromFile);
   panel.actions.append(exportButton, load);
 
-  /** Set once a save is staged: the entry downloading behind the screen owns those bytes, and a
-   *  second hand-off would swap them under it. */
-  let handedOff = false;
+  const handOff = createSaveHandoff(launch, panel.signal);
 
   /** Validate, stage, and hand the document to the save's own entry; a returned string is the
    *  rejection to show. */
   const stageAndLaunch = async (contents: string, raw: SaveBytes): Promise<string | null> => {
-    if (handedOff) return null;
     const evaluated = evaluateSaveDocument(contents);
     if (!evaluated.ok) return errors[evaluated.reason];
     const { header } = evaluated.save;
@@ -61,14 +59,7 @@ export function loadScreen(open: (screen: MenuScreen) => void, launch: LaunchEnt
     if (listedMapChanged(header, mapRules)) return errors.mapChanged;
     const search = relaunchSearch(header);
     if (search === null) return errors.corrupt;
-    try {
-      await storePendingLoad(raw);
-    } catch {
-      return errors.storage;
-    }
-    handedOff = true;
-    launch(targetSearch(search));
-    return null;
+    return handOff(() => storePendingLoad(raw), targetSearch(search));
   };
 
   function loadSelected(): void {

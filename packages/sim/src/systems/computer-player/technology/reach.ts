@@ -19,7 +19,7 @@ import {
  * hunter, a workshop the seat may raise). Answers are kept for one decision, since a resource running dry
  * or a script ban changes them.
  */
-export class TechnologyReach {
+class TechnologyReach {
   private readonly verdicts = new Map<string, boolean>();
   private readonly live = new Map<number, boolean>();
   private hunts: boolean | undefined;

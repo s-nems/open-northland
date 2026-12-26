@@ -1402,9 +1402,10 @@ condition and task above, read in game time, and on:
   gathers midway between their rallies.
 - An `attackSeat` band strikes one target at a time: of what `target` holds on `rally`'s land when the
   band picks, its building nearest `rally`, a person only once no building is left. It keeps that target
-  until it falls or changes hands, and picks afresh each time its condition holds again. What stands
-  across water is never a target, so a `target` with nothing on `rally`'s land takes nobody; reaching it
-  is a `landing`'s work. A `rally` on no walkable ground limits the pick to no land.
+  until it falls or changes hands, and picks afresh each time its condition holds again. An
+  `indestructible` building is never a target. What stands across water is never a target either, so a
+  `target` with nothing on `rally`'s land takes nobody; reaching it is a `landing`'s work. A `rally` on
+  no walkable ground limits the pick to no land.
 - A `patrol` band sets out for its first point when the task first holds and walks on to the next once
   it stood at a point its pause; a point it cannot reach holds it up a few minutes at most. A save keeps
   where the band is on its round, and a task whose condition holds again goes on from there.

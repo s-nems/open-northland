@@ -1,12 +1,12 @@
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { encodePcx } from '@open-northland/formats/pcx';
 import { decodePng } from '@open-northland/formats/png';
 import { MAX_TEXT_CHARS, MetaDocument, ScriptDocument, TextsDocument } from '@open-northland/map-format';
 import { DEFAULT_IMPORT_LIMITS, mapIdFromPath } from '@open-northland/map-import';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildStringCif } from '../../../../../packages/formats/test/fixtures/cif.js';
 import { rampPalette } from '../../../../../packages/formats/test/fixtures/palette.js';
+import { encodePcx } from '../../../../../packages/formats/test/fixtures/pcx.js';
 import { groundedMapDat, TABLES } from '../../../../../packages/map-import/test/support/maps.js';
 import { collectReport } from '../../../src/report.js';
 import { assertStaticVerbsKnown } from '../../../src/stages/maps/index.js';

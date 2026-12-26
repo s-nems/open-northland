@@ -7,13 +7,13 @@ export {
   frameHasBuildTimes,
   indexAtlasFrames,
   lookupFrame,
+  readSpriteAtlas,
   type SpriteAtlas,
 } from './atlas.js';
 export type { FishBinding, SpriteBindings, SpriteKind } from './bindings.js';
 export { DECOR_BINDING_KEY } from './bindings.js';
 export {
   bobKey,
-  buildingArtGrew,
   buildTimeThreshold,
   type ConstructionDraw,
   finishedBuildingBobKeys,
@@ -83,11 +83,9 @@ export {
   resolveVehicleDraw,
   resolveVehicleYardSiteDraw,
   VEHICLE_ATTACK_TICKS,
-  type VehicleAfloat,
   type VehicleDraw,
   vehicleAfloat,
   vehicleLookFor,
-  vehicleMovingRef,
 } from './vehicle.js';
 export type { VehicleBinding, VehicleLook, VehicleTribeLooks, VehicleYardSites } from './vehicle-bindings.js';
 export { FLAG_WAVE_TICKS_PER_FRAME, type WaveLoop, waveFrameAt } from './wave-loop.js';

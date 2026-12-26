@@ -29,7 +29,7 @@ export {
   GATHER_STANDOFF_NODES,
   GATHER_TOWER_CLEARANCE_HEX,
 } from './route.js';
-export { SIEGE_TIMEOUT_TICKS, SIEGE_TOWER_RADIUS_NODES } from './siege.js';
+export { SIEGE_TIMEOUT_TICKS } from './siege.js';
 
 // A launched wave walks to a gathering point short of the enemy base, waits there until most of it has
 // arrived, then goes in on its objective as one group attack-move. Owner ruling: attacks must not crawl;
@@ -41,7 +41,7 @@ export { SIEGE_TIMEOUT_TICKS, SIEGE_TOWER_RADIUS_NODES } from './siege.js';
 export const SIEGE_MARCH_MIN_CATAPULTS = 4;
 
 /** The share of the wave's men (percent) that has to stand at the gathering point before it goes in. */
-export const GATHER_QUORUM_PERCENT = 75;
+const GATHER_QUORUM_PERCENT = 75;
 
 /** How long the wave waits at the gathering point for its stragglers, from its first man's arrival. */
 export const GATHER_WAIT_TICKS = 45 * TICKS_PER_SECOND;
@@ -68,6 +68,15 @@ export interface WaveDecision {
 
 const NO_WAVE: WaveDecision = { commands: [], active: false };
 
+/** Which wave marches at what: the seat `player`'s, held by its `barracks`, at `target`, reached at the
+ *  node `objective`. */
+export interface WaveAim {
+  readonly barracks: Entity;
+  readonly player: number;
+  readonly target: Entity;
+  readonly objective: NodeId;
+}
+
 /** The men and catapults of the seat's marching wave, or null while none marches. */
 export function marchingWave(
   world: World,
@@ -92,11 +101,8 @@ export function launchWave(
   world: World,
   ctx: SystemContext,
   terrain: TerrainGraph,
-  barracks: Entity,
-  player: number,
+  { barracks, player, target, objective }: WaveAim,
   home: NodeId,
-  target: Entity,
-  objective: NodeId,
   men: readonly Entity[],
 ): void {
   const door = nodeOf(terrain, home);
@@ -137,12 +143,10 @@ export function advanceWave(
   world: World,
   ctx: SystemContext,
   terrain: TerrainGraph,
-  barracks: Entity,
-  player: number,
-  target: Entity,
-  objective: NodeId,
+  aim: WaveAim,
   field: readonly Entity[],
 ): WaveDecision {
+  const { barracks, player, target, objective } = aim;
   const held = world.tryGet(barracks, WaveMarch);
   if (held === undefined) return NO_WAVE;
   const inField = new Set(field);
@@ -157,8 +161,7 @@ export function advanceWave(
     return NO_WAVE;
   }
   if (held.target !== target) {
-    const lead = catapults[0] ?? null;
-    retarget(world, ctx, terrain, barracks, { player, target, objective, lead }, members);
+    retarget(world, ctx, terrain, aim, catapults[0] ?? null, members);
   }
   const men = members.filter((e) => inField.has(e));
   const gatherAt = world.get(barracks, WaveMarch).gatherAt;
@@ -242,23 +245,15 @@ function crewed(world: World, vehicle: Entity): boolean {
   );
 }
 
-interface Retarget {
-  readonly player: number;
-  readonly target: Entity;
-  readonly objective: NodeId;
-  /** The catapult whose walk-block the new gathering point fits, or null when no manned one gathers. */
-  readonly lead: Entity | null;
-}
-
-/** Point the wave at `target`: a wave still gathering gathers again on the way there from where it
- *  stands, and its clocks restart; a wave already sent in is sent at the new objective by the next
- *  orders. */
+/** Point the wave at its new target: a wave still gathering gathers again on the way there from where it
+ *  stands, at a point that fits the walk-block of the manned catapult `lead`, and its clocks restart; a
+ *  wave already sent in is sent at the new objective by the next orders. */
 function retarget(
   world: World,
   ctx: SystemContext,
   terrain: TerrainGraph,
-  barracks: Entity,
-  { player, target, objective, lead }: Retarget,
+  { barracks, player, target, objective }: WaveAim,
+  lead: Entity | null,
   members: readonly Entity[],
 ): void {
   const state = world.get(barracks, WaveMarch);

@@ -1,11 +1,14 @@
-import { MISSION_BEHAVIOUR } from '@open-northland/data';
+import { type ContentSet, HOUSE_BEHAVIOUR, MISSION_BEHAVIOUR } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   addPerson,
+  Building,
+  Health,
   ORDER_QUEUE_LIMIT,
   Owner,
   Position,
   seatPassenger,
+  setHouseBehaviour,
   setMissionBehaviour,
   setNeedsEnabled,
   stampOwner,
@@ -28,24 +31,28 @@ import {
 } from '../../../src/index.js';
 import { vehicleAnchor } from '../../../src/systems/footprint/index.js';
 import { boardRider, createVehicle } from '../../../src/systems/vehicles/index.js';
+import { standingHouse } from '../../fixtures/buildings.js';
+import { CATAPULT, withCatapult } from '../../fixtures/content/catapult.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 
 /** Shift-clicked drives wait behind the vehicle's current order and start once it arrives. */
 
-const CATAPULT = 5;
 const VIKING = 1;
 const CREW_JOB = 31;
 const HUMAN_PLAYER = 0;
+const HOUSE_TYPE = 2;
+/** More than the catapult deals in the few ticks the test looks at. */
+const HOUSE_HITPOINTS = 100_000;
 const MAP = { width: 120, height: 60 };
 const DRIVE_BUDGET = 3000;
 const START = { hx: 8, hy: 8 };
 const FIRST = { hx: 40, hy: 8 };
 const SECOND = { hx: 40, hy: 30 };
 
-function freshSim(): Simulation {
-  const sim = new Simulation({ seed: 3, content: testContent(), map: grassNodeMap(MAP.width, MAP.height) });
+function freshSim(content: ContentSet = testContent()): Simulation {
+  const sim = new Simulation({ seed: 3, content, map: grassNodeMap(MAP.width, MAP.height) });
   setNeedsEnabled(sim.world, false);
   return sim;
 }
@@ -149,6 +156,37 @@ describe('vehicle order queue', () => {
     ]);
     stepUntil(sim, () => sim.world.get(vehicle, Vehicle).march !== null);
     expect(isAt(sim, vehicle, FIRST)).toBe(true); // the march starts where the drive ahead arrived
+  });
+
+  it('starts a drive queued behind an attack once a script makes the house indestructible', () => {
+    const sim = freshSim(withCatapult(testContent(), [CREW_JOB]));
+    const { vehicle } = catapult(sim);
+    const house = sim.world.create();
+    sim.world.add(house, Position, positionOfNode(FIRST.hx, FIRST.hy));
+    sim.world.add(house, Building, {
+      ...standingHouse(sim.content, HOUSE_TYPE, VIKING),
+      built: ONE,
+      level: 0,
+    });
+    sim.world.add(house, Health, { hitpoints: HOUSE_HITPOINTS, max: HOUSE_HITPOINTS });
+    sim.world.add(house, Owner, { player: HUMAN_PLAYER + 1 });
+    sim.enqueue(
+      playerCommand(HUMAN_PLAYER, {
+        kind: 'attackWithVehicle',
+        vehicle,
+        target: { kind: 'entity', entity: house },
+      }),
+    );
+    sim.enqueue(playerCommand(HUMAN_PLAYER, drive(vehicle, SECOND, true)));
+    sim.step();
+    expect(sim.world.get(vehicle, Vehicle).attack?.ordered).toBe(true);
+    expect(sim.world.get(vehicle, VehicleOrderQueue).orders).toHaveLength(1);
+
+    setHouseBehaviour(sim.world, house, HOUSE_BEHAVIOUR.INDESTRUCTIBLE, true);
+    sim.step();
+    expect(sim.world.has(vehicle, VehicleOrderQueue)).toBe(false);
+    stepUntil(sim, () => standsAt(sim, vehicle, SECOND));
+    expect(standsAt(sim, vehicle, SECOND)).toBe(true);
   });
 
   it('an unqueued order, or a vehicle left without its commander, drops the queue', () => {

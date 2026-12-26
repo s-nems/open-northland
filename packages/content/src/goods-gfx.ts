@@ -1,4 +1,4 @@
-import { fetchJsonOrNull } from './net.js';
+import { fetchJsonOrNull, onceServed } from './net.js';
 
 /**
  * Goods-icon content bindings for the pipeline's `goods` stage. A good's HUD icon is its on-map pile
@@ -30,13 +30,8 @@ export interface GoodsManifest {
 
 const GOODS_MANIFEST_URL = '/goods/manifest.json';
 
-let goodsManifestOnce: Promise<GoodsManifest | null> | null = null;
-
-/** Fetch and parse `content/goods/manifest.json` once per page. `null` when the goods stage hasn't run. */
-export function loadGoodsManifest(): Promise<GoodsManifest | null> {
-  goodsManifestOnce ??= fetchJsonOrNull<GoodsManifest>(GOODS_MANIFEST_URL);
-  return goodsManifestOnce;
-}
+/** `content/goods/manifest.json`, fetched once per page. `null` when the goods stage hasn't run. */
+export const loadGoodsManifest = onceServed(() => fetchJsonOrNull<GoodsManifest>(GOODS_MANIFEST_URL));
 
 /** The good string id → icon binding map, as the manifest ships it (frame and palette data, no textures). */
 export type GoodIconMap = ReadonlyMap<string, GoodIcon>;
@@ -48,16 +43,8 @@ export type GoodIconMap = ReadonlyMap<string, GoodIcon>;
  */
 export const GENERIC_GOOD_ICON: GoodIcon = { frame: 0, palette: 'goods01', fillFrames: [0] };
 
-let goodsIconManifestOnce: Promise<GoodIconMap | null> | null = null;
-
-/**
- * Just the good→icon bindings, with no atlas or LUT textures. `null` when the goods stage hasn't run. Memoized.
- */
-export function loadGoodsIconManifest(): Promise<GoodIconMap | null> {
-  goodsIconManifestOnce ??= (async () => {
-    const manifest = await loadGoodsManifest();
-    if (manifest === null) return null;
-    return new Map(Object.entries(manifest.icons));
-  })();
-  return goodsIconManifestOnce;
+/** Just the good→icon bindings, with no atlas or LUT textures. `null` when the goods stage hasn't run. */
+export async function loadGoodsIconManifest(): Promise<GoodIconMap | null> {
+  const manifest = await loadGoodsManifest();
+  return manifest === null ? null : new Map(Object.entries(manifest.icons));
 }

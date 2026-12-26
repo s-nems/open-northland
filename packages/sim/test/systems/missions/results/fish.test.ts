@@ -5,10 +5,9 @@ import { nodeOfPosition, Simulation } from '../../../../src/index.js';
 import type { TerrainGraph } from '../../../../src/nav/terrain/index.js';
 import { addFishSwarms, MAX_FISH_PER_SWARM, takeFishNear } from '../../../../src/systems/economy/fish.js';
 import type { MissionResultOp } from '../../../../src/systems/missions/index.js';
-import type { MissionPass } from '../../../../src/systems/missions/pass.js';
 import { executeResult } from '../../../../src/systems/missions/results/index.js';
 import { testContent } from '../../../fixtures/content.js';
-import { ctxOf } from '../../../fixtures/context.js';
+import { missionPassOf } from '../../../fixtures/mission-pass.js';
 import { waterColumnMap } from '../../../fixtures/terrain.js';
 
 /** Cells of the fixture map, and the cell column of its water. */
@@ -44,20 +43,7 @@ function waterWorld(): {
 }
 
 function run(sim: Simulation, op: MissionResultOp): void {
-  const pass: MissionPass = {
-    world: sim.world,
-    ctx: ctxOf(sim),
-    script: { missions: [] },
-    records: [],
-    counters: [],
-    movedPlaces: [],
-    clock: 0,
-    report: () => {},
-    reportFailed: () => {},
-    checking: new Set(),
-    halted: false,
-  };
-  executeResult(pass, 0, op);
+  executeResult(missionPassOf(sim), 0, op);
 }
 
 const swarms = (sim: Simulation) =>

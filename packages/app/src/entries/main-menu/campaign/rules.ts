@@ -1,7 +1,7 @@
 import {
-  CAMPAIGN_ALLIED_VISION,
   CAMPAIGN_ORE_YIELD,
   onOffParam,
+  STANDARD_ALLIED_VISION,
 } from '@open-northland/world/game/match/session-rules';
 import { writeSessionRuleParams } from '@open-northland/world/game/match/session-url';
 import { initialLobbyOptions, type LobbyOptions, lobbyRules } from '../lobby/model.js';
@@ -20,13 +20,12 @@ export function readCampaignRules(storage: RulesStorage | undefined): LobbyOptio
   } catch {
     stored = null;
   }
-  if (stored === null)
-    return {
-      ...initialLobbyOptions(new URLSearchParams(), CAMPAIGN_ALLIED_VISION),
-      oreYield: CAMPAIGN_ORE_YIELD,
-    };
+  if (stored === null) return { ...initialLobbyOptions(new URLSearchParams()), oreYield: CAMPAIGN_ORE_YIELD };
   const params = new URLSearchParams(stored);
-  return initialLobbyOptions(params, onOffParam(params, 'alliedvision') ?? CAMPAIGN_ALLIED_VISION);
+  return {
+    ...initialLobbyOptions(params),
+    alliedVision: onOffParam(params, 'alliedvision') ?? STANDARD_ALLIED_VISION,
+  };
 }
 
 export function rememberCampaignRules(storage: RulesStorage | undefined, options: LobbyOptions): void {

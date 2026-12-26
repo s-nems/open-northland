@@ -7,7 +7,7 @@ import { groupFiles, type SoundIndex } from './bank.js';
  * already decoded. Tiers run from what the player hears first and waits for most (a click, an
  * order's answer or refusal) to what only fills the background (talk, terrain beds).
  */
-export const PRELOAD_TIERS = ['interface', 'jingle', 'action', 'chatter', 'ambient'] as const;
+const PRELOAD_TIERS = ['interface', 'jingle', 'action', 'chatter', 'ambient'] as const;
 export type PreloadTier = (typeof PRELOAD_TIERS)[number];
 
 /** The tiers the sample cache holds for the whole map: never evicted, however long since they rang. */
@@ -17,7 +17,7 @@ export const PINNED_PRELOAD_TIERS: ReadonlySet<PreloadTier> = new Set(['interfac
  * The bank's voice folders. A logic-sound group filed there is an animation's talk line, not a work
  * or combat sound, so it waits with the chatter.
  */
-export const TALK_FOLDERS: readonly string[] = ['humantalk/', 'generic/'];
+const TALK_FOLDERS: readonly string[] = ['humantalk/', 'generic/'];
 
 export interface PreloadEntry {
   readonly file: string;

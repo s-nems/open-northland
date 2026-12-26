@@ -468,8 +468,8 @@ class ResumableSearch {
     const nearRoad = fx.add(toGoal, toRoad);
     const inflated = fx.mul(nearRoad, ROAD_HEURISTIC_INFLATION);
     const bounded = fx.add(nearRoad, this.gap);
-    const viaRoad = inflated > bounded ? inflated : bounded;
-    return fx.mul(viaRoad < overGrass ? viaRoad : overGrass, LAND_ESTIMATE_INFLATION);
+    const viaRoad = fx.max(inflated, bounded);
+    return fx.mul(fx.min(viaRoad, overGrass), LAND_ESTIMATE_INFLATION);
   }
 }
 

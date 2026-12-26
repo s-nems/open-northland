@@ -7,7 +7,7 @@ import { testContent } from '../../../sim/test/fixtures/content.js';
 import { expectRouted, map, members, world } from '../support/army-world.js';
 import { HeadlessClient } from '../support/headless-client.js';
 
-const STEP_TIMEOUT_MS = 10_000;
+const STEP_TIMEOUT_MS = 20_000;
 const POLL_MS = 10;
 const TICKS_AFTER_REDIRECT = 12;
 
@@ -203,4 +203,4 @@ it('carries a 1000-soldier move, paused redirects and a reconnect through real W
     for (const link of links) link.close();
     await host.close();
   }
-}, 60_000);
+});

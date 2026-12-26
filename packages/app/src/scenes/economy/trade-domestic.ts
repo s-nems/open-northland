@@ -27,10 +27,10 @@ import { sceneTrader } from './trade.js';
 const MAP_W = 24;
 const MAP_H = 12;
 
-export const TRADE_DOMESTIC_A_AT = { x: 5, y: 5 } as const;
-export const TRADE_DOMESTIC_B_AT = { x: 17, y: 5 } as const;
+const TRADE_DOMESTIC_A_AT = { x: 5, y: 5 } as const;
+const TRADE_DOMESTIC_B_AT = { x: 17, y: 5 } as const;
 /** A warehouse of the settlement off the route, nearer A than B. */
-export const TRADE_DOMESTIC_C_AT = { x: 9, y: 9 } as const;
+const TRADE_DOMESTIC_C_AT = { x: 9, y: 9 } as const;
 const TRADER_AT = { x: 6, y: 8 } as const;
 /** The handcart the trader pulls, a cell beside the trader. */
 const CART_AT = { x: 7, y: 8 } as const;
@@ -42,7 +42,7 @@ export const TRADE_DOMESTIC_STOCK_A: ReadonlyMap<string, number> = new Map([
   ['spear_wooden', 7],
   ['food_simple', 20],
 ]);
-export const TRADE_DOMESTIC_STOCK_B: ReadonlyMap<string, number> = new Map([['armor_chain', 5]]);
+const TRADE_DOMESTIC_STOCK_B: ReadonlyMap<string, number> = new Map([['armor_chain', 5]]);
 /** Spears A holds too, so "osada" shows the trader reaching past A once A runs out. */
 export const TRADE_DOMESTIC_STOCK_C: ReadonlyMap<string, number> = new Map([['spear_wooden', 9]]);
 

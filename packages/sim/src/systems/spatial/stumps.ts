@@ -1,17 +1,18 @@
 import { Stump } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
-import { createRegionIndex, NO_REGION_EXTRA } from './region.js';
+import { createRegionIndex } from './region.js';
 
 /**
  * The per-world stump spatial index, so the placement-time razing scan reads only the stumps in a new
  * building's reserved zone instead of the whole map. Stumps are inert decor that never move, so the index
  * updates only on create and destroy.
  */
-const index = createRegionIndex(
-  Stump,
-  { verifier: 'stumpRegionIndex', plural: 'stumps', component: 'Stump', singular: 'stump' },
-  NO_REGION_EXTRA,
-);
+const index = createRegionIndex(Stump, {
+  verifier: 'stumpRegionIndex',
+  plural: 'stumps',
+  component: 'Stump',
+  singular: 'stump',
+});
 
 /** Every stump whose anchor node lies within the box `reach` nodes around `(hx, hy)`, ascending-id. A
  *  candidate superset, so pass a `reach` covering the building's reserved Chebyshev bound and keep the

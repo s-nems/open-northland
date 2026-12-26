@@ -6,7 +6,7 @@ import { CIVILIAN, spawnSettlerDirect } from '@open-northland/world/game/sandbox
 import type { SceneDefinition } from '../types.js';
 
 /** The closing page the winning rule opens, authored in the scene's catalog entry. */
-export const CLOSING_PAGE = 500;
+const CLOSING_PAGE = 500;
 /** Play runs a moment before the winning rule fires on a later pass. */
 const WIN_AFTER_SECONDS = 2;
 

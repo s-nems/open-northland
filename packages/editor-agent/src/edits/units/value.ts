@@ -48,7 +48,7 @@ export const MEMBER_GROUPS: Readonly<Record<UnitKind, GroupKind | null>> = {
  *  squad; more creates stand more. */
 export const MAX_UNIT_COUNT = 50;
 
-export const POSITION_TEXT =
+const POSITION_TEXT =
   '"hx,hy", or {"near": "hx,hy" | a place id | {"seat": n}, "max_distance"?} for the nearest node that takes the unit';
 
 /** Where a unit is written to stand: exactly on a node, or on the nearest node round an anchor. */

@@ -1,10 +1,37 @@
 import { readFileSync } from 'node:fs';
 import { afterAll, expect, vi } from 'vitest';
 
-/** Vitest setup for the app suite, before the others: test files share a worker, its page and its loaded
- *  modules. A file starts on an empty page, and one that mocks or reloads modules neither meets nor leaves
- *  behind modules bound to another file's fakes. */
-if (typeof document !== 'undefined') document.body.replaceChildren();
+/** Vitest setup for every project, before the others: test files share a worker, its globals, its page and
+ *  its loaded modules. A file starts on an empty page and leaves behind neither fake timers and stubs nor
+ *  modules bound to another file's fakes. Vitest restores the spies itself. */
+if (typeof document !== 'undefined') {
+  document.body.replaceChildren();
+  localStorage.clear();
+  sessionStorage.clear();
+  window.history.replaceState(null, '', '/');
+}
+
+afterAll(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+
+/** Whether Esc still reaches the window: what a file left open would take it from the next one's tests. */
+function escapeIsHeard(): boolean {
+  let heard = false;
+  const hear = (): void => {
+    heard = true;
+  };
+  window.addEventListener('keydown', hear);
+  document.documentElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  window.removeEventListener('keydown', hear);
+  return heard;
+}
+if (typeof document !== 'undefined')
+  afterAll(() => {
+    if (!escapeIsHeard()) throw new Error('This file leaves something open that takes Esc: dispose it');
+  });
 
 const { testPath } = expect.getState();
 if (testPath === undefined) throw new Error('clean-worker.ts: Vitest named no test file');

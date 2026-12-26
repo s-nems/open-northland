@@ -3,7 +3,7 @@ import { ASSET_MAX_BYTES, MAX_MAP_ASSET_BYTES, MAX_MAP_FILM_BYTES } from '../../
 import type { SubMapDocumentKind } from '../../src/files.js';
 import { SUB_MAP_CAMPAIGN_ID } from '../../src/ids.js';
 import { MAX_REVISION, MAX_SOURCE_FOLDER_CHARS } from '../../src/meta.js';
-import { HEALTH_SHARE_MAX_PCT, HITPOINT_PERCENT_MIN } from '../../src/script/lines.js';
+import { HEALTH_SHARE_MAX_PCT, HITPOINT_PERCENT_MIN } from '../../src/script/line-values.js';
 import { bitOfName, MASK_BITS, PERSON_TRAITS } from '../../src/script/masks.js';
 import { MAX_CONVERTED_BLANK_LINES } from '../../src/texts/briefing.js';
 import { MAX_TEXT_CHARS } from '../../src/texts/document.js';

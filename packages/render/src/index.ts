@@ -39,6 +39,12 @@ export {
   type StockCount,
 } from './data/hud/index.js';
 export {
+  type BodyLights,
+  bodyLights,
+  type NightLightLookup,
+  type VehicleLanternLookup,
+} from './data/lighting/night-openings.js';
+export {
   type MinimapFeature,
   type MinimapObjectLanes,
   type MinimapObjects,
@@ -104,7 +110,6 @@ export {
   visibleTileRange,
 } from './data/projection/index.js';
 export {
-  buildScene,
   buildSpriteScene,
   type ChimneyLookup,
   type ChimneyPoint,
@@ -168,6 +173,7 @@ export {
   type ResourceLevelRef,
   type ResourceLoopRef,
   type ResourceTypeBinding,
+  readSpriteAtlas,
   resolveBuildingDraw,
   resolveConstructionDraws,
   resolveResourceDraw,
@@ -222,6 +228,8 @@ export {
   type DecorLook,
   type DecorRow,
   type DecorRowChange,
+  type FlamePoint,
+  flamePoint,
   isDecorRow,
   type MapObjectSprite,
   mapObjectBounds,
@@ -257,14 +265,12 @@ export {
   LOST_GOAL_COLOUR,
   LOST_GOAL_OUTLINE,
   type LostGoalMarker,
-  lostGoalPose,
   MAP_PING_MS,
   type MapPing,
   makePlaceholderStack,
   makeSignStack,
   type OrderMarker,
   type OrderMarkerKind,
-  orderMarkerPose,
   type RallyBanner,
   type SettlerBubble,
   type SettlerBubbleGfx,
@@ -289,7 +295,6 @@ export {
 export { gpuAdapterName } from './gpu/pixi-app/gpu-adapter.js';
 export { createGpuFrameTimer, type GpuFrameTimer, type GpuSpan } from './gpu/pixi-app/gpu-frame-timer.js';
 export {
-  atlasSourceFromBitmap,
   type BackingDensity,
   type BackingDensitySetting,
   createPixiApp,
@@ -307,7 +312,7 @@ export {
 export type { BerthMark, PlacementGhost } from './gpu/placement/ghost.js';
 export type { GhostPlot } from './gpu/placement/ghost-plot.js';
 export type { OverlayBrush, PlacementOverlayCell, PlacementOverlayFrame } from './gpu/placement/overlay.js';
-export type { PlanRoadTextures } from './gpu/placement/plan-road.js';
+export { type PlanRoadTextures, REFUSED_TINT } from './gpu/placement/plan-road.js';
 export type { PlanStakeTextures } from './gpu/placement/plan-stake.js';
 export { WashGeometry, WashMesh } from './gpu/placement/wash-mesh.js';
 export type { RangeRing } from './gpu/selection/range-ring.js';
@@ -363,7 +368,7 @@ export {
   readable2dContext,
 } from './gpu/textures/drawable-resource.js';
 export type { AnchorRect, ErasedRegion } from './gpu/textures/erased-frame-cache.js';
-export { type HumanArmorPalettes, HumanPaletteLut, TEAM_HUMANS } from './gpu/textures/human-palette-lut.js';
+export { type HumanArmorPalettes, HumanPaletteLut } from './gpu/textures/human-palette-lut.js';
 export {
   colourRecolouredFrame,
   type DrawableFrame,

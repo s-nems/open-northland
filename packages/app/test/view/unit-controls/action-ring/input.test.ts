@@ -11,10 +11,10 @@ function command(id: ActionCommand['id']): ActionCommand {
   return found;
 }
 
-/** The ring input over a recording mount: every seam call lands in `calls`, in order. */
 /** Why the harness's ring greys out the son order. */
 const WITHHELD_REASON = 'Population limit';
 
+/** The ring input over a recording mount: every seam call lands in `calls`, in order. */
 function harness(mode: MenuMode, ringVisible = true, accepts = true) {
   const calls: string[] = [];
   let targets: readonly number[] = TARGETS;
@@ -33,6 +33,7 @@ function harness(mode: MenuMode, ringVisible = true, accepts = true) {
       return accepts;
     },
     cue: (cue) => calls.push(`cue ${cue}`),
+    orderCue: (cue) => calls.push(`order cue ${cue}`),
     openJobWindow: () => calls.push('openJobWindow'),
     closeMenu: () => {
       calls.push('closeMenu');
@@ -57,7 +58,7 @@ describe('action ring button presses', () => {
 
     input.press(command('sleep'), event);
 
-    expect(calls).toEqual(['closeMenu', `command sleep ${TARGETS.join(',')}`, 'cue confirm']);
+    expect(calls).toEqual(['closeMenu', `command sleep ${TARGETS.join(',')}`, 'order cue confirm']);
     expect(event.stopped).toBe(true);
   });
 

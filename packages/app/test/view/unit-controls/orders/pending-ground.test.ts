@@ -104,6 +104,15 @@ describe('pending ground order intent', () => {
     expect(commands).toEqual([attack, move([2], 30), move([2], 60, true)]);
   });
 
+  it('a coin drill replaces the unanswered walk ordered before it', () => {
+    const { pending, commands, submit } = fixture();
+    const walk = pending.begin([1], false);
+    const drill: PlayerCommand = { kind: 'orderCoinDrill', entity: entity(1), house: entity(80) };
+    submit(drill);
+    pending.settle(walk, () => submit(move([1], 30)));
+    expect(commands).toEqual([drill]);
+  });
+
   it('preserves a pending walk across stance, regeneration and home settings', () => {
     const { pending, commands, submit } = fixture();
     const ticket = pending.begin([1, 2], false);

@@ -10,11 +10,6 @@ import {
 import { STILL_CAMERA } from '../../../support/still-camera.js';
 
 beforeEach(() => {
-  // jsdom has no popover API, so the list's opening is a no-op.
-  const proto = HTMLElement.prototype as { showPopover?: () => void; hidePopover?: () => void };
-  proto.showPopover = () => undefined;
-  proto.hidePopover = () => undefined;
-  // jsdom lays out nothing and ships neither observer nor font set.
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -22,7 +17,6 @@ beforeEach(() => {
       disconnect(): void {}
     },
   );
-  Object.defineProperty(document, 'fonts', { configurable: true, value: { ready: Promise.resolve() } });
 });
 
 afterEach(() => {

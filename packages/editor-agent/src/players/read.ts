@@ -24,9 +24,9 @@ import { roomSeatsText, seatTitle } from './seats.js';
 import { modeLine, startLines } from './settings.js';
 import { flagsText, pairText, stancesText } from './stances.js';
 
-export const READ_PLAYERS_NAME = 'read_players';
+const READ_PLAYERS_NAME = 'read_players';
 
-export const ReadPlayersArgs = z.strictObject({
+const ReadPlayersArgs = z.strictObject({
   scope: z.string().optional(),
   seat: z.number().int().min(0).max(SEAT_MAX).optional(),
   detail: z.enum(['summary', 'full']).optional(),
@@ -38,7 +38,7 @@ type SeatEntry = ScriptDocument['seats'][number];
 const PLANNED_CONTROLS: ReadonlySet<string> = new Set(['computer', 'mapAi']);
 
 /** What each control means when the match starts; search_catalogue concept seats tells the rest. */
-export const CONTROL_MEANINGS: Readonly<Record<SeatControl, string>> = {
+const CONTROL_MEANINGS: Readonly<Record<SeatControl, string>> = {
   human: 'a person plays it, and left untaken it stands idle',
   room: 'the lobby decides: a person, the computer (its default in single player), or nobody (out of the match)',
   computer: "the game's computer player plays it",
@@ -172,7 +172,7 @@ export async function readPlayers(
   return answered(call, seatLines(call, scope, entry, detail === 'full').join('\n'));
 }
 
-export const READ_PLAYERS_DESCRIPTION = [
+const READ_PLAYERS_DESCRIPTION = [
   "Reads one scope's players: seats (control, tribe, colour, start, plan), stances, the ending, the mode and start settings, with the etags apply_edits needs. seat prints one seat in full, its plan's rows by index and id; detail \"full\" adds the plan's JSON.",
   'Example: {"seat": 2, "detail": "full"}',
   'Write them with apply_edits types stance, ending, mode, start and plan: search_catalogue in "entities", plan rows in "plan", concept "planOps".',

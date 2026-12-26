@@ -692,7 +692,7 @@ export const MILITARY: ArticleGroup = {
             'Where a piece would end beside another end of the wall without meeting it, the tool shows the few pieces that close the wall and lays them in one click.',
             'Builders raise a wall like a building: several work on one piece at once, and a piece takes as much work as it costs.',
             'The gate is a piece of its own. It opens and closes like a stockade gate. A finished gate starts in automatic mode.',
-            'A stone wall takes damage like a stockade, from the Building column, and a soldier treats it the same way.',
+            'A stone wall takes damage like a stockade, from the Building column, and a soldier treats it the same way. A destroyed piece or gate leaves a foundation, as a stockade does.',
             'A Defence wall that a map stands as a building stays a building. The dungeon walls on maps are scenery and cannot be torn down.',
           ],
         },

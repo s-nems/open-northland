@@ -219,15 +219,10 @@ export function mapSourceItem(
 
 /** The row the lobby opens on for map `mapId` of `sources`, as New Game lists it for a local game;
  *  null for a map it does not list there or does not play. */
-export function lobbyItemOf(
-  sources: readonly MapSource[],
-  mapId: string,
-  api: string,
-  lang: MapTextLanguage = currentLocale(),
-): MapSelectItem | null {
+export function lobbyItemOf(sources: readonly MapSource[], mapId: string, api: string): MapSelectItem | null {
   const source = sources.find((each) => each.entry.id === mapId);
   if (source === undefined) return null;
-  const item = mapSourceItem(source, api, lang);
+  const item = mapSourceItem(source, api);
   return item.refused === undefined && item.tutorialStep === undefined && listedIn(item, 'single')
     ? item
     : null;

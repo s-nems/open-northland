@@ -37,15 +37,15 @@ const SECONDS_PER_MINUTE = 60;
 /** How long after one scouting trip ends before the next sets out (authored): a remembered army's peak
  *  halves every two game minutes (`knowledge/intel`), so after eight it reads a sixteenth and the seat
  *  looks again. */
-export const SEA_SCOUT_INTERVAL_TICKS = 8 * SECONDS_PER_MINUTE * TICKS_PER_SECOND;
+const SEA_SCOUT_INTERVAL_TICKS = 8 * SECONDS_PER_MINUTE * TICKS_PER_SECOND;
 /** The most a trip sails before it turns home, and sails home before it lets the ship go (authored): a
  *  loop round a large island of the island maps with room to spare. */
 export const SEA_SCOUT_TRIP_TIMEOUT_TICKS = 20 * SECONDS_PER_MINUTE * TICKS_PER_SECOND;
 /** How long past {@link SEA_SCOUT_TRIP_TIMEOUT_TICKS} a ship still at sea on its way home keeps its trip
  *  open before the trip lets it go with its soldier aboard (authored). */
-export const SEA_SCOUT_STRANDED_GRACE_TICKS = SEA_SCOUT_TRIP_TIMEOUT_TICKS;
+const SEA_SCOUT_STRANDED_GRACE_TICKS = SEA_SCOUT_TRIP_TIMEOUT_TICKS;
 /** The sectors round the rival's island, one waypoint each: the eight octants about its coast's centre. */
-export const SEA_SCOUT_SECTORS = 8;
+const SEA_SCOUT_SECTORS = 8;
 
 /** The shore points `ship` can sail off on the rival's land outside every believed tower's reach. */
 function rivalShore(env: OperationEnv, ship: Entity, route: SeaRoute): HalfCellNode[] {
@@ -65,7 +65,7 @@ function rivalShore(env: OperationEnv, ship: Entity, route: SeaRoute): HalfCellN
 
 /** The octant, 0 to {@link SEA_SCOUT_SECTORS} - 1 clockwise from north, of the offset `(dx, dy)`, in
  *  integers so the choice is exact. */
-export function octantOf(dx: number, dy: number): number {
+function octantOf(dx: number, dy: number): number {
   const steep = Math.abs(dy) > Math.abs(dx);
   if (dx >= 0 && dy < 0) return steep ? 0 : 1;
   if (dx > 0 && dy >= 0) return steep ? 3 : 2;

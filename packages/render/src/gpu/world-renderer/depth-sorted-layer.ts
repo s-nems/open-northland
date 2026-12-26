@@ -29,7 +29,7 @@ const WIDE_BANDS_BELOW = 0.35;
 const BAND_WIDTH_HYSTERESIS = 0.03;
 
 /** The width a row-sorted band takes at camera `scale`, given the width it had. */
-export function bandWidthAt(scale: number, previous: number): number {
+function bandWidthAt(scale: number, previous: number): number {
   const below = previous === WIDE_BAND_WIDTH ? WIDE_BANDS_BELOW + BAND_WIDTH_HYSTERESIS : WIDE_BANDS_BELOW;
   return scale < below ? WIDE_BAND_WIDTH : NARROW_BAND_WIDTH;
 }

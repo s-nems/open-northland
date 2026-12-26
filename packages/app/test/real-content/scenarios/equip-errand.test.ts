@@ -14,7 +14,7 @@ import { hasRealIr, loadContentUnderTest } from '../helpers.js';
 const ERRAND_TICKS = 900;
 
 describe.runIf(hasRealIr())('equip errand on real content', () => {
-  it('a soldier ordered mead fetches it from a yard pile and wears it', { timeout: 30_000 }, async () => {
+  it('a soldier ordered mead fetches it from a yard pile and wears it', async () => {
     const { merge } = await loadContentUnderTest();
     const sim = createSceneSim(equipmentScene, { content: merge.content });
     sim.run(equipmentScene.runTicks);

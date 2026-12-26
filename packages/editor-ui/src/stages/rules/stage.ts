@@ -205,9 +205,8 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
   let scrolledFor: RuleId | null = null;
   /** The rule last open, which closing „Gotowe reguły” opens again. */
   let lastOpened: RuleId | null = null;
-  /** Whether the stage or „Przebieg” shows, and whether the terrain or the problems changed since the
-   *  last render while neither did: a closed stage draws them when it opens, not on every stamp of a
-   *  stroke or every check. */
+  /** Whether the stage or „Przebieg” shows, and whether the map or its problems changed since the last
+   *  render while neither did: a closed stage draws them when it opens, not on every step or check. */
   let shown = false;
   let flowShown = false;
   let behind = false;
@@ -218,6 +217,9 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
   const setDialog = (open: { close(): void } | null): void => {
     dialog = open;
   };
+  /** A passing note of a step, with „Cofnij”, which takes the step back. */
+  const toastUndo = (text: string): void =>
+    deps.toast(text, { label: words.shell.undo, run: deps.undo, undoesStep: true });
 
   const script = (): ScriptDocument => scope.script;
   const rules = (): Rule[] => script().folders.flatMap((folder) => folder.rules);
@@ -298,12 +300,8 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
       }
       const at = script().folders.findIndex((each) => each.id === folder);
       const name = listPanel.folderName(script().folders[at]?.label, at);
-      deps.toast(
+      toastUndo(
         madeText(words, made.length, formatMessage(words.rules.vocabulary.values.quoted, { text: name })),
-        {
-          label: words.shell.undo,
-          run: deps.undo,
-        },
       );
     },
     openPlayers: () => deps.openStage('players'),
@@ -411,6 +409,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     openRuleIn: deps.openRuleIn,
     commitPage: (edit, made) => commitScriptAndPageEdit(model, history, edit, made),
     toast: deps.toast,
+    toastUndo,
     scale: deps.scale,
     map,
     marks,
@@ -443,7 +442,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
           showRules: () => showFiltered('ending'),
           openPlayers: () => deps.openStage('players'),
           toast: deps.toast,
-          undo: deps.undo,
+          toastUndo,
           scale: deps.scale,
           dialog: setDialog,
         });
@@ -460,7 +459,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     commitEditor: (edit) => commitEndingEdit(model, history, edit),
     frame: deps.frame,
     toast: deps.toast,
-    undo: deps.undo,
+    toastUndo,
     scale: deps.scale,
     dialog: setDialog,
     focusName: () => opened.focusName(),
@@ -555,6 +554,8 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     },
     plan: deps.plan,
     presence(presence) {
+      // The window covers the form or moves it, and a menu left open under it would take the first Esc.
+      opened.closeMenu();
       flowShown = presence.kind !== 'closed';
       deps.flowPresence(presence);
       if (flowShown && behind) queueMicrotask(render);
@@ -678,7 +679,9 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     });
     setHidden(listPanel.element, tab !== 'rules');
     // In „Przebieg”'s pane the open rule's form shows whatever tab the panel shows.
-    setHidden(opened.element, tab !== 'rules' && flowWindow.formArea() === null);
+    const formHidden = tab !== 'rules' && flowWindow.formArea() === null;
+    if (formHidden) opened.closeMenu();
+    setHidden(opened.element, formHidden);
     for (const [own, thingTab] of things.all) {
       setHidden(thingTab.list, tab !== own);
       setHidden(thingTab.detail, tab !== own);
@@ -694,7 +697,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     recipesClosed = false;
     tab = 'rules';
     render();
-    recipes.open(recipe, true);
+    recipes.open(recipe);
   }
   /** „Gotowe reguły” pressed while they show: the rule open before them opens again, or with none the
    *  right column says nothing is open. */
@@ -754,7 +757,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
   const unlisten = model.listen((change) => {
     if (!touchesScope(change, scope.subMap)) return;
     steps.heard();
-    if (!seen() && change.kind !== 'document' && change.kind !== 'subMap') {
+    if (!seen()) {
       behind = true;
       return;
     }
@@ -828,6 +831,7 @@ export function createRulesStage(deps: RulesStageDeps): RulesStage {
     },
     left() {
       shown = false;
+      opened.closeMenu();
       deps.sounds.stop();
       flowWindow.left();
     },

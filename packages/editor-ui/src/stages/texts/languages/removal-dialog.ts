@@ -1,3 +1,4 @@
+import type { MapModel } from '@open-northland/editor/model';
 import type { LanguageRemoval } from '@open-northland/editor/texts';
 import { countText, formatMessage } from '@open-northland/i18n';
 import { type EditorDialog, openEditorDialog } from '../../../controls/dialog.js';
@@ -13,6 +14,7 @@ export interface RemovalDialogDeps {
   readonly language: string;
   readonly removal: LanguageRemoval;
   readonly localeTag: string;
+  readonly model: MapModel;
   /** The interface scale of the editor's plane, which the dialog's own plane takes. */
   readonly scale: number;
   readonly confirm: () => void;
@@ -37,6 +39,7 @@ export function openRemovalDialog(deps: RemovalDialogDeps): EditorDialog {
     title: formatMessage(words.title, { language: deps.language }),
     width: DIALOG_WIDTH,
     scale: deps.scale,
+    about: deps.model,
     closed: deps.closed,
     actions: {
       cancel: words.cancel,

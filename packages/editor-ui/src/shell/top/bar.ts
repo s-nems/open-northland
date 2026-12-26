@@ -3,7 +3,7 @@ import { formatMessage } from '@open-northland/i18n';
 import { GLYPH } from '@open-northland/ui/icons';
 import { button, element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import { quietTextField } from '@open-northland/ui/parts/text-field';
-import { showStored, writeStored } from '../../controls/stored-text.js';
+import { showStored, takeBackOnEscape, writeStored } from '../../controls/stored-text.js';
 import { TOAST_MS } from '../../controls/toast.js';
 import type { EditorMessages } from '../../i18n/index.js';
 import { SHELL_GLYPH } from '../glyphs.js';
@@ -89,18 +89,13 @@ export function createTopBar(
     else rename(typed);
     writeStored(name, stored);
   });
-  name.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || name.value === stored) return;
-    event.preventDefault();
-    writeStored(name, stored);
-    name.select();
-  });
-  const versions = button('editor-top__versions editor-versions-button', SHELL_GLYPH.history);
+  takeBackOnEscape(name, () => stored);
+  const versions = button('editor-top__versions editor-topchip editor-versions-button', SHELL_GLYPH.history);
   const versionsLabel = element('span', 'editor-versions-button__label');
   versions.append(versionsLabel);
   setHidden(versions, true);
   map.append(name, versions, refusal);
-  const scope = button('editor-top__scope editor-scope');
+  const scope = button('editor-top__scope editor-topchip editor-scope');
 
   const save = button('editor-top__save editor-save');
   const agent = button('editor-top__agent editor-agent');

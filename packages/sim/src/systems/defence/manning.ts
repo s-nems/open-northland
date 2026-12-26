@@ -7,7 +7,7 @@ import { isInside } from '../settlers/indoors.js';
  * running to. A manned settler sits the fight out and is not a target itself, and its building fires for
  * it; a claimant still crossing the ground is an ordinary civilian.
  */
-export function mannedShelter(world: World, e: Entity): Entity | null {
+function mannedShelter(world: World, e: Entity): Entity | null {
   const shelter = reachedShelter(world, e);
   // A claim outlives a razed building until the DefenceSystem sheds it, so reading a gone shelter as
   // unmanned keeps every reader that wants the building's Position off that ordering.

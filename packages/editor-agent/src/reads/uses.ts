@@ -5,7 +5,7 @@ import type { TextUse } from '@open-northland/editor/texts';
 import type { ConvertedView, Page } from '@open-northland/map-format';
 
 /** How many users a row names; the rest are counted. An agent design value. */
-export const MAX_NAMED_USERS = 8;
+const MAX_NAMED_USERS = 8;
 
 /** What names a thing: a rule (its lines or its objective), a seat's plan, a seat's name, a group's
  *  name, a counter's option, a button, a question or a briefing page; a file also the map's picture, the music

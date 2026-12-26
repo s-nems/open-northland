@@ -159,7 +159,7 @@ export function choiceList(
     root.append(field.element);
     // Enter picks the one entry the search leaves.
     input.addEventListener('keydown', (event) => {
-      if (event.key !== 'Enter' || left.length !== 1) return;
+      if (event.key !== 'Enter' || event.isComposing || left.length !== 1) return;
       event.preventDefault();
       drawn[0]?.row.click();
     });
@@ -172,6 +172,8 @@ export function choiceList(
   // The search, then the entries drawn.
   const stops = (): HTMLElement[] => [...(search === null ? [] : [search]), ...drawn.map((each) => each.row)];
   root.addEventListener('keydown', (event) => {
+    // An input method's arrows walk its candidates.
+    if (event.isComposing) return;
     if (event.target === search && (event.key === 'Home' || event.key === 'End')) return;
     const all = stops();
     const at = event.target instanceof HTMLElement ? all.indexOf(event.target) : -1;

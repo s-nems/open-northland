@@ -114,7 +114,7 @@ export function shownNote(
   return outcome === 'duplicate' && !feed.dismissed(pending) ? { pending, fresh: false } : null;
 }
 
-export function defaultMessageFeedState(): MessageFeedState {
+function defaultMessageFeedState(): MessageFeedState {
   return { level: DEFAULT_MESSAGE_LEVEL, nextId: 1, live: [], history: [] };
 }
 

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { constants, setPriority } from 'node:os';
 import { configDefaults, defineConfig } from 'vitest/config';
@@ -14,10 +15,25 @@ const MAX_WORKERS = 4;
 /** A hang guard only: a loaded four-core runner stretches a 6 s file past the 5 s default. Hooks that
  *  build a shared scenario get the same guard. */
 const TEST_TIMEOUT_MS = 120_000;
-const SHARED = { isolate: false, testTimeout: TEST_TIMEOUT_MS, hookTimeout: TEST_TIMEOUT_MS };
+/** The limit of `vi.waitFor` and `expect.poll`, whose default second is too short for a loaded machine. A
+ *  wait ends as soon as its condition holds, so only a failing one takes this long, and it fails before its
+ *  test times out, naming the condition. */
+const WAIT_TIMEOUT_MS = 20_000;
+const SHARED = {
+  isolate: false,
+  testTimeout: TEST_TIMEOUT_MS,
+  hookTimeout: TEST_TIMEOUT_MS,
+  provide: { waitTimeoutMs: WAIT_TIMEOUT_MS },
+  expect: { poll: { timeout: WAIT_TIMEOUT_MS } },
+};
 
-const APP_SETUP_FILES = [
+/** Every project loads these; the first cleans up after the worker's previous file. */
+const SETUP_FILES = [
   './packages/app/test/support/clean-worker.ts',
+  './packages/app/test/support/long-waits.ts',
+];
+const APP_SETUP_FILES = [
+  ...SETUP_FILES,
   './packages/app/test/support/silence-diag.ts',
   './packages/app/test/support/fixed-locale.ts',
   './packages/app/test/support/dom-shims.ts',
@@ -69,24 +85,36 @@ for (const file of [...SLOW_APP_TESTS, ...SLOW_CORE_TESTS]) {
 
 const DOM_ENVIRONMENT = /^\/\/ @vitest-environment jsdom$/m;
 
+/** Vitest drops this flag when a config names its own sequencer, so {@link EnvironmentSequencer} reads it. */
+const SHUFFLES_FILES = process.argv.some((arg) => /^--sequence\.shuffle(\.files)?(=true)?$/.test(arg));
+
 /**
  * Runs the files of one environment together. Vitest keeps a worker, with every module it has loaded,
  * only while the next queued file has the same environment; its own order by duration mixes them and
- * makes most app files load the app anew.
+ * makes most app files load the app anew. `--sequence.shuffle.files --sequence.seed=<n>` shuffles the
+ * files within an environment, to show a test that depends on the files before it.
  */
 class EnvironmentSequencer extends BaseSequencer {
   override async sort(files: TestSpecification[]): Promise<TestSpecification[]> {
-    const groups = Map.groupBy(await super.sort(files), ({ project, moduleId }) =>
+    const ordered = SHUFFLES_FILES ? this.shuffled(files) : await super.sort(files);
+    const groups = Map.groupBy(ordered, ({ project, moduleId }) =>
       JSON.stringify([project.name, DOM_ENVIRONMENT.test(readFileSync(moduleId, 'utf8'))]),
     );
     return [...groups.values()].flat();
   }
+
+  private shuffled(files: TestSpecification[]): TestSpecification[] {
+    const { seed } = this.ctx.config.sequence;
+    const rank = new Map(
+      files.map((file) => [file, createHash('sha256').update(`${seed}:${file.moduleId}`).digest('hex')]),
+    );
+    return files.toSorted((a, b) => ((rank.get(a) ?? '') < (rank.get(b) ?? '') ? -1 : 1));
+  }
 }
 
 /**
- * `app` needs setup files, `core` is the plain default run, each with a `-slow` twin, and `content`
- * is opt-in. No project isolates modules, so a test file must not depend on being the first to
- * import one.
+ * `app` needs a page and a language, `core` neither, each with a `-slow` twin, and `content` is opt-in.
+ * No project isolates modules, so a test file must not depend on being the first to import one.
  */
 export default defineConfig({
   resolve: { conditions: ['source', 'module', 'browser', 'development|production'] },
@@ -121,11 +149,12 @@ export default defineConfig({
           ...SHARED,
           include: ['{packages,tools}/*/test/**/*.test.ts'],
           exclude: [...configDefaults.exclude, 'packages/app/**', BROWSER_PACKAGE_TESTS, ...SLOW_CORE_TESTS],
+          setupFiles: SETUP_FILES,
         },
       },
       {
         extends: true,
-        test: { name: 'core-slow', ...SHARED, include: SLOW_CORE_TESTS },
+        test: { name: 'core-slow', ...SHARED, include: SLOW_CORE_TESTS, setupFiles: SETUP_FILES },
       },
       {
         extends: true,

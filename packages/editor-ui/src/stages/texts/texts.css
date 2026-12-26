@@ -376,7 +376,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.on-hud .editor-texts__hiddennote {
+.on-hud .editor-texts__pair :is(.editor-texts__hiddennote, .editor-fieldnote) {
   grid-column: 1 / -1;
 }
 .on-hud .editor-texts__single {

@@ -8,7 +8,13 @@ import {
 } from '@open-northland/data';
 import { type IdentityOffers, writtenIdentity } from '@open-northland/editor/objects';
 import type { AssortmentEntry } from './assortments.js';
-import type { CatalogueEntry, OwnedEntry, PersonEntry, SearchWords } from './entries.js';
+import {
+  type CatalogueEntry,
+  type OwnedEntry,
+  ofNation,
+  type PersonEntry,
+  type SearchWords,
+} from './entries.js';
 
 /** The tiles „Ludzie” shows a people's persons under, in their order: the soldier by weapon, the settler
  *  by trade or none, the woman, the child and the baby by sex. A hero stands on a tile of his own. */
@@ -114,8 +120,9 @@ export interface PeopleTiles {
   ): (CatalogueEntry | AssortmentEntry | PeopleTile)[];
   /** The tile `entry` is one pick of; undefined for an entry that stands on a tile of its own. */
   tileOf(entry: CatalogueEntry | AssortmentEntry): PeopleTile | undefined;
-  /** The tile of `tile`'s persons of people `tribe`; undefined where it has no tile of them. */
-  tileAt(tribe: string, tile: PersonTile): PeopleTile | undefined;
+  /** What stands for `entry` on people `nation`: the same kind of it, else, for a person it lacks, what
+   *  its tile of his places. */
+  alike(entry: OwnedEntry, nation: string): OwnedEntry | undefined;
   /** The person `tile` places now: the one picked last, else its first. */
   pickOf(tile: PeopleTile): OwnedEntry;
   /** `entry` is what its tile places from now on: the tile where it placed another before, else
@@ -152,6 +159,7 @@ export function createPeopleTiles(
     });
   }
   const picked = new Map<PeopleTile, OwnedEntry>();
+  const pickOf = (tile: PeopleTile): OwnedEntry => picked.get(tile) ?? tile.picks[0] ?? noPicks(tile);
   const tileOf = (entry: CatalogueEntry | AssortmentEntry): PeopleTile | undefined => {
     if (!isPerson(entry)) return undefined;
     const key = keyOf(entry);
@@ -168,8 +176,22 @@ export function createPeopleTiles(
       });
     },
     tileOf,
-    tileAt: (tribe, tile) => tiles.get(tileKey(tribe, tile)),
-    pickOf: (tile) => picked.get(tile) ?? tile.picks[0] ?? noPicks(tile),
+    alike(entry, nation) {
+      const { kind, slug, person } = entry;
+      const same = entries.find(
+        (each): each is OwnedEntry =>
+          each.thing === 'owned' &&
+          each.kind === kind &&
+          ofNation(each, nation) &&
+          (person === null
+            ? each.slug === slug
+            : each.person !== null && sameIdentity(each.person.identity, person.identity)),
+      );
+      if (same !== undefined || person === null || person.tile === null) return same;
+      const tile = tiles.get(tileKey(nation, person.tile));
+      return tile === undefined ? undefined : pickOf(tile);
+    },
+    pickOf,
     pick(entry) {
       const tile = tileOf(entry);
       if (tile === undefined || !isPerson(entry) || entry === (picked.get(tile) ?? tile.picks[0]))

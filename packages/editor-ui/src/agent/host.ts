@@ -1,5 +1,4 @@
 import {
-  type EditorAgentCallLog,
   type EditorAgentHost,
   logEditorAgentCalls,
   NO_MAP_REPLY,
@@ -74,11 +73,10 @@ const reportingSteps = (session: AgentSession, activity: AgentActivity): AgentSe
 /** The hosts of one page: one agent session while the page lasts, so the call after another map opened
  *  says the map changed, and one call at a time over every map. Switching the server off ends the
  *  session: a chat after it starts with no memory of the one before, and the worlds built for scopes
- *  no view shows go. Every call the page serves (`logCalls`) and every step is told to `activity`. */
+ *  no view shows go. Every call the page serves and every step is told to `activity`. */
 export function createEditorAgentHosts(
   onOff: (listener: () => void) => () => void = onEditorAgentOff,
   activity: AgentActivity = pageAgentActivity,
-  logCalls: (log: EditorAgentCallLog) => () => void = logEditorAgentCalls,
 ): {
   open<C extends object>(source: EditorAgentSource<C>): OpenEditorAgentHost;
 } {
@@ -90,7 +88,7 @@ export function createEditorAgentHosts(
     activity.switchedOff();
     for (const letGo of scopeWorlds) letGo();
   });
-  logCalls((name, args) => activity.begin(name, args, WRITE_TOOLS.has(name)));
+  logEditorAgentCalls((name, args) => activity.begin(name, args, WRITE_TOOLS.has(name)));
   let queue: Promise<unknown> = Promise.resolve();
   return {
     open<C extends object>(source: EditorAgentSource<C>): OpenEditorAgentHost {

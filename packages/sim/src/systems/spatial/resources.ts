@@ -2,11 +2,6 @@ import { Resource } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { type AnchoredFilter, createPartitionedRegionIndex, type RegionNearest } from './region.js';
 
-/**
- * The per-world resource spatial index over {@link Resource} nodes, plus the distinct-harvest-atomics
- * dormancy set, so a flag-bound gatherer's scan reads only the standing nodes near its flag. Members are
- * also bucketed by good, so a search for one good never reads another's nodes.
- */
 /** The distinct-harvest-atomics set, refcounted so a destroy drops an atomic only when its last node
  *  goes. */
 interface HarvestAtomics {
@@ -14,6 +9,11 @@ interface HarvestAtomics {
   readonly atomics: Set<number>;
 }
 
+/**
+ * The per-world resource spatial index over {@link Resource} nodes, plus the distinct-harvest-atomics
+ * dormancy set, so a flag-bound gatherer's scan reads only the standing nodes near its flag. Members are
+ * also bucketed by good, so a search for one good never reads another's nodes.
+ */
 const index = createPartitionedRegionIndex<HarvestAtomics>(
   Resource,
   { verifier: 'resourceRegionIndex', plural: 'resources', component: 'Resource', singular: 'resource' },
@@ -65,15 +65,14 @@ export function anyHarvestAtomicPresent(world: World, atomics: ReadonlySet<numbe
 }
 
 /** Every resource whose anchor node lies within the box `reach` nodes around `(hx, hy)`, ascending-id,
- *  narrowed to the harvest atomics in `atomics` when given and past the inner box `skipReach` when
- *  given. A candidate superset, so pass a `reach` covering the radius plus the largest work-cell offset. */
+ *  narrowed to the harvest atomics in `atomics` when given. A candidate superset, so pass a `reach`
+ *  covering the radius plus the largest work-cell offset. */
 export function resourcesNearNode(
   world: World,
   hx: number,
   hy: number,
   reach: number,
   atomics?: ReadonlySet<number>,
-  skipReach?: number,
 ): Entity[] {
   return index.near(
     world,
@@ -81,12 +80,11 @@ export function resourcesNearNode(
     hy,
     reach,
     atomics === undefined ? undefined : (atomic) => atomics.has(atomic),
-    skipReach,
   );
 }
 
 /** The resources {@link resourcesNearNode} lists, handed to `visit` with their anchor node in no
- *  particular order. */
+ *  particular order, less those in the inner box `skipReach` when given. */
 export function forEachResourceNear(
   world: World,
   hx: number,

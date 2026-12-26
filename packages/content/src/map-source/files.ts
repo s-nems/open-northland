@@ -35,7 +35,7 @@ export function minimapUrl(mapId: string): string {
 const JSON_TYPE = 'application/json';
 
 /** The media type a stored file is served as: its asset type, or JSON for a document. */
-export function mapFileContentType(suffix: MapFileSuffix): string {
+function mapFileContentType(suffix: MapFileSuffix): string {
   return assetOfSuffix(suffix)?.type ?? JSON_TYPE;
 }
 

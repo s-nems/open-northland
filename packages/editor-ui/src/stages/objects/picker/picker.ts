@@ -115,8 +115,8 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
   /** The chips' filter a search's first letter left for everything, which an emptied search gives back;
    *  null while no search runs or the author pressed a chip in it. */
   let beforeSearch: ObjectFilter | null = null;
-  /** Whether the field held a search as it was last read. */
-  let wasSearching = false;
+  /** The search as the field was last read, empty while none runs. */
+  let lastQuery = '';
   let recent: Entry[] = [];
   let chosen: Entry | null = null;
   let armed = true;
@@ -136,24 +136,33 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
   ];
   const takes = (entry: Entry): boolean => filterTakes(filter, sectionOf(entry));
   const searching = (): boolean => search.input.value.trim() !== '';
+  /** Set while a chip chooses its first kind: the list opens at its top, though taking the kind up
+   *  reveals it. */
+  let opening = false;
   /** The author pressed the chip of `next`. */
   const choose = (next: ObjectFilter): void => {
     filter = next;
     beforeSearch = null;
+    const held = chosen !== null && filterTakes(next, sectionOf(chosen));
+    // The list opens on the armed entry where it shows it, left where it is with that entry in view, else
+    // at its top.
+    if (searching() || !held) tiles.scrollTo(0);
     // Under a search a chip narrows the hits.
     if (searching()) {
       draw();
-      tiles.scrollTo(0);
       return;
     }
-    const held = chosen !== null && filterTakes(next, sectionOf(chosen));
     // Everything holds whatever is chosen; a department or a section arms its first kind otherwise.
     const first = next === 'all' ? undefined : picker.firstOf(next);
-    if (first !== undefined && !held) deps.onChoose(first, false);
-    else draw();
-    // The list opens on the armed entry where it shows it, else at its top.
+    if (first !== undefined && !held) {
+      opening = true;
+      try {
+        deps.onChoose(first, false);
+      } finally {
+        opening = false;
+      }
+    } else draw();
     if (held && chosen !== null) picker.reveal(chosen);
-    else tiles.scrollTo(0);
   };
   const nav = createTreeNav(
     words,
@@ -193,21 +202,25 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
     'editor-objects__search',
     () => {
       // A search's first letter turns to everything; emptied, it gives the chips back.
-      const now = searching();
-      if (now && !wasSearching) {
+      const query = search.input.value.trim();
+      if (query !== '' && lastQuery === '') {
         beforeSearch = filter;
         filter = 'all';
-      } else if (!now && beforeSearch !== null) {
+      } else if (query === '' && beforeSearch !== null) {
         filter = beforeSearch;
         beforeSearch = null;
       }
-      wasSearching = now;
+      // The best hits of another search stand first.
+      if (query !== '' && query !== lastQuery) tiles.scrollTo(0);
+      lastQuery = query;
       draw();
     },
   );
   search.input.addEventListener('keydown', (event) => {
+    // An input method's keys walk and take its candidates.
+    if (event.isComposing) return;
     if (event.key === 'ArrowDown' && tiles.focusFirst()) event.preventDefault();
-    if (event.key !== 'Enter' || event.isComposing) return;
+    if (event.key !== 'Enter') return;
     const first = shownNow().groups.flatMap((group) => group.entries)[0];
     if (first === undefined) return;
     event.preventDefault();
@@ -322,6 +335,7 @@ export function createPicker<Entry extends PickerEntry>(deps: PickerDeps<Entry>)
       return !known;
     },
     reveal(entry) {
+      if (opening) return;
       // Search shows the entry, browsing its tile.
       tiles.reveal(entry);
       tiles.reveal(kinds.tileOf(entry));

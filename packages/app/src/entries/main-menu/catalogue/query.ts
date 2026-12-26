@@ -80,13 +80,13 @@ function matchesText(row: CatalogueRow, words: readonly string[]): boolean {
   return hasWords(`${title}\n${author}\n${shortDescription}\n${fullDescription}`, words);
 }
 
-export function matchesPlayers(row: CatalogueRow, bucketId: string | null): boolean {
+function matchesPlayers(row: CatalogueRow, bucketId: string | null): boolean {
   if (bucketId === null) return true;
   const bucket = PLAYER_BUCKETS.find((candidate) => candidate.id === bucketId);
   return bucket !== undefined && row.playerCounts.some((count) => count >= bucket.min && count <= bucket.max);
 }
 
-export function matchesDownload(row: CatalogueRow, mode: DownloadMode): boolean {
+function matchesDownload(row: CatalogueRow, mode: DownloadMode): boolean {
   switch (mode) {
     case 'any':
       return true;
@@ -98,7 +98,7 @@ export function matchesDownload(row: CatalogueRow, mode: DownloadMode): boolean 
 }
 
 /** Whether the player can already play the entry and it offers nothing new to download. */
-export function isOwned(row: CatalogueRow): boolean {
+function isOwned(row: CatalogueRow): boolean {
   return row.status === 'installed' || row.status === 'updatable' || row.status === 'inGame';
 }
 
@@ -204,7 +204,7 @@ export function authorCounts(rows: readonly CatalogueRow[], compareLabels: Compa
 }
 
 /** An author counts among the prolific ones with this many listed packs. */
-export const PROLIFIC_AUTHOR_MIN_MAPS = 10;
+const PROLIFIC_AUTHOR_MIN_MAPS = 10;
 
 /** What the author picker lists: the prolific authors and everyone by name, or the matches of a
  *  typed name, the most prolific first. */

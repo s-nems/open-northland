@@ -5,12 +5,11 @@ import {
   HarvestedBy,
   MoveGoal,
   Position,
-  Resource,
   WorkFlag,
 } from '../../../../../src/components/index.js';
 import type { Entity } from '../../../../../src/ecs/world.js';
 import { ONE, positionOfNode, Simulation } from '../../../../../src/index.js';
-import { plannerSystem, stampResourceFootprint } from '../../../../../src/systems/index.js';
+import { plannerSystem } from '../../../../../src/systems/index.js';
 import { standingHouse } from '../../../../fixtures/buildings.js';
 import { grassCellMap } from '../../../../fixtures/terrain.js';
 import {
@@ -23,18 +22,10 @@ import {
 import {
   ctxOf,
   placeGroundDrop,
+  placeResource,
   placeWoodcutter,
   terrainOf,
 } from '../../../footprint/resource-footprint/support.js';
-
-/** A footprinted tree (walk-blocks its anchor; work cells left/right) at half-cell node (x,y). */
-function placeFootprintedTree(sim: Simulation, x: number, y: number): Entity {
-  const e = sim.world.create();
-  sim.world.add(e, Position, positionOfNode(x, y));
-  sim.world.add(e, Resource, { goodType: WOOD, remaining: 3, harvestAtomic: WOOD_ATOMIC });
-  expect(stampResourceFootprint(sim.world, sim.content, e, WOOD)).toBe(true);
-  return e;
-}
 
 describe('flag-bound gatherer - a drop on a blocked cell is left for later, not stranded on', () => {
   // The dense-field stall (magiczny_las, seat-2 stone collector, ~tick 4100): the last dig leaves the
@@ -60,7 +51,7 @@ describe('flag-bound gatherer - a drop on a blocked cell is left for later, not 
     const hut = sim.world.create();
     sim.world.add(hut, Position, positionOfNode(5, 1));
     sim.world.add(hut, Building, { ...standingHouse(sim.content, TEST_HUT, VIKING), built: ONE, level: 0 });
-    placeFootprintedTree(sim, 3, 1); // work cells (2,1)/(4,1) - reachable digging instead
+    placeResource(sim, WOOD, WOOD_ATOMIC, 3, 1); // work cells (2,1)/(4,1) - reachable digging instead
 
     plannerSystem(sim.world, ctxOf(sim));
 

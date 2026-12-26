@@ -10,12 +10,10 @@ export interface TribeArt {
   ready(tribes: readonly number[], looks?: Iterable<number>): Promise<void>;
 }
 
-/** The art of `sheet`, which holds the peoples of `loaded` already; `grew` tells the renderer the sheet
- *  took looks it lacked. */
+/** The art of `sheet`, which holds the peoples of `loaded` already. */
 export function createTribeArt(
   sheet: Pick<GrowingSpriteSheet, 'grow' | 'growLooks'>,
   loaded: readonly number[],
-  grew: () => void,
 ): TribeArt {
   const held = new Map<number, Promise<void>>(loaded.map((tribe) => [tribe, Promise.resolve()]));
   const loadedOf = (tribe: number): Promise<void> => {
@@ -30,12 +28,9 @@ export function createTribeArt(
     return loading;
   };
   const looksOf = (looks: Iterable<number>): Promise<void> =>
-    sheet.growLooks(looks).then(
-      (bound) => {
-        if (bound) grew();
-      },
-      (error: unknown) => diag.warn('content', `building art did not load (${String(error)})`),
-    );
+    sheet
+      .growLooks(looks)
+      .catch((error: unknown) => diag.warn('content', `building art did not load (${String(error)})`));
   return {
     ready: async (tribes, looks = []) => {
       await Promise.all([...tribes.map(loadedOf), looksOf(looks)]);

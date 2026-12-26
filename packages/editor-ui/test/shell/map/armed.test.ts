@@ -29,8 +29,9 @@ async function armedMap(grabs = false) {
   return { view, canvas, map, hints, kept, pointer };
 }
 
-/** Pointer `buttons`: the left alone, the middle alone, and both. */
+/** Pointer `buttons`: the left, the right and the middle alone, and the left with the middle. */
 const LEFT = 1;
+const RIGHT = 2;
 const MIDDLE = 4;
 const LEFT_AND_MIDDLE = LEFT | MIDDLE;
 
@@ -135,6 +136,27 @@ describe('the armed map', () => {
     press('pointerdown', 3, LEFT);
     press('pointerup', 3, 0);
     expect(point.picked).toEqual([[{ col: 3, row: 1 }, 0, false]]);
+  });
+
+  it('takes back the press the right button joins and stays armed, until a right press of its own', async () => {
+    const { canvas, map } = await armedMap();
+    const dropped = vi.fn();
+    const route = pick('range', true);
+    map.arm({ ...route.spec, dropped });
+    const press = (type: string, col: number, button: number, buttons: number) =>
+      canvas.dispatchEvent(
+        new MouseEvent(type, { clientX: col, clientY: 1, button, buttons, bubbles: true, cancelable: true }),
+      );
+    press('pointerdown', 1, 0, LEFT);
+    press('pointermove', 4, 0, LEFT);
+    // The browser tells the joining press as a move, then as a menu press.
+    press('pointermove', 4, 2, LEFT | RIGHT);
+    press('contextmenu', 4, 2, LEFT | RIGHT);
+    press('pointerup', 4, 0, RIGHT);
+    expect([route.picked, dropped.mock.calls.length, map.current() === null]).toEqual([[], 1, false]);
+    press('pointerdown', 4, 2, RIGHT);
+    press('contextmenu', 4, 2, RIGHT);
+    expect(map.current()).toBeNull();
   });
 
   it('waits on the banner, picks the middle of the view on Enter, and says whether the map keeps its room', async () => {

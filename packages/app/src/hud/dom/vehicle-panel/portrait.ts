@@ -61,7 +61,7 @@ export function orderTexts(
 }
 
 /** The status words around the carrier's name, which the strip shows as a link in their place. */
-export function pulledByParts(hold: HaulingCartHold): { before: string; after: string } {
+function pulledByParts(hold: HaulingCartHold): { before: string; after: string } {
   const [before = '', after = ''] = haulerStatusWords(hold).split('{porter}');
   return { before, after };
 }

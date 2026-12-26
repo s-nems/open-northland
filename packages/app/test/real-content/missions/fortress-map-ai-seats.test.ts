@@ -170,7 +170,7 @@ describe.runIf(hasRealIr())('the fortress map’s authored AI seats', () => {
     );
     expect(fortressOrders.some((entry) => entry.command.kind === 'assignWorker')).toBe(true);
     expect(fortressOrders.some((entry) => entry.command.kind === 'placeBuilding')).toBe(false);
-  }, 60_000);
+  });
 
   it('posts the garrison on its Defend lines and keeps every walk inside the fortress', async () => {
     const { sim, script } = await fortressWorld();
@@ -202,7 +202,7 @@ describe.runIf(hasRealIr())('the fortress map’s authored AI seats', () => {
     }
     // No raider has a man yet: their waves come with the mission script's flag.
     for (const seat of RAIDERS) expect(ownedSoldiers(sim, seat)).toBe(0);
-  }, 120_000);
+  });
 
   it('raises a raider’s wave at the keep on the script’s flag and marches it on the vikings’ base', async () => {
     const { sim } = await fortressWorld();
@@ -225,7 +225,7 @@ describe.runIf(hasRealIr())('the fortress map’s authored AI seats', () => {
         hexDistanceBetween(entry.command.x, entry.command.y, OBJECTIVE.x, OBJECTIVE.y) < 5,
     );
     expect(marches.length).toBeGreaterThanOrEqual(FIRST_WAVE);
-  }, 120_000);
+  });
 
   it('crews the keep’s catapults with the men beside them, and they shell a raider in reach', async () => {
     const { sim } = await fortressWorld();
@@ -270,5 +270,5 @@ describe.runIf(hasRealIr())('the fortress map’s authored AI seats', () => {
       }
     }
     expect(shot).toBe(true);
-  }, 120_000);
+  });
 });

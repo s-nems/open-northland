@@ -21,10 +21,18 @@ export type NameOutcome =
   | { readonly kind: 'notSaved'; readonly failure: SaveFailure }
   | { readonly kind: 'notKept'; readonly put: Exclude<VersionPut, { readonly kind: 'made' }> };
 
-/** How a restore ended: restored, or refused by the save of unsaved changes that goes first or by the
- *  restore itself. A map open in the editor is to be opened again, its undo history left behind. */
+/** What a restore did, by the names of two versions of the map: the one put back, and the automatic one
+ *  that keeps the map as it was before. */
+export interface RestoredVersion {
+  readonly version: string;
+  readonly before: string;
+}
+
+/** How a restore ended: restored, the map as it was before kept as version `before`, or refused by the
+ *  save of unsaved changes that goes first or by the restore itself. A map open in the editor is to be
+ *  opened again, its undo history left behind. */
 export type RestoreResult =
-  | { readonly kind: 'restored'; readonly mapId: string }
+  | { readonly kind: 'restored'; readonly mapId: string; readonly before: string }
   | { readonly kind: 'notSaved'; readonly failure: SaveFailure }
   | { readonly kind: 'refused'; readonly failure: RestoreFailure };
 
@@ -115,7 +123,9 @@ export function createStoredMapVersions(
   const list = (): Promise<readonly MapVersionEntry[]> => versions.list(mapId);
   const restored = async (name: string): Promise<RestoreResult> => {
     const outcome = await deps.library.restoreVersion(mapId, name, deps.stamp());
-    return outcome.restored ? { kind: 'restored', mapId } : { kind: 'refused', failure: outcome.failure };
+    return outcome.restored
+      ? { kind: 'restored', mapId, before: outcome.before }
+      : { kind: 'refused', failure: outcome.failure };
   };
   return {
     list,

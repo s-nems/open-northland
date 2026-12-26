@@ -31,7 +31,7 @@ const RGBA = 4;
  * Recolour the key areas of straight-alpha RGBA `pixels` in place. A key pixel keeps its own value and
  * whiteness (the shade and highlight steps the artwork painted) and takes `tint`'s hue: `0xRRGGBB`.
  */
-export function recolourKey(pixels: Uint8ClampedArray, tint: number): void {
+function recolourKey(pixels: Uint8ClampedArray, tint: number): void {
   const tr = (tint >> 16) & CHANNEL_MAX;
   const tg = (tint >> 8) & CHANNEL_MAX;
   const tb = tint & CHANNEL_MAX;

@@ -77,7 +77,6 @@ export const enNetwork = {
   confirmLeave: 'Leave',
   stay: 'Stay',
   banned: 'The host removed you from the room. You cannot join it again.',
-  retry: 'Retry',
   saveInvalid: 'This save cannot be used for this multiplayer map.',
   mapFilesDamaged:
     'A file of this map is damaged or missing in your copy: the room sends the map without pictures and recordings.',

@@ -532,7 +532,7 @@ export function terrainSamplingUniforms(source: TextureSource): UniformGroup {
 }
 
 /** Whether `source` takes the manual filter; pages one shaded mesh samples together must agree. */
-export function manualSampling(source: TextureSource): boolean {
+function manualSampling(source: TextureSource): boolean {
   return !(
     source.autoGenerateMipmaps ||
     source.mipLevelCount > 1 ||

@@ -342,7 +342,8 @@ resolved arguments participate; object key order does not. Scripts remain extern
 embedded in a save.
 The shared `packages/data/src/fingerprint/content.ts` function hashes canonical JSON with SHA-256,
 preserving table and array order while excluding installation paths, provenance, goods/job display
-names, locale, map inventory and sound data. It includes balance and content bindings as well as ids;
+names, locale, map inventory, sound data, and what only the picture or the editor reads: the render-only
+palettes, the night lights and vehicle lanterns, the editor's landscape groups and the vertex colour table. It includes balance and content bindings as well as ids;
 the sim memoizes it per content set. A lobby folds it with the authored goods and job names, so a
 lobby match is stricter than a save's.
 

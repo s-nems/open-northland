@@ -239,7 +239,7 @@ export class GroupRoutes {
       if (from === undefined || to === undefined) continue;
       const distance = nodeLatticeDistance(this.terrain, from, to);
       length = fx.add(length, distance);
-      cost = fx.add(cost, fx.mul(distance, this.terrain.routeWeightAt(to, 'land')));
+      cost = fx.add(cost, fx.mul(distance, this.terrain.routeWeightAt(to)));
     }
     const meanWeight = length === 0 ? ZERO : meanResistance(cost, length);
     return { blocked, path, meanWeight };

@@ -13,13 +13,13 @@ import {
 import { countText, formatMessage } from '@open-northland/i18n';
 import { LOBBY_HIDDEN_KEY, type ScriptDocument, SEAT_LINE_KEYS } from '@open-northland/map-format';
 import { GLYPH } from '@open-northland/ui/icons';
-import { button, element, setHidden, setStyleVar, setTip, write } from '@open-northland/ui/parts/dom';
+import { button, element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import { createSwitch } from '@open-northland/ui/parts/switch';
 import { KEY_ATTRIBUTE } from '../../controls/control-key.js';
 import { noteLine } from '../../controls/note.js';
 import { createTabRow } from '../../controls/tab-row.js';
 import { joinSentences } from '../../i18n/index.js';
-import { seatChipOf, seatNaming, seatText } from '../../shell/seat-ink.js';
+import { seatNaming, seatText } from '../../shell/seat-ink.js';
 import { countedLabel } from '../../units/list.js';
 import { buildingName, controlName } from '../../units/names.js';
 import { createOffersBlock } from '../../units/offers.js';
@@ -29,6 +29,7 @@ import { createIdentity } from './identity.js';
 import { createPapersBlock } from './papers.js';
 import type { StartPlacing } from './placing.js';
 import { PLAN_TABS, type PlanTab } from './plan/view.js';
+import { showSeatChip } from './seat-badge.js';
 import { rowKey } from './seat-row.js';
 import { createStartBlock } from './start-block.js';
 import type { PlayersView } from './view.js';
@@ -208,10 +209,7 @@ export function createSeatDetail(deps: SeatDetailDeps): SeatDetail {
   function show(view: PlayersView, entry: SeatEntry): void {
     shown = entry;
     const { seat } = entry;
-    const chip = seatChipOf(entry.color);
-    setStyleVar(badge, '--editor-seat-fill', chip.fill);
-    setStyleVar(badge, '--editor-seat-ink', chip.ink);
-    write(badge, String(seat));
+    showSeatChip(badge, seat, entry.color);
     write(heading, seatText(ctx.words.shell, seat, seatNaming(view, seat), 'start'));
     remove.setAttribute(KEY_ATTRIBUTE, rowKey(seat, 'remove'));
     const removeLabel = formatMessage(ctx.words.players.remove.label, { seat });

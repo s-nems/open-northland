@@ -3,7 +3,6 @@ import { IN_SET, NO_OBJECT } from '@open-northland/editor/model';
 import {
   type BuildingHouse,
   copiedLandscape,
-  type ErasedObjects,
   EVERY_OBJECT,
   type GroundCover,
   type HerdRefusal,
@@ -13,7 +12,9 @@ import {
   landscapeRefusal,
   type NewOwnedUnit,
   NO_COVER,
+  NO_OBJECTS,
   nodeIndex,
+  type ObjectSet,
   onLattice,
   type ShoalRefusal,
   shoalRefusal,
@@ -30,7 +31,6 @@ import { type PersonKit, withKit } from '../owned/placing-kit.js';
 import {
   groundWalks,
   NO_UNITS,
-  NOTHING_CLEARED,
   type Replaced,
   replacedOf,
   replacedWords,
@@ -44,7 +44,10 @@ import { runsAsLine } from './run.js';
  *  would not stand there, null where it would, what it takes off to stand there, and the unit a click
  *  places, shown before it is placed. */
 export interface OwnedTried {
-  readonly script: object;
+  /** The map's generation and the facts of the world shown as it was tried: that world is built behind
+   *  the edits. */
+  readonly generation: number;
+  readonly hexes: object;
   readonly entry: OwnedEntry;
   readonly owner: number | null;
   readonly kit: PersonKit | undefined;
@@ -52,7 +55,7 @@ export interface OwnedTried {
   readonly at: Tile;
   readonly replace: boolean;
   readonly refusal: string | null;
-  readonly cleared: ErasedObjects;
+  readonly cleared: ObjectSet;
   readonly unit: NewOwnedUnit | null;
   readonly shown: Unit | null;
 }
@@ -63,7 +66,7 @@ export interface OwnedTried {
 export interface Trial {
   readonly refusal: string | null;
   readonly cover: GroundCover;
-  readonly cleared: ErasedObjects;
+  readonly cleared: ObjectSet;
   readonly replaced: { readonly text: string; readonly warns: boolean } | null;
 }
 
@@ -71,13 +74,14 @@ export interface Trial {
 export const plainTrial = (refusal: string | null, cover: GroundCover = NO_COVER): Trial => ({
   refusal,
   cover,
-  cleared: NOTHING_CLEARED,
+  cleared: NO_OBJECTS,
   replaced: null,
 });
 
 export type PlaceTrialsDeps = Pick<
   PlaceToolDeps,
   | 'words'
+  | 'model'
   | 'scope'
   | 'grounds'
   | 'free'
@@ -127,8 +131,8 @@ export function createPlaceTrials(deps: PlaceTrialsDeps): PlaceTrials {
   const tag = bcp47Tag();
   /** The words of what a placement stands in place of: what `cleared` takes off, and `over`, what it
    *  takes off its own node. */
-  const replacedText = (cleared: ErasedObjects, over: Partial<Replaced> = {}): Trial['replaced'] => {
-    const none = cleared === NOTHING_CLEARED && over.objects === undefined && over.shoals === undefined;
+  const replacedText = (cleared: ObjectSet, over: Partial<Replaced> = {}): Trial['replaced'] => {
+    const none = cleared === NO_OBJECTS && over.objects === undefined && over.shoals === undefined;
     if (none) return null;
     return replacedWords(words, tag, replacedOf(scope, cleared, over), {
       kinds: deps.kinds,
@@ -148,7 +152,7 @@ export function createPlaceTrials(deps: PlaceTrialsDeps): PlaceTrials {
   const herdAt = (at: Tile, count: number): MapNode[] =>
     herdNodes(terrain, takenByUnits(), { hx: at.col, hy: at.row }, count, map.walkable);
   const herdPlan = (at: Tile, count: number, trial: Trial): MapNode[] => {
-    if (trial.cleared === NOTHING_CLEARED) return herdAt(at, count);
+    if (trial.cleared === NO_OBJECTS) return herdAt(at, count);
     const node = { hx: at.col, hy: at.row };
     const taken = new Set([...takenByUnits(), nodeIndex(terrain, at.col, at.row)]);
     return [node, ...herdNodes(terrain, taken, node, count - 1, map.walkable)];
@@ -173,12 +177,14 @@ export function createPlaceTrials(deps: PlaceTrialsDeps): PlaceTrials {
   /** The last trial of an owned unit, which a pointer resting on its node and the click there share. */
   let tried: OwnedTried | null = null;
   const ownedTrial = (at: Tile, entry: OwnedEntry, placing: Placing): OwnedTried => {
-    const { script } = scope;
+    const { generation } = deps.model;
+    const { hexes } = map.world();
     const { owner, kit } = placing;
     const house = placing.house ?? null;
     const replace = deps.replaces();
     const same =
-      tried?.script === script &&
+      tried?.generation === generation &&
+      tried.hexes === hexes &&
       tried.entry === entry &&
       tried.owner === owner &&
       tried.kit === kit &&
@@ -191,7 +197,7 @@ export function createPlaceTrials(deps: PlaceTrialsDeps): PlaceTrials {
     const unit =
       'refusal' in made || (made.kind !== 'person' && made.kind !== 'monster') ? made : withKit(made, kit);
     const node = { hx: at.col, hy: at.row };
-    const base = { script, entry, owner, kit, house, at, replace, cleared: NOTHING_CLEARED };
+    const base = { generation, hexes, entry, owner, kit, house, at, replace, cleared: NO_OBJECTS };
     if ('refusal' in unit) {
       tried = { ...base, refusal: unit.refusal, unit: null, shown: null };
       return tried;
@@ -224,7 +230,7 @@ export function createPlaceTrials(deps: PlaceTrialsDeps): PlaceTrials {
         const refusal = shoalRefusal(terrain, deps.grounds, shoal, over);
         if (refusal !== null) return plainTrial(unitRefusal(refusal));
         const held = over && terrain.fish.some(({ hx, hy }) => hx === at.col && hy === at.row);
-        return { ...plainTrial(null), replaced: held ? replacedText(NOTHING_CLEARED, { shoals: 1 }) : null };
+        return { ...plainTrial(null), replaced: held ? replacedText(NO_OBJECTS, { shoals: 1 }) : null };
       }
       case 'herd':
         return herdTrial(at, placing);
@@ -244,7 +250,7 @@ export function createPlaceTrials(deps: PlaceTrialsDeps): PlaceTrials {
     const hidden = thing?.kind === 'unit' && (unit === undefined || !shownUnits(scope.script)(unit));
     if (thing === null || hidden || !groundWalks(map.world(), at.col, at.row))
       return plainTrial(unitRefusal(refusal));
-    const cleared = withThing(NOTHING_CLEARED, thing);
+    const cleared = withThing(NO_OBJECTS, thing);
     return { refusal: null, cover: NO_COVER, cleared, replaced: replacedText(cleared) };
   };
   /** A landscape object's trial: on its node, over the very object it would be or a post's ground
@@ -272,7 +278,7 @@ export function createPlaceTrials(deps: PlaceTrialsDeps): PlaceTrials {
     if (terrain.lanes.roads[node] === IN_SET) return plainTrial(words.refusals.roadHere);
     const standing = takenByUnits().has(node) ? unitsOnNode(scope, at.col, at.row) : NO_UNITS;
     if (standing.hidden) return plainTrial(words.refusals.unitHere);
-    let cleared = NOTHING_CLEARED;
+    let cleared = NO_OBJECTS;
     for (const id of standing.shown) cleared = withThing(cleared, { kind: 'unit', id });
     const building = map.buildingAt(at.col, at.row);
     if (building !== null) {

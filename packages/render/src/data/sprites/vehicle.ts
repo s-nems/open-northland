@@ -11,7 +11,7 @@ export const VEHICLE_ATTACK_TICKS = 48;
 
 /** Where in its `period`-tick attack cycle a vehicle is at `tick`: counted from the sim's clip start when
  *  the snapshot carries one, else from the global cadence for a vehicle merely posed as attacking. */
-export function attackPhase(tick: number, clipStart?: number, period: number = VEHICLE_ATTACK_TICKS): number {
+function attackPhase(tick: number, clipStart?: number, period: number = VEHICLE_ATTACK_TICKS): number {
   const elapsed = clipStart === undefined ? tick : tick - clipStart;
   return ((elapsed % period) + period) % period;
 }
@@ -19,7 +19,7 @@ export function attackPhase(tick: number, clipStart?: number, period: number = V
 /** The tick of the attack clip to draw at `phase` of its `period`: the first frame while the vehicle
  *  settles before its shot (the sim holds the stone back by `VEHICLE_SHOT_SETTLE_TICKS`), then the
  *  whole clip over the rest of the period, so the throw meets the stone. */
-export function attackClipTick(phase: number, period: number): number {
+function attackClipTick(phase: number, period: number): number {
   const play = period - systems.VEHICLE_SHOT_SETTLE_TICKS;
   if (play <= 1) return phase;
   if (phase < systems.VEHICLE_SHOT_SETTLE_TICKS) return 0;
@@ -71,7 +71,7 @@ export function resolveVehicleYardSiteDraw(
 /** The drive clip a moving vehicle plays: per hauled good, then any-cargo, then empty, then the wait.
  *  A ship sails on its empty drive whatever it carries: its loaded drive is the furled hull, and the
  *  sails stay set until it moors (owner's choice). */
-export function vehicleMovingRef(look: VehicleLook, item: DrawItem): SpriteFrameRef {
+function vehicleMovingRef(look: VehicleLook, item: DrawItem): SpriteFrameRef {
   const loaded = item.carrying === true && look.afloat !== true;
   const byGood = loaded && item.carryGood !== undefined ? look.movingByGood?.[item.carryGood] : undefined;
   return byGood ?? (loaded ? look.loadedMoving : undefined) ?? look.moving ?? look.idle;

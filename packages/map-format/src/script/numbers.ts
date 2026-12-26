@@ -1,7 +1,7 @@
 import { ContentName, Count, Int32 } from '@open-northland/data';
 import { z } from 'zod';
 import { AreaId, CounterRef, GroupId, seatOr } from '../ids.js';
-import type { LineField } from './lines.js';
+import type { LineField } from './line-table.js';
 import { RuleSeat, THIS_SEAT } from './seats.js';
 
 /** The kinds of group, in the order a field of several lists them. */

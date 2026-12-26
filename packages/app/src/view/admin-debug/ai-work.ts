@@ -8,6 +8,7 @@ import {
   TICKS_PER_SECOND,
   type WorldSnapshot,
 } from '@open-northland/sim';
+import { seatNumber } from '@open-northland/world/game/match/seat-names';
 import { technologyName } from '@open-northland/world/game/technology';
 import type { AdminAiTable } from '../../hud/dom/admin-panel/model.js';
 
@@ -153,7 +154,7 @@ export function workTables(work: SeatWork, msgs: Messages): AdminAiTable[] {
         op.state,
         String(op.men),
         aim(op.aim),
-        op.owner === null ? NO_VALUE : formatMessage(copy.player, { player: op.owner }),
+        op.owner === null ? NO_VALUE : formatMessage(copy.player, { player: seatNumber(op.owner) }),
         op.range === null ? `${op.hx},${op.hy}` : `${op.hx},${op.hy} r${op.range}`,
         (op.inStateTicks / TICKS_PER_MINUTE).toFixed(1),
         op.reason ?? NO_VALUE,

@@ -74,12 +74,21 @@ export class MapViewLayer {
     private readonly pool: SpritePool,
   ) {}
 
+  /** Whether a view draws this frame. */
+  get shown(): boolean {
+    return this.views.length > 0;
+  }
+
   set(views: readonly MapViewFrame[]): void {
     this.views = views;
   }
 
   draw(scene: MapViewScene, world: MapViewWorld): void {
     for (const view of this.views) this.drawView(view, scene, world);
+  }
+
+  destroy(): void {
+    this.floor.destroy();
   }
 
   private drawView(view: MapViewFrame, scene: MapViewScene, world: MapViewWorld): void {

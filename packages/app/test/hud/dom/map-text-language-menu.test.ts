@@ -21,10 +21,6 @@ function mount(state: { enabled: boolean; choice: MissionBookLanguage }) {
 describe('mapTextLanguageMenu', () => {
   beforeEach(() => {
     setActiveLocale('eng');
-    // jsdom has no popover API, so the list's opening is a no-op.
-    const proto = HTMLElement.prototype as { showPopover?: () => void; hidePopover?: () => void };
-    proto.showPopover = () => undefined;
-    proto.hidePopover = () => undefined;
   });
 
   it('stores a pick and marks the stored choice on the next sync', () => {

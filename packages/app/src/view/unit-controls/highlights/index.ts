@@ -2,7 +2,6 @@ export {
   type AssignBuildingInfo,
   computeAssignHighlight,
   staffingOf,
-  tradeSlotsOf,
   workerGroupAt,
 } from './assign-highlight.js';
 export {
@@ -14,7 +13,7 @@ export {
 export {
   coinDrillHighlight,
   drillPick,
-  type OwnBuildingPick,
+  isVehicleYard,
   schoolPick,
   sitePick,
 } from './own-building-picks.js';

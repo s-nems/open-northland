@@ -26,7 +26,7 @@ import {
   type ComputerSeat,
   PATROL_DEFAULT_PAUSE_SECONDS,
 } from '../script/computer.js';
-import type { CASUALTY_TALLIES } from '../script/lines.js';
+import type { CASUALTY_TALLIES } from '../script/line-values.js';
 import { dressedInto, type LineScope, placeOf } from './lines.js';
 import type { LoweringNames } from './names.js';
 import { filled, named } from './refusal.js';

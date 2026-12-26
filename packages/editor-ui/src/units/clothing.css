@@ -60,35 +60,10 @@
   font: 700 11px / 12px var(--font-body);
   text-align: center;
 }
-/* The pick: the look worn on a field-like button, the chevron saying it opens the choice. */
+/* The pick (controls/controls.css) with the look worn on it. */
 .on-hud .editor-clothingpick {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  justify-self: start;
-  min-height: var(--editor-min-target);
   padding: 2px 10px 2px 2px;
-  border: 1px solid var(--wood-lo);
-  border-radius: 3px;
-  background: linear-gradient(#1b2823, #22322c);
   color: var(--text-hi);
-  cursor: var(--cursor-pointer, pointer);
-}
-.on-hud .editor-clothingpick:hover {
-  border-color: var(--bronze);
-}
-.on-hud .editor-clothingpick::after {
-  content: "";
-  width: 6px;
-  height: 6px;
-  margin: 0 2px 3px;
-  border: solid var(--bronze);
-  border-width: 0 2px 2px 0;
-  rotate: 45deg;
-}
-.on-hud .editor-clothingpick[aria-expanded="true"]::after {
-  margin-block: 3px 0;
-  rotate: 225deg;
 }
 /* A look worn, beside its name. */
 .on-hud .editor-clothing__worn {

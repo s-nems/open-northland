@@ -86,7 +86,7 @@ export interface LabConfig {
   readonly out: string | null;
 }
 
-export const DEFAULT_LAB_CONFIG: Omit<LabConfig, 'links'> = {
+const DEFAULT_LAB_CONFIG: Omit<LabConfig, 'links'> = {
   mapId: 'magiczny_las',
   save: null,
   humans: 2,
@@ -297,10 +297,4 @@ export function parseLabArgs(argv: readonly string[]): LabConfig {
     links[client] = link;
   }
   return { ...config, links, chaos: chaos === undefined ? [] : chaosEvents(chaos, config.humans) };
-}
-
-/** A config with every human on `profile`, for callers that build one in code. */
-export function labConfig(overrides: Partial<LabConfig> & { readonly humans: number }): LabConfig {
-  const links = overrides.links ?? Array.from({ length: overrides.humans }, () => linkOf(DEFAULT_PROFILE));
-  return { ...DEFAULT_LAB_CONFIG, ...overrides, links };
 }

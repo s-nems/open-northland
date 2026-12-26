@@ -18,7 +18,7 @@ const STANCE_MODE: Readonly<Record<Stance, number>> = {
 const STANCES: readonly Stance[] = ['attack', 'defend', 'ignore'];
 
 /** The segment a stance lights; null for flight or a unit the sim has not stamped yet. */
-export function stanceSegment(mode: number | null): Stance | null {
+function stanceSegment(mode: number | null): Stance | null {
   return STANCES.find((stance) => STANCE_MODE[stance] === mode) ?? null;
 }
 

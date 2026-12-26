@@ -5,9 +5,10 @@ import { BloodSurfaceSprite, bloodSurface, surfaceOf } from '../../../src/gpu/bl
 import { BloodSurfaces, MAX_BLOOD_SURFACES } from '../../../src/gpu/blood/surfaces.js';
 import * as masks from '../../../src/gpu/sprite-pool/picking/alpha-mask.js';
 import { DepthSortedLayer } from '../../../src/gpu/world-renderer/depth-sorted-layer.js';
+import { pixelMask } from '../../support/alpha-mask.js';
 
 const drop: BloodDrop = { vx: 4, vy: 0, rise: 20, lift: 0.2, delay: 0.5, flight: 6, size: 1.5 };
-const solid = { width: 64, height: 64, bits: new Uint8Array(512).fill(255) };
+const solid = pixelMask(new Uint8Array(64 * 64 * 4).fill(255), 64, 64);
 function sprite(root: Container, x = 10, y = -25): BloodSurfaceSprite {
   const texture = new Texture({
     source: new TextureSource({ width: 64, height: 64 }),
@@ -34,7 +35,7 @@ describe('blood meeting scenery', () => {
     expect(hit?.age).toBeGreaterThan(drop.delay);
     expect(hit?.age).toBeLessThan(drop.flight);
     vi.spyOn(masks, 'alphaMaskOf').mockImplementation((source) =>
-      source === front.texture.source ? { ...solid, bits: new Uint8Array(512) } : solid,
+      source === front.texture.source ? pixelMask(new Uint8Array(64 * 64 * 4), 64, 64) : solid,
     );
     expect(surfaces.trace(drop, 0, 0)?.surface.sprite).toBe(back);
     root.destroy({ children: true });

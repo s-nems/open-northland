@@ -77,7 +77,7 @@ import { missionGroupGone } from './targets.js';
  *  either a probe is unknown (format rule semantics, clause 10). Content nests 2 deep and makes at
  *  most 54 probes a pass, so neither binds a real map; they stop a crafted one doubling its work per level. */
 export const MAX_RULE_PROBE_DEPTH = 8;
-export const MAX_RULE_PROBES_PER_PASS = 1024;
+const MAX_RULE_PROBES_PER_PASS = 1024;
 
 function probeMission(pass: MissionPass, index: number): boolean | undefined {
   const made = pass.probes ?? 0;

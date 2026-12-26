@@ -1,16 +1,11 @@
 import { VEHICLE_SHIP_BIG, VEHICLE_SHIP_SMALL } from '@open-northland/content/catalog/ids/index';
-import { JOB_CARRIER } from '@open-northland/content/catalog/jobs';
-import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '@open-northland/content/catalog/terrain';
-import {
-  type CellTerrainMap,
-  cellAnchorNode,
-  components,
-  playerCommand,
-  type Simulation,
-} from '@open-northland/sim';
-import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
+import { cellAnchorNode, components, playerCommand, type Simulation } from '@open-northland/sim';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import { spawnVehicleDirect } from '@open-northland/world/game/sandbox/index';
+import { ownVehicles } from '../sandbox-queries.js';
+import { groundWithWater } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
+import { ORDER_SEQUENCE, seatCommander } from './fleet.js';
 
 /**
  * Two crewed ships sail straight up and down open water side by side, the small one north and the big
@@ -31,18 +26,8 @@ const BIG_COLUMN = 12;
  *  margin: eighteen rows of open water are about eighteen column steps of six ticks. */
 const OUTWARD_ORDER_TICK = 4;
 const RETURN_ORDER_TICK = 280;
-/** Claims positions no session transport hands out for those ticks. */
-const ORDER_SEQUENCE = 1_000_000;
 
 const { WALK_DIRECTION } = components;
-
-function seaTerrain(): CellTerrainMap {
-  const typeIds = new Array<number>(MAP_W * MAP_H);
-  for (let y = 0; y < MAP_H; y++) {
-    for (let x = 0; x < MAP_W; x++) typeIds[y * MAP_W + x] = x >= SHORE_X ? TERRAIN_IMPASSABLE : TERRAIN_OPEN;
-  }
-  return { width: MAP_W, height: MAP_H, typeIds };
-}
 
 /** A ship of `type` at cell (`column`, `fromRow`) with a carrier seated aboard as its commander, ordered
  *  to (`column`, `toRow`) and back again. */
@@ -57,15 +42,7 @@ function crewedShip(
   const vehicle = spawnVehicleDirect(sim, type, column, fromRow, { facing: WALK_DIRECTION.E });
   const from = cellAnchorNode(column, fromRow);
   const to = cellAnchorNode(column, toRow);
-  sim.enqueueSetup({
-    kind: 'spawnSettler',
-    jobType: JOB_CARRIER,
-    tribe: PRIMARY_TRIBE,
-    owner: HUMAN_PLAYER,
-    x: from.hx,
-    y: from.hy,
-    vehicle: { x: from.hx, y: from.hy, inside: true },
-  });
+  seatCommander(sim, { x: column, y: fromRow });
   for (const [tick, goal] of [
     [OUTWARD_ORDER_TICK, to],
     [RETURN_ORDER_TICK, from],
@@ -85,7 +62,7 @@ function build(sim: Simulation): void {
 
 /** Whether the local player's ship of `type` stands on cell (`column`, `row`) facing `facing`. */
 function shipAt(sim: Simulation, type: number, column: number, row: number, facing: number): boolean {
-  const ship = sim.vehiclesOf(HUMAN_PLAYER).find((v) => v.vehicleType === type);
+  const [ship] = ownVehicles(sim, type);
   const goal = cellAnchorNode(column, row);
   return ship?.at?.hx === goal.hx && ship.at.hy === goal.hy && ship.facing === facing;
 }
@@ -93,7 +70,7 @@ function shipAt(sim: Simulation, type: number, column: number, row: number, faci
 export const vehicleShipColumnScene: SceneDefinition = {
   id: 'vehicle-ship-column',
   seed: 23,
-  terrain: seaTerrain(),
+  terrain: groundWithWater(MAP_W, MAP_H, (x) => x >= SHORE_X),
   build,
   runTicks: RETURN_ORDER_TICK - 1,
   initialZoom: 0.8,

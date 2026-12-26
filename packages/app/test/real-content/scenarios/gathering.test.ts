@@ -108,5 +108,5 @@ describe.runIf(hasRealIr())('gathering cycle over merged real content', () => {
     expect(looseGood(sim, wood.typeId)).toBeLessThanOrEqual(gathering.yieldPerNode);
     // A per-tick-invariant run over real content takes seconds even idle; the budget is a hang-guard
     // sized for a CPU-contended full parallel run (the 5s default timed out under machine load).
-  }, 120_000);
+  });
 });

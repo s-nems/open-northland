@@ -17,7 +17,7 @@ import { parseArgs } from './args.js';
 export const MAX_CATALOGUE_LIMIT = 500;
 /** The longest query a search reads: words, names and short phrases fit well within it. An agent
  *  design value. */
-export const MAX_QUERY_CHARS = 200;
+const MAX_QUERY_CHARS = 200;
 
 export const SearchCatalogueArgs = z.strictObject({
   query: z.string().max(MAX_QUERY_CHARS).optional().describe('words or names; empty lists "in"'),

@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DecodeLimitError } from '../../src/limit.js';
-import {
-  decodeMapDat,
-  decodeMapSize,
-  encodeMapDat,
-  encodeMapSize,
-  HOIX_MARKER,
-  tagToId,
-} from '../../src/mapdat/index.js';
+import { decodeMapDat, decodeMapSize, HOIX_MARKER } from '../../src/mapdat/index.js';
+import { encodeMapDat, encodeMapSize, tagToId } from '../fixtures/mapdat.js';
 import { le32 } from '../support/bytes.js';
 
 describe('decodeMapDat', () => {

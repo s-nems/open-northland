@@ -19,6 +19,7 @@ import { stubDiplomacyMap } from '../../support/tool-panel-stubs/diplomacy-map.j
 import { stubDiplomacyWindow } from '../../support/tool-panel-stubs/diplomacy-window.js';
 import { stubKnowledgeWindow } from '../../support/tool-panel-stubs/knowledge-window.js';
 import { stubMissionBook } from '../../support/tool-panel-stubs/mission-book.js';
+import { OPEN_GROUND } from '../../support/tool-panel-stubs/placement-seams.js';
 import { stubPlacementStrip } from '../../support/tool-panel-stubs/placement-strip.js';
 import { stubResidentsWindow } from '../../support/tool-panel-stubs/residents-window.js';
 import { stubStatisticsWindow } from '../../support/tool-panel-stubs/statistics-window.js';
@@ -46,12 +47,13 @@ function mountSurfaces() {
   const strip = stubPlacementStrip();
   let windows: ToolWindows | null = null;
   const placement = createPlacementController({
+    ...OPEN_GROUND,
+    wallKit: [],
     ctx,
     strip,
     labelByType: new Map([[BUILDING_JOINERY, 'Joinery']]),
     enqueue: () => undefined,
     screenToTile: () => ({ col: 1, row: 1 }),
-    canPlaceAt: () => true,
     tribe: VIKING,
     owner: 0,
     // As the mount wires it: a cancelled placement brings the construction window back.

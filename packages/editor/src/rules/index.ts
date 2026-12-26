@@ -19,7 +19,6 @@ export {
   derivedLink,
   drawableKinds,
   drawLink,
-  drawnLine,
   listedKinds,
   namedEnd,
   type OrderDrop,
@@ -47,8 +46,6 @@ export {
 } from './flow/neighbourhood.js';
 export { type PlanCard, type PlanRaiser, type PlanRow, planFlow, type TaskCounts } from './flow/plans.js';
 export {
-  ARC_LANES,
-  ARC_ROWS,
   type CurveLimits,
   type FlowRoute,
   type FlowRoutes,
@@ -134,7 +131,6 @@ export {
   deleteCounter,
   isSharedCounter,
   listedCounters,
-  NEW_COUNTER_START,
   setCounterStart,
   setCounterValues,
   shareCounter,
@@ -374,7 +370,6 @@ export {
 } from './script/used-by.js';
 export { declaresVerdict, endsByLastStanding, type Verdict } from './script/victory-rows.js';
 export { type CatalogueSearch, catalogueSearch, searchCatalogue } from './search.js';
-export { vocabularyProblems } from './sentences/check.js';
 export { entryExample } from './sentences/example.js';
 export { entrySentence, goalSentence, resultSentence } from './sentences/line.js';
 export {

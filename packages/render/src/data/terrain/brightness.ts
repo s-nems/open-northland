@@ -47,7 +47,7 @@ export function scaleColour(colour: number, factor: number): number {
   if (factor === 1) return colour;
   const ch = (shift: number): number => {
     const scaled = Math.round(((colour >> shift) & 0xff) * factor);
-    return (scaled > 0xff ? 0xff : scaled) << shift;
+    return Math.min(scaled, 0xff) << shift;
   };
   return ch(16) | ch(8) | ch(0);
 }

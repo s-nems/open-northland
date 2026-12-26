@@ -23,6 +23,7 @@ import {
   type SandboxPerson,
   spawnSettlerDirect,
 } from '@open-northland/world/game/sandbox/index';
+import { standPalisade } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
 
 /**
@@ -81,28 +82,6 @@ const SCRIPTED_SEQUENCE = Number.MAX_SAFE_INTEGER;
 const { Damaged, Health, Owner, Palisade, Position, Settler, Stockpile, UnderConstruction, WallFoundation } =
   components;
 
-function standingPalisade(
-  sim: Simulation,
-  gfxIndex: number,
-  hx: number,
-  hy: number,
-  owner = HUMAN_PLAYER,
-): Entity {
-  const terrain = sim.terrain;
-  if (terrain === undefined) throw new Error('palisade scene requires terrain');
-  const type = systems.palisadeType(terrain, gfxIndex);
-  if (type === undefined) throw new Error(`palisade scene has no fallback record ${gfxIndex}`);
-  const entity = systems.createPalisade(sim.world, type, {
-    x: hx,
-    y: hy,
-    tribe: PRIMARY_TRIBE,
-    owner,
-    underConstruction: false,
-  });
-  if (entity === null) throw new Error(`palisade scene could not create record ${gfxIndex}`);
-  return entity;
-}
-
 function atNode(sim: Simulation, e: Entity, hx: number, hy: number): boolean {
   const p = sim.world.get(e, Position);
   const node = nodeOfPosition(p.x, p.y);
@@ -134,12 +113,12 @@ function enemySoldierSouthOfBarrier(sim: Simulation): boolean {
   return false;
 }
 
-export function palisadeBreachIsOpen(sim: Simulation): boolean {
+function palisadeBreachIsOpen(sim: Simulation): boolean {
   const wall = palisadeAt(sim, BREACH.hx, BREACH.hy);
   return wall === null || sim.world.has(wall, WallFoundation);
 }
 
-export function raiderCrossedBreach(sim: Simulation): boolean {
+function raiderCrossedBreach(sim: Simulation): boolean {
   return enemySoldierSouthOfBarrier(sim);
 }
 
@@ -147,16 +126,16 @@ function build(sim: Simulation): void {
   let breach: Entity | null = null;
   let gate: Entity | null = null;
   for (let hx = 0; hx < MAP_W * 2; hx++) {
-    const wall = standingPalisade(sim, PALISADE_WALL_GFX_INDEX, hx, BARRIER_HY);
+    const wall = standPalisade(sim, hx, BARRIER_HY);
     if (hx === BREACH.hx) breach = wall;
     if (hx === GATE.hx) gate = wall;
   }
   if (breach === null) throw new Error('palisade scene did not create its breach target');
   if (gate === null) throw new Error('palisade scene did not create its gate conversion target');
 
-  standingPalisade(sim, PALISADE_WALL_GFX_INDEX, CONNECTION_HUB.hx, CONNECTION_HUB.hy);
+  standPalisade(sim, CONNECTION_HUB.hx, CONNECTION_HUB.hy);
   for (const neighbour of hexNeighboursOf(CONNECTION_HUB.hx, CONNECTION_HUB.hy)) {
-    standingPalisade(sim, PALISADE_WALL_GFX_INDEX, neighbour.hx, neighbour.hy);
+    standPalisade(sim, neighbour.hx, neighbour.hy);
   }
 
   // These neighbouring anchors deliberately pass through the normal placement check. Their build

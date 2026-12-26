@@ -690,7 +690,7 @@ export const MILITARY: ArticleGroup = {
             'Würde ein Stück neben einem anderen Ende der Mauer enden, ohne es zu treffen, zeigt das Werkzeug die wenigen Stücke, die die Mauer schließen, und setzt sie mit einem Klick.',
             'Baumeister errichten eine Mauer wie ein Gebäude: An einem Stück arbeiten mehrere zugleich, und ein Stück braucht so viel Arbeit, wie es kostet.',
             'Das Tor ist ein eigenes Stück. Es öffnet und schließt wie ein Palisadentor. Ein fertiges Tor steht gleich im Automatikmodus.',
-            'Eine Steinmauer bekommt Schaden wie eine Palisade, aus der Spalte Gebäude, und ein Soldat behandelt sie genauso.',
+            'Eine Steinmauer bekommt Schaden wie eine Palisade, aus der Spalte Gebäude, und ein Soldat behandelt sie genauso. Ein zerstörtes Stück oder Tor hinterlässt ein Fundament, wie bei der Palisade.',
             'Eine Mauer, die eine Karte als Gebäude hinstellt, bleibt ein Gebäude. Die Kerkermauern auf Karten sind Kulisse und lassen sich nicht einreißen.',
           ],
         },

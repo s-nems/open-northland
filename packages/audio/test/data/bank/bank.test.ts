@@ -9,6 +9,7 @@ import { buildSoundIndex } from '../../../src/index.js';
  * The sound index build: the raw bank's lookups plus the ground→ambient joins that bridge a ground
  * pattern's `editGroups` (or a cell `typeId`'s representative pattern) to the pattern-GROUP-keyed beds.
  */
+
 /** A second id the hammer group answers to, as `Stone Ore` lists three. */
 const STONE_SOUND = 3;
 

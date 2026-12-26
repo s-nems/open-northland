@@ -4,21 +4,17 @@ import type { LifeHeart } from '@open-northland/render';
 // The Pixi-free entry: the root barrel would drag Pixi into headless callers.
 import { isIndoorSettler, ONE } from '@open-northland/render/data';
 import {
+  bucketedWhere,
   bucketsReach,
-  type EntitySnapshot,
   entityById,
   indexesOf,
-  type SnapshotIndexSpec,
   type TileBox,
-  TileBuckets,
   type WorldSnapshot,
-  walkLegReach,
 } from '@open-northland/sim';
 import {
   healthOf,
   isSettler,
   ownerPlayerOf,
-  placedPositionOf,
   positionOf,
   type SnapshotEntity,
   settlerTribeOf,
@@ -94,35 +90,14 @@ function collectCandidates(snapshot: WorldSnapshot, box: TileBox, inputs: LifeHe
   return count;
 }
 
-/** The owned units that may wear a heart whatever the selection, bucketed by `Position`: every owned
- *  animal (the stock test is content's, so the reader applies it). A walker's new leg lands in `swapAll`,
- *  which re-buckets a held unit with its new object. */
-const UNASKED_WEARERS: SnapshotIndexSpec<TileBuckets<EntitySnapshot>> = {
-  name: 'heart wearers',
-  reads: { values: ['Settler', 'Owner', 'Health'], presence: ['Person', 'Position'] },
-  empty: () => new TileBuckets(),
-  differs: (held, fresh) => held.differenceFrom(fresh),
-  add: placeWearer,
-  remove: (buckets, e) => {
-    buckets.delete(e.id);
-  },
-  replace: (buckets, _previous, next) => placeWearer(buckets, next),
-  // Most touched entities are ones this index never holds.
-  swapAll: (buckets, nexts, current) => {
-    buckets.eachHeld(nexts, current, (next) => {
-      const pos = placedPositionOf(next);
-      if (pos !== undefined)
-        buckets.move(next.id, next, pos.x / ONE, pos.y / ONE, walkLegReach(next.components.Position));
-    });
-  },
-};
-
-function placeWearer(buckets: TileBuckets<EntitySnapshot>, e: EntitySnapshot): void {
-  const pos = placedPositionOf(e);
-  if (pos !== undefined && mayWearUnasked(e)) {
-    buckets.set(e.id, e, pos.x / ONE, pos.y / ONE, walkLegReach(e.components.Position));
-  } else buckets.delete(e.id);
-}
+/** The owned units that may wear a heart whatever the selection: every owned animal (the stock test is
+ *  content's, so the reader applies it). */
+const UNASKED_WEARERS = bucketedWhere(
+  mayWearUnasked,
+  'heart wearers',
+  { values: ['Settler', 'Owner', 'Health'], presence: ['Person'] },
+  'few',
+);
 
 function mayWearUnasked(e: SnapshotEntity): boolean {
   if (!isSettler(e) || ownerPlayerOf(e) === undefined || settlerTribeOf(e) === undefined) return false;

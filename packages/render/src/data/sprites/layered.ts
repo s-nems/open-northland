@@ -30,33 +30,18 @@ function fillFrameIndex(fillOneBased: number, frameCount: number): number {
   return Math.min(frameCount, Math.max(1, fillOneBased)) - 1;
 }
 
-const finishedKeyCache = new WeakMap<BuildingLookBinding, ReadonlySet<string>>();
-
 /**
  * Every finished-building sprite a binding can draw, across every look, stage and skin, so the crop-path
- * construction rise can drop a stage that reuses another tier's finished-home bob. Memoized per binding
- * until {@link buildingArtGrew} says it took more looks.
+ * construction rise can drop a stage that reuses another tier's finished-home bob.
  */
 export function finishedBuildingBobKeys(binding: BuildingLookBinding): ReadonlySet<string> {
-  let keys = finishedKeyCache.get(binding);
-  if (keys === undefined) {
-    const set = new Set<string>();
-    for (const art of binding.byLook) {
-      for (const stage of art?.stages ?? []) {
-        for (const body of stage.bodies) set.add(bobKey(unwrapBobRef(body)));
-      }
+  const keys = new Set([bobKey(unwrapBobRef(binding.default))]);
+  for (const art of binding.byLook) {
+    for (const stage of art?.stages ?? []) {
+      for (const body of stage.bodies) keys.add(bobKey(unwrapBobRef(body)));
     }
-    set.add(bobKey(unwrapBobRef(binding.default)));
-    keys = set;
-    finishedKeyCache.set(binding, keys);
   }
   return keys;
-}
-
-/** `binding` took the art of more looks in place: its finished sprites are gathered again on the next
- *  ask. */
-export function buildingArtGrew(binding: BuildingLookBinding): void {
-  finishedKeyCache.delete(binding);
 }
 
 /** The palette skin a building draws from a lane listed per skin, picked by its entity id. An id-less

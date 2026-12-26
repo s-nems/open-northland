@@ -33,6 +33,8 @@ export interface MenuSavesPanel {
   readonly store: SaveStore;
   /** The panel's one flow at a time, reporting on its status line. */
   readonly run: FlowRunner;
+  /** Aborts when the panel goes, while a flow of its may still run. */
+  readonly signal: AbortSignal;
   /** Left of the status line. */
   readonly leading: HTMLElement;
   /** Right of the status line, the primary last. */
@@ -116,6 +118,7 @@ export function menuSavesPanel(opts: MenuSavesPanelOptions): MenuSavesPanel {
     browser,
     store,
     run,
+    signal: scope.signal,
     leading,
     actions,
     refresh,

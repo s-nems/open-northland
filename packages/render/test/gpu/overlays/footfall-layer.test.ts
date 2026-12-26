@@ -110,7 +110,7 @@ describe('FootfallLayer', () => {
     expect(layer.container.children).toHaveLength(0);
   });
 
-  it('leaves nothing for a jump, a road, a stand or a body that is not a person', () => {
+  it('leaves nothing for a jump, a road, a stand, a body no person or one placed anew at a standing clock', () => {
     const { layer, step } = setup();
     step(ROAD_HX - 1, ROAD_HY, 8);
     step(ROAD_HX, ROAD_HY, 9);
@@ -118,6 +118,8 @@ describe('FootfallLayer', () => {
     step(12, 2, 11);
     step(12, 2, 12);
     step(13, 2, 13, false);
+    step(2, 2, 14);
+    step(3, 2, 14);
     expect(layer.container.children).toHaveLength(0);
   });
 

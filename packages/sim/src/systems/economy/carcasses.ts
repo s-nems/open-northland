@@ -3,7 +3,7 @@ import { KilledBy, Position, Resource, type ResourceLayer, ResourceLayers } from
 import type { Component, Entity, World } from '../../ecs/world.js';
 import { nodeOfPosition, positionOfNode } from '../../nav/halfcell.js';
 import { ringSearch, STAND_SEARCH_CAP } from '../../nav/ring-search.js';
-import type { NodeId } from '../../nav/terrain/index.js';
+import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import type { SystemContext } from '../context.js';
 import {
   anchorOnlyFootprint,
@@ -64,14 +64,23 @@ export function evictCarcassesFromFootprint(world: World, ctx: SystemContext, bu
   const terrain = ctx.terrain;
   if (terrain === undefined) return;
   const body = walkBlockedBodyOf(world, ctx, terrain, building);
-  if (body === null) return;
+  if (body !== null) evictCarcassesFromCells(world, ctx, terrain, body);
+}
+
+/** {@link evictCarcassesFromFootprint} over cells that already block, such as a finished wall's body. */
+export function evictCarcassesFromCells(
+  world: World,
+  ctx: SystemContext,
+  terrain: TerrainGraph,
+  body: ReadonlySet<NodeId>,
+): void {
   const buried: Entity[] = [];
   for (const cell of body) {
     const { x, y } = terrain.coordsOf(cell);
     for (const e of resourcesAtNode(world, x, y)) if (world.has(e, KilledBy)) buried.push(e);
   }
   if (buried.length === 0) return;
-  const blocked = dynamicBlockOverlay(world, ctx, terrain); // includes this building's own body
+  const blocked = dynamicBlockOverlay(world, ctx, terrain); // includes the body itself
   const doors = buildingDoorwayNodes(world, ctx, terrain);
   for (const carcass of canonicalById(buried)) {
     const pos = world.get(carcass, Position);

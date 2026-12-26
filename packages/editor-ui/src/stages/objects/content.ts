@@ -53,8 +53,22 @@ const REWARD_GROUP: Readonly<
   vehicle: 'vehicles',
 };
 
-/** What the Obiekty stage reads of the content and of the map's drawn landscape. A chest's reward
- *  names a paper as the game would hand it out with papers allowed. */
+/** What the stage reads of the content alone, whatever map it shows. */
+type ReadContent = Omit<ObjectsContent, 'sprite'>;
+
+/** What was read last of each content, and what of the game's texts it was read in. */
+const contentRead = new WeakMap<
+  ContentSet,
+  {
+    readonly ir: ContentIr;
+    readonly uiString: UiString;
+    readonly words: EditorMessages['objects'];
+    readonly read: ReadContent;
+  }
+>();
+
+/** What the Obiekty stage reads of the content and of the map's drawn landscape. The content is read once
+ *  for every view of it, as each switch to a sub-map and back makes one. */
 export function objectsContent(
   ir: ContentIr,
   content: ContentSet,
@@ -62,6 +76,21 @@ export function objectsContent(
   landscape: Pick<DrawnLandscape, 'sprite'>,
   words: EditorMessages['objects'],
 ): ObjectsContent {
+  let held = contentRead.get(content);
+  if (held === undefined || held.ir !== ir || held.uiString !== uiString || held.words !== words) {
+    held = { ir, uiString, words, read: readContent(ir, content, uiString, words) };
+    contentRead.set(content, held);
+  }
+  return { ...held.read, sprite: (name, level) => landscape.sprite(name, level) };
+}
+
+/** A chest's reward names a paper as the game would hand it out with papers allowed. */
+function readContent(
+  ir: ContentIr,
+  content: ContentSet,
+  uiString: UiString,
+  words: EditorMessages['objects'],
+): ReadContent {
   let buildings: ReadonlyMap<number, string> | null = null;
   let units: UnitPictures | null = null;
   const unitPictures = (): UnitPictures => (units ??= createUnitPictures(ir));
@@ -111,7 +140,6 @@ export function objectsContent(
     listedLevels: listedLevels(content.landscapeGroups, landscapeKinds),
     grounds: mapGroundTable(ir),
     measure: objectMeasure(kinds, woodTrees(ir, content.goods)),
-    sprite: (name, level) => landscape.sprite(name, level),
     chestReward(kind, contents) {
       const reward = systems.resolveChestReward(content, kind, contents).kind;
       const label = chestRewardLabel(naming, kind, contents);

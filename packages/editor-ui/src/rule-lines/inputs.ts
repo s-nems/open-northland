@@ -174,6 +174,8 @@ export function typedText(spec: TextSpec): {
   const changed = (): boolean => input.value !== spec.text;
   const take = (): boolean => spec.take(input.value);
   input.addEventListener('keydown', (event) => {
+    // An input method's Enter takes its candidate, not the text.
+    if (event.isComposing) return;
     if (event.key === ENTER) {
       event.preventDefault();
       take();

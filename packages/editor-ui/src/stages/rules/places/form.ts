@@ -22,7 +22,6 @@ import {
   movedPlaces,
   type NodePlace,
   type Place,
-  type RuleId,
   type ScriptDocument,
 } from '@open-northland/map-format';
 import { button, element, setHidden, write } from '@open-northland/ui/parts/dom';
@@ -37,11 +36,11 @@ import { typedNumber } from '../../../rule-lines/inputs.js';
 import { CLICKED_SIZE, DRAGS, MIN_SIZE, previewOf } from '../../../rule-lines/map-picks.js';
 import { focusBack } from '../../../shell/map/armed.js';
 import { createShowOnMap } from '../../../shell/map/show-on-map.js';
-import { field, HOME_ATTRIBUTE, numberControl, selectControl } from '../form/fields.js';
+import { field, numberControl, selectControl } from '../form/fields.js';
 import { rangedLabel, typedTexts } from '../form/parts.js';
 import { createThingHead } from '../things/head.js';
 import { explanationOf } from '../things/section.js';
-import type { ThingActions } from '../things/tab.js';
+import type { ThingActions, ThingForm } from '../things/tab.js';
 import { createLineUses } from '../things/uses.js';
 import { createSeatNodes } from './seat-nodes.js';
 
@@ -73,14 +72,10 @@ export interface PlaceFormDeps {
   readonly follow: (place: Place) => void;
 }
 
-export interface PlaceForm {
-  readonly element: HTMLElement;
-  show(place: NodePlace): void;
-  focusName(): void;
+export interface PlaceForm extends ThingForm<NodePlace> {
   /** After an undo or redo took `was` to `place`: the keyboard on its name, or on the number that
    *  changed. */
   focusChanged(was: NodePlace | undefined, place: NodePlace): void;
-  focusRule(rule: RuleId): boolean;
 }
 
 /** The choice of a place that follows no group. */
@@ -105,25 +100,17 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
   const { form } = words;
   const root = element('article', 'editor-thing editor-place');
   root.tabIndex = -1;
-  root.setAttribute(HOME_ATTRIBUTE, '');
   let shown: NodePlace | null = null;
 
   const head = createThingHead({
-    deleteLabel: words.things.delete,
-    explain: words.things.explainThing,
-    empty: words.things.nameEmpty,
-    taken: words.slots.taken,
+    words,
     rename: (typed) => (shown === null ? null : deps.actions.rename(shown.id, typed)),
     delete: () => {
       if (shown !== null) deps.actions.delete(shown.id);
     },
     home: () => root,
-    perSeat: {
-      label: words.things.perSeat,
-      tip: words.things.perSeatTip,
-      set: (on) => {
-        if (shown !== null) deps.commit(setPerSeat(deps.script(), shown.id, on));
-      },
+    perSeat: (on) => {
+      if (shown !== null) deps.commit(setPerSeat(deps.script(), shown.id, on));
     },
   });
   const offMap = element('p', 'editor-thing__warning');
@@ -150,7 +137,6 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
     if (moved !== undefined) deps.follow(moved);
   };
   const inputs = new Map<Spot, HTMLInputElement>();
-  const notes: HTMLElement[] = [];
   const numbers = (spot: Spot, label: string) => {
     const note = createNote(true);
     const control = numberControl<NodePlace>({
@@ -163,7 +149,6 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
       texts: typedTexts(form, 'number'),
       write: (value) => writeSpot({ [spot]: value }),
     });
-    notes.push(note.element);
     inputs.set(spot, control.input);
     // What the author types is drawn at once; it becomes a step when kept.
     control.input.addEventListener('input', () => {
@@ -171,12 +156,7 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
       setHidden(note.element, true);
       preview();
     });
-    const shownField = field(
-      rangedLabel(form, label, bounds[spot], false),
-      control.element,
-      form.units.hexes,
-      note,
-    );
+    const shownField = field(rangedLabel(form, label, bounds[spot]), control.element, form.units.hexes, note);
     return { control, element: shownField.element, label: shownField.label };
   };
   const x = numbers('hx', words.slots.fields.x);
@@ -337,8 +317,6 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
     element: root,
     show(place) {
       const kind = place.kind;
-      // What the fields said of another place's numbers goes with it.
-      if (place.id !== shown?.id) for (const note of notes) setHidden(note, true);
       shown = place;
       head.show({
         field: own.names[kind],
@@ -357,7 +335,7 @@ export function createPlaceForm(deps: PlaceFormDeps): PlaceForm {
         const label = own.sizes[kind];
         size.control.show(place, true);
         size.control.input.setAttribute('aria-label', label);
-        write(size.label, rangedLabel(form, label, bounds.size, false));
+        write(size.label, rangedLabel(form, label, bounds.size));
       }
       const covers = coversMap(place, nodes);
       setHidden(size.element, kind === 'point' || covers);

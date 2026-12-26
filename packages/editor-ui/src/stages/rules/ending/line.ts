@@ -25,7 +25,6 @@ import { button, element, setAttribute, setHidden, setTip, write } from '@open-n
 import type { DropdownChoice } from '@open-northland/ui/parts/dropdown';
 import { openEditorDialog } from '../../../controls/dialog.js';
 import { createNote, noteLine } from '../../../controls/note.js';
-import type { ToastActions } from '../../../controls/toast.js';
 import { type EditorMessages, joinSentences } from '../../../i18n/index.js';
 import type { GuardedMap } from '../../../marks/rule-marks.js';
 import type { ContentChoice } from '../../../reading/choices.js';
@@ -66,9 +65,9 @@ export interface EndingLineDeps {
   /** Show on the Reguły tab the rules that declare a win or a defeat. */
   readonly showRules: () => void;
   readonly openPlayers: () => void;
-  readonly toast: (text: string, actions?: ToastActions) => void;
-  /** Undo the last step, as the toast's „Cofnij” does. */
-  readonly undo: () => void;
+  readonly toast: (text: string) => void;
+  /** A passing note of a step, with „Cofnij”. */
+  readonly toastUndo: (text: string) => void;
   readonly scale: () => number;
   /** The dialog the line opened, while it is open; null once it closed. */
   readonly dialog: (open: { close(): void } | null) => void;
@@ -262,8 +261,7 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
     if (edit.removed.folder !== null && goneName !== null)
       parts.push(formatMessage(own.removed, { folder: goneName }));
     parts.push(...sideEffects(edit));
-    if (parts.length > 0)
-      deps.toast(joinSentences(words.shell, parts), { label: words.shell.undo, run: deps.undo });
+    if (parts.length > 0) deps.toastUndo(joinSentences(words.shell, parts));
   }
 
   /** What an ending edit did beside its rules: lines of other rules it emptied, goal table rows it took
@@ -350,7 +348,7 @@ export function createEndingLine(deps: EndingLineDeps): EndingLine {
       const again = choice === 'mainBuilding' ? own.pendingAgainBuildings : own.pendingAgain;
       const said = [reading.written === 'none' ? formatMessage(own.pending, { folder }) : again];
       said.push(...sideEffects(edit));
-      deps.toast(joinSentences(words.shell, said), { label: words.shell.undo, run: deps.undo });
+      deps.toastUndo(joinSentences(words.shell, said));
     },
   };
 }

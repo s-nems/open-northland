@@ -24,7 +24,7 @@ export const CatalogConvertedMap = z.strictObject({
 export type CatalogConvertedMap = z.infer<typeof CatalogConvertedMap>;
 
 /** Why an entry has no playable maps; the server-side `MapImportError` kinds plus a failed download. */
-export const CatalogConversionFailure = z.enum([
+const CatalogConversionFailure = z.enum([
   'no-map',
   'too-large',
   'unsupported-archive',

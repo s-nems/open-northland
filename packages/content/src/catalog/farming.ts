@@ -19,7 +19,7 @@ export const FIELD_GROWTH_STAGES = 5;
  *  the cut pile's valency to 1 (`wheat (growing)` `transition 11 28 1 1 0`, `herbmine` `transition 11 34
  *  1 1 0`), and a pile's valency is its unit count (`wheat (harvested)` piles up by +1 to
  *  `maximumValency 5`). */
-export const FIELD_YIELD_PER_FIELD = 1;
+const FIELD_YIELD_PER_FIELD = 1;
 
 /** Strokes a novice farmer plays per reaped field, transcribed from `humanjobexperiencetypes.ini` type 46
  *  "farmer wheat" `baserepeatcounter 2`. Original behavior: the reap clip's transform event is the stroke

@@ -154,12 +154,6 @@ export function versionsButtonText(
   return { label: shown, tip: formatMessage(words.chipTip, { version: shown }) };
 }
 
-/** The automatic version the newest restore kept of the map as it was before, the way back from it;
- *  undefined for a map no restore kept one of. */
-export function beforeRestoreVersion(entries: readonly MapVersionEntry[]): MapVersionEntry | undefined {
-  return entries.find((entry) => entry.kind === 'auto' && entry.reason === 'beforeRestore');
-}
-
 /** What the editor says once version `name` of `entries` was restored; the version is named as a
  *  question names it, or by its file name where it is gone. */
 export function restoredNotice(

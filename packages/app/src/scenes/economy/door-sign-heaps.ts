@@ -4,12 +4,8 @@ import { BUILDING_POTTERY, GOOD_WOOD } from '@open-northland/content/catalog/ids
 import { JOB_COLLECTOR } from '@open-northland/content/catalog/jobs';
 import { components, type Entity, type Simulation, systems } from '@open-northland/sim';
 import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
-import {
-  assignmentPriority,
-  buildingDef,
-  placeBuiltSandboxBuilding,
-  spawnSettlerDirect,
-} from '@open-northland/world/game/sandbox/index';
+import { placeBuiltSandboxBuilding, spawnSettlerDirect } from '@open-northland/world/game/sandbox/index';
+import { hire } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
 
 const { Building, JobAssignment, Stockpile } = components;
@@ -41,8 +37,7 @@ function build(sim: Simulation): void {
     });
   }
   const potter = spawnSettlerDirect(sim, JOB_COLLECTOR, POTTER.x, POTTER.y, HUMAN_PLAYER, SARACEN);
-  const jobPriority = assignmentPriority(buildingDef(sim, BUILDING_POTTERY)?.workers);
-  sim.enqueueSetup({ kind: 'assignWorker', entity: potter, building: pottery, jobPriority });
+  hire(sim, potter, pottery, BUILDING_POTTERY);
 }
 
 function potteryOf(sim: Simulation): Entity | undefined {

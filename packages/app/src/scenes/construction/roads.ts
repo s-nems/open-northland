@@ -37,7 +37,7 @@ export const ROADS_RUN_TICKS = 3_000;
 const { RoadSite, Stockpile } = components;
 
 /** The line's nodes: a row of half-cell nodes, then a column running down from its middle. */
-export function roadSceneNodes(): readonly { readonly hx: number; readonly hy: number }[] {
+function roadSceneNodes(): readonly { readonly hx: number; readonly hy: number }[] {
   const nodes: { hx: number; hy: number }[] = [];
   for (let hx = ROAD_FROM_HX; hx <= ROAD_TO_HX; hx++) nodes.push({ hx, hy: ROAD_ROW });
   for (let hy = ROAD_ROW + 1; hy <= BRANCH_TO_HY; hy++) nodes.push({ hx: BRANCH_HX, hy });

@@ -43,7 +43,7 @@ import {
 import type { z } from 'zod';
 import { PLAN_CHECK_SECONDS } from './concepts.js';
 import type { CatalogueEntry } from './entry.js';
-import { EXAMPLE_SEAT, exampleValues, OTHER_SEAT, SEAT_TRIBE_TEXT } from './lines.js';
+import { EXAMPLE_SEAT, exampleValues, OTHER_SEAT } from './lines.js';
 import { templateText } from './template.js';
 import { valueKey } from './values.js';
 
@@ -93,8 +93,13 @@ const SEAT: PlanField = { type: 'seat', key: valueKey('seat') };
 const REF: PlanField = { type: 'ref', key: REF_KEY };
 const quoted = (options: readonly string[]) => options.map((option) => JSON.stringify(option)).join('|');
 
+/** The fields of the format's plan rows, each kind's, and of a seat's whole plan. */
+type FieldOf<Row> = Row extends unknown ? Exclude<keyof Row, 'kind'> : never;
+type RowField = FieldOf<z.infer<typeof AiCondition> | z.infer<typeof AiTask>>;
+type SeatField = FieldOf<z.infer<typeof ComputerSeat>>;
+
 /** Every field a plan row of the format may hold, by name, as a signature names its type. */
-const PLAN_FIELDS: { readonly [field: string]: PlanField } = {
+const PLAN_FIELDS: Readonly<Record<RowField, PlanField>> = {
   id: { type: 'id', key: ID_KEY },
   label: { type: 'string' },
   seconds: SECONDS,
@@ -156,7 +161,7 @@ const PLAN_FIELDS: { readonly [field: string]: PlanField } = {
   archers: { type: `1..${TOWER_ARCHERS_MAX}` },
 };
 /** Fields of a seat's whole plan. */
-const SEAT_FIELDS: { readonly [field: string]: PlanField } = {
+const SEAT_FIELDS: Readonly<Record<SeatField, PlanField>> = {
   seat: SEAT,
   disabled: FLAG,
   planOnly: FLAG,
@@ -178,15 +183,6 @@ function rowShape(kind: string): Shape {
   return option.shape;
 }
 
-/** The plan field names of the format, each kind's, for a test to hold the table to. */
-export function planFieldNames(): { readonly rows: readonly string[]; readonly seat: readonly string[] } {
-  const rows = OPTIONS.flatMap((option) => Object.keys(option.shape));
-  return {
-    rows: [...new Set(rows)].filter((field) => field !== 'kind'),
-    seat: Object.keys(ComputerSeat.shape),
-  };
-}
-
 const isOptional = (schema: z.ZodType): boolean => schema.safeParse(undefined).success;
 
 function signature(shape: Shape, fields: { readonly [field: string]: PlanField }): string {
@@ -194,7 +190,6 @@ function signature(shape: Shape, fields: { readonly [field: string]: PlanField }
     if (name === 'kind') return [];
     const field = fields[name];
     if (field === undefined) throw new Error(`plan: field ${name} has no type`);
-    if (name === 'tribe') return [`tribe?: tribe = ${SEAT_TRIBE_TEXT}`];
     const type =
       name === 'seat' && schema.safeParse(OTHER_SEATS).success ? `seat|"${OTHER_SEATS}"` : field.type;
     // A row op leaves a condition's id out: the server assigns it.
@@ -379,6 +374,3 @@ export function planEntries(context: SentenceContext, names: MapContentNames): r
   };
   return [seat, ...conditions, ...tasks];
 }
-
-/** The tables a test holds to the format's fields. */
-export const PLAN_FIELD_TABLES = { rows: PLAN_FIELDS, seat: SEAT_FIELDS } as const;

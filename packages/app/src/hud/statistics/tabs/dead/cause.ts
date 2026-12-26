@@ -14,7 +14,7 @@ export const CAUSE_GLYPHS: Readonly<Record<components.DeathCause, string>> = {
 };
 
 /** The cause's word, a blow no seat dealt as the wild's. */
-export function causeWord(cause: components.DeathCause, killer: DeathKiller): string {
+function causeWord(cause: components.DeathCause, killer: DeathKiller): string {
   const copy = messages().hud.statisticsDead;
   return killer?.kind === 'wild' ? copy.wild : copy.causes[cause];
 }

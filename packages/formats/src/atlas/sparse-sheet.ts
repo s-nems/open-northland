@@ -27,34 +27,52 @@ const FULL_COVERAGE = 255;
 const BYTES_PER_TEXEL = GREY_ALPHA_INDEXED.bytesPerPixel;
 const COVERAGE = GREY_ALPHA_INDEXED.coverage;
 
-const NONE = 0;
-const FULL = 1;
-const PARTIAL = 2;
-type TexelKind = typeof NONE | typeof FULL | typeof PARTIAL;
+/** Whether typed-array views store their first byte lowest, so a `Uint16Array` reads and writes a texel's
+ *  index and coverage as one number. */
+const LITTLE_ENDIAN = new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;
+/** A fully covered texel's coverage byte, where a 16-bit store of its pair puts it: a pair is fully covered
+ *  from here on. */
+const FULL_PAIR = FULL_COVERAGE << 8;
+/** A texel with neither index nor coverage, which takes no bytes. */
+const EMPTY_PAIR = 0;
 
-/** A texel with neither index nor coverage takes no bytes; one fully covered keeps its index alone. */
-function kindAt(pixels: Uint8Array, texel: number): TexelKind {
-  const index = pixels[texel * BYTES_PER_TEXEL] ?? 0;
-  const coverage = pixels[texel * BYTES_PER_TEXEL + COVERAGE] ?? 0;
-  if (coverage === FULL_COVERAGE) return FULL;
-  return coverage === 0 && index === 0 ? NONE : PARTIAL;
+/** Each texel of `pixels` as one number, its coverage over its index. */
+function texelPairs(pixels: Uint8Array): Uint16Array {
+  const texels = pixels.length / BYTES_PER_TEXEL;
+  if (LITTLE_ENDIAN && pixels.byteOffset % BYTES_PER_TEXEL === 0)
+    return new Uint16Array(pixels.buffer, pixels.byteOffset, texels);
+  return Uint16Array.from({ length: texels }, (_, texel) => {
+    const at = texel * BYTES_PER_TEXEL;
+    return ((pixels[at + COVERAGE] ?? 0) << 8) | (pixels[at] ?? 0);
+  });
 }
 
-/** Calls `run` with each run of row `y`: its first column, texel count and kind. */
+/** Calls `run` with each run of the texels `first` up to `end`: its first texel, its count and whether it is
+ *  fully covered, which keeps each texel's index alone. */
 function forEachRun(
-  pixels: Uint8Array,
-  width: number,
-  y: number,
-  run: (start: number, length: number, kind: TexelKind) => void,
+  pairs: Uint16Array,
+  first: number,
+  end: number,
+  run: (start: number, length: number, full: boolean) => void,
 ): void {
-  const first = y * width;
-  let x = 0;
-  while (x < width) {
-    const kind = kindAt(pixels, first + x);
-    let end = x + 1;
-    while (end < width && kindAt(pixels, first + end) === kind) end++;
-    if (kind !== NONE) run(x, end - x, kind);
-    x = end;
+  let at = first;
+  while (at < end) {
+    const pair = pairs[at] ?? EMPTY_PAIR;
+    let next = at + 1;
+    if (pair === EMPTY_PAIR) {
+      while (next < end && pairs[next] === EMPTY_PAIR) next++;
+    } else if (pair >= FULL_PAIR) {
+      while (next < end && (pairs[next] ?? EMPTY_PAIR) >= FULL_PAIR) next++;
+      run(at, next - at, true);
+    } else {
+      while (next < end) {
+        const other = pairs[next] ?? EMPTY_PAIR;
+        if (other === EMPTY_PAIR || other >= FULL_PAIR) break;
+        next++;
+      }
+      run(at, next - at, false);
+    }
+    at = next;
   }
 }
 
@@ -64,12 +82,13 @@ export function sparseIndexedSheet(pixels: Uint8Array, width: number, height: nu
     throw new Error(`sparse sheet: ${pixels.length} bytes for ${width}x${height}`);
   }
   if (width > SPARSE_SHEET_MAX_WIDTH) throw new Error(`sparse sheet: ${width} texels wide`);
+  const pairs = texelPairs(pixels);
   let runs = 0;
   let byteCount = 0;
   for (let y = 0; y < height; y++) {
-    forEachRun(pixels, width, y, (_, length, kind) => {
+    forEachRun(pairs, y * width, (y + 1) * width, (_, length, full) => {
       runs++;
-      byteCount += kind === FULL ? length : length * BYTES_PER_TEXEL;
+      byteCount += full ? length : length * BYTES_PER_TEXEL;
     });
   }
   const sheet: SparseIndexedSheet = {
@@ -86,29 +105,25 @@ export function sparseIndexedSheet(pixels: Uint8Array, width: number, height: nu
   for (let y = 0; y < height; y++) {
     sheet.rowRuns[y] = r;
     sheet.rowBytes[y] = b;
-    forEachRun(pixels, width, y, (start, length, kind) => {
-      sheet.runStart[r] = start;
-      sheet.runLength[r] = kind === PARTIAL ? length | PARTIAL_RUN : length;
+    const first = y * width;
+    forEachRun(pairs, first, first + width, (start, length, full) => {
+      sheet.runStart[r] = start - first;
+      sheet.runLength[r] = full ? length : length | PARTIAL_RUN;
       r++;
-      const from = (y * width + start) * BYTES_PER_TEXEL;
-      if (kind === PARTIAL) {
+      if (!full) {
+        const from = start * BYTES_PER_TEXEL;
         sheet.bytes.set(pixels.subarray(from, from + length * BYTES_PER_TEXEL), b);
         b += length * BYTES_PER_TEXEL;
         return;
       }
-      for (let t = 0; t < length; t++) sheet.bytes[b++] = pixels[from + t * BYTES_PER_TEXEL] ?? 0;
+      // The store keeps the pair's low byte, its index.
+      for (let t = start; t < start + length; t++) sheet.bytes[b++] = pairs[t] ?? 0;
     });
   }
   sheet.rowRuns[height] = r;
   sheet.rowBytes[height] = b;
   return sheet;
 }
-
-/** Whether typed-array views store their first byte lowest, so one `Uint16Array` store writes a texel's
- *  index and coverage. */
-const LITTLE_ENDIAN = new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;
-/** A fully covered texel's coverage byte, where a 16-bit store of its pair puts it. */
-const FULL_PAIR = FULL_COVERAGE << 8;
 
 /**
  * Writes columns `x` up to `x + width` of `sheet`'s rows `y` up to `y + height` into `out` as the

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { VersionName } from '@open-northland/editor/io';
 import type { MapVersionEntry } from '@open-northland/map-import/map-versions';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadEditorMessages } from '../../src/i18n/index.js';
 import { createVersionsPanel } from '../../src/versions/panel.js';
 import type { MapVersions, NameOutcome } from '../../src/versions/stored-map.js';
@@ -21,21 +21,12 @@ const OLD_40: MapVersionEntry = {
   size: 1,
 };
 
-beforeEach(() => {
-  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-    this.open = false;
-    this.dispatchEvent(new Event('close'));
-  };
-});
 afterEach(() => {
   document.body.replaceChildren();
 });
 
 /** The editor's panel over a map holding `OLD_40`, with the versions each save made. */
-function panelOf() {
+function panelOf(more: Partial<MapVersions> = {}) {
   const saves: { readonly name: VersionName; readonly replace: boolean }[] = [];
   const versions: MapVersions = {
     list: async () => [OLD_40],
@@ -48,11 +39,12 @@ function panelOf() {
         return { kind: replace ? 'replaced' : 'named', version: { ...OLD_40, name: 'Dolina 4.0 (2).zip' } };
       },
     },
-    restore: async () => ({ kind: 'restored', mapId: 'm' }),
+    restore: async () => ({ kind: 'restored', mapId: 'm', before: 'Auto/kept.zip' }),
     openAsMap: async () => ({ kind: 'missing' }),
     exportFile: async () => ({ kind: 'missing' }),
     remove: async () => 'removed',
     listen: () => () => undefined,
+    ...more,
   };
   const panel = createVersionsPanel({
     words,
@@ -112,6 +104,24 @@ describe('saving a version in the editor', () => {
   });
 });
 
+it('says a version could not be read when the store fails, and answers the next press', async () => {
+  const exportFile = vi
+    .fn<MapVersions['exportFile']>()
+    .mockRejectedValue(new Error('the database is closing'));
+  panelOf({ exportFile });
+  const download = await vi.waitFor(() => {
+    const found = document.querySelector<HTMLButtonElement>(
+      `.editor-version [aria-label="${words.versions.action.download}"]`,
+    );
+    if (found === null) throw new Error('no version is listed yet');
+    return found;
+  });
+  download.click();
+  await vi.waitFor(() => expect(document.body.textContent).toContain(words.versions.unavailable));
+  download.click();
+  expect(exportFile).toHaveBeenCalledTimes(2);
+});
+
 describe('undoing a restore', () => {
   const beforeRestore = (name: string, madeAt: number): MapVersionEntry => ({
     ...OLD_40,
@@ -122,13 +132,13 @@ describe('undoing a restore', () => {
     madeAt,
   });
 
-  it('restores the version that restore kept, and says it is missing once removed', async () => {
-    const kept = beforeRestore('Auto/kept.zip', 2);
-    let entries: MapVersionEntry[] = [kept, beforeRestore('Auto/older.zip', 1), OLD_40];
+  it('restores the version that restore kept, not one a clock set back dates after it, and says it is missing once removed', async () => {
+    const kept = beforeRestore('Auto/kept.zip', 1);
+    let entries: MapVersionEntry[] = [beforeRestore('Auto/ahead.zip', 2), kept, OLD_40];
     const said: string[] = [];
     const restore = vi.fn(async (name: string) =>
       entries.some((entry) => entry.name === name)
-        ? ({ kind: 'restored', mapId: 'm' } as const)
+        ? ({ kind: 'restored', mapId: 'm', before: 'Auto/ahead.zip' } as const)
         : ({ kind: 'refused', failure: { kind: 'missing' } } as const),
     );
     const panel = createVersionsPanel({
@@ -152,7 +162,7 @@ describe('undoing a restore', () => {
       say: (text) => said.push(text),
       closed: () => undefined,
     });
-    const { actions } = await panel.restoredNotice(OLD_40.name);
+    const { actions } = await panel.restoredNotice({ version: OLD_40.name, before: kept.name });
     const undo = [actions].flat().find((action) => action.label === words.versions.restored.undo);
     entries = entries.filter((entry) => entry !== kept);
     undo?.run();

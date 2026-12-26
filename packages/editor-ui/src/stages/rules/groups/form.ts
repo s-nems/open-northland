@@ -8,7 +8,7 @@ import {
   type ThingLine,
 } from '@open-northland/editor/rules';
 import { bcp47Tag, countText, formatMessage } from '@open-northland/i18n';
-import type { Group, RuleId, ScriptDocument, Unit } from '@open-northland/map-format';
+import type { Group, ScriptDocument, Unit } from '@open-northland/map-format';
 import {
   button,
   element,
@@ -24,7 +24,7 @@ import { type MapPickDeps, pickMembers } from '../../../rule-lines/map-picks.js'
 import { focusBack } from '../../../shell/map/armed.js';
 import { createShowOnMap, placeAround } from '../../../shell/map/show-on-map.js';
 import { createThingHead } from '../things/head.js';
-import type { ThingActions } from '../things/tab.js';
+import type { ThingActions, ThingForm } from '../things/tab.js';
 import { createLineUses } from '../things/uses.js';
 import type { GroupClothing } from './clothing.js';
 
@@ -39,6 +39,8 @@ export interface GroupFormDeps {
   /** A member pick of the form ended. */
   readonly pickEnded: () => void;
   readonly toast: (text: string) => void;
+  /** A passing note of what a step took away, with „Cofnij”. */
+  readonly toastUndo: (text: string) => void;
   readonly open: (line: ThingLine) => void;
   /** Open the computer plan of `use.seat` in Gracze, the keyboard on the field `use.path`, with the
    *  trail back here, where `back` gives the keyboard back. */
@@ -56,14 +58,10 @@ export interface GroupFormDeps {
   readonly clothing: GroupClothing;
 }
 
-export interface GroupForm {
-  readonly element: HTMLElement;
-  show(group: Group): void;
-  focusName(): void;
+export interface GroupForm extends ThingForm<Group> {
   /** After an undo or redo took `was` to `group`: the keyboard on its name, or on „Wskaż na mapie” when
    *  its members changed and no pick goes on. */
   focusChanged(was: Group | undefined, group: Group): void;
-  focusRule(rule: RuleId): boolean;
 }
 
 /**
@@ -81,21 +79,14 @@ export function createGroupForm(deps: GroupFormDeps): GroupForm {
   let picking = false;
 
   const head = createThingHead({
-    deleteLabel: words.things.delete,
-    explain: words.things.explainThing,
-    empty: words.things.nameEmpty,
-    taken: words.slots.taken,
+    words,
     rename: (typed) => (shown === null ? null : deps.actions.rename(shown.id, typed)),
     delete: () => {
       if (shown !== null) deps.actions.delete(shown.id);
     },
     home: () => root,
-    perSeat: {
-      label: words.things.perSeat,
-      tip: words.things.perSeatTip,
-      set: (on) => {
-        if (shown !== null) deps.commit(setPerSeat(deps.script(), shown.id, on));
-      },
+    perSeat: (on) => {
+      if (shown !== null) deps.commit(setPerSeat(deps.script(), shown.id, on));
     },
   });
   const count = element('p', 'editor-group__members');
@@ -132,7 +123,7 @@ export function createGroupForm(deps: GroupFormDeps): GroupForm {
     const group = shown;
     if (group === null || deps.members(group).length === 0) return;
     deps.commit(emptyGroup(deps.script(), group.id));
-    deps.toast(formatMessage(own.emptied, { group: deps.name(group) }));
+    deps.toastUndo(formatMessage(own.emptied, { group: deps.name(group) }));
     pick.focus();
   });
 

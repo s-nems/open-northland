@@ -466,7 +466,7 @@ it("outlines a pick's candidates in sky-blue, and leaves the refused and any oth
 });
 
 describe('SpritePool - a building whose look loads after it was drawn', () => {
-  it("draws the look's art once the sheet grew, though the house's draw item and the frame hold", () => {
+  it("draws the look's art and chimneys once the sheet grew, though the house's item and the frame hold", () => {
     const DEFAULT_BOB = 70;
     const WONDER_BOB = 12;
     const WONDER_LOOK = 9;
@@ -481,18 +481,23 @@ describe('SpritePool - a building whose look loads after it was drawn', () => {
     };
     // The boot loaded no art of the wonder's look: it draws the default house.
     const binding = lookBinding({}, { default: { layer: 'houses', bob: DEFAULT_BOB } });
+    const growth = { revision: 0 };
     const sheet: SpriteSheet = {
       source,
       atlas: { width: 0, height: 0, frames: new Map() },
       bindings: { settler: 1, resource: 1, building: binding },
       families: { houses: { source, atlas } },
+      // Only the default house has a chimney.
+      chimneys: (_layer, bob) => (bob === DEFAULT_BOB ? [{ x: 0, y: -10, smoke: 'hearth' }] : undefined),
+      growth,
     };
     const layer = new Container();
     const pool = new SpritePool(layer, new TextureCache(), sheet);
     const wonder = entity(1, 2, 2, {
       Building: { buildingType: 1, look: WONDER_LOOK, built: ONE, level: 0 },
     });
-    const snapshot = snapshotOf([wonder]);
+    const eater = entity(2, 40, 40, { CurrentAtomic: { effect: { kind: 'eat', goodType: 3, from: 1 } } });
+    const snapshot = snapshotOf([wonder, eater]);
     const frame = poolFrame(snapshot, FRAMES_EVERYTHING);
     // A fixture frame's atlas x tells its bob: the house's container holds the drawn sprites.
     const drawnX = (): number[] =>
@@ -505,13 +510,17 @@ describe('SpritePool - a building whose look loads after it was drawn', () => {
             )
           : [],
       );
+    const smokes = (): boolean =>
+      layer.children.some((child) => child.children.some((part) => part.children.length > 0));
     pool.reconcile(frame);
     expect(drawnX()).toEqual([0]);
+    expect(smokes()).toBe(true);
     const art: LookArt = { level: 0, stages: [{ bodies: [{ layer: 'houses', bob: WONDER_BOB }] }] };
     (binding.byLook as (LookArt | undefined)[])[WONDER_LOOK] = art;
-    pool.sheetGrew();
+    growth.revision++;
     // The art lands while the game stands paused: the frame, its tick and the house's item all hold.
     pool.reconcile(frame);
     expect(drawnX()).toEqual([20]);
+    expect(smokes()).toBe(false);
   });
 });

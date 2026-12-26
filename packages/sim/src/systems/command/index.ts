@@ -477,7 +477,7 @@ function applyCommand(
       orderNeed(world, ctx, command);
       return;
     case 'setRegeneration':
-      setRegeneration(world, ctx, command);
+      setRegeneration(world, command);
       return;
     case 'explore':
       obeyDespiteHunger(world, ctx, command.entity, () => explore(world, ctx, command));

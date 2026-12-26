@@ -602,7 +602,7 @@ export function heldJobType(
 export function tradesOfJobs(content: PlayedJobRows, jobs: readonly number[]): number[] {
   const trades: number[] = [];
   for (const job of jobs) {
-    const trade = armedClassOf(content, undefined, job)?.profession ?? job;
+    const trade = armedClassOf(content, job)?.profession ?? job;
     if (!trades.includes(trade)) trades.push(trade);
   }
   return trades;

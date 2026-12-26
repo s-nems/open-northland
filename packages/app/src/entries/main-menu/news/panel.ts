@@ -2,6 +2,7 @@ import type { MenuNewsColumn, MenuNewsColumns } from '@open-northland/client-she
 import { bcp47Tag, currentLocale, formatMessage, messages } from '@open-northland/i18n';
 import { GAME_VERSION } from '@open-northland/platform/build-version';
 import { servedByBrowser } from '@open-northland/platform/host';
+import { node } from '../dom.js';
 import { menuSettings, updateSettings } from '../settings/state.js';
 import { fitPanel } from './fit.js';
 import {
@@ -22,20 +23,9 @@ import './news.css';
 /** How often the relative start labels ("in 5 minutes") move on while the main screen shows. */
 const RELABEL_INTERVAL_MS = 60_000;
 
-function element<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className: string,
-  text?: string,
-): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
 /** Opens in the player's browser; the desktop shell hands the link to the system. */
 function externalLink(className: string, url: string, label: string): HTMLAnchorElement {
-  const link = element('a', className, label);
+  const link = node('a', className, label);
   link.href = url;
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
@@ -49,14 +39,14 @@ function whenLabel(startsAt: number, nowMs: number, tag: string): string {
 
 function entryElement(entry: NewsEntryView, nowMs: number, tag: string): HTMLElement {
   const copy = messages().mainMenu.news;
-  const article = element('article', 'main-menu__news-entry');
+  const article = node('article', 'main-menu__news-entry');
   if (entry.startsAt !== null) {
-    const when = element('div', 'main-menu__news-when', whenLabel(entry.startsAt, nowMs, tag));
+    const when = node('div', 'main-menu__news-when', whenLabel(entry.startsAt, nowMs, tag));
     when.dataset.startsAt = String(entry.startsAt);
     article.append(when);
   }
-  article.append(element('div', 'main-menu__news-title', entry.title));
-  if (entry.text !== null) article.append(element('p', 'main-menu__news-text', entry.text));
+  article.append(node('div', 'main-menu__news-title', entry.title));
+  if (entry.text !== null) article.append(node('p', 'main-menu__news-text', entry.text));
   if (entry.link !== null) {
     article.append(externalLink('main-menu__news-link', entry.link.url, entry.link.label ?? copy.more));
   }
@@ -65,9 +55,9 @@ function entryElement(entry: NewsEntryView, nowMs: number, tag: string): HTMLEle
 
 function noticeElement(notice: UpdateNotice): HTMLElement {
   const copy = messages().mainMenu.news;
-  const row = element('div', 'main-menu__news-notice');
+  const row = node('div', 'main-menu__news-notice');
   row.append(
-    element(
+    node(
       'span',
       'main-menu__news-notice-text',
       formatMessage(copy.updateAvailable, { version: notice.version }),
@@ -79,12 +69,12 @@ function noticeElement(notice: UpdateNotice): HTMLElement {
 
 function releasesElement(releases: readonly ReleaseView[], tag: string): HTMLElement {
   const copy = messages().mainMenu.news;
-  const list = element('ul', 'main-menu__news-release-list');
+  const list = node('ul', 'main-menu__news-release-list');
   for (const release of releases) {
-    const row = element('li', 'main-menu__news-release');
+    const row = node('li', 'main-menu__news-release');
     row.append(
-      element('span', 'main-menu__news-version', release.version),
-      element('span', 'main-menu__news-date', formatCalendarDate(release.date, tag)),
+      node('span', 'main-menu__news-version', release.version),
+      node('span', 'main-menu__news-date', formatCalendarDate(release.date, tag)),
       externalLink('main-menu__news-changelog', release.url, copy.changelog),
     );
     list.append(row);
@@ -120,20 +110,20 @@ function sameMarks(a: readonly string[], b: readonly string[]): boolean {
  *  as seen; folded, its heading carries a dot while it holds an item the player has not seen. */
 function columnElement(spec: ColumnSpec, store: NewsColumnStore): HTMLElement {
   const copy = messages().mainMenu.news;
-  const column = element('div', `main-menu__news-column ${spec.className}`);
-  const body = element('div', 'main-menu__news-body');
+  const column = node('div', `main-menu__news-column ${spec.className}`);
+  const body = node('div', 'main-menu__news-body');
   body.id = `main-menu-news-${spec.id}`;
   body.append(...spec.blocks);
-  const heading = element('button', 'main-menu__news-heading');
+  const heading = node('button', 'main-menu__news-heading');
   heading.type = 'button';
   heading.setAttribute('aria-controls', body.id);
-  const unseen = element('span', 'main-menu__news-unseen');
+  const unseen = node('span', 'main-menu__news-unseen');
   unseen.setAttribute('role', 'img');
   unseen.setAttribute('aria-label', copy.unseen);
   unseen.title = copy.unseen;
-  const chevron = element('span', 'main-menu__news-chevron');
+  const chevron = node('span', 'main-menu__news-chevron');
   chevron.setAttribute('aria-hidden', 'true');
-  heading.append(element('span', 'main-menu__news-label', spec.heading), unseen, chevron);
+  heading.append(node('span', 'main-menu__news-label', spec.heading), unseen, chevron);
   column.append(heading, body);
 
   const show = (collapsed: boolean): void => {
@@ -163,7 +153,7 @@ function panelElement(model: NewsPanelModel, nowMs: number, store: NewsColumnSto
   const versions: HTMLElement[] = [];
   if (model.notice !== null) versions.push(noticeElement(model.notice));
   if (model.releases.length > 0) versions.push(releasesElement(model.releases, tag));
-  const panel = element('section', 'main-menu__news');
+  const panel = node('section', 'main-menu__news');
   panel.setAttribute('aria-label', copy.heading);
   // A column without blocks is left out.
   if (model.entries.length > 0) {

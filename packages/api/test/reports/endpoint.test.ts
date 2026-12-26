@@ -1,10 +1,12 @@
 import { randomBytes } from 'node:crypto';
+import { EventEmitter } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { request as httpRequest } from 'node:http';
+import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { REPORT_JSON_SHAPE } from '@open-northland/data';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ProcessReportDecoder, type ReportDecoder } from '../../src/reports/decoder.js';
 import { ReportEndpoint } from '../../src/reports/endpoint.js';
 import { ReportLimiter } from '../../src/reports/limiter.js';
@@ -115,6 +117,31 @@ describe('POST /v1/reports', () => {
       request.flushHeaders();
     });
     expect(declared).toBe(413);
+  });
+
+  it('leaves nothing watching a connection that carries refusals one after another', async () => {
+    const { url } = await start();
+    const warnings: string[] = [];
+    const onWarning = (warning: Error): void => void warnings.push(warning.name);
+    process.on('warning', onWarning);
+    cleanup.push(async () => void process.off('warning', onWarning));
+    const { hostname, port, pathname } = new URL(url);
+    const socket = connect(Number(port), hostname);
+    cleanup.push(async () => void socket.destroy());
+    let answers = '';
+    socket.on('data', (chunk) => {
+      answers += chunk.toString();
+    });
+    const body = 'late';
+    for (let refused = 1; refused <= EventEmitter.defaultMaxListeners + 1; refused++) {
+      socket.write(
+        `POST ${pathname} HTTP/1.1\r\nHost: api\r\nContent-Type: application/json\r\nContent-Length: ${body.length}\r\n\r\n`,
+      );
+      // The body follows the refusal, as from a client still sending.
+      await vi.waitFor(() => expect(answers.split('HTTP/1.1 415').length - 1).toBe(refused));
+      socket.write(body);
+    }
+    expect(warnings).toEqual([]);
   });
 
   it("takes one addendum at its report's path and answers 404 for any other id before the body", async () => {

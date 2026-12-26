@@ -78,7 +78,6 @@ export const plNetwork = {
   confirmLeave: 'Wyjdź',
   stay: 'Zostań',
   banned: 'Gospodarz wyrzucił cię z pokoju. Nie możesz do niego wrócić.',
-  retry: 'Spróbuj ponownie',
   saveInvalid: 'Tego zapisu nie można użyć do gry wieloosobowej na tej mapie.',
   mapFilesDamaged:
     'W twojej kopii tej mapy brakuje pliku albo jest uszkodzony: pokój wyśle mapę bez obrazów i nagrań.',

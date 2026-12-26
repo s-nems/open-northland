@@ -7,7 +7,7 @@ import { type JsonPath, type Problem, problem, sent } from './problems.js';
  *  the editor's tooltip. */
 export const MAX_NOTE_CHARS = 120;
 /** The most characters of a request id. An agent design value. */
-export const MAX_REQUEST_ID_CHARS = 128;
+const MAX_REQUEST_ID_CHARS = 128;
 /** The most ops one call takes, a recipe op counted with the ops it expands into. An agent design
  *  value: one task's batch holds tens to hundreds of ops, and a call answers within a second. */
 export const MAX_BATCH_OPS = 1000;

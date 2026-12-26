@@ -22,16 +22,6 @@ import { routeStartCell } from '../movement/route-start.js';
 import { settlerTraversal } from '../movement/traversal.js';
 import { walkersWhoseRoutesMeet } from './route-index.js';
 
-/** A script closes topology immediately; keep the same safe stopping path as a wall closure. */
-export function invalidateLandscapeRoutes(
-  world: World,
-  terrain: TerrainGraph,
-  closed: ReadonlySet<NodeId>,
-): void {
-  forgetRouteFailures(world, terrain);
-  invalidateRoutesThrough(world, terrain, closed);
-}
-
 /** An opening may invalidate a pending refusal. Keep its recovery deadline until budgeted routing
  * proves the walk works; unrelated openings therefore cannot keep a genuine failure parked forever. */
 export function retryFailedRoutes(world: World, terrain: TerrainGraph): void {

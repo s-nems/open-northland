@@ -34,6 +34,7 @@ import {
 } from '../address.js';
 import { mountMapBootCard, REBUILT_VIEW_BOOT_PHASES } from '../boot-card.js';
 import { editorSeats } from '../check/sentence.js';
+import { keyboardBackToOpener } from '../controls/keyboard-back.js';
 import { createStartDialogs } from '../first-screen/start.js';
 import type { EditorMessages } from '../i18n/index.js';
 import type { CellGrid } from '../layers/cells.js';
@@ -54,6 +55,7 @@ import { playerChoices } from '../units/choices.js';
 import { createClothing } from '../units/clothing.js';
 import { buildingSetNames, stageLabel } from '../units/names.js';
 import { loweredPerson } from '../units/played.js';
+import type { RestoredVersion } from '../versions/stored-map.js';
 import { type BridgeDeps, bindModelToView, type ModelBridge } from './bridge.js';
 import { createMapCamera } from './camera.js';
 import type { ShownWorld } from './drawn-world.js';
@@ -300,8 +302,8 @@ interface MapView {
   fix(): void;
   /** „Zagraj” on the open map. */
   play(): void;
-  /** What a restore of version `name` did, with the way back and to the versions panel. */
-  showRestored(name: string): void;
+  /** What a restore did, with the way back and to the versions panel. */
+  showRestored(restored: RestoredVersion): void;
 }
 
 /**
@@ -483,7 +485,7 @@ function mountMapView(
     openingStage: addressedStage(new URLSearchParams(window.location.search)),
     onStage: (stage) => replaceEntryUrl(withStage(window.location.href, stage)),
     onOpen: (id, play = false) => leave(openingSearch(id, play, carriedParams())),
-    onRestored: (id, version) => leave(restoredSearch(id, version, carriedParams())),
+    onRestored: (id, restored) => leave(restoredSearch(id, restored, carriedParams())),
     dialogs: createStartDialogs({ words, ir, scale: () => root.currentScale() }),
     onNew: (request) => leave(newMapSearch(request, carriedParams())),
     onLeave: () => leave(menuSearch()),
@@ -540,7 +542,8 @@ function mountMapView(
     scope,
     history,
     camera,
-    session: { show: session.show, waitFor: session.waitFor, dispose: endSession },
+    saver,
+    session: { show: session.show, waitFor: session.waitFor, end: endSession },
     teardown: (end) => teardown(end),
     show: (fresh, reopening, built) =>
       showMapView(
@@ -625,14 +628,11 @@ function mountMapView(
       teardown({ kind: 'whole' });
       endSession();
     },
-    // The editor keeps no replay, so nothing waits before the handover.
-    before: () => Promise.resolve(),
     swap: setup.swap,
   });
   return {
     showConverted() {
       if (converted === null || wholeConversion !== null) return;
-      const back = document.activeElement;
       openConvertedDialog({
         words,
         scale: root.currentScale(),
@@ -641,14 +641,12 @@ function mountMapView(
         language,
         seats: editorSeats(model),
         showFix: () => shell.showFix(),
-        closed: () => {
-          if (document.activeElement === document.body && back instanceof HTMLElement) back.focus();
-        },
+        closed: keyboardBackToOpener(),
       });
     },
     shown: () => shell.shown(),
     fix: () => shell.showFix(),
     play: () => shell.play(),
-    showRestored: (name) => shell.showRestored(name),
+    showRestored: (restored) => shell.showRestored(restored),
   };
 }

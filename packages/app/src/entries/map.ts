@@ -155,6 +155,7 @@ export async function renderMap(canvas: HTMLCanvasElement, params: URLSearchPara
     ...(served === undefined ? {} : { served }),
     stagedSave,
     stagedReplay: replayDocument !== null,
+    restage: staged.restage,
     sessionFor: (roster) => mapSessionOf(replayDocument, params, roster),
   }).catch((err: unknown) => {
     booted.session?.dispose();

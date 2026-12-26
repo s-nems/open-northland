@@ -14,7 +14,8 @@ import {
 } from '@open-northland/map-format';
 import { z } from 'zod';
 import { refusalLine } from '../call/index.js';
-import { fieldNote, VALUE_TEXTS } from '../catalogue/index.js';
+import { fieldNote } from '../catalogue/lines.js';
+import { VALUE_TEXTS } from '../catalogue/values.js';
 import { agentLines, type RuleReading } from '../script/index.js';
 import { nearestWords, splitWords } from '../words/index.js';
 import { scopedId } from './ids.js';

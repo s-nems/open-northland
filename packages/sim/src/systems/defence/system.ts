@@ -1,4 +1,4 @@
-import { Sheltering } from '../../components/index.js';
+import { ownerOf, Sheltering } from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { System, SystemContext } from '../context.js';
 import { clearNavState } from '../movement/nav-state.js';
@@ -9,10 +9,10 @@ import { shelterStillHolds } from './shelters.js';
 
 /**
  * The release half of defence mode: a civilian keeps its {@link Sheltering} claim only while the building
- * it claimed still holds a garrison and it is still a civilian. Releasing here rather than in the drive
- * frees the claim before the planner's next pass, so a settler whose building stopped sheltering it
- * re-claims a still-enabled one the same tick. Iterates the `Sheltering` carriers alone, so a map with no
- * alarm pays one empty query.
+ * it claimed still holds its player's garrison and it is still a civilian. Releasing here rather than in
+ * the drive frees the claim before the planner's next pass, so a settler whose building stopped sheltering
+ * it re-claims a still-enabled one the same tick. Iterates the `Sheltering` carriers alone, so a map with
+ * no alarm pays one empty query.
  */
 export const defenceSystem: System = (world, ctx) => {
   // Releasing deletes the key just yielded, which a live-Map walk tolerates - no snapshot needed.
@@ -22,12 +22,14 @@ export const defenceSystem: System = (world, ctx) => {
   }
 };
 
-/** Whether `e`'s claim still stands: its building still holds a garrison, and the settler is still one of
- *  the trades that runs for cover (a civilian drilled into a soldier mid-alarm goes back to fighting). */
+/** Whether `e`'s claim still stands: its building still holds a garrison of its own player's, and the
+ *  settler is still one of the trades that runs for cover (a civilian drilled into a soldier mid-alarm goes
+ *  back to fighting). */
 function holdsItsShelter(world: World, ctx: SystemContext, e: Entity): boolean {
   const settler = trySettlerIdentity(world, ctx.content, e);
   if (settler === undefined || !sheltersOnAlarm(ctx.content, settler.jobType)) return false;
-  return shelterStillHolds(world, ctx, world.get(e, Sheltering).shelter);
+  const { shelter } = world.get(e, Sheltering);
+  return shelterStillHolds(world, ctx, shelter) && ownerOf(world, shelter) === ownerOf(world, e);
 }
 
 /** Drop `e`'s claim and put it back on the map: out of the building, and off any route the shelter drive

@@ -19,7 +19,7 @@ import { roadBlockersText } from './road-blockers.js';
 const ENTER_KEY = 'Enter';
 
 /** The keys of the tools' controls, which find each again whatever the order they are laid in. */
-export const TERRAIN_KEYS = {
+const TERRAIN_KEYS = {
   roadMode: 'terrain.road.mode',
   roadKind: 'terrain.road.kind',
   roadWidth: 'terrain.road.width',

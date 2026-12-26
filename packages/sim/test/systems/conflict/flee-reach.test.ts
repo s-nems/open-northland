@@ -13,7 +13,6 @@ import {
 } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { ONE, positionOfNode, Simulation } from '../../../src/index.js';
-import { LayeredBlocks } from '../../../src/nav/block-overlay.js';
 import type { NodeId, TerrainGraph } from '../../../src/nav/terrain/index.js';
 import { fleeDestination } from '../../../src/systems/conflict/flee.js';
 import { firingBuildings, isFleeThreat } from '../../../src/systems/conflict/targeting.js';
@@ -23,6 +22,7 @@ import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
+import { LayeredBlocks } from '../../fixtures/layered-blocks.js';
 import { grassNodeMap, waterColumnMap } from '../../fixtures/terrain.js';
 import { combatantAtNode, P0, P1 } from './stances/support.js';
 

@@ -23,7 +23,7 @@ import { readBodyCapped } from '../net.js';
 import { loadVerifiedMapDocuments, type VerifiedMapDocuments } from '../transfer/documents.js';
 import {
   apiBaseUrl,
-  catalogRequestSignal,
+  CATALOG_REQUEST_TIMEOUT_MS,
   catalogSidecarUrl,
   convertedMaps,
   fetchCatalogEntry,
@@ -111,6 +111,29 @@ async function checkedDocuments(
   throw new CatalogInstallError('verify', `${mapId} is refused at ${checked.stage}: ${first?.reason ?? ''}`);
 }
 
+/**
+ * The life of one map's downloads: `signal` ends them once `cancel` or `outer` does, or once `moved` was
+ * not called for `CATALOG_REQUEST_TIMEOUT_MS`. A map with films takes minutes on an ordinary link, so
+ * only silence ends it, not the time it takes.
+ */
+function downloadLife(outer: AbortSignal | undefined) {
+  const own = new AbortController();
+  let silence: ReturnType<typeof setTimeout> | undefined;
+  return {
+    signal: outer === undefined ? own.signal : AbortSignal.any([own.signal, outer]),
+    moved(): void {
+      if (own.signal.aborted) return;
+      clearTimeout(silence);
+      silence = setTimeout(
+        () => own.abort(new Error('the catalogue server stopped answering')),
+        CATALOG_REQUEST_TIMEOUT_MS,
+      );
+    },
+    cancel: () => own.abort(),
+    end: () => clearTimeout(silence),
+  };
+}
+
 /** The catalogue map's listing row as the game lists it: its own id and the catalogue provenance. */
 function installedIndex(entry: CatalogEntry, mapId: string, index: MapsIndexEntry): MapsIndexEntry {
   const folder = index.provenance?.folder ?? entry.id;
@@ -144,10 +167,8 @@ export async function installCatalogEntry(
   const installable: InstallableMap[] = [];
   for (const map of maps) {
     const files = new Map<MapFileSuffix, Uint8Array>();
-    const download = new AbortController();
-    const signal = catalogRequestSignal(
-      options.signal === undefined ? download.signal : AbortSignal.any([download.signal, options.signal]),
-    );
+    const download = downloadLife(options.signal);
+    const { signal, moved } = download;
     let assets: readonly Asset[] = [];
     let subMaps: readonly SubMapId[] = [];
     /** Downloads one file and keeps it once `check` accepts it. */
@@ -157,15 +178,15 @@ export async function installCatalogEntry(
       check?: (bytes: Uint8Array, url: string) => void,
     ): Promise<void> => {
       const url = catalogSidecarUrl(options.api, irVersion, map.mapId, suffix);
-      let response: Response;
-      try {
-        response = await fetchImpl(url, { signal });
-      } catch (error) {
+      const broken = (error: unknown): never => {
         throw new CatalogInstallError('download', `${url}: ${String(error)}`);
-      }
+      };
+      moved();
+      const response = await fetchImpl(url, { signal }).catch(broken);
+      moved();
       if (!response.ok) throw new CatalogInstallError('download', `${url}: HTTP ${response.status}`);
       if (response.body === null) throw new CatalogInstallError('download', `${url} is empty`);
-      const bytes = await readBodyCapped(response, cap);
+      const bytes = await readBodyCapped(response, cap, moved).catch(broken);
       if (bytes === null) throw new CatalogInstallError('download', `${url} exceeds the size limit`);
       downloadedBytes += bytes.byteLength;
       if (downloadedBytes > MAX_CATALOG_INSTALL_BYTES)
@@ -211,8 +232,10 @@ export async function installCatalogEntry(
       }
     } catch (error) {
       // Failed installs must not leave sibling requests reporting progress into a later retry.
-      download.abort();
+      download.cancel();
       throw error;
+    } finally {
+      download.end();
     }
     const assetFiles = new Map<string, MapAssetFile>();
     for (const asset of assets) {

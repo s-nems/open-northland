@@ -312,6 +312,7 @@ export const planWords = {
   window: { title: 'Scegli: {noun}' },
   usersTitle: 'Righe che la usano',
   removeRow: 'Rimuovi questa riga del piano',
+  removeCondition: 'Eliminare questa condizione?',
   handle: 'Trascina per riordinare (Alt + ↑ / ↓)',
   goCondition: 'Vai a questa condizione',
   options: {

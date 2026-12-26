@@ -1,6 +1,6 @@
 # Network protocol
 
-The wire contract between a game client and the relay server, version `PROTOCOL_VERSION = 91` in
+The wire contract between a game client and the relay server, version `PROTOCOL_VERSION = 92` in
 `packages/net-protocol`. A change one side of the current version could not honour (a message shape, or
 the value set of a validated field such as the fog mode ids) bumps the version; the relay refuses a
 `hello` that names another.
@@ -86,7 +86,8 @@ line carries it. A duplicate nick within a room gets a numeric suffix
 one more free observer row.
 
 `settings` is `{ name, world, seed, rules, options?, speed, kickedSeatMode?, initialSave?, mapOrigin?, catalogMap?, mapVersion? }`;
-`world` and `rules` are the session descriptor's, and the world is fixed for the room's life. `options` is
+`world` and `rules` are the session descriptor's. The world is fixed at creation, and the creator may
+replace it in the lobby with `setMap`. `options` is
 what the creator picked of the map's own options, by counter id (`{ "ct1": 2 }`, at most 16, 32-bit values);
 the relay checks the shape, and every client starts a counter by it only where the map offers that value. A map's
 mode is a map of its own, so a room playing one names the mode's map id. Alliances
@@ -183,6 +184,12 @@ a view: a link measurement is stored and shown with the next view, and progress 
   in full; `world`, `initialSave`, `mapOrigin`, `catalogMap` and `mapVersion` are immutable and refused. A replacement
   that changes nothing produces no room update. A saved room also fixes its seed, rules, options, seat colors,
   tribes and levels; claims and creator-selected vacant AI and idle modes stay editable.
+- `setMap { settings, seats }` is the creator's and replaces the room's world in the lobby, with the same settings
+  and seats shape as `createRoom` without a password. The room keeps its id, members, password and chat. Every
+  member becomes an observer, its readiness clears, and its compatibility report is cleared so the new map is
+  verified and reported again; the seats become the new map's setup, computer players included. The relay drops
+  the kept map and cached initial save and forgets pending map asks, so the new map is delivered as after
+  creation. A saved room's fixed rules and seats apply only until its world is replaced.
 - `setCompatibility { compatibility }` supplies the sender's report, or null to invalidate it.
   `setReady { ready }` needs a seat; becoming ready also requires every compatibility check to pass.
 - `leaveRoom` frees the seat and identity. The last member out drops the room; a leaving creator passes
@@ -567,7 +574,7 @@ and delivery may have started before the donor's resync.
 
 ### Maps
 
-A `map` needs an explicit immutable `mapOrigin: "mod" | "user" | "catalog"`. A `catalog` origin comes with
+A `map` needs an explicit `mapOrigin: "mod" | "user" | "catalog"`, fixed for the map the room plays. A `catalog` origin comes with
 `catalogMap: { entryId, mapId, fingerprint, irVersion }`: the room's map, its catalogue entry, its
 terrain-and-script fingerprint and the content version it was converted for; neither field is allowed
 without the other. A member without the map fetches that conversion from the catalogue's server when its
@@ -851,6 +858,7 @@ closes or the room ends). `RelayReason` holds each code's values.
 | `moveMember` | `gameStarted`, `creatorOnly`, `notMember`, `noSeat`, `seatNotClaimable` |
 | `banMember` | `gameStarted`, `creatorOnly`, `notMember`, `banSelf` |
 | `setSettings` | `gameStarted`, `creatorOnly`, `savedRulesFixed`; an immutable field is `malformed` |
+| `setMap` | `gameStarted`, `creatorOnly` |
 | `setCompatibility`, `loading`, `responsiveness` | `gameStarted`; `gameNotStarted`; `seatRequired` |
 | `setReady` | `gameStarted`, `initialSaveMissing`, `seatRequired`, `noCreator`, `incompatible` |
 | `start` | `gameStarted`, `creatorOnly`, `initialSaveMissing`, `noCreator`, `incompatible`, `memberNotReady` |

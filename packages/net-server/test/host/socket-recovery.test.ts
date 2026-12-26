@@ -159,4 +159,4 @@ it('recovers when a stalled upload releases a valid catch-up acknowledgement bur
     await gate.close();
     await host.close();
   }
-}, 60_000);
+});

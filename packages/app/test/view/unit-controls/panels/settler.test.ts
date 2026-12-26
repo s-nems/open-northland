@@ -50,6 +50,7 @@ function harness(
       ringCommand:
         ringCommand ?? ((id, targets, queued) => rings.push(queued ? [id, targets, queued] : [id, targets])),
       cue: (cue) => cues.push(cue),
+      orderCue: (cue) => cues.push(cue),
     },
     { rename: (id, name) => renamed.push([id, name]), setProductionCount: () => undefined },
     null,

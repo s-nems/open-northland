@@ -4,14 +4,12 @@ import {
   buildTribes,
   DefenceMode,
   Health,
-  JobAssignment,
   markBuildingFinished,
   OwnPool,
   ownerOf,
   type Paper,
   PLACING_PAPER_KINDS,
   Position,
-  Settler,
   Stockpile,
   stampMissionId,
   stampOwner,
@@ -35,7 +33,6 @@ import { evictCarcassesFromFootprint } from '../economy/carcasses.js';
 import { destroyFieldsUnderBuilding } from '../economy/fields.js';
 import { evictLooseGoodsFromFootprint } from '../economy/goods-evict.js';
 import { destroyInertDecorInReserved } from '../economy/inert-decor.js';
-import { releaseEmployment } from '../economy/jobs/index.js';
 import { markShortPool } from '../economy/repair.js';
 import { destroySaplingsInReserved } from '../economy/tree-growth.js';
 import { clearUpgradeGround } from '../economy/upgrade-ground.js';
@@ -52,22 +49,6 @@ import { displaceSignpostsFromFootprint } from '../signposts/index.js';
 import { billTablesOf, stockCapacity } from '../stores/index.js';
 import { createVehicle } from '../vehicles/create.js';
 import { evictVehiclesFromFootprint } from '../vehicles/evict.js';
-
-/**
- * Release every settler bound to `building` before it is destroyed, so no {@link JobAssignment} dangles on
- * a dead entity. The released settler keeps its trade and loses only the post: employment is directed, so a
- * trade taken away here is one nothing gives back.
- *
- * Matches are collected before mutating because `world.remove` deletes from the `JobAssignment` store that
- * `world.query` may be iterating.
- */
-export function unbindWorkersOf(world: World, ctx: SystemContext, building: Entity): void {
-  const bound: Entity[] = [];
-  for (const e of world.query(Settler, JobAssignment)) {
-    if (world.get(e, JobAssignment).workplace === building) bound.push(e);
-  }
-  for (const e of bound) releaseEmployment(world, ctx, e);
-}
 
 /** Whether `paper` may be spent on a `buildingType` placement: a placing kind whose named house, if any,
  *  is the one being placed. An open paper's choice never offers a vehicle house. */
@@ -331,7 +312,7 @@ export function assembleBuilding(
  * inventory is stashed on the {@link Upgrading} marker and the emptied {@link Stockpile} becomes the
  * site's build hold, seeded with the bill goods the building already holds.
  *
- * {@link JobAssignment}s and residences deliberately survive: the occupants leave the building but keep
+ * Job assignments and residences deliberately survive: the occupants leave the building but keep
  * their bindings and return when the upgrade completes (source basis: observed original behavior). An
  * in-flight production cycle is left to run out and deposits into the build hold; approximation, the
  * original's mid-upgrade batch behavior is unobserved.

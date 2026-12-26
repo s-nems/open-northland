@@ -59,10 +59,6 @@ describe('the game’s settings in the editor', () => {
 
 describe('the settings the editor’s „Przywróć domyślne” sets back', () => {
   it('are those its shown rows write, every control of both tabs driven once', async () => {
-    // jsdom lacks the popover API a dropdown opens with.
-    const proto = HTMLElement.prototype as Partial<Pick<HTMLElement, 'showPopover' | 'hidePopover'>>;
-    proto.showPopover = () => {};
-    proto.hidePopover = () => {};
     const written = new Set<string>();
     const subset = editorSettingsSubset(() => '');
     const memory = initialSettingsMemory();
@@ -101,8 +97,6 @@ describe('the settings the editor’s „Przywróć domyślne” sets back', () 
     const unheard = new Set(['displayMode', 'cursorConfine']);
     page.dispose();
     page.el.remove();
-    delete proto.showPopover;
-    delete proto.hidePopover;
     expect([...written].sort()).toEqual([...subset.restores].filter((key) => !unheard.has(key)).sort());
   });
 });

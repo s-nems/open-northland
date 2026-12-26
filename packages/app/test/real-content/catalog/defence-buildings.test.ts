@@ -77,9 +77,7 @@ describe.runIf(hasRealIr())('defence buildings on real content', () => {
     for (const bow of houseBows) expect(bow.maxRange, `tribe ${bow.tribeType}`).toBeGreaterThan(longest);
   });
 
-  it("every tribe's defence houses take their civilians in on either anchor-row parity", {
-    timeout: 120_000,
-  }, async () => {
+  it("every tribe's defence houses take their civilians in on either anchor-row parity", async () => {
     const { merge } = await loadContentUnderTest();
     const houseBowTribes = new Set<number>();
     for (const w of merge.content.weapons) {

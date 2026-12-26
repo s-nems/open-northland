@@ -19,7 +19,7 @@ const HTTP_UNSUPPORTED_MEDIA_TYPE = 415;
 const HTTP_INTERNAL_ERROR = 500;
 /** The most connections held at once; the clients of one player need a few. A connection past it is
  *  dropped as it opens. */
-export const MAX_CONNECTIONS = 16;
+const MAX_CONNECTIONS = 16;
 /** How long a client may take to send a whole request, shorter than Node's 300 s. It ends once the
  *  request is read: answering may wait on the page up to the bridge's own timeout. The server looks
  *  for overdue requests once per this time, so one is cut after one to two of it. */
@@ -33,7 +33,7 @@ export interface McpLimits {
 const MCP_LIMITS: McpLimits = { connections: MAX_CONNECTIONS, requestMs: REQUEST_TIMEOUT_MS };
 
 /** How long a closing server waits for the answers it still writes before it drops their connections. */
-export const CLOSE_GRACE_MS = 1000;
+const CLOSE_GRACE_MS = 1000;
 
 /** Every port the server tried was taken or refused. */
 export class PortsTakenError extends Error {

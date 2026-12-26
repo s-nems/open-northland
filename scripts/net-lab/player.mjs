@@ -310,9 +310,9 @@ export async function selectGroup(player, seat) {
   return selectedIds(page);
 }
 
-/** A bare ground point beside the group, on the side `side` (1 or -1), inside the world area. */
-async function groundTarget(page, seat, ids, side) {
-  const area = worldArea(VIEWPORT);
+/** The screen middle of the group, or of all the seat's units while none of `ids` is on screen, and the
+ *  drawn sprites. */
+async function groupCentre(page, seat, ids, area) {
   const { own, sprites } = await screenPoints(page, seat, area);
   const group = own.filter((point) => ids.includes(point.id));
   const from = group.length > 0 ? group : own;
@@ -328,6 +328,13 @@ async function groundTarget(page, seat, ids, side) {
         0.5,
       ) ?? VIEWPORT.height / 2,
   };
+  return { centre, sprites };
+}
+
+/** A bare ground point beside the group, on the side `side` (1 or -1), inside the world area. */
+async function groundTarget(page, seat, ids, side) {
+  const area = worldArea(VIEWPORT);
+  const { centre, sprites } = await groupCentre(page, seat, ids, area);
   const candidates = [];
   for (const scale of [1, 0.7, 1.3, 0.4])
     for (const flip of [1, -1])
@@ -509,21 +516,7 @@ export async function buildOrder(player, seat, ids) {
   if (card === null) return { kind: 'build', appliedMs: null, ticks: null, note: 'no open building card' };
   await holdClick(page, card);
   const area = worldArea(VIEWPORT);
-  const { own, sprites } = await screenPoints(page, seat, area);
-  const group = own.filter((point) => ids.includes(point.id));
-  const from = group.length > 0 ? group : own;
-  const centre = {
-    x:
-      percentile(
-        from.map((p) => p.x),
-        0.5,
-      ) ?? VIEWPORT.width / 2,
-    y:
-      percentile(
-        from.map((p) => p.y),
-        0.5,
-      ) ?? VIEWPORT.height / 2,
-  };
+  const { centre, sprites } = await groupCentre(page, seat, ids, area);
   const points = SITE_OFFSETS.map(([dx, dy]) => ({ x: centre.x + dx, y: centre.y + dy })).filter(
     (point) =>
       point.x > area.left &&

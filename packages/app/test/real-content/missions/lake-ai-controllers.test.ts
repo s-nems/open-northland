@@ -118,5 +118,5 @@ describe.runIf(hasRealIr())('Lake of the Mists controller coexistence', () => {
     expect(serializeSaveGame(exportSaveGame(restored, { mapId: MAP_ID }))).toBe(serializeSaveGame(saved));
     expect(sim.checkInvariants()).toEqual([]);
     expect(restored.checkInvariants()).toEqual([]);
-  }, 120_000);
+  });
 });

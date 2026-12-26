@@ -1,4 +1,4 @@
-import { holdsEditorDocument } from '@open-northland/content/map-source/installed';
+import { holdsEditorDocument, InstalledMapChangedError } from '@open-northland/content/map-source/installed';
 import { createInstalledMapStore } from '@open-northland/content/map-source/store';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -114,6 +114,15 @@ describe('a copy of a library map', () => {
     if (source?.editor === undefined) throw new Error('the map was not stored');
     const copier = libraryClientOver(open);
     expect(await copier.copy(COPY_ID, storeRevision(), DUPLICATE)).toEqual({
+      copied: false,
+      failure: { kind: 'changed' },
+    });
+    // Written between the list and the read of its documents.
+    const racing: SaveStore = {
+      ...open(),
+      store: { ...library, fetchFor: () => () => Promise.reject(new InstalledMapChangedError()) },
+    };
+    expect(await libraryClientOver(() => racing).copy(COPY_ID, source.revision, DUPLICATE)).toEqual({
       copied: false,
       failure: { kind: 'changed' },
     });

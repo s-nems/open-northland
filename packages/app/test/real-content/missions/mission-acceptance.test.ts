@@ -131,5 +131,5 @@ describe.runIf(hasRealIr())('scripted story-map acceptance', () => {
     expect(briefingPages).not.toContain(PIGEON_CHEST_PAGE);
     expect(components.missionRecords(sim.world)[VICTORY_MISSION]?.fireCount ?? 0).toBe(0);
     expect(scriptFailures).toEqual([]);
-  }, 90_000);
+  });
 });

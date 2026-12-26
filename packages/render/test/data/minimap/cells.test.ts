@@ -5,13 +5,14 @@ import {
   relaidMinimapCellField,
 } from '../../../src/data/minimap/cells.js';
 import { MINIMAP_DEPOSIT_KINDS } from '../../../src/data/minimap/scene.js';
-import { changedMinimapTiles, changedMinimapTilesOf } from '../../../src/data/minimap/style.js';
+import { changedMinimapTilesOf } from '../../../src/data/minimap/style.js';
 import type { CellBox } from '../../../src/data/terrain/cell-box.js';
 
 /** A map wide and tall enough that a change near its middle reaches none of its edges. */
 const WIDTH = 90;
 const HEIGHT = 140;
 const CELLS = WIDTH * HEIGHT;
+const WHOLE_MAP: CellBox = { minCol: 0, maxCol: WIDTH - 1, minRow: 0, maxRow: HEIGHT - 1 };
 const SEED = 7;
 const EDITS = 15;
 const MAX_HEIGHT = 250;
@@ -95,7 +96,7 @@ describe('relaidMinimapCellField', () => {
       const whole = buildMinimapCellField(scene);
       expect(Buffer.from(state.field.buffer).equals(Buffer.from(whole.buffer))).toBe(true);
       expect(changedMinimapTilesOf(scene, change, state.field, PX_W, PX_H)).toEqual(
-        changedMinimapTiles(scene, before, whole, PX_W, PX_H),
+        changedMinimapTilesOf(scene, { box: WHOLE_MAP, before }, whole, PX_W, PX_H),
       );
     }
   });

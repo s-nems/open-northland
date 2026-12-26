@@ -8,20 +8,14 @@ const VALUE_REBUILD_MIN_MS = 250;
  *  unthrottled: past a relayed session's largest input delay plus the answer's trip back. */
 const COMMAND_ECHO_TICKS = TICKS_PER_SECOND * 2;
 
-export interface PanelRebuild {
-  readonly model: UnitPanelModel;
-  /** The selection itself changed, not just its live values. */
-  readonly structural: boolean;
-}
-
 export interface PanelRebuildGate {
-  /** The rebuild this snapshot calls for, or null to keep the current bake; `force` re-derives the model
-   *  and always rebuilds structurally. */
+  /** The model to rebuild the panel from, or null to keep the current bake; `force` re-derives it and always
+   *  rebuilds, as a new selection does. */
   decide(
     snapshot: WorldSnapshot,
     screen: { readonly width: number; readonly height: number },
     force: boolean,
-  ): PanelRebuild | null;
+  ): UnitPanelModel | null;
   /** Report a rebuild the gate did not decide, which restarts the throttle window. */
   rebuilt(): void;
   /** The player issued a command from the panel on session tick `tick`: its effect shows as soon as it
@@ -39,7 +33,7 @@ export interface PanelRebuildGateDeps {
   readonly now: () => number;
 }
 
-const structureKeyOf = (model: UnitPanelModel): string => {
+const selectionKeyOf = (model: UnitPanelModel): string => {
   switch (model.kind) {
     case 'building':
     case 'settler':
@@ -63,13 +57,13 @@ export function createPanelRebuildGate(deps: PanelRebuildGateDeps): PanelRebuild
   let derived: { snapshot: WorldSnapshot; answers: number; model: UnitPanelModel; json: string } | null =
     null;
   let lastModelKey = '';
-  let lastStructureKey = '';
+  let lastSelectionKey = '';
   let lastRebuildAt = Number.NEGATIVE_INFINITY;
   /** When a derive last found nothing to rebuild; the next one waits out the window from it too. */
   let lastUnchangedAt = Number.NEGATIVE_INFINITY;
-  /** The snapshot the last structural rebuild baked, whose read answers may still be landing, and the
+  /** The snapshot the last new selection was baked from, whose read answers may still be landing, and the
    *  answers version the last rebuild read. */
-  let structuralSnapshot: WorldSnapshot | null = null;
+  let selectionSnapshot: WorldSnapshot | null = null;
   let rebuiltAnswers = 0;
   /** The last session tick a command's echo skips the throttle on. */
   let echoUntilTick = Number.NEGATIVE_INFINITY;
@@ -88,14 +82,14 @@ export function createPanelRebuildGate(deps: PanelRebuildGateDeps): PanelRebuild
   };
 
   return {
-    decide(snapshot, screen, force): PanelRebuild | null {
+    decide(snapshot, screen, force): UnitPanelModel | null {
       const now = deps.now();
-      const throttled = now - lastRebuildAt < VALUE_REBUILD_MIN_MS;
-      // Within the window nothing is derived but a new selection's landing answers; a resize or an
-      // unforced change of kind waits for the window's end. A member leaving the world is a forced pass.
+      // Within the window nothing is derived but a new selection's answers landing under the snapshot it was
+      // baked from, which fill in what the first bake had to refuse; a resize or an unforced change of kind
+      // waits for the window's end. A member leaving the world is a forced pass.
       const checked = now - Math.max(lastRebuildAt, lastUnchangedAt) < VALUE_REBUILD_MIN_MS;
       const answersNow = deps.answersVersion?.() ?? 0;
-      const mayLand = snapshot === structuralSnapshot && answersNow !== rebuiltAnswers;
+      const mayLand = snapshot === selectionSnapshot && answersNow !== rebuiltAnswers;
       // Within a command's echo only a new snapshot or answer derives, so the cost stays per tick.
       const echo =
         snapshot.tick <= echoUntilTick &&
@@ -110,18 +104,12 @@ export function createPanelRebuildGate(deps: PanelRebuildGateDeps): PanelRebuild
         lastUnchangedAt = now;
         return null;
       }
-      const structureKey = structureKeyOf(model);
-      const structural = force || structureKey !== lastStructureKey;
-      // A refused change keeps the old keys, so a later frame of the same tick still rebuilds it. A new
-      // selection's answers landing under the snapshot it was baked from are not throttled: they fill in
-      // what the first bake had to refuse.
-      const landing = snapshot === structuralSnapshot && answers !== rebuiltAnswers;
-      if (!structural && !landing && !echo && throttled) return null;
-      if (structural) structuralSnapshot = snapshot;
+      const selectionKey = selectionKeyOf(model);
+      if (force || selectionKey !== lastSelectionKey) selectionSnapshot = snapshot;
       rebuiltAnswers = answers;
       lastModelKey = key;
-      lastStructureKey = structureKey;
-      return { model, structural };
+      lastSelectionKey = selectionKey;
+      return model;
     },
     rebuilt(): void {
       lastRebuildAt = deps.now();

@@ -1,6 +1,6 @@
 import { contentLookups } from '@open-northland/content/lookups';
 import type { ContentSet } from '@open-northland/data';
-import { entityById, MAX_UNIT_ORDER_MEMBERS, systems } from '@open-northland/sim';
+import { entityById, MAX_UNIT_ORDER_MEMBERS, systems, type WorldSnapshot } from '@open-northland/sim';
 import {
   commandedVehicleOf,
   hasPosition,
@@ -24,7 +24,7 @@ import type {
 
 type VehicleContext = Pick<RightClickContext, 'snapshot' | 'content' | 'viewer'>;
 
-export function ownsVehicle(ctx: Pick<RightClickContext, 'viewer'>, e: SnapshotEntity): boolean {
+function ownsVehicle(ctx: Pick<RightClickContext, 'viewer'>, e: SnapshotEntity): boolean {
   const owner = ownerPlayerOf(e);
   const seat = pickableSeat(ctx.viewer);
   return owner !== undefined && (seat === null || owner === seat);
@@ -41,6 +41,12 @@ export function vehicleTypeOf(
 export function isShip(content: ContentSet, e: SnapshotEntity): boolean {
   const type = vehicleTypeOf(content, e);
   return type !== undefined && systems.isShipVehicle(type);
+}
+
+/** The vehicle a click on settler `e` drives: the one it commands from aboard. One standing on the map takes
+ *  the click itself. */
+export function drivenVehicle(snapshot: WorldSnapshot, e: SnapshotEntity): number | undefined {
+  return hasPosition(e) ? undefined : commandedVehicleOf(snapshot, e);
 }
 
 export function isSiege(content: ContentSet, e: SnapshotEntity): boolean {
@@ -62,7 +68,7 @@ export function selectedVehicle(ctx: VehicleContext, selected: ReadonlySet<numbe
       // A settler standing on the map takes the click itself (the sim hands a commander's walk order
       // to its vehicle); one aboard the vehicle it commands stands for that vehicle, so the click
       // drives it either way. Any other settler aboard is nobody's to order from here.
-      const commanded = hasPosition(e) ? undefined : commandedVehicleOf(snapshot, e);
+      const commanded = drivenVehicle(snapshot, e);
       if (commanded === undefined) return null;
       vehicle = commanded;
     }
@@ -96,9 +102,15 @@ export function rightClickShips(ctx: VehicleContext, selected: ReadonlySet<numbe
     : group.filter((e) => isShip(ctx.content, e)).map((e) => e.id);
 }
 
-/** Whether `carrier` is one of our moored ships a trader's route does not hold, the only thing a land
- *  vehicle may be loaded into. */
-export function isMooredShip(ctx: VehicleContext, carrier: number): boolean {
+/** Whether `vehicle` may be loaded into `carrier`: a land vehicle into one of our moored ships a trader's
+ *  route does not hold. A ship rides in nothing. */
+export function loadsInto(ctx: VehicleContext, vehicle: number, carrier: number): boolean {
+  const self = entityById(ctx.snapshot, vehicle);
+  const land = self !== undefined && isVehicle(self) && !isShip(ctx.content, self);
+  return land && isMooredShip(ctx, carrier);
+}
+
+function isMooredShip(ctx: VehicleContext, carrier: number): boolean {
   const e = entityById(ctx.snapshot, carrier);
   if (e === undefined || !isVehicle(e) || !ownsVehicle(ctx, e) || !isShip(ctx.content, e)) return false;
   const ship = e.components.Vehicle as { moored?: unknown; hauler?: unknown } | undefined;
@@ -157,8 +169,7 @@ export function resolveVehicleRightClick(
   });
   if (armed && hit.enemySettler !== null) return one({ kind: 'strike', enemy: hit.enemySettler });
   const carrier = hit.ownVehicle;
-  if (land && carrier !== null && carrier !== vehicle && isMooredShip(ctx, carrier))
-    return one({ kind: 'loadInto', carrier });
+  if (carrier !== null && loadsInto(ctx, vehicle, carrier)) return one({ kind: 'loadInto', carrier });
   if (armed && hit.enemy !== null) return one({ kind: 'strike', enemy: hit.enemy });
   const drive: VehicleIntent = { kind: 'drive', tile: hit.tile, landing: mods.landing };
   return one(drive, !land && ctx.asks.mooring ? 'mooring' : undefined);
@@ -230,7 +241,7 @@ function pinnedTo(trader: SnapshotEntity, ship: SnapshotEntity): boolean {
   return pinned === ship.id && hauler === trader.id;
 }
 
-/** Owner's choice: a ship takes one trader, so the rung needs one standing on the map; one aboard
+/** A ship takes one trader, so the rung needs one standing on the map; one aboard
  *  drives its ship. Null when an own settler or an enemy drawn over the ship takes the click, or for a
  *  `queued` click, since a pin is a standing setting. */
 export function resolveShipPin(
@@ -260,7 +271,7 @@ function isCarrier(ctx: Pick<VehicleContext, 'snapshot' | 'content'>, unit: Form
   return job !== undefined && systems.isCarrierJobRow(job);
 }
 
-/** Approximation, owner's choice: the original assigns a vehicle through the ring's pick only. Null when
+/** Approximation: the original assigns a vehicle through the ring's pick only. Null when
  *  no own vehicle lies under the cursor, an own settler or an enemy drawn there takes the click first (a
  *  crew waiting by the door stands over the hull), or nobody is selected whom the vehicle seats: a pinned
  *  ship seats the carriers among them, its helpers, and leaves everyone else out of the plan. */

@@ -11,17 +11,19 @@ import { describe, expect, it, vi } from 'vitest';
 const SARACEN = 4;
 const SARACEN_BMD = 'data/engine2d/bin/bobs/ls_houses_saracen.bmd';
 const SARACEN_LAYER = 'ls_houses_saracen.house_saracen01';
+const NEXT_LAYER = 'ls_houses_saracen.house_saracen02';
 const HOME_00 = 2;
 const HOME_01 = 3;
 
 /** Which layers the stub serves; anything else 404s the way an undecoded page does. */
-const served = vi.hoisted(() => ({ layers: new Set<string>() }));
+const served = vi.hoisted(() => ({ layers: new Set<string>(), broken: new Set<string>() }));
 
 vi.mock('@open-northland/content/ir/load', async () => {
   class MissingAtlasError extends Error {}
   return {
     MissingAtlasError,
     loadLayer: (layer: string): Promise<SpriteLayer> => {
+      if (served.broken.has(layer)) return Promise.reject(new Error(`${layer} does not decode`));
       if (!served.layers.has(layer)) return Promise.reject(new MissingAtlasError(layer));
       return Promise.resolve({
         source: {} as TextureSource,
@@ -45,8 +47,8 @@ const lookOf = (typeId: number): number => {
 };
 const [HOME, NEXT_HOME] = [lookOf(HOME_00), lookOf(HOME_01)];
 
-/** The saracen record of `look` drawing bob `bobId` on the saracen page. */
-function body(look: number, bobId: number): BuildingBobRow {
+/** The saracen record of `look` drawing bob `bobId` on the saracen page of `paletteName`. */
+function body(look: number, bobId: number, paletteName = 'house_saracen01'): BuildingBobRow {
   const row = content.buildingLooks[look];
   if (row === undefined) throw new Error(`no look ${look}`);
   return {
@@ -54,7 +56,7 @@ function body(look: number, bobId: number): BuildingBobRow {
     typeId: row.typeId,
     level: row.stageLevels[0] ?? 0,
     bmd: SARACEN_BMD,
-    paletteName: 'house_saracen01',
+    paletteName,
     bobId,
     editName: row.record.editName,
   };
@@ -82,11 +84,25 @@ describe('loadBuildingSheet', () => {
     const sheet = await loadBuildingSheet(ir, { content, load: [] }, new Map());
     expect(Object.keys(sheet.families)).toEqual([]);
     expect(sheet.binding.byLook[HOME]).toBeUndefined();
-    const grown = await sheet.grow([HOME]);
-    expect(grown.bound).toBe(true);
-    expect(Object.keys(grown.pages)).toEqual([SARACEN_LAYER]);
+    expect(await sheet.grow([HOME])).toBe(true);
+    expect(Object.keys(sheet.families)).toEqual([SARACEN_LAYER]);
     // An upgrading house draws the look it rises into, so that look's art comes along.
     expect(sheet.binding.byLook[NEXT_HOME]?.stages[0]?.bodies).toEqual([{ layer: SARACEN_LAYER, bob: 13 }]);
-    expect((await sheet.grow([HOME])).bound).toBe(false);
+    expect(await sheet.grow([HOME])).toBe(false);
+  });
+
+  it('draws none of the looks asked together until each has its page, and all of them at the next ask', async () => {
+    const twoPages: ContentIr = {
+      buildingBobs: [body(HOME, 12), body(NEXT_HOME, 13, 'house_saracen02')],
+    };
+    served.layers = new Set([SARACEN_LAYER, NEXT_LAYER]);
+    served.broken = new Set([NEXT_LAYER]);
+    const sheet = await loadBuildingSheet(twoPages, { content, load: [] }, new Map());
+    await expect(sheet.grow([HOME])).rejects.toThrow(NEXT_LAYER);
+    expect(sheet.binding.byLook[HOME]).toBeUndefined();
+    served.broken = new Set();
+    expect(await sheet.grow([HOME])).toBe(true);
+    expect(sheet.binding.byLook[HOME]?.stages[0]?.bodies).toEqual([{ layer: SARACEN_LAYER, bob: 12 }]);
+    expect(sheet.binding.byLook[NEXT_HOME]?.stages[0]?.bodies).toEqual([{ layer: NEXT_LAYER, bob: 13 }]);
   });
 });

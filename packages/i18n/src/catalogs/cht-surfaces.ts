@@ -24,8 +24,6 @@ export const chtSurfaces = {
       credits: '關於',
       exit: '離開',
     },
-    comingSoon: '即將推出',
-    comingSoonTip: '即將推出',
     fullscreenPrompt: '切換至全螢幕，享受更好的遊戲體驗',
     fullscreenButton: '全螢幕',
     news: {
@@ -874,10 +872,7 @@ export const chtSurfaces = {
       '瀏覽器目前無法為遊戲提供圖形功能（WebGL），通常是在顯示卡驅動程式出錯之後。請完全關閉遊戲或瀏覽器後重新啟動；如果再次發生，請更新顯示卡驅動程式。',
     availableScenes: '可用的世界：',
     unknownScene: '未知的世界：「{id}」',
-    copied: '已複製',
-    recordings: '個錄音',
     noRecordings: '（音效庫中沒有錄音）',
-    randomMore: '▶ 隨機（還有 {count} 個）',
   },
   // Shared by the in-game save panels and the main menu's load screen.
   saveList: {
@@ -1036,7 +1031,6 @@ export const chtSurfaces = {
     title: '圖像圖集',
     intro: '選擇一個圖集，篩選影格名稱，並點擊圖塊以複製其影格 ID。',
     missingDetail: '請對 Open Northland 資料包執行資產管線，以瀏覽本機已解碼的圖集。',
-    atlas: '圖集',
     filter: '篩選影格…',
     zoom: '縮放',
     loadFailed: '無法載入 {stem} (/bobs/atlases.json)',

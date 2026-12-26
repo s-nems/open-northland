@@ -4,7 +4,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { catalogMapId } from '../catalog/normalize.js';
-import type { Log } from '../catalog/thumbnails.js';
+import type { Log } from '../log.js';
 
 const PAGES_PATH = '/api/downloads';
 const PAGE_PARAMETER = 'pagination[page]';

@@ -161,7 +161,6 @@ describe('catalogue rows', () => {
     };
     const row = catalogueRow(pack, [], IR, MAP_FORMAT_VERSION);
     expect(row.mainMapId).toBe('cn-pack-2');
-    expect(row.subMapCount).toBe(2);
     expect(row.playerCounts).toEqual([2, 4]);
     expect(row.languages).toEqual(['pol', 'eng', 'ger']);
     expect(row.size).toBe('large');

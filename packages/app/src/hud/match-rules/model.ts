@@ -1,17 +1,11 @@
 import { presetOfRules } from '@open-northland/client-shell/match-rules/presets';
 import type { RoomDefaults } from '@open-northland/data';
 import { formatMessage, messages } from '@open-northland/i18n';
-import type { SessionRules } from '@open-northland/lockstep';
-import {
-  CAMPAIGN_ALLIED_VISION,
-  CAMPAIGN_ORE_YIELD,
-  mapOreYield,
-  ROOM_ALLIED_VISION,
-} from '@open-northland/world/game/match/session-rules';
+import type { ResourceYieldFactor, SessionRules } from '@open-northland/lockstep';
+import { CAMPAIGN_ORE_YIELD, mapOreYield } from '@open-northland/world/game/match/session-rules';
 import {
   groupedReadings,
   MATCH_RULE_GROUPS,
-  type MatchRuleScope,
   type MatchRuleTexts,
   type RuleGroupName,
   type RuleReading,
@@ -22,7 +16,8 @@ import { encodeSharedRules } from '../../view/match-rules/share.js';
 /** The rules a running match plays by, with what its lobby offered and counted as standard. */
 export interface RulesReadoutSource {
   readonly rules: SessionRules;
-  readonly scope: MatchRuleScope;
+  /** The ore richness the played map starts at; null for the authored stock. */
+  readonly standardOreYield: ResourceYieldFactor | null;
   /** The map setting and the peace, which a multiplayer map's lobby offers. */
   readonly mapSetting: boolean;
 }
@@ -38,23 +33,14 @@ export type MatchSetup =
       readonly roomDefaults: RoomDefaults | undefined;
     };
 
-/** `rules` with what the lobby that set them up offered and counted as standard. Every lobby starts
- *  with allied vision on; a room also offers the map setting and the peace whatever the map. */
+/** `rules` with what the lobby that set them up offered and counted as standard; a room offers the map
+ *  setting and the peace whatever the map. */
 export function rulesReadoutSource(rules: SessionRules, setup: MatchSetup): RulesReadoutSource {
-  if (setup.kind === 'campaign')
-    return {
-      rules,
-      scope: { standardOreYield: CAMPAIGN_ORE_YIELD, standardAlliedVision: CAMPAIGN_ALLIED_VISION },
-      mapSetting: false,
-    };
-  const room = setup.kind === 'room';
+  if (setup.kind === 'campaign') return { rules, standardOreYield: CAMPAIGN_ORE_YIELD, mapSetting: false };
   return {
     rules,
-    scope: {
-      standardOreYield: mapOreYield(setup.roomDefaults),
-      standardAlliedVision: ROOM_ALLIED_VISION,
-    },
-    mapSetting: room || setup.multiplayerMap,
+    standardOreYield: mapOreYield(setup.roomDefaults),
+    mapSetting: setup.kind === 'room' || setup.multiplayerMap,
   };
 }
 
@@ -123,7 +109,7 @@ export function rulesReadout(source: RulesReadoutSource): RulesReadout {
     combat: advanced.combatGroup,
     world: advanced.worldGroup,
   };
-  const reads = readMatchRules(source.rules, source.scope, matchRuleTexts(source));
+  const reads = readMatchRules(source.rules, source.standardOreYield, matchRuleTexts(source));
   const groups = groupedReadings(reads, MATCH_RULE_GROUPS).map((group) => ({
     title: titles[group.name],
     readings: group.readings,
@@ -138,6 +124,6 @@ export function rulesReadout(source: RulesReadoutSource): RulesReadout {
       changes.length === 0
         ? advanced.standard
         : formatMessage(advanced.groupChanges, { count: changes.length }),
-    shared: encodeSharedRules(presetOfRules(source.rules, source.scope.standardOreYield)),
+    shared: encodeSharedRules(presetOfRules(source.rules, source.standardOreYield)),
   };
 }

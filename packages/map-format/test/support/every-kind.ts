@@ -5,7 +5,7 @@ import {
   MAP_MUSIC_NAMES,
   PLAYER_COLOR_NAMES,
 } from '@open-northland/data';
-import { WEATHER_DENSITY_STEP } from '../../src/script/lines.js';
+import { WEATHER_DENSITY_STEP } from '../../src/script/line-values.js';
 import { type CorpusMap, corpusLines, headerOf, storedAsset, terrainOf } from './corpus.js';
 
 /** The id number of the first of the buttons that carry one picture each. */

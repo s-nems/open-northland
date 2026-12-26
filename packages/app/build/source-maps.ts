@@ -11,7 +11,7 @@ export interface SourceMapBuild {
 }
 
 /** Written beside the maps; `scripts/report/symbolicate.mjs` reads it. */
-export const SOURCE_MAP_BUILD_FILE = 'build.json';
+const SOURCE_MAP_BUILD_FILE = 'build.json';
 const SOURCE_MAP_SUFFIX = '.map';
 
 /** The comment `tsc` ends a compiled file with when it writes the map beside it. */
@@ -40,14 +40,14 @@ export function chainPackageSourceMaps(packagesDir: string): Plugin {
 }
 
 /** Every `.map` file under `dir`, as paths relative to it. */
-export function sourceMapFiles(dir: string): string[] {
+function sourceMapFiles(dir: string): string[] {
   return readdirSync(dir, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith(SOURCE_MAP_SUFFIX))
     .map((entry) => relative(dir, join(entry.parentPath, entry.name)));
 }
 
 /** Replaces `mapsDir` with the maps under `outDir`, moved at the same relative paths, and `build.json`. */
-export function moveSourceMaps(outDir: string, mapsDir: string, build: SourceMapBuild): number {
+function moveSourceMaps(outDir: string, mapsDir: string, build: SourceMapBuild): number {
   rmSync(mapsDir, { recursive: true, force: true });
   const files = sourceMapFiles(outDir);
   for (const file of files) {

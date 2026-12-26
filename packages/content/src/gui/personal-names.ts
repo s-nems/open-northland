@@ -21,7 +21,11 @@ export function loadPersonalNames(locale: Locale): Promise<LocalizedNames> {
   // The pools spell a source language's names already, so the pipeline writes it no file to ask for.
   if (isSourceLanguage(locale)) return Promise.resolve(new Map());
   const loading = fetchJsonOrNull<unknown>(`${GUI_ROOT}/names/${locale}.json`).then((raw) => {
-    if (raw === null) return new Map();
+    if (raw === null) {
+      // No file, or a fetch that failed just then: the next ask tells.
+      byLocale.delete(locale);
+      return new Map();
+    }
     const parsed = PersonalNamesFile.safeParse(raw);
     if (!parsed.success) {
       diag.warn('content', `loadPersonalNames: rejected /gui/names/${locale}.json (${parsed.error.message})`);

@@ -16,7 +16,7 @@ import { SeatSupply } from '../workforce/supply.js';
 import type { SeatEnv } from './env.js';
 
 /** The edible class food travels as between home and a colony. */
-export const FOOD_GOOD_ID = 'food_simple';
+const FOOD_GOOD_ID = 'food_simple';
 
 export function foodGood(ctx: SystemContext): number | null {
   return goodTypeByContentId(ctx.content, FOOD_GOOD_ID)?.typeId ?? null;

@@ -44,14 +44,9 @@ import * as ids from '../../src/ids.js';
 import { MAX_PAGE_PARAGRAPHS } from '../../src/lower/page.js';
 import { MetaShape } from '../../src/meta.js';
 import { MAX_RULE_LINES, MAX_SCRIPT_RULES, ScriptShape } from '../../src/script/document.js';
-import {
-  CONDITION_MODIFIERS,
-  GOAL_FIELDS,
-  LINE_VALUES,
-  type LineField,
-  NAMED_FORMS,
-  RESULT_FIELDS,
-} from '../../src/script/lines.js';
+import type { LineField } from '../../src/script/line-table.js';
+import { LINE_VALUES, NAMED_FORMS } from '../../src/script/line-values.js';
+import { CONDITION_MODIFIERS, GOAL_FIELDS, RESULT_FIELDS } from '../../src/script/lines.js';
 import {
   ANIMAL_TRAITS,
   BUILDING_TRAITS,

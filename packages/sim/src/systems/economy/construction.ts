@@ -61,6 +61,7 @@ import { destroyFieldsUnderBuilding } from './fields.js';
 import { evictLooseGoodsFromFootprint } from './goods-evict.js';
 import { scatterSpilledStock, spilledStockOf } from './goods-spill.js';
 import { destroyInertDecorInReserved } from './inert-decor.js';
+import { unbindWorkersOf } from './jobs/index.js';
 import { clearRepairedDamage } from './repair.js';
 import { dropLapsedClaim, holdsSiteClaim, isSoloSite } from './site-claim.js';
 import { destroySaplingsInReserved } from './tree-growth.js';
@@ -323,6 +324,7 @@ function launchVehicle(world: World, ctx: SystemContext, site: Entity): void {
   const spill = spilledStockOf(world, site);
   const crewLands = landsStoodOn(world, ctx, siteCrew(world, site));
   // The yard spends its rotation turn when its drive releases the worker's SiteAssignment.
+  unbindWorkersOf(world, ctx, site);
   world.destroy(site);
   scatterSpilledStock(world, ctx, spill);
   createVehicle(
@@ -474,7 +476,7 @@ export function remainingConstructionSteps(world: World, ctx: SystemContext, sit
   const labor = world.tryGet(site, UnderConstruction)?.labor;
   if (labor === undefined) return 0;
   const delivered = deliveredConstructionFraction(world, ctx, site);
-  const cap = delivered < ONE ? delivered : ONE;
+  const cap = fx.min(delivered, ONE);
   if (labor >= cap) return 0;
   const step = laborStepOf(world, ctx, site);
   return Math.ceil(fx.mulInt(fx.sub(cap, labor), step.split) / step.quantum);
@@ -504,8 +506,8 @@ export function advanceConstructionLabor(
   // land rather than jumping when the next material arrives. Original behavior: the steps past the
   // delivered material are lost, not carried.
   const delivered = deliveredConstructionFraction(world, ctx, site);
-  const cap = delivered < ONE ? delivered : ONE;
+  const cap = fx.min(delivered, ONE);
   const advanced = laborAfterSteps(uc.labor, laborStepOf(world, ctx, site), steps);
-  uc.labor = (advanced > cap ? cap : advanced) as Fixed;
+  uc.labor = fx.min(advanced, cap);
   return uc.labor > before;
 }

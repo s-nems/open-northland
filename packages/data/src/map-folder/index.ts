@@ -3,7 +3,6 @@ export {
   MAP_ADDITIONS_VERSION,
   MapAddedPerson,
   MapAdditionsFile,
-  MapAuthor,
   MapObject,
   MapObjectEdit,
   OriginalGame,

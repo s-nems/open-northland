@@ -29,8 +29,8 @@ export interface SettlerVehicleRow {
 }
 
 /**
- * Owner's choice: only the carrier, the trader, the soldier and the hero get the row, although a vehicle
- * type's passenger list may admit other trades too. The pick still lights vehicles by the sim's attach
+ * Narrower than the data: only the carrier, the trader, the soldier and the hero get the row, although a
+ * vehicle type's passenger list may admit other trades too. The pick still lights vehicles by the sim's attach
  * gate.
  */
 function takesVehicle(ctx: UnitPanelModelContext, jobType: number): boolean {

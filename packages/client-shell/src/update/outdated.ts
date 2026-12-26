@@ -29,8 +29,8 @@ const DOWNLOAD_PAGES: Readonly<Record<Locale, string>> = {
   cht: 'https://opennorthland.org/zh-Hant/download/',
 };
 
-export function downloadPage(locale: Locale = currentLocale()): string {
-  return DOWNLOAD_PAGES[locale];
+export function downloadPage(): string {
+  return DOWNLOAD_PAGES[currentLocale()];
 }
 
 /** One sentence telling a player whose game is older than a server how to get the new version. */

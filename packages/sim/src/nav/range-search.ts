@@ -55,7 +55,7 @@ function growEntries(): void {
   entryNext = next;
 }
 
-/** {@link searchReach}'s answer with what it read: each entered node's cost, and the box of every node
+/** {@link floodReach}'s answer with what it read: each entered node's cost, and the box of every node
  *  it inspected. The answer depends only on the ground, blockers and roads of the inspected nodes, the
  *  entered ones and their neighbours (see {@link floodInspected}). */
 export interface ReachSearch {
@@ -165,21 +165,6 @@ export function originalReachBudget(range: number): number {
   return 2 * range;
 }
 
-/** Original range searches walk six neighbours, spend {@link originalReachBudget} in ground resistance,
- *  and inspect an entered node before charging its resistance. Guide callbacks also require distance
- *  strictly below the nominal range. Byte-verified behavior; the navigation grid and blockers are ours. */
-export function searchReach(
-  terrain: TerrainGraph,
-  blocked: BlockOverlay,
-  hx: number,
-  hy: number,
-  range: number,
-  budget = originalReachBudget(range),
-  groundCost = true,
-): ReachArea {
-  return floodReach(terrain, blocked, hx, hy, range, budget, groundCost).area;
-}
-
 /** The box a flood from `(hx, hy)` over `range` lays its area over, whatever it marks. */
 export function reachBox(terrain: TerrainGraph, hx: number, hy: number, range: number): NodeBox {
   return {
@@ -190,12 +175,19 @@ export function reachBox(terrain: TerrainGraph, hx: number, hy: number, range: n
   };
 }
 
-/** {@link searchReach} with its searched box; without `groundCost` every step costs one rather than the
- *  entered node's resistance. The marked set is order-independent: a node is marked when
- *  it neighbours any node whose cheapest cost stays under the budget, so the order a bucket is walked in
- *  does not matter. With `targets` the flood stops once it has marked every target it can mark, and the
- *  answer is exact for those targets alone (see {@link reachCovers}). The flood writes over the buffers of
- *  `spent`, a search no one reads again, where they fit. */
+/**
+ * The nodes a range search from `(hx, hy)` marks. Original range searches walk six neighbours, spend
+ * {@link originalReachBudget} in ground resistance, and inspect an entered node before charging its
+ * resistance. Guide callbacks also require distance strictly below the nominal range. Byte-verified
+ * behavior; the navigation grid and blockers are ours.
+ *
+ * Without `groundCost` every step costs one rather than the entered node's resistance. The marked set is
+ * order-independent: a node is marked when it neighbours any node whose cheapest cost stays under the
+ * budget, so the order a bucket is walked in does not matter. With `targets` the flood stops once it has
+ * marked every target it can mark, and the answer is exact for those targets alone (see
+ * {@link reachCovers}). The flood writes over the buffers of `spent`, a search no one reads again, where
+ * they fit.
+ */
 export function floodReach(
   terrain: TerrainGraph,
   blocked: BlockOverlay,

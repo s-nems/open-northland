@@ -1,30 +1,8 @@
 import type { MapCopyVerdict } from '@open-northland/map-import/map-compare';
+import { BARE_REASONS, type MapsFolderProblem } from '@open-northland/map-import/maps-folder';
 import { desktopMaps } from '@open-northland/platform/desktop-bridge';
 
-/** Why the desktop's maps folder holds an entry the game cannot use, as the shell tells it
- *  (`packages/desktop/src/maps/folders/problems.ts`); every reason names the entry, never a path. */
-export type MapsFolderProblem = { readonly name: string } & (
-  | {
-      readonly reason:
-        | 'notMap'
-        | 'severalMaps'
-        | 'damaged'
-        | 'newer'
-        | 'foreignId'
-        | 'journal'
-        | 'unreadable';
-    }
-  | { readonly reason: 'link' | 'tooLarge'; readonly file: string | null }
-  | {
-      readonly reason: 'json';
-      readonly file: string;
-      readonly line: number | null;
-      readonly column: number | null;
-    }
-  | { readonly reason: 'document'; readonly file: string; readonly path: string }
-  | { readonly reason: 'missingFile'; readonly file: string }
-  | { readonly reason: 'sameMap'; readonly sameAs: string; readonly comparison: MapCopyVerdict | null }
-);
+export type { MapsFolderProblem };
 
 /** What the shell lists of the maps folder beyond the records: the maps it serves from a zip in
  *  place, by map id with the zip's file name, and every entry it cannot use. */
@@ -33,15 +11,6 @@ export interface MapsFolderListing {
   readonly problems: readonly MapsFolderProblem[];
 }
 
-const PLAIN_REASONS = new Set([
-  'notMap',
-  'severalMaps',
-  'damaged',
-  'newer',
-  'foreignId',
-  'journal',
-  'unreadable',
-]);
 const VERDICTS: readonly MapCopyVerdict[] = ['newer', 'older', 'identical', 'diverged'];
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
@@ -54,8 +23,8 @@ const count = (value: unknown): number | null =>
 function problemOf(raw: unknown): MapsFolderProblem | null {
   if (!isRecord(raw) || !text(raw.name)) return null;
   const { name, reason, file } = raw;
-  if (typeof reason !== 'string') return null;
-  if (PLAIN_REASONS.has(reason)) return { name, reason } as MapsFolderProblem;
+  const bare = BARE_REASONS.find((each) => each === reason);
+  if (bare !== undefined) return { name, reason: bare };
   if (reason === 'link' || reason === 'tooLarge') return { name, reason, file: text(file) ? file : null };
   if (!text(file) && reason !== 'sameMap') return null;
   const named = String(file);

@@ -59,6 +59,7 @@ function mount(startNations: readonly DiplomacyMapNation[], startWorld: readonly
     setOverview: vi.fn<(open: boolean) => void>(),
     placement: () => ({ layout: state.layout, bounds: BOUNDS }),
     focusOverviewButton: vi.fn<() => void>(),
+    closeOverviewFilters: () => false,
     overviewHost,
     overviewCanvas: document.createElement('canvas'),
   };

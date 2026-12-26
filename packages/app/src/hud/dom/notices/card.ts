@@ -117,6 +117,19 @@ export function paintNoticeThumb(host: Element, thumb: NoticeThumb, painters: No
   }
 }
 
+/** What a thumbnail shows, as one key: a card or row whose key changes draws its picture anew. */
+export function thumbKey(thumb: NoticeThumb): string {
+  switch (thumb.kind) {
+    case 'settler':
+    case 'vehicle':
+      return `${thumb.kind}:${thumb.entity}`;
+    case 'building':
+      return `building:${thumb.look}`;
+    case 'glyph':
+      return `glyph:${thumb.glyph}:${thumb.dim}:${thumb.seat ?? ''}`;
+  }
+}
+
 /** The entity a figure thumbnail paints, or undefined for one painted once. */
 export function figureEntity(thumb: NoticeThumb): number | undefined {
   return thumb.kind === 'settler' || thumb.kind === 'vehicle' ? thumb.entity : undefined;
@@ -136,7 +149,7 @@ export function isStack(stack: NoticeStackView): boolean {
  *  in place. */
 export function cardShape(stack: NoticeStackView): string {
   const { lead } = stack;
-  return `${lead.id}|${lead.level}|${lead.canGo}|${isStack(stack)}`;
+  return `${lead.id}|${lead.level}|${lead.canGo}|${isStack(stack)}|${thumbKey(lead.thumb)}`;
 }
 
 /** The inside of a card: the face with the thumbnail and the event line, a lone note's seal on the face

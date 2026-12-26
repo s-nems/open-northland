@@ -18,7 +18,6 @@ import type { Entity } from '../../../src/ecs/world.js';
 import {
   exportSaveGame,
   type HalfCellNode,
-  halfCellMapFromCells,
   nodeOfPosition,
   parseSaveGame,
   playerCommand,
@@ -43,7 +42,7 @@ import { placing } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
-import { grassCellMap, waterColumnMap } from '../../fixtures/terrain.js';
+import { grassCellMap, shoreMap, waterColumnMap } from '../../fixtures/terrain.js';
 import { routeAhead } from '../../fixtures/vehicle-route.js';
 
 /**
@@ -74,15 +73,6 @@ const WALL_HITPOINTS = 100;
 
 function sim(map: TerrainMap = grassCellMap(MAP_CELLS, MAP_CELLS), seed = 3): Simulation {
   return new Simulation({ seed, content: testContent(), map });
-}
-
-/** The left half grass, the right half open water, at cell resolution. */
-function shoreMap(): TerrainMap {
-  const typeIds = new Array<number>(MAP_CELLS * MAP_CELLS).fill(GRASS);
-  for (let row = 0; row < MAP_CELLS; row++) {
-    for (let col = MAP_CELLS / 2; col < MAP_CELLS; col++) typeIds[row * MAP_CELLS + col] = WATER;
-  }
-  return halfCellMapFromCells({ width: MAP_CELLS, height: MAP_CELLS, typeIds });
 }
 
 function spawn(s: Simulation, vehicleType: number, x: number, y: number, owner = P0): Entity {
@@ -294,7 +284,7 @@ describe('moveVehicle', () => {
   });
 
   it('snaps a target on the water to the shore within the snap radius and refuses one beyond it', () => {
-    const s = sim(shoreMap());
+    const s = sim(shoreMap(MAP_CELLS));
     const shoreX = MAP_CELLS - 1; // the last grass node column
     const cart = commanded(s, HANDCART, 4, 8);
     const terrain = s.terrain;

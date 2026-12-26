@@ -16,9 +16,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
  */
 await Promise.all([import('../../src/ir/load.js'), import('../../src/real-content.js')]);
 
-/** Generous: even primed, a cold-cache run pays a real (multi-second) transform for this graph. */
-const IR_LOADER_TIMEOUT_MS = 30_000;
-
 /** An empty document carrying every lane, as the pipeline writes it. */
 const MINIMAL_IR = parseContentSet({
   manifest: { version: IR_VERSION, generatedFrom: { data: 'test' } },
@@ -49,7 +46,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('the shared ir.json fetch', { timeout: IR_LOADER_TIMEOUT_MS }, () => {
+describe('the shared ir.json fetch', () => {
   it('fetches /ir.json once when both the graphics and the sim view load it', async () => {
     const { impl, urls } = countingFetch(() => new Response(JSON.stringify(MINIMAL_IR)));
     vi.stubGlobal('fetch', impl);

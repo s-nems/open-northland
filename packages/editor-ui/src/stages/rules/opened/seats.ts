@@ -7,7 +7,7 @@ import { type AboutDeps, type RulePart, sectionHeading } from './about.js';
 
 /** The focus key of „Powtórz dla graczy”; a seat's box takes it with the seat, the two shortcuts
  *  with `all` and `none`. */
-export const SEATS_KEY = 'ruleSeats';
+const SEATS_KEY = 'ruleSeats';
 
 /**
  * „Powtórz dla graczy”: one field that says the seats the rule runs for and opens their list, each

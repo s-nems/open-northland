@@ -1,3 +1,4 @@
+import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { Texture, type TextureSource, UniformGroup } from 'pixi.js';
 import { FOG_EXPLORED_ALPHA, FOG_UNEXPLORED_ALPHA } from '../../data/fog/index.js';
 import { TILE_HALF_H, TILE_HALF_W } from '../../data/projection/index.js';
@@ -5,8 +6,6 @@ import { WEATHER_SECTOR_NODES } from '../../data/weather/field.js';
 import { WEATHER_NODES_PER_WORLD_X, WEATHER_NODES_PER_WORLD_Y } from '../../data/weather/precipitation.js';
 import type { FogWashMask } from '../overlays/index.js';
 
-/** Half-cell nodes per map cell along each axis. */
-export const NODES_PER_CELL = 2;
 const BYTE_MAX = 255;
 const f = (value: number): string => value.toFixed(6);
 
@@ -73,8 +72,8 @@ export class WeatherReach {
   /** The map's size in cells. */
   setMap(cellsWide: number, cellsHigh: number): void {
     const map = this.uniforms.uniforms.uReachMap;
-    map[0] = cellsWide * NODES_PER_CELL;
-    map[1] = cellsHigh * NODES_PER_CELL;
+    map[0] = cellsWide * HALF_CELLS_PER_CELL;
+    map[1] = cellsHigh * HALF_CELLS_PER_CELL;
     this.uniforms.update();
   }
 

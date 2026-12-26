@@ -70,13 +70,18 @@ export function createAutosave(deps: AutosaveDeps): Autosave {
   };
   function fire(): void {
     cancel = null;
+    // Asked before `wanted`: the first save of a copy ends with a map the library holds.
+    if (on && saver.status === 'saving') {
+      wait(AUTOSAVE_QUIET_MS);
+      return;
+    }
     if (!wanted()) {
       firstChange = null;
       return;
     }
     const left = due() - clock.now();
     if (left > 0) wait(left);
-    else if (deps.busy() || saver.status === 'saving') wait(AUTOSAVE_QUIET_MS);
+    else if (deps.busy()) wait(AUTOSAVE_QUIET_MS);
     else void save();
   }
   // A stroke changes the map many times a second: a change moves the due time, and the timer
@@ -113,6 +118,19 @@ export function createAutosave(deps: AutosaveDeps): Autosave {
       cancel = null;
     },
   };
+}
+
+/** Whether the open map saves itself on the way out: „Autozapis” is `on`, the library holds the map and
+ *  may still take a save of it. */
+export const savesOnLeaving = (saver: Pick<MapSaver, 'stored' | 'failure'>, on: boolean): boolean =>
+  on && saver.stored && mayRetry(saver.failure);
+
+/** Saves what the open map may save itself once no view of it is left to ask the author. */
+export async function saveUnshown(
+  saver: Pick<MapSaver, 'stored' | 'failure' | 'unsaved' | 'save'>,
+  on: boolean,
+): Promise<void> {
+  if (saver.unsaved && savesOnLeaving(saver, on)) await saver.save();
 }
 
 /** The window's timers. */

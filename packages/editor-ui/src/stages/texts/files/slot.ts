@@ -154,6 +154,8 @@ export function createFileSlot(
   const addLabel = element('span', '');
   add.append(addLabel);
   add.addEventListener('click', () => input.click());
+  /** The buttons that take each other's place while a film converts, the one to press next first. */
+  const taking = [choosePoster, cancel, add];
   root.append(
     thumb,
     select.root,
@@ -214,6 +216,8 @@ export function createFileSlot(
       write(choosePoster, current.films.posterChoose);
       setHidden(choosePoster, !waits);
       setHidden(add, view.progress !== null || waits);
+      if (taking.some((each) => each.hidden && each === document.activeElement))
+        taking.find((each) => !each.hidden)?.focus();
       const silent = view.chosen === null || view.url === null;
       setDisabled(play, silent);
       setTip(play, view.chosen !== null && view.url === null ? current.noBytes : '');

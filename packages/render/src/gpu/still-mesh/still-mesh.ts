@@ -105,7 +105,7 @@ function runPays(quads: number, interval: number, runPayoff: number): boolean {
  * count that lifts the estimate past `quads / runPayoff`. The closed form can land one render off either
  * way through float rounding, so the rebuild's own test settles it.
  */
-export function quietRebuildAfter(interval: number, quads: number, runPayoff: number): number {
+function quietRebuildAfter(interval: number, quads: number, runPayoff: number): number {
   const paidInterval = quads / runPayoff;
   let elapsed = Math.floor(interval + (paidInterval - interval) / INTERVAL_WEIGHT) + 1;
   while (elapsed > 1 && !runPays(quads, nextInterval(interval, elapsed - 1), runPayoff)) elapsed--;

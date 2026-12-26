@@ -688,7 +688,7 @@ export const MILITARY: ArticleGroup = {
             'Gdy kawałek skończyłby się obok drugiego końca muru, a nie trafił w niego, narzędzie pokazuje kilka kawałków, które domykają mur, i stawia je jednym kliknięciem.',
             'Budowniczowie wznoszą mur jak budynek: przy jednym kawałku pracuje ich kilku naraz, a pracy jest tyle, ile kawałek kosztuje.',
             'Brama muru to osobny kawałek. Otwierasz i zamykasz ją tak samo jak bramę palisady. Zbudowana brama od razu działa w trybie automatycznym.',
-            'Mur kamienny dostaje obrażenia jak palisada, z kolumny Budynek, i żołnierz traktuje go tak samo.',
+            'Mur kamienny dostaje obrażenia jak palisada, z kolumny Budynek, i żołnierz traktuje go tak samo. Zniszczony odcinek lub brama zostawia fundament, tak jak palisada.',
             'Mur obronny postawiony na mapie jako budynek zostaje budynkiem. Ściany lochów na mapach są dekoracją i nie da się ich zburzyć.',
           ],
         },

@@ -175,7 +175,7 @@ function writeCheckpoint(sim: Simulation, path: string, mapId: string, session: 
 /** The file a mark writes: `<stem>.t<tick>.checkpoint`, where the stem is the base path without its
  *  `.checkpoint` extension or an earlier mark's `.t<tick>`, so restoring a mark and marking further
  *  keeps one family of names. */
-export function markCheckpointPath(base: string, tick: number): string {
+function markCheckpointPath(base: string, tick: number): string {
   const bare = base.endsWith(CHECKPOINT_EXT) ? base.slice(0, -CHECKPOINT_EXT.length) : base;
   return `${bare.replace(MARK_SUFFIX, '')}.t${tick}${CHECKPOINT_EXT}`;
 }

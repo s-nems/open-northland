@@ -9,12 +9,11 @@ import {
 } from '@open-northland/editor/rules';
 import { formatMessage } from '@open-northland/i18n';
 import { element, setHidden, write } from '@open-northland/ui/parts/dom';
-import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { noteLine } from '../../../controls/note.js';
 import type { PlaceMark } from '../../../marks/layer.js';
 import { type AmountRow, amountRows } from './fields/amounts.js';
 import { choiceField, type FormControl, type RecipeContext, textField } from './fields/form.js';
-import { computerSeat, humanSeat, seated, seatField } from './fields/seats.js';
+import { computerSeat, humanSeat, liveSeat, seatField } from './fields/seats.js';
 import { formHeading } from './outcome.js';
 import { blankReward, type RewardDraft, rewardFields, tribeOf } from './reward.js';
 import { blankTrigger, type TriggerDraft, triggerFields } from './trigger.js';
@@ -143,14 +142,8 @@ export function createTributeForm(ctx: RecipeContext): RecipeView {
   const said = own.tribute;
   const blank = (): Draft => ({ ...blankOffer(), buyer: null, seller: null, trigger: blankTrigger('met') });
   let draft = blank();
-  const buyer = (): Seat | null => {
-    const seat = draft.buyer ?? humanSeat(ctx.scope);
-    return seated(ctx.scope, seat) ? seat : null;
-  };
-  const seller = (): Seat | null => {
-    const seat = draft.seller ?? computerSeat(ctx.scope, buyer());
-    return seated(ctx.scope, seat) ? seat : null;
-  };
+  const buyer = (): Seat | null => liveSeat(ctx.scope, draft.buyer ?? humanSeat(ctx.scope));
+  const seller = (): Seat | null => liveSeat(ctx.scope, draft.seller ?? computerSeat(ctx.scope, buyer()));
   const buyerField = seatField(ctx, 'recipe.tribute.buyer', said.buyer, buyer, (seat) => {
     draft.buyer = seat;
   });
@@ -180,7 +173,6 @@ export function createTributeForm(ctx: RecipeContext): RecipeView {
       for (const control of [buyerField, sellerField, trigger, offer]) control.show();
       setHidden(sameSeat, apart());
     },
-    focus: () => root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}]`)?.focus(),
     missing() {
       const missing: string[] = [];
       if (buyer() === null) missing.push(said.parts.buyer);

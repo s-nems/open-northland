@@ -70,27 +70,6 @@ export function decryptMode1(buf: Uint8Array): void {
 }
 
 /**
- * Inverse of {@link decryptMode1}: `out = (in ^ key) + 1`.
- * Kept faithful so decode can be round-trip tested without committing copyrighted fixtures.
- * Mutates `buf` in place.
- */
-export function encryptMode1(buf: Uint8Array): void {
-  let b = 0x47;
-  let c = 0x7e; // '~'
-  const len = buf.length;
-  const evenLen = len & ~1;
-  let i = 0;
-  for (; i < evenLen; i += 2) {
-    buf[i] = (((buf[i] as number) ^ b) + 1) & 0xff;
-    const key1 = (c + b) & 0xff;
-    buf[i + 1] = (((buf[i + 1] as number) ^ key1) + 1) & 0xff;
-    b = (c + b + c + 0x21) & 0xff;
-    c = (c + 0x42) & 0xff;
-  }
-  if (len & 1) buf[i] = (((buf[i] as number) ^ b) + 1) & 0xff;
-}
-
-/**
  * Splits a NUL-separated, level-prefixed string pool into {@link CifLine}s by the offsets table.
  * Bounds use the pool's own length: some shipped tables carry a stale `stringPoolUsedBytes` smaller
  * than the strings their offsets point at.

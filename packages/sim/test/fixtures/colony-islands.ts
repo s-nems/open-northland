@@ -11,7 +11,13 @@ import {
   mapBriefOf,
 } from '../../src/components/index.js';
 import type { DeepReadonly, Entity } from '../../src/ecs/world.js';
-import { halfCellMapFromCells, Simulation, type TerrainMap } from '../../src/index.js';
+import {
+  halfCellMapFromCells,
+  parseSaveGame,
+  restoreSimulation,
+  Simulation,
+  type TerrainMap,
+} from '../../src/index.js';
 import {
   colonyBuildingsOn,
   colonySettlersOn,
@@ -394,6 +400,12 @@ export function colonyWorld(
   sim.step();
   if (mapBriefOf(sim.world) === null) throw new Error('setup: the map brief is not taken');
   return sim;
+}
+
+/** A sim of its own standing where `save` was taken, of a {@link colonyWorld} of `content` without the far
+ *  island: tests that start from one late state step there once. */
+export function restoredColony(save: string, content: ContentSet): Simulation {
+  return restoreSimulation(parseSaveGame(JSON.parse(save)), { content, map: colonyIslands() });
 }
 
 /** A ship of the seat off the west shore. */

@@ -117,4 +117,14 @@ describe('taking a staged session', () => {
     const staged = await takeStagedSession(MAP_ID, null);
     expect(staged.resume).toBe(true);
   });
+
+  it('is taken once, and once more when the boot that took it stages it again', async () => {
+    const saveText = savedSessionText();
+    await storePendingLoad(await compressSaveText(saveText), true);
+    const taken = await takeStagedSession(MAP_ID, null);
+    expect((await takeStagedSession(MAP_ID, null)).save).toBeNull();
+    await taken.restage();
+    const again = await takeStagedSession(MAP_ID, null);
+    expect(again).toMatchObject({ text: saveText, resume: true });
+  });
 });

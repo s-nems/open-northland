@@ -102,6 +102,12 @@ export const fx = {
     if (DEV) assertSafe(v, 'mulInt');
     return v as Fixed;
   },
+  min(a: Fixed, b: Fixed): Fixed {
+    return Math.min(a, b) as Fixed;
+  },
+  max(a: Fixed, b: Fixed): Fixed {
+    return Math.max(a, b) as Fixed;
+  },
   /** Divide two Fixeds. */
   div(a: Fixed, b: Fixed): Fixed {
     if (b === 0) throwDivisionByZero();

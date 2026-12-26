@@ -43,7 +43,7 @@ export function sharedBody(
 }
 
 /** A behaviour the format holds as a field of the person, not as a trait of his `behavior`. */
-export const PERSON_FLAGS = ['frostBlows'] as const;
+const PERSON_FLAGS = ['frostBlows'] as const;
 export type PersonFlag = (typeof PERSON_FLAGS)[number];
 /** A behaviour „Zachowanie” switches on a person: a trait, or a flag of his own. */
 export type PersonSwitch = PersonTrait | PersonFlag;

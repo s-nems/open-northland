@@ -81,7 +81,7 @@ afterEach(() => {
 
 describe('the Akcje tab', () => {
   it('adds a button captioned by a new text as one undo step, which a deletion takes away again', async () => {
-    const { model, history, stage } = await openButtons(rulesScript());
+    const { model, history, stage, undoToasts } = await openButtons(rulesScript());
     addThing('Przycisk');
     expect(model.main.script.buttons).toEqual([{ id: 'bt1', text: 't2', icon: 'star', shownAtStart: true }]);
     expect(model.main.texts.texts.t2).toEqual({ pol: 'Przycisk 1' });
@@ -93,6 +93,8 @@ describe('the Akcje tab', () => {
     stage.travelled();
     click(form().querySelector('.editor-thing__head .on-button') as Element);
     expect([model.main.script.buttons, model.main.texts.texts.t2]).toEqual([undefined, undefined]);
+    // Nothing names it, so it goes at once, and the toast takes it back.
+    expect(undoToasts).toEqual(['Usunięto przycisk „Przycisk 1”.']);
   });
 
   it('writes its caption, hover text, picture, start, shortcut, once and wait, each one undo step', async () => {
@@ -125,6 +127,15 @@ describe('the Akcje tab', () => {
     expect([button()?.hint, model.main.texts.texts.t3]).toEqual([undefined, undefined]);
     type('button.text', ' ');
     expect(model.main.texts.texts.t2).toEqual({ pol: 'Wezwij pomoc' });
+  });
+
+  it('takes no Enter of an input method as the caption', async () => {
+    const { model } = await openButtons(rulesScript());
+    addThing('Przycisk');
+    const field = keyed<HTMLInputElement>('button.text');
+    field.value = 'bangzhu';
+    key(field, { key: 'Enter', isComposing: true });
+    expect([field.value, model.main.texts.texts.t2]).toEqual(['bangzhu', { pol: 'Przycisk 1' }]);
   });
 
   it('takes a cost of goods, each change of it one undo step, and reads free without one', async () => {

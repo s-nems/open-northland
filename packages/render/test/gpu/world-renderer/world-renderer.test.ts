@@ -8,7 +8,7 @@ import {
   Sprite,
   UniformGroup,
 } from 'pixi.js';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { makeElevationField, NO_WATER, WaterGrid } from '../../../src/data/terrain/index.js';
 import { buildWeatherField } from '../../../src/data/weather/field.js';
 import type { MapObjectSprite } from '../../../src/gpu/map-objects/index.js';
@@ -291,12 +291,88 @@ describe('WorldRenderer scene graph', () => {
     renderer.dispose();
   });
 
-  it('drops the whole graph on dispose', () => {
+  it("draws a swaying tree in a window's map view in the pose the main view gave it", () => {
     const app = stubApp();
     const renderer = new WorldRenderer(app);
+    renderer.setGraphicsEnhancements({ ...BASELINE_ENHANCEMENTS, environmentMotion: true });
+    const frame = { offsetX: 0, offsetY: -10, width: 8, height: 10, x: 0, y: 0 };
+    renderer.setMapObjects([
+      {
+        x: 100,
+        y: 100,
+        source: new BufferImageSource({ resource: new Uint8Array(8 * 10 * 4), width: 8, height: 10 }),
+        frames: [frame],
+        scale: 1,
+        decor: false,
+        phase: 0,
+        sway: 0.2,
+      },
+    ]);
+    const leans: number[] = [];
+    const record = (): void => {
+      leans.push(spritesUnder(app.stage).find((sprite) => sprite.skew.x !== 0)?.skew.x ?? 0);
+    };
+    app.render = record;
+    app.renderer.render = record;
+    renderer.setMapViews([
+      {
+        box: { x: 0, y: 0, w: 200, h: 200 },
+        clip: { x: 0, y: 0, w: 200, h: 200 },
+        target: { kind: 'node', hx: 3, hy: 5 },
+        focusX: 100,
+        focusY: 100,
+        scale: 1,
+      },
+    ]);
+    renderer.update({
+      snapshot: snapshotOf([]),
+      camera: { offsetX: 0, offsetY: 0, scale: 1 },
+      tick: 10,
+      alpha: 0.5,
+    });
+    const [main, ...view] = leans;
+    expect(main).not.toBe(0);
+    expect(view).toEqual(view.map(() => main));
+    expect(view).not.toHaveLength(0);
+    renderer.dispose();
+  });
+
+  it('drops the whole graph on dispose, and what the insets drew beside it', () => {
+    const app = stubApp();
+    const renderer = new WorldRenderer(app);
+    const drawn = new Set<Container>();
+    app.renderer.render = (options) => {
+      drawn.add(options instanceof Container ? options : options.container);
+    };
     expect(app.stage.children.length).toBeGreaterThan(0);
+    const box = { x: 0, y: 0, w: 50, h: 50 };
+    renderer.setPortraitInsets([{ rect: box, entityRef: 1, kind: 'building' }]);
+    const target = { kind: 'node', hx: 3, hy: 5 } as const;
+    renderer.setMapViews([{ box, clip: box, target, focusX: 25, focusY: 25, scale: 1 }]);
+    renderer.update({ snapshot: snapshotOf([]), camera: { offsetX: 0, offsetY: 0, scale: 1 } });
+    // The inset's floor, then the map view's and the world over it.
+    expect(drawn.size).toBe(3);
     renderer.dispose();
     expect(app.stage.children).toHaveLength(0);
+    expect([...drawn].every((container) => container.destroyed)).toBe(true);
+  });
+
+  it("frees the night's light map only once no shader binds it, over a resize and on dispose", () => {
+    const warned = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const app = stubApp();
+    Object.assign(app.renderer, { renderTarget: { getRenderTarget: () => ({}) } });
+    const renderer = new WorldRenderer(app, {
+      enhancements: { ...BASELINE_ENHANCEMENTS, dayNight: true },
+    });
+    renderer.setDarkness(1, true);
+    const frame = { snapshot: snapshotOf([]), camera: { offsetX: 0, offsetY: 0, scale: 1 } };
+    renderer.update(frame);
+    app.screen.width *= 2;
+    renderer.update(frame);
+    renderer.update(frame);
+    renderer.dispose();
+    expect(warned).not.toHaveBeenCalled();
+    warned.mockRestore();
   });
 });
 
