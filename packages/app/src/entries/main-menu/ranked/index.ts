@@ -11,17 +11,12 @@ export type { RankingWindow } from './window.js';
 
 /** The season's table and matches. */
 export function openRanking(): RankingWindow {
-  return open([{ kind: 'table' }]);
+  return open({ kind: 'table' });
 }
 
 /** The profile of the account with this id. */
 export function openProfile(account: string): RankingWindow {
-  return open([{ kind: 'profile', account }]);
-}
-
-/** The match's page as it stands when opened from the season's table, which its way back leads to. */
-export function openMatchInRanking(id: string): RankingWindow {
-  return open([{ kind: 'table' }, { kind: 'match', id }]);
+  return open({ kind: 'profile', account });
 }
 
 /** The way in from a screen of the menu. */
@@ -32,11 +27,11 @@ export function rankingButton(): HTMLButtonElement {
   return button;
 }
 
-function open(places: readonly RankingPlace[]): RankingWindow {
+function open(place: RankingPlace): RankingWindow {
   const { client, account } = pageApi();
   // Inside the menu the window leaves with it.
   const parent = document.querySelector<HTMLElement>('body > .main-menu') ?? document.body;
-  return openRankingWindow(parent, places, {
+  return openRankingWindow(parent, place, {
     api: new RankedApi(client),
     viewer: viewerOf(account),
     maps: listedMaps(),

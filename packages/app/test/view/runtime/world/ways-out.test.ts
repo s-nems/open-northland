@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
+import { replaySearch } from '../../../../src/entries/main-menu/saves/replay-play.js';
+import { routeFor } from '../../../../src/routes.js';
 import { createWorldExit } from '../../../../src/view/runtime/world/exit.js';
 import { createWaysOut } from '../../../../src/view/runtime/world/ways-out.js';
 import { campaignFixture } from '../../../support/campaign.js';
@@ -20,7 +22,6 @@ function ways(over: Partial<Deps> = {}) {
     restartSubMission: undefined,
     enter: (search) => trace.push(`enter ${search}`),
     onReturnToMenu: undefined,
-    replayedMatch: undefined,
     destroy: () => trace.push('destroy'),
     ...over,
   });
@@ -49,14 +50,16 @@ describe('createWaysOut', () => {
     }
   });
 
-  it('leads from the recording of a ranked match to its page', async () => {
+  it('leads from the replay of a match just played to the screen that match was found on', async () => {
     vi.stubGlobal('window', { location: { search: '?map=saga&lang=pol' } });
     try {
-      const { waysOut, trace } = ways({ replayedMatch: 'm1' });
+      const params = new URLSearchParams(replaySearch('saga', 'multiplayer'));
+      expect(routeFor(params).id).toBe('map');
+      const { waysOut, trace } = ways({ params });
       waysOut.toMenu();
       await vi.waitFor(() => expect(trace.at(-1)).toContain('enter'), { interval: 1 });
       const search = new URLSearchParams(trace.at(-1)?.replace('enter ', ''));
-      expect(Object.fromEntries(search)).toEqual({ lang: 'pol', menu: 'multiplayer', match: 'm1' });
+      expect(Object.fromEntries(search)).toEqual({ lang: 'pol', menu: 'multiplayer' });
     } finally {
       vi.unstubAllGlobals();
     }

@@ -59,7 +59,6 @@ export const ruRankedGame = {
     lose: 'Выйти и проиграть',
     leave: 'Выйти',
   },
-  playedAt: 'Этот матч сыгран на скорости ×{speed}.',
   result: {
     noResult: 'Без результата',
     checking: 'Результат проверяется',

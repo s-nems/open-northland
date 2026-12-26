@@ -62,7 +62,6 @@ export const deRankedGame = {
     lose: 'Verlassen und verlieren',
     leave: 'Verlassen',
   },
-  playedAt: 'Diese Partie lief mit Tempo ×{speed}.',
   result: {
     noResult: 'Kein Ergebnis',
     checking: 'Das Ergebnis wird geprüft',

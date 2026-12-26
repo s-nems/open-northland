@@ -43,9 +43,6 @@ export function menuSearch(current = new URLSearchParams(window.location.search)
 /** `?tribe=<id>`: the civilization the person's own seat plays, a choice the campaign launch makes. */
 export const HUMAN_TRIBE_PARAM = 'tribe';
 
-/** `?match=<id>`: the ranked match whose page the multiplayer screen opens on. */
-export const RANKED_MATCH_PARAM = 'match';
-
 /** `?subMap=<id>`: the sub-map of the `?map=` map an entry plays. */
 export const SUB_MAP_PARAM = 'subMap';
 

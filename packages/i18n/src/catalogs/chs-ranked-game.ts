@@ -59,7 +59,6 @@ export const chsRankedGame = {
     lose: '离开并认输',
     leave: '离开',
   },
-  playedAt: '本场比赛以 ×{speed} 速度进行。',
   result: {
     noResult: '无结果',
     checking: '结果核查中',

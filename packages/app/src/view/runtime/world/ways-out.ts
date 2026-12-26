@@ -3,7 +3,7 @@ import type { EnterEntry } from '@open-northland/client-shell/runtime/entry-exit
 import { targetSearch } from '@open-northland/client-shell/target-search';
 import type { Campaign } from '@open-northland/data';
 import { diag } from '@open-northland/platform/log';
-import { menuSearch, RANKED_MATCH_PARAM } from '@open-northland/platform/url-params';
+import { menuSearch } from '@open-northland/platform/url-params';
 import type { SaveGame } from '@open-northland/sim';
 import type { ReplayOffer } from '../../../hud/dom/match-result.js';
 import { type RestartSubMission, replayPlan, startReplay } from '../sub-missions.js';
@@ -34,21 +34,18 @@ export function createWaysOut(deps: {
   /** A relayed session's own way to the menu, taken once the view is gone; absent, the menu is an entry
    *  like any other. */
   readonly onReturnToMenu: (() => void) | undefined;
-  /** The ranked match whose recording is watched, by id: the menu opens on its page. */
-  readonly replayedMatch: string | undefined;
   readonly destroy: () => void;
 }): WaysOut {
-  const { exit, params, sharedClock, campaign, enter, onReturnToMenu, replayedMatch, destroy } = deps;
+  const { exit, params, sharedClock, campaign, enter, onReturnToMenu, destroy } = deps;
   const enterMenu = async (): Promise<void> => {
     const search = new URLSearchParams(menuSearch());
     if (campaign !== undefined) {
       search.set('menu', 'campaign');
       search.set('campaign', campaign.id);
     }
-    if (replayedMatch !== undefined) {
-      search.set('menu', 'multiplayer');
-      search.set(RANKED_MATCH_PARAM, replayedMatch);
-    }
+    // The replay of a match just played leads back to the screen the match was found on.
+    const screen = params.get('menu');
+    if (screen !== null) search.set('menu', screen);
     enter(`?${search}`);
   };
   const giveRoomUp = async (returnToMenu: () => void): Promise<void> => {

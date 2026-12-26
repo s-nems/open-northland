@@ -245,7 +245,7 @@ export interface ToolPanelOptions extends PlacementSeams {
   readonly devSpeeds?: boolean;
   /** The watch's progress cell (`HudSystemBarDeps.replay`): the tick the playback stands at over
    *  the tick its recording ends on. */
-  readonly replay?: { readonly untilTick: number; readonly title?: string | undefined };
+  readonly replay?: { readonly untilTick: number };
   /** Whether the session clock stands, so the bar lights the pause for any stop, not only its own. */
   readonly clockPaused?: () => boolean;
   /** True while an overlay outside the panel holds the game paused; a speed press then waits. */

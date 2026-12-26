@@ -24,7 +24,9 @@ export async function lacksReplayMap({ descriptor }: Pick<ReplayDocument, 'descr
   return shippedListed && !sources.some(({ entry }) => entry.id.toLowerCase() === wanted);
 }
 
-/** The launch search of the entry that takes a staged replay of `mapId`; empty for one without a map. */
-export function replaySearch(mapId: string): string {
-  return targetSearch(mapId === '' ? 'map' : `map=${encodeURIComponent(mapId)}`);
+/** The launch search of the entry that takes a staged replay of `mapId`; empty for one without a map. It leads
+ *  back to `screen` of the menu, or to its first. */
+export function replaySearch(mapId: string, screen?: string): string {
+  const entry = new URLSearchParams({ map: mapId, ...(screen === undefined ? {} : { menu: screen }) });
+  return targetSearch(entry.toString());
 }

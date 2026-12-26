@@ -38,10 +38,8 @@ export interface MatchResultDeps {
   readonly onLoad?: (back: () => void) => void;
   /** Starts over from a defeat, as a new match. */
   readonly playAgain?: ReplayOffer;
-  /** How the match ended, once a window says that it is over; null leaves it at that. */
-  readonly ending?: () => string | null;
   /** Records this session's replay on its own. Wired only for a session that keeps one, so a
-   *  playback records nothing. */
+   *  playback records nothing, and a ranked match keeps its own as the relay ends it. */
   readonly recordReplay?: () => Promise<'saved' | 'failed'>;
   /** Whether the viewer of a shared game still holds a seat: closing the window keeps playing with it. */
   readonly holdsSeat?: () => boolean;
@@ -85,6 +83,8 @@ export interface MatchSummary extends ResultFlexiblePart {
   /** The ranking list stands under it, as while the match goes on for others the summary holds only the
    *  viewer's own line. */
   readonly withRanking: boolean;
+  /** Once a frame of a ranked match: whom it calls the winner may change while the window is open. */
+  refresh(): void;
   dispose(): void;
 }
 
@@ -252,9 +252,7 @@ export function createMatchResultOverlay(deps: MatchResultDeps): MatchResultOver
           ? copy.matchLostTitle
           : copy.matchFinishedTitle;
     // A title without a verdict says by itself that the match is over.
-    const plainEnding = terminal
-      ? (deps.ending?.() ?? (verdict === 'undecided' ? null : copy.matchFinishedDetail))
-      : null;
+    const plainEnding = terminal && verdict !== 'undecided' ? copy.matchFinishedDetail : null;
     const plainAside = watching && !peek ? copy.matchWatchHint : null;
     const previousFocus = document.activeElement;
     if (actions.pause) deps.pause();
@@ -378,6 +376,7 @@ export function createMatchResultOverlay(deps: MatchResultDeps): MatchResultOver
     refresh = () => {
       if (ranked === null) return;
       ranked.refresh();
+      summary?.refresh();
       view.setHead(headNow());
     };
     close = () => {

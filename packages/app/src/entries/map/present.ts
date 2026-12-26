@@ -88,8 +88,6 @@ export interface MapRuntime {
   readonly replayPlayback?: boolean;
   /** The tick the played-back recording ends on, for the system bar's progress cell. */
   readonly replayUntilTick?: number;
-  /** Present for the recording of a ranked match. */
-  readonly replayedMatch?: GameViewDeps['replayedMatch'];
   /** The chat of the room the played-back recording was played in. */
   readonly replayChat?: GameViewDeps['replayChat'];
   /** True for a relayed session, whose clock every client shares. */
@@ -347,7 +345,6 @@ export async function presentMapWorld(
     ...(runtime.replayPlayback === true ? { replayPlayback: true } : {}),
     ...(runtime.recordedRoom === undefined ? {} : { recordedRoom: runtime.recordedRoom }),
     ...(runtime.replayUntilTick === undefined ? {} : { replayUntilTick: runtime.replayUntilTick }),
-    ...(runtime.replayedMatch === undefined ? {} : { replayedMatch: runtime.replayedMatch }),
     ...(runtime.replayChat === undefined ? {} : { replayChat: runtime.replayChat }),
     ...(runtime.confirmedMatchEnd === undefined ? {} : { confirmedMatchEnd: runtime.confirmedMatchEnd }),
     ...(runtime.networkSave === undefined ? {} : { networkSave: runtime.networkSave }),

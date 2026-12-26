@@ -60,7 +60,6 @@ export const itRankedGame = {
     lose: 'Esci e perdi',
     leave: 'Esci',
   },
-  playedAt: 'Questa partita è stata giocata a velocità ×{speed}.',
   result: {
     noResult: 'Nessun risultato',
     checking: 'Risultato in verifica',

@@ -27,24 +27,19 @@ export function rankedResultActions(connection: NetworkConnection): RankedResult
   let closed = false;
   const api = () => new RankedApi(pageApi().client);
   const checked = rankedCheck({ ask: (match) => api().match(match), now: () => performance.now() });
-  let season: { name: string | null } | null = null;
+  // Asked as the match begins: a later season may have begun by its end.
+  let season: string | null = null;
+  void api()
+    .config()
+    .then((answer) => {
+      if (answer.ok) season = answer.value.season?.name ?? null;
+    });
   return {
     nick: client.nick,
     session: () => checked(client.ranked),
     linkClosed: () => connection.linkState?.state === 'closed',
     speed: client.room?.settings.speed ?? null,
-    season() {
-      if (season === null) {
-        const asked = { name: null as string | null };
-        season = asked;
-        void api()
-          .config()
-          .then((answer) => {
-            if (answer.ok) asked.name = answer.value.season?.name ?? null;
-          });
-      }
-      return season.name;
-    },
+    season: () => season,
     report(match, player, sent) {
       void import('../main-menu/ranked/matches/report-dialog.js').then(
         ({ reportDialog }) => {
@@ -87,6 +82,6 @@ export function rankedMatchSource(
     resign: () => client.resign(),
     claimWin: () => client.claimWin(),
     keepWaiting: () => client.keepWaiting(),
-    playReplay: (mapId) => leaveFor(replaySearch(mapId)),
+    playReplay: (mapId) => leaveFor(replaySearch(mapId, 'multiplayer')),
   };
 }

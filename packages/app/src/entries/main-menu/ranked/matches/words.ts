@@ -33,19 +33,6 @@ export function endingSentence(match: RankedMatch): string {
   }
 }
 
-/** The endings whose sentence names the loser alone. */
-const TOLD_OF_LOSER: readonly RankedMatch['ending'][] = ['resigned', 'left', 'absent'];
-
-/** {@link endingSentence} where nothing beside it says who won. */
-export function endingInFull(match: RankedMatch): string {
-  const sentence = endingSentence(match);
-  if (match.state !== 'settled' || !TOLD_OF_LOSER.includes(match.ending)) return sentence;
-  const [winner] = sidesOf(match);
-  if (winner === undefined) return sentence;
-  const won = formatMessage(messages().ranking.match.said.won, { winner: isolated(nameOf(winner)) });
-  return `${won} ${sentence}`;
-}
-
 function settledSentence(match: RankedMatch): string {
   const { said } = messages().ranking.match;
   const [winner, loser] = sidesOf(match);

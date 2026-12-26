@@ -13,7 +13,6 @@ import {
   mapSourceItem,
 } from '@open-northland/content/map-source/listing';
 import { diag } from '@open-northland/platform/log';
-import { RANKED_MATCH_PARAM } from '@open-northland/platform/url-params';
 import { warmGraphicsInBackground } from '@open-northland/world-view/graphics/shader-warmup';
 import { type LaunchEntry, swapToEntry } from '../../launch.js';
 import { abandonNetworkHandover } from '../../net/handover.js';
@@ -35,7 +34,7 @@ import { networkScreen } from './network/index.js';
 import { reloadedPlace } from './network/reload.js';
 import { loadMenuNews } from './news/source.js';
 import { originalGameGateScreen } from './original-game/gate-screen.js';
-import { openMatchInRanking, openRanking } from './ranked/index.js';
+import { openRanking } from './ranked/index.js';
 import { loadScreen } from './saves/load-screen.js';
 import { replaysScreen } from './saves/replays-screen.js';
 import { settingsScreen } from './settings/screen.js';
@@ -205,9 +204,7 @@ export async function renderMainMenu(canvas: HTMLCanvasElement, params: URLSearc
       // A player whose page reloaded on a multiplayer server goes back there.
       const reloaded = reloadedPlace();
       show(reloaded === null ? deepLink.screen : 'multiplayer');
-      const match = params.get(RANKED_MATCH_PARAM);
       if (params.get('menu') === 'ranking') openRanking();
-      else if (match !== null && reloaded === null) openMatchInRanking(match);
       return;
     }
     const mapId = editorReturn.mapId;

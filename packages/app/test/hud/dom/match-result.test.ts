@@ -35,7 +35,6 @@ function setup(
     summary,
     ranked,
     worldBehind,
-    ending,
     chat,
   }: {
     onLoad?: (back: () => void) => void;
@@ -48,7 +47,6 @@ function setup(
     summary?: MatchSummarySource;
     ranked?: RankedResultSource;
     worldBehind?: boolean;
-    ending?: () => string | null;
     chat?: ResultChat;
   } = {},
 ) {
@@ -86,7 +84,6 @@ function setup(
     ...(summary !== undefined ? { summary } : {}),
     ...(ranked !== undefined ? { ranked } : {}),
     ...(worldBehind !== undefined ? { worldBehind } : {}),
-    ...(ending !== undefined ? { ending } : {}),
     ...(chat !== undefined ? { chat: () => chat } : {}),
   });
   overlays.push(overlay);
@@ -132,13 +129,12 @@ it('lets a defeated player watch without pausing and inspect the map after the m
 /** The line under the verdict. */
 const facts = () => document.querySelector('.on-result__facts')?.textContent;
 
-it('tells a watcher how the match ended where that is known, before the map and the time', () => {
+it('says once that the match is over: by a verdict beside the map and the time, or in the title', () => {
   const told = { localPlayer: null, summary: statistics };
-  setup(false, () => [], { ...told, ending: () => 'Ogar won.' }).overlay.finish('undecided');
-  expect(facts()).toBe('Ogar won · Map, 1:24');
+  setup(false, () => [], told).overlay.finish('defeat');
+  expect(facts()).toMatch(/^.+ · Map, 1:24$/);
   document.body.replaceChildren();
-  // The title says that the match is over already.
-  setup(false, () => [], { ...told, ending: () => null }).overlay.finish('undecided');
+  setup(false, () => [], told).overlay.finish('undecided');
   expect(facts()).toBe('Map, 1:24');
 });
 
@@ -500,18 +496,28 @@ function rankedPart() {
   };
   return { told, players, ranked };
 }
+const nothing = (): void => undefined;
 function statistics(): MatchSummary {
   const element = document.createElement('div');
   element.className = 'test-summary';
   const caption = 'Map, 1:24';
-  return { caption, element, actions: [], withRanking: true, fit: () => undefined, dispose: () => undefined };
+  return {
+    caption,
+    element,
+    actions: [],
+    withRanking: true,
+    fit: nothing,
+    refresh: nothing,
+    dispose: nothing,
+  };
 }
 const escapeKey = () => new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
 
 it('shows a ranked match’s players over the statistics, named by what the relay says of it', () => {
   const { told, players, ranked } = rankedPart();
   const ranking = () => [{ player: 0, outcome: 'victory' as const }];
-  const h = setup(true, ranking, { summary: statistics, ranked });
+  const redraw = vi.fn();
+  const h = setup(true, ranking, { summary: () => ({ ...statistics(), refresh: redraw }), ranked });
   h.overlay.finish('victory');
   const content = document.querySelector('.on-result__content');
   expect([...(content?.children ?? [])]).toEqual([players, document.querySelector('.test-summary')]);
@@ -522,6 +528,7 @@ it('shows a ranked match’s players over the statistics, named by what the rela
   expect(document.activeElement?.textContent).toBe(toGames);
   told.title = 'Being checked';
   h.overlay.refresh();
+  expect(redraw).toHaveBeenCalledOnce();
   expect(document.querySelector('.on-result__title')?.textContent).toBe('Being checked');
 });
 

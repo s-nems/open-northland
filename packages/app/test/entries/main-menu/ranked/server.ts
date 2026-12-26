@@ -118,11 +118,7 @@ export interface Setting {
   readonly viewer?: string | null;
 }
 
-export function openWindow(
-  place: RankingPlace | readonly RankingPlace[],
-  says: Says,
-  { viewer = null }: Setting = {},
-) {
+export function openWindow(place: RankingPlace, says: Says, { viewer = null }: Setting = {}) {
   const asked: string[] = [];
   const send = vi.fn(async (request: ApiRequest) => {
     const { pathname, searchParams } = new URL(request.path, 'http://server');
@@ -135,7 +131,7 @@ export function openWindow(
     return { status: 200, body: JSON.parse(JSON.stringify(answer)) as unknown };
   });
   const api = new RankedApi(new ApiClient({ send, read: send, transport: async () => 'token' }));
-  const opened = openRankingWindow(document.body, 'kind' in place ? [place] : place, {
+  const opened = openRankingWindow(document.body, place, {
     api,
     viewer: Promise.resolve(viewer),
     maps: Promise.resolve(new Map()),

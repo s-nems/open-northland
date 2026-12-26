@@ -63,7 +63,6 @@ export const enRankedGame = {
     lose: 'Leave and lose',
     leave: 'Leave',
   },
-  playedAt: 'This match was played at speed ×{speed}.',
   result: {
     noResult: 'No result',
     checking: 'The result is being checked',

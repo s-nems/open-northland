@@ -5,7 +5,6 @@ import { formatMessage, messages } from '@open-northland/i18n';
 import { TICKS_PER_SECOND } from '@open-northland/sim';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  endingInFull,
   endingSentence,
   endingShort,
 } from '../../../../../src/entries/main-menu/ranked/matches/words.js';
@@ -52,16 +51,6 @@ describe('how a match ended', () => {
       ]);
     }
   });
-});
-
-it('names the winner as well where a sentence stands alone', () => {
-  const named = { winner: 'Ogar', loser: 'Astrid' };
-  const whole = (change: Partial<RankedMatch>) => plain(endingInFull({ ...MATCH, ...change }));
-  expect(whole({ ending: 'resigned' })).toBe(
-    `${formatMessage(said.won, named)} ${formatMessage(said.resigned, named)}`,
-  );
-  expect(whole({ ending: 'defeat' })).toBe(formatMessage(said.defeat, named));
-  expect(whole({ state: 'review' })).toBe(said.review);
 });
 
 const open = (match: RankedMatch) => openWindow({ kind: 'match', id: match.id }, () => ({ match }));

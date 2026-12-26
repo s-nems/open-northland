@@ -59,7 +59,6 @@ export const plRankedGame = {
     lose: 'Wyjdź i przegraj',
     leave: 'Wyjdź',
   },
-  playedAt: 'Ten mecz rozegrano z prędkością ×{speed}.',
   result: {
     noResult: 'Bez wyniku',
     checking: 'Wynik jest sprawdzany',
