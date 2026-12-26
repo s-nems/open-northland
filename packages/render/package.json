@@ -24,6 +24,6 @@
     "@open-northland/formats": "*",
     "@open-northland/map-format": "*",
     "@open-northland/sim": "*",
-    "pixi.js": "^8.23.0"
+    "pixi.js": "^8.24.0"
   }
 }
