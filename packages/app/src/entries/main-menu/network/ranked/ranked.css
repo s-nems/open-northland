@@ -526,57 +526,94 @@
 .network-ranked__terms > .network-room__card {
   padding: calc(var(--u) * 14) calc(var(--u) * 16);
 }
-.network-nations__head > p {
-  flex: 1;
-  min-width: 0;
+.network-nations__head {
+  justify-content: space-between;
+  min-height: calc(var(--u) * 38);
+}
+.network-nations__head > .main-menu__lobby-option-row {
+  gap: calc(var(--u) * 8);
+  font-size: calc(var(--u) * 14.5);
   line-height: 1.25;
   text-align: end;
 }
-/* The words are about a draw that is over. They keep their place, so nothing moves at the start. */
-.network-nations.is-drawn .network-room__muted {
-  visibility: hidden;
+.network-nations__head > .main-menu__lobby-option-row > span:first-child {
+  color: var(--muted);
+  cursor: var(--cursor-pointer, pointer);
 }
 .network-nations__list {
   display: flex;
+  flex: 1;
   gap: calc(var(--u) * 8);
 }
-.network-menu .network-nations__nation {
+.network-nations__nation {
   position: relative;
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
   align-items: center;
-  gap: calc(var(--u) * 3);
+  justify-content: center;
+  gap: calc(var(--u) * 4);
   min-width: 0;
   padding: calc(var(--u) * 6) calc(var(--u) * 3);
   border: 1px solid #7a5f40cc;
   border-radius: 4px;
   background: var(--deep);
-  color: var(--muted);
   font: calc(var(--u) * 14) / 1.2 var(--font-body);
   cursor: var(--cursor-pointer, pointer);
 }
-.network-menu .network-nations__nation:disabled {
-  opacity: 1;
+.network-nations__nation:has(> input:disabled) {
+  cursor: var(--cursor-default, default);
 }
-.network-menu .network-nations__nation[aria-pressed="false"]:disabled {
-  opacity: 0.6;
+.network-nations__nation:has(> input:not(:disabled)):hover {
+  border-color: var(--bronze);
 }
-.network-menu .network-nations__nation[aria-pressed="true"] {
+.network-nations__nation:has(> input:focus-visible) {
+  outline: 2px solid var(--bronze-hi);
+  outline-offset: 2px;
+}
+.network-menu .network-nations__nation > input {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.network-nations__nation:has(> input:checked) {
   border-color: var(--bronze-hi);
   background: #33352a;
   color: var(--text-hi);
   font-weight: 700;
 }
-/* Several may be on at once, which a tick says better than a colour. */
-.network-nations__nation[aria-pressed="true"]::after {
+/* The one nation is as full of colour as the one of a segmented control. */
+.network-nations__nation:has(> input[type="radio"]:checked) {
+  background: linear-gradient(var(--bronze-hi), var(--bronze));
+  color: var(--ink);
+}
+/* Any number of boxes may be ticked. */
+.network-nations__nation:has(> input[type="checkbox"])::before {
   content: "";
   position: absolute;
-  top: calc(var(--u) * 7);
-  right: calc(var(--u) * 7);
-  width: calc(var(--u) * 10);
+  top: calc(var(--u) * 6);
+  right: calc(var(--u) * 6);
+  width: calc(var(--u) * 15);
+  height: calc(var(--u) * 15);
+  border: 1px solid var(--bronze);
+  border-radius: 3px;
+  background: var(--deep);
+}
+.network-nations__nation:has(> input[type="checkbox"]:checked)::before {
+  border-color: var(--bronze-hi);
+  background: var(--bronze-hi);
+}
+.network-nations__nation:has(> input[type="checkbox"]:checked)::after {
+  content: "";
+  position: absolute;
+  top: calc(var(--u) * 10);
+  right: calc(var(--u) * 9);
+  width: calc(var(--u) * 9);
   height: calc(var(--u) * 5);
-  border: solid var(--bronze-hi);
+  border: solid var(--ink);
   border-width: 0 0 2px 2px;
   transform: rotate(-45deg);
 }
@@ -589,15 +626,20 @@
 .network-nations__emblem {
   display: inline-grid;
   place-items: center;
-  width: calc(var(--u) * 36);
-  height: calc(var(--u) * 36);
+  width: calc(var(--u) * 44);
+  height: calc(var(--u) * 44);
 }
 .network-nations__emblem > img {
   width: 100%;
   height: 100%;
   object-fit: contain;
 }
-.network-nations__nation[aria-pressed="false"] > .network-nations__emblem {
+/* Out of the draw, or not the player's any more once the room is past the choice. */
+.network-nations__nation:has(> input:is([type="checkbox"], :disabled):not(:checked)) {
+  color: var(--muted);
+}
+.network-nations__nation:has(> input:is([type="checkbox"], :disabled):not(:checked))
+  > .network-nations__emblem {
   filter: grayscale(1) brightness(0.7);
 }
 .network-speed__head {

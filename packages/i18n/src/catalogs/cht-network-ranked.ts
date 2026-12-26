@@ -18,9 +18,7 @@ export const chtNetworkRanked = {
   },
   nations: {
     title: '你的民族',
-    one: '可以多選，將從中抽選一個。',
-    several: '將從所選民族中抽選一個。',
-    secret: '對手在比賽開始時才能看到。',
+    draw: '從多個中隨機抽選',
   },
   create: {
     kind: '遊戲類型',

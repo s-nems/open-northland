@@ -18,9 +18,7 @@ export const plNetworkRanked = {
   },
   nations: {
     title: 'Twoja nacja',
-    one: 'Zaznacz kilka, a gra wylosuje jedną.',
-    several: 'Gra wylosuje jedną z zaznaczonych.',
-    secret: 'Przeciwnik zobaczy ją dopiero przy starcie.',
+    draw: 'Losuj z kilku',
   },
   create: {
     kind: 'Rodzaj gry',

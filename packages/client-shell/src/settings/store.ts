@@ -232,6 +232,10 @@ export interface MenuSettings {
   readonly netCustomRelayUrl: string | null;
   /** The map, or mode of one, this player last hosted a multiplayer game on; a new room opens with it. */
   readonly netHostedMap: string | null;
+  /** The nation, by tribe number, this player last chose for a ranked game; null until then. */
+  readonly rankedNation: number | null;
+  /** A ranked game draws the player's nation from `rankedNations` instead. */
+  readonly rankedNationDraw: boolean;
   /** The nations, by tribe number, this player last let a ranked game draw theirs from; empty until then. */
   readonly rankedNations: readonly number[];
   /** The maps, by id, this player last struck from a ranked game's draw. */
@@ -346,6 +350,8 @@ export function defaultSettings(): MenuSettings {
     netFlag: null,
     netCustomRelayUrl: null,
     netHostedMap: null,
+    rankedNation: null,
+    rankedNationDraw: false,
     rankedNations: [],
     rankedStrikes: [],
     debugToolsEnabled: import.meta.env?.DEV === true,
@@ -533,6 +539,7 @@ export function parseStoredSettings(raw: string | null): MenuSettings {
     netFlag: optionalText(record.netFlag),
     netCustomRelayUrl: optionalText(record.netCustomRelayUrl),
     netHostedMap: optionalText(record.netHostedMap),
+    rankedNation: isTribe(record.rankedNation) ? record.rankedNation : null,
     rankedNations: tribeList(record.rankedNations),
     rankedStrikes: mapList(record.rankedStrikes),
     originalGameLabel: optionalText(record.originalGameLabel),
@@ -541,8 +548,12 @@ export function parseStoredSettings(raw: string | null): MenuSettings {
   };
 }
 
+function isTribe(value: unknown): value is number {
+  return Number.isInteger(value);
+}
+
 function tribeList(value: unknown): readonly number[] {
-  return Array.isArray(value) ? value.filter((tribe): tribe is number => Number.isInteger(tribe)) : [];
+  return Array.isArray(value) ? value.filter(isTribe) : [];
 }
 
 function mapList(value: unknown): readonly string[] {

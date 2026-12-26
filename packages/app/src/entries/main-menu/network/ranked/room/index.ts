@@ -9,7 +9,7 @@ import { isolated } from '../../../ranked/format.js';
 import { roomChat } from '../../room/chat.js';
 import { button } from '../../room/controls.js';
 import type { RoomScreen } from '../../room/types.js';
-import { nationCard, rememberedNations, rememberNations } from '../nations.js';
+import { nationCard } from '../nations.js';
 import { actionBar } from './bar.js';
 import { type DuelSide, duelCard } from './duel.js';
 import { mapCard } from './map-card.js';
@@ -76,10 +76,7 @@ export function mountRankedRoom(deps: RankedRoomDeps): RoomScreen {
       client.veto(struck);
     },
   });
-  const nations = nationCard((next) => {
-    rememberNations(next);
-    client.setNations(next);
-  });
+  const nations = nationCard((next) => client.setNations(next));
   const speed = speedCard((next) => client.setRankedRules({ speed: next }));
   const terms = node('div', 'network-ranked__terms');
   terms.append(nations.root, speed.root);
@@ -112,19 +109,13 @@ export function mountRankedRoom(deps: RankedRoomDeps): RoomScreen {
       client.setReady(true, room.rulesRevision);
     }
   }
-  /** The nations and the strikes the player last chose, in another room or as the link to this one went. */
-  function bringChoices(ranked: RankedRoomView): void {
-    const { self } = client.ranked;
-    const lastNations = rememberedNations(ranked.nationPool);
-    if (!sameChoice(lastNations, self?.nations ?? [])) {
-      client.setNations(lastNations);
-      nations.chose(lastNations);
-    }
-    const lastStruck = rememberedStrikes(ranked);
-    if (!sameChoice(lastStruck, self?.struck ?? [])) {
-      client.veto(lastStruck);
-      map.struck(lastStruck);
-    }
+  /** The strikes the player last made, in another room or as the link to this one went. */
+  function bringStrikes(ranked: RankedRoomView): void {
+    const struck = rememberedStrikes(ranked);
+    const told = client.ranked.self?.struck ?? [];
+    if (struck.length === told.length && struck.every((each) => told.includes(each))) return;
+    client.veto(struck);
+    map.struck(struck);
   }
   function noteOpponent(next: RankedPlayerView | null): void {
     if (opponent?.account !== next?.account) {
@@ -283,7 +274,7 @@ export function mountRankedRoom(deps: RankedRoomDeps): RoomScreen {
         notice = '';
         enter(ranked.phase);
       }
-      if (linked && ranked.phase === 'open') bringChoices(ranked);
+      if (linked && ranked.phase === 'open') bringStrikes(ranked);
     },
     observeChat: chat.observe,
     showChat: chat.show,
@@ -305,10 +296,6 @@ export function mountRankedRoom(deps: RankedRoomDeps): RoomScreen {
       element.remove();
     },
   };
-}
-
-function sameChoice<T>(a: readonly T[], b: readonly T[]): boolean {
-  return a.length === b.length && a.every((each) => b.includes(each));
 }
 
 /** A light over a card the other player changed. */

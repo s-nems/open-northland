@@ -18,9 +18,7 @@ export const deNetworkRanked = {
   },
   nations: {
     title: 'Deine Nation',
-    one: 'Wähle mehrere, dann wird eine ausgelost.',
-    several: 'Eine der markierten wird ausgelost.',
-    secret: 'Dein Gegner sieht sie erst beim Start.',
+    draw: 'Aus mehreren losen',
   },
   create: {
     kind: 'Spieltyp',

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { patchStoredSettings } from '@open-northland/client-shell/settings/store';
+import { patchStoredSettings, readStoredSettings } from '@open-northland/client-shell/settings/store';
 import { formatMessage, messages, tribeName } from '@open-northland/i18n';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import type { RankedSession } from '@open-northland/net-client';
@@ -41,7 +41,7 @@ const player = (name: string, more: Partial<RankedPlayerView> = {}): RankedPlaye
   awayLeftMs: 0,
   ...more,
 });
-const ASTRID = player('Astrid', { nations: [1, 2, 3], struck: [] });
+const ASTRID = player('Astrid', { nations: [1], struck: [] });
 const BJORN = player('Bjorn');
 
 const NO_NEWS: RoomNews = {
@@ -55,7 +55,7 @@ const NO_NEWS: RoomNews = {
 let screens: RoomScreen[] = [];
 beforeEach(() => {
   vi.useFakeTimers();
-  patchStoredSettings({ rankedNations: [], rankedStrikes: [] });
+  patchStoredSettings({ rankedNation: null, rankedNationDraw: false, rankedNations: [], rankedStrikes: [] });
 });
 afterEach(() => {
   for (const screen of screens) screen.dispose();
@@ -186,6 +186,20 @@ const shown = (root: ParentNode): string =>
     .join('\n');
 
 const tile = (element: ParentNode, title: string): HTMLButtonElement => button(element, title);
+const nationTiles = (element: ParentNode): HTMLLabelElement[] => [
+  ...element.querySelectorAll<HTMLLabelElement>('.network-nations__nation'),
+];
+/** The name alone: an emblem stands before it. */
+const nationNames = (tiles: readonly HTMLLabelElement[]): (string | null | undefined)[] =>
+  tiles.map((each) => each.lastElementChild?.textContent);
+function nation(element: ParentNode, tribe: number): HTMLLabelElement {
+  const tiles = nationTiles(element);
+  return tiles[nationNames(tiles).indexOf(tribeName(tribe))] ?? failed();
+}
+const chosenNations = (element: ParentNode): (string | null | undefined)[] =>
+  nationNames(nationTiles(element).filter((each) => each.control?.matches(':checked')));
+const drawSwitch = (element: ParentNode): HTMLButtonElement =>
+  element.querySelector<HTMLButtonElement>('.network-nations [role="switch"]') ?? failed();
 /** The room's last line, which says what is next. */
 const bar = (element: ParentNode): string => element.querySelector('.network-bar__title')?.textContent ?? '';
 const said = (template: string, nick: string): string =>
@@ -238,34 +252,74 @@ describe('an open ranked room', () => {
     expect(deps.openProfile).toHaveBeenCalledExactlyOnceWith('bjorn');
   });
 
-  it("changes the player's own nations and keeps one of them chosen", () => {
+  it('plays the one nation that is clicked, or draws from several with the switch on', () => {
     const { element, show, client } = mount();
-    // An emblem stands before the name.
-    const nation = (tribe: number) =>
-      visible(element, '.network-nations__nation').find((each) =>
-        each.textContent?.endsWith(tribeName(tribe)),
-      );
+    const roles = () => [
+      element.querySelector('.network-nations__list')?.role,
+      ...new Set(nationTiles(element).map((each) => (each.control as HTMLInputElement).type)),
+    ];
+    const tell = (nations: readonly number[]) => {
+      expect(client.setNations).toHaveBeenLastCalledWith(nations);
+      show({}, [{ ...ASTRID, nations }, BJORN]);
+      expect(chosenNations(element)).toEqual(nations.map((each) => tribeName(each)));
+    };
     show({});
-    nation(2)?.click();
-    expect(client.setNations).toHaveBeenCalledExactlyOnceWith([1, 3]);
-    show({}, [{ ...ASTRID, nations: [1, 3] }, BJORN]);
-    show({}, [{ ...ASTRID, nations: [1] }, BJORN]);
-    nation(1)?.click();
-    expect(client.setNations).toHaveBeenCalledOnce();
+    expect(client.setNations).not.toHaveBeenCalled();
+    nation(element, 2).click();
+    tell([2]);
+    expect(roles()).toEqual(['radiogroup', 'radio']);
+    drawSwitch(element).click();
+    tell([1, 2, 3]);
+    expect(roles()).toEqual(['group', 'checkbox']);
+    nation(element, 1).click();
+    tell([2, 3]);
+    nation(element, 2).click();
+    tell([3]);
+    // One always stays.
+    nation(element, 3).click();
+    tell([3]);
+    expect(client.setNations).toHaveBeenCalledTimes(4);
+    drawSwitch(element).click();
+    tell([2]);
+    drawSwitch(element).click();
+    tell([3]);
   });
 
-  it('starts with the nations of the last ranked game, told once', () => {
-    patchStoredSettings({ rankedNations: [2, 7] });
-    const { show, client } = mount();
-    const fresh = { ...ASTRID, nations: [1, 2, 3] };
-    show({}, [fresh]);
-    show({}, [fresh, BJORN]);
-    expect(client.setNations).toHaveBeenCalledExactlyOnceWith([2]);
-    const known = mount();
-    known.show({}, [{ ...ASTRID, nations: [2] }]);
-    const running = mount();
-    running.show({ phase: 'playing', mapId: 'island' }, [fresh, BJORN]);
-    for (const { client: quiet } of [known, running]) expect(quiet.setNations).not.toHaveBeenCalled();
+  it('tells a new room once of the nations last chosen, or of the first one before any was', () => {
+    const everyone = { ...ASTRID, nations: [1, 2, 3] };
+    const told = (kept: Parameters<typeof patchStoredSettings>[0], view: Partial<RankedRoomView> = {}) => {
+      patchStoredSettings(kept);
+      const { client, show } = mount();
+      show(view, [everyone]);
+      show(view, [everyone, BJORN]);
+      return client.setNations.mock.calls;
+    };
+    expect(told({})).toEqual([[[1]]]);
+    expect(told({ rankedNation: 2, rankedNations: [2, 3] })).toEqual([[[2]]]);
+    expect(told({ rankedNationDraw: true })).toEqual([[[2, 3]]]);
+    expect(told({ rankedNations: [3, 7] })).toEqual([[[3]]]);
+    // None of them is in the pool.
+    expect(told({ rankedNations: [7] })).toEqual([]);
+    expect(told({ rankedNation: 7, rankedNationDraw: false })).toEqual([[[1]]]);
+    expect(told({ rankedNation: 2 }, { phase: 'playing', mapId: 'island' })).toEqual([]);
+  });
+
+  it('brings the chosen nation again after a lost link and to another pool, and keeps it in mind', () => {
+    const { element, offline, show, client } = mount();
+    show({});
+    nation(element, 2).click();
+    offline();
+    expect(chosenNations(element)).toEqual([tribeName(2)]);
+    show({});
+    expect(client.setNations.mock.calls).toEqual([[[2]], [[2]]]);
+    show({}, [{ ...ASTRID, nations: [2] }, BJORN]);
+    const smaller = { nationPool: [1, 3] };
+    show(smaller, [{ ...ASTRID, nations: [1, 3] }, BJORN]);
+    expect(client.setNations).toHaveBeenLastCalledWith([1]);
+    show(smaller, [{ ...ASTRID, nations: [1] }, BJORN]);
+    expect(chosenNations(element)).toEqual([tribeName(1)]);
+    expect(client.setNations).toHaveBeenCalledTimes(3);
+    expect(readStoredSettings().rankedNation).toBe(2);
   });
 
   it('lets its creator alone change the map and the speed, each going out by itself', () => {
@@ -410,31 +464,25 @@ describe('an open ranked room', () => {
 
   it('goes on from the last click where the next one is faster than the relay', () => {
     const { element, screen, show, client } = mount();
-    const nation = (tribe: number) =>
-      visible(element, '.network-nations__nation').find((each) =>
-        each.textContent?.endsWith(tribeName(tribe)),
-      );
     const forest = { choice: { kind: 'map', mapId: 'forest' }, mapId: 'forest' } as const;
     show(forest);
-    nation(1)?.click();
-    nation(2)?.click();
-    expect(client.setNations.mock.calls).toEqual([[[2, 3]], [[3]]]);
+    nation(element, 2).click();
+    nation(element, 3).click();
+    expect(client.setNations.mock.calls).toEqual([[[2]], [[3]]]);
     tile(element, 'MEADOW').click();
     tile(element, 'FOREST').click();
     expect(client.setRankedRules).toHaveBeenCalledTimes(2);
     expect(client.setRankedRules).toHaveBeenLastCalledWith({ choice: forest.choice });
     // The answer to the first click of each comes after the second.
-    show({ choice: { kind: 'map', mapId: 'meadow' }, mapId: 'meadow' }, [
-      { ...ASTRID, nations: [2, 3] },
-      BJORN,
-    ]);
+    show({ choice: { kind: 'map', mapId: 'meadow' }, mapId: 'meadow' }, [{ ...ASTRID, nations: [2] }, BJORN]);
     const pressed = () =>
       visible(element, '[aria-pressed="true"]').map((each) => each.lastChild?.textContent);
-    expect(pressed()).toEqual(expect.arrayContaining(['FOREST', tribeName(3)]));
-    expect(pressed()).not.toContain(tribeName(2));
+    expect(pressed()).toContain('FOREST');
+    expect(chosenNations(element)).toEqual([tribeName(3)]);
     screen.rejected('setNations');
     screen.rejected('setRankedRules');
-    expect(pressed()).toEqual(expect.arrayContaining(['MEADOW', tribeName(2), tribeName(3)]));
+    expect(pressed()).toContain('MEADOW');
+    expect(chosenNations(element)).toEqual([tribeName(2)]);
   });
 
   it('says who lacks the map once that is known, and no longer that files are being checked', () => {
@@ -654,6 +702,7 @@ describe('the start', () => {
     ],
   };
   it('shows the nations drawn for this match, not those of the last one', () => {
+    patchStoredSettings({ rankedNationDraw: true });
     const { element, screen, show } = mount();
     const last = { matchId: 'l', winner: 'Bjorn', reason: 'defeat' } as const;
     const duel = (): string => element.querySelector('.network-duel')?.textContent ?? '';
@@ -662,8 +711,7 @@ describe('the start', () => {
     expect(duel()).not.toContain(tribeName(3));
     show({ phase: 'playing', mapId: 'island' }, undefined, { reveal });
     for (const nation of [2, 3]) expect(duel()).toContain(tribeName(nation));
-    const own = visible(element, '.network-nations__nation[aria-pressed="true"]');
-    expect(own.map((each) => each.lastElementChild?.textContent)).toEqual([tribeName(2)]);
+    expect(chosenNations(element)).toEqual([tribeName(2)]);
     screen.notice(messages().network.starting);
     expect(bar(element)).toBe(messages().network.starting);
   });

@@ -110,6 +110,8 @@ describe('parseStoredSettings', () => {
       netFlag: 'PL',
       netCustomRelayUrl: 'ws://localhost:8768',
       netHostedMap: 'forteca',
+      rankedNation: 2,
+      rankedNationDraw: true,
       rankedNations: [4, 7],
       rankedStrikes: ['forteca'],
       debugToolsEnabled: true,

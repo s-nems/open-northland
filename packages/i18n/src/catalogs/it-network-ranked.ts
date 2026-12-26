@@ -19,9 +19,7 @@ export const itNetworkRanked = {
   },
   nations: {
     title: 'Il tuo popolo',
-    one: 'Scegline più di uno e ne verrà estratto uno.',
-    several: 'Ne verrà estratto uno tra quelli scelti.',
-    secret: "L'avversario lo vedrà solo all'inizio della partita.",
+    draw: 'A caso tra più popoli',
   },
   create: {
     kind: 'Tipo di partita',

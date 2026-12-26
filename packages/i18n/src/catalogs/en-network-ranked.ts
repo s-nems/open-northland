@@ -19,16 +19,14 @@ export const enNetworkRanked = {
   },
   nations: {
     title: 'Your nation',
-    one: 'Choose several and one of them is picked at random.',
-    several: 'One of the marked nations is picked at random.',
-    secret: 'Your opponent sees it only when the match starts.',
+    draw: 'Random from several',
   },
   create: {
     kind: 'Game type',
     ordinary: 'Regular',
     ranked: 'Ranked',
     defaultName: 'Ranked game',
-    hint: 'You choose the map, the speed and your nations inside the room.',
+    hint: 'You choose the map, the speed and your nation inside the room.',
     submit: 'Create a ranked room',
   },
   entering: {

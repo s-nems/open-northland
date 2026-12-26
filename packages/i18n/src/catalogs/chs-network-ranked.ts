@@ -18,9 +18,7 @@ export const chsNetworkRanked = {
   },
   nations: {
     title: '你的民族',
-    one: '可以多选，将从中抽取一个。',
-    several: '将从所选民族中抽取一个。',
-    secret: '对手在比赛开始时才能看到。',
+    draw: '从多个中随机抽取',
   },
   create: {
     kind: '游戏类型',
