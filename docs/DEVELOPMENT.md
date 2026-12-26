@@ -288,8 +288,8 @@ ON_RELAY_URL=wss://relay.example.org npx vitest run --project core packages/net-
 
 The main menu's **Multiplayer** screen (`?menu=multiplayer` opens it directly) asks for the player's account on the
 official relays. **Connect without an account** takes the address of any other relay and a nickname, and
-`?relay=ws://127.0.0.1:8765` opens the screen with it. Inside, the screen lists rooms, and creates one by its
-name and password on the map its creator last hosted. Inside, the creator picks what the room plays from
+`?relay=ws://127.0.0.1:8765` opens the screen with it. The lobby lists rooms, and creates one by its
+name and password on the map its creator last hosted. In the room, the creator picks what the room plays from
 the installed maps, the map catalogue, the stored saves on multiplayer maps or any save file. Players choose
 seats and readiness explicitly; the creator controls seats and settings. Connecting with a token the
 relay still holds in a started game shows that room with **Rejoin game** and **Leave room** instead of
@@ -411,7 +411,7 @@ node scripts/net-lab/chaos-proxy.mjs --upstream ws://127.0.0.1:8765 --profile ho
 
 ## API server
 
-See [API server](API.md#api-server).
+See [API server](API.md#running-it).
 
 ## Build version
 

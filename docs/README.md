@@ -21,7 +21,7 @@ behavior. Open deeper format references when the task needs their evidence.
 
 Other references:
 
-- [`API.md`](API.md): catalogue API, offline replay and map import flow
+- [`API.md`](API.md): the API server: map catalogue, bug reports, accounts and ranked play
 - [`BROWSER-DEVELOPMENT.md`](BROWSER-DEVELOPMENT.md): browser entries and screenshots
 - [`PERFORMANCE.md`](PERFORMANCE.md): profiling and benchmark commands
 - [`BUILDING.md`](BUILDING.md): builds, packaging and images

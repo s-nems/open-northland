@@ -1,6 +1,6 @@
-# Map catalogue API
+# API server
 
-## API server
+## Running it
 
 ```bash
 npm run api

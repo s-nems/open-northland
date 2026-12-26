@@ -60,7 +60,7 @@ Converted content is ignored by Git. Never commit it; it remains the property of
 
 ```text
 packages/
-  api/               Map catalogue API: upstream sync and archive conversion
+  api/               API server: map catalogue, bug reports, accounts and ranked play
   app/               Entry points, input, menus, in-game HUD, scenes, and the web build
   art-contracts/     Shape contract of the delivered HUD chrome
   audio/             Sound selection and Web Audio playback
