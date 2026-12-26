@@ -20,8 +20,7 @@ export type ComesAs = 'account' | 'nick';
 export interface EntryFormDeps {
   /** The server a link opened the game with. */
   readonly initialAddress: string | null;
-  /** Whether an official relay is at the address, undefined while nobody told yet. */
-  readonly isOfficial: (address: string) => boolean | undefined;
+  readonly isOfficial: (address: string) => boolean;
   readonly player: Pick<PlayerAccount, 'name' | 'subscribe'>;
   readonly openAccount: () => void;
   /** The player goes somewhere else now. */
@@ -47,7 +46,7 @@ export function entryForm(deps: EntryFormDeps) {
 
   const rememberServer = (): void => {
     if (byAddress && relayAddress(address.value) === null) return;
-    const own = byAddress && isOfficial(address.value) !== true;
+    const own = byAddress && !isOfficial(address.value);
     patchStoredSettings({ netCustomRelayUrl: own ? address.value.trim() : null });
   };
   address.addEventListener('change', () => {
@@ -151,7 +150,7 @@ export function entryForm(deps: EntryFormDeps) {
   function nameServer(): void {
     byAddress = true;
     const last = readStoredSettings().netCustomRelayUrl ?? '';
-    address.value = isOfficial(last) === true ? '' : last;
+    address.value = isOfficial(last) ? '' : last;
     show();
     deps.serverChanged();
     address.focus();

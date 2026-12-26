@@ -123,7 +123,7 @@ export function networkScreen(
   const entry = networkEntry({
     initialAddress: params.get('relay'),
     player,
-    isOfficial: (address) => regionAt(address) !== null || (regionsKnown() ? false : undefined),
+    isOfficial: (address) => regionAt(address) !== null,
     ranking: () => play.own,
     accountsGone: () => notice(copy.entry.accountsOff),
     enter: () => void enter(),
@@ -587,8 +587,6 @@ export function networkScreen(
     return button(label, () => void go());
   }
 
-  /** Whether the accounts server was asked for the official relays, with an answer or without. */
-  const regionsKnown = (): boolean => play.answered || play.config !== null;
   /** The region of the official relay at `address`; null for any other, whatever it calls itself. */
   function regionAt(address: string): RelayRegion | null {
     return rankedRelayAt(regions.regions, address);
@@ -604,7 +602,7 @@ export function networkScreen(
   }
   /** Takes the official relays over from the accounts server, before anything asks which they are. */
   function learnRegions(): void {
-    if (regionsKnown()) regions.list(play.relays);
+    if (play.answered) regions.list(play.relays);
   }
   function showRegions(): void {
     const official = here() !== null;

@@ -20,7 +20,7 @@ import type {
   NetworkScreenServices,
   networkScreen,
 } from '../../../../src/entries/main-menu/network/index.js';
-import type { RankedPlay } from '../../../../src/entries/main-menu/network/ranked/play.js';
+import { type RankedPlay, rankedPlay } from '../../../../src/entries/main-menu/network/ranked/play.js';
 import * as worldNames from '../../../../src/view/runtime/save-load/world-names.js';
 import { OGAR, ok, playerOver, refuse } from '../account/support.js';
 import {
@@ -633,6 +633,29 @@ describe('the way onto an official relay', () => {
     address.dispatchEvent(new Event('change'));
     await enter(screen);
     expect(connect).toHaveBeenCalledExactlyOnceWith('ws://home.test/', { nick: NICK, account: null });
+    screen.dispose();
+  });
+
+  it('lets a player onto a server of their own while the accounts server says nothing', async () => {
+    const nothing = (): Promise<never> => new Promise(() => undefined);
+    const { account: known } = playerOver(
+      { '/v1/auth/features': nothing, '/v1/auth/me': nothing },
+      null,
+      OGAR,
+    );
+    const { screen, connect } = official([fakeConnection()], {
+      account: () => known,
+      ranked: (relay, onChanged) =>
+        rankedPlay({
+          api: { config: nothing, profile: nothing, matches: nothing },
+          account: known,
+          relay,
+          onChanged,
+        }),
+    });
+    expect(screen.element.querySelector('input[autocomplete="nickname"]')).not.toBeNull();
+    await enter(screen);
+    expect(connect).toHaveBeenCalledExactlyOnceWith('ws://relay.test/', { nick: NICK, account: null });
     screen.dispose();
   });
 
