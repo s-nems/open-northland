@@ -4,12 +4,12 @@ import type { roomAssets } from './assets.js';
 import type { ScreenNotice } from './notice.js';
 import { rankedSetup } from './ranked/setup.js';
 import { relayLink } from './server/link.js';
+import type { MeasuredRegions, RelayRegion } from './server/region-pings.js';
 
 interface RelayVisitDeps {
   readonly assets: typeof roomAssets;
   readonly notice: ScreenNotice;
-  /** Whether the relay is an official one, as far as is known by now. */
-  readonly isOfficial: () => boolean;
+  readonly regions: MeasuredRegions;
   readonly observe: (event: ConnectionEvent) => void;
   /** More is known of the room's files. */
   readonly onAssets: () => void;
@@ -19,7 +19,7 @@ interface RelayVisitDeps {
 
 /** The screen's connection to a relay with what goes along with it: its link, and the files of its room. */
 export function relayVisit(connection: NetworkConnection, deps: RelayVisitDeps) {
-  const { notice } = deps;
+  const { notice, regions } = deps;
   const { client } = connection;
   const mapRequest = relayMapRequest(client);
   const setup = rankedSetup({ client, onFailed: notice.failure });
@@ -33,10 +33,15 @@ export function relayVisit(connection: NetworkConnection, deps: RelayVisitDeps) 
   function showSetup(): void {
     setup.update(client.room, assets.verifiedMap());
   }
+  const region = (): RelayRegion | null => regions.at(connection.url);
   return {
     connection,
     client,
-    link: relayLink(connection, deps.isOfficial),
+    /** The region of the relay, null on a server of one's own. */
+    get region(): RelayRegion | null {
+      return region();
+    },
+    link: relayLink(connection, () => region() !== null),
     assets,
     /** Asks the relay for a started room's map this browser no longer has. */
     mapRequest,

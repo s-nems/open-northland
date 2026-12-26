@@ -1,5 +1,5 @@
 import type { RankedRegion } from '@open-northland/data';
-import { messages } from '@open-northland/i18n';
+import { formatMessage, messages } from '@open-northland/i18n';
 
 /** The official relays this build knows, in the order they are tried while no ping tells them apart. The API counts
  *  the players of the same relays: `DEFAULT_RELAYS` in `packages/api/src/config.ts`. */
@@ -14,3 +14,7 @@ export function regionName(relay: string): string {
   const region = RELAY_REGIONS.find(({ id }) => id === relay);
   return region === undefined ? relay : messages().network.regions[region.id];
 }
+
+/** What a player in the lobby reads of an official relay that does not answer. */
+export const silentRegionText = (relay: string): string =>
+  formatMessage(messages().network.entry.regionSilent, { region: regionName(relay) });
