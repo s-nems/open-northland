@@ -3,7 +3,7 @@
 import { formatMessage, messages } from '@open-northland/i18n';
 import type { HallChatLine, RemoteRoom, RoomSummary } from '@open-northland/net-protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { NetworkScreenServices } from '../../../../../src/entries/main-menu/network/index.js';
+import type { NetworkScreenServices } from '../../../../../src/entries/main-menu/network/services.js';
 import { finishFakeFrame } from '../../../../support/fake-frames.js';
 import { OGAR } from '../../account/support.js';
 import {

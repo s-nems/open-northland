@@ -19,11 +19,9 @@ import {
 import { RelayClientMirror } from '@open-northland/world/session/worker/net-worker-client';
 import { expect, vi } from 'vitest';
 import * as creation from '../../../../src/entries/main-menu/network/creation.js';
-import {
-  type NetworkScreenServices,
-  networkScreen,
-} from '../../../../src/entries/main-menu/network/index.js';
+import { networkScreen } from '../../../../src/entries/main-menu/network/index.js';
 import type { RankedPlay } from '../../../../src/entries/main-menu/network/ranked/play.js';
+import type { NetworkScreenServices } from '../../../../src/entries/main-menu/network/services.js';
 import type { ConnectionEvent, NetworkConnection, TimedLinkReport } from '../../../../src/net/connection.js';
 import { OGAR, ok, playerOver } from '../account/support.js';
 

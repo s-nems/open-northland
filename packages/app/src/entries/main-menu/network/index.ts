@@ -1,27 +1,21 @@
-import type { PlayerAccount } from '@open-northland/client-shell/api/account';
-import { pageApi } from '@open-northland/client-shell/api/page';
-import { RankedApi } from '@open-northland/client-shell/api/ranked';
 import { errorText } from '@open-northland/client-shell/diag/error-text';
 import { patchStoredSettings } from '@open-northland/client-shell/settings/store';
 import type { MapSelectItem } from '@open-northland/content/map-source/listing';
 import { formatMessage, messages } from '@open-northland/i18n';
 import type { RoomView } from '@open-northland/net-protocol';
 import type { LaunchEntry } from '../../../launch.js';
-import { type ConnectionEvent, NetworkConnection, type TimedLinkReport } from '../../../net/connection.js';
+import type { ConnectionEvent, NetworkConnection, TimedLinkReport } from '../../../net/connection.js';
 import { rejoinRefusalText, relayReasonText } from '../../../net/relay-reason.js';
 import { takeRoomReturn } from '../../../net/room-return.js';
-import { pageIdentity, relayIdentity } from '../../relay/identity.js';
 import { accountButton, requireAccount } from '../account/index.js';
 import { node } from '../dom.js';
 import type { MenuScreen } from '../model.js';
 import type { MenuSound } from '../music.js';
 import { openProfile, type RankingWindow, rankingButton } from '../ranked/index.js';
 import { screenHead } from '../screen-head.js';
-import { roomAssets } from './assets.js';
 import { connectionBar } from './connection-bar.js';
 import { createRoomCard } from './create-card.js';
 import { networkEntry } from './entry/index.js';
-import { type EntryTicket, entryTicketFor } from './entry/ticket.js';
 import { networkHall } from './hall/index.js';
 import { isOwnLine, type OwnNames } from './hall/model.js';
 import { hostMap } from './host-map.js';
@@ -30,58 +24,20 @@ import { overtakenRefusal, validNetworkNick } from './model.js';
 import { screenNotice } from './notice.js';
 import { ownMaps } from './own-maps.js';
 import { ownRankingCard } from './ranked/own-card.js';
-import { type RankedPlay, rankedPlay } from './ranked/play.js';
 import { mountRankedRoom } from './ranked/room/index.js';
-import { ticketFor } from './ranked/ticket.js';
 import { keepOnlinePlace, reloadedPlace } from './reload.js';
 import { mountNetworkRoom } from './room/index.js';
 import type { RoomScreen } from './room/types.js';
 import { roomAsks } from './room-asks.js';
-import type { Traveller } from './server/journey.js';
 import { lobbyKeeper } from './server/lobby-keeper.js';
 import { seatDoor } from './server/own-seat.js';
-import { pingRelay, type RelayPing } from './server/ping.js';
 import { measuredRegions, type RelayRegion } from './server/region-pings.js';
 import { regionName, silentRegionText } from './server/regions.js';
 import { playerTravels } from './server/travels.js';
 import { type WayIn, wayIntoLobby, wayTo } from './server/way-in.js';
-import { launchNetworkGame } from './start.js';
+import { type NetworkScreenServices, SERVICES } from './services.js';
 import { type RelayVisit, relayVisit } from './visit.js';
 import { playerWait } from './wait.js';
-
-export interface NetworkScreenServices {
-  readonly account: () => PlayerAccount;
-  /** Onto an official relay. */
-  readonly connect: Traveller['connect'];
-  /** Onto a server of one's own. */
-  readonly connectByNick: (url: string, nick: string) => NetworkConnection;
-  readonly assets: typeof roomAssets;
-  readonly startGame: typeof launchNetworkGame;
-  readonly ping: RelayPing;
-  readonly ticket: typeof ticketFor;
-  readonly entryTicket: (address: string) => Promise<EntryTicket>;
-  /** What the accounts server says of ranked play. */
-  readonly ranked: (relay: Parameters<typeof rankedPlay>[0]['relay'], onChanged: () => void) => RankedPlay;
-}
-
-const SERVICES: NetworkScreenServices = {
-  account: () => pageApi().account,
-  connect: async (url, { nick, account, ticket }) =>
-    new NetworkConnection(url, {
-      ...(await pageIdentity(url, nick, account)),
-      ...(ticket === undefined ? {} : { ticket }),
-    }),
-  connectByNick: (url, nick) => new NetworkConnection(url, relayIdentity(url, nick)),
-  assets: roomAssets,
-  startGame: launchNetworkGame,
-  ping: pingRelay,
-  ticket: ticketFor,
-  entryTicket: (address) => entryTicketFor(address),
-  ranked: (relay, onChanged) => {
-    const { client, account } = pageApi();
-    return rankedPlay({ api: new RankedApi(client), account, relay, onChanged });
-  },
-};
 
 export function networkScreen(
   open: (screen: MenuScreen) => void,

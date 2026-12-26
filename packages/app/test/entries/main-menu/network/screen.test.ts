@@ -16,11 +16,9 @@ import {
 } from '../../../../../content/test/support/catalog-maps.js';
 import { decodedTerrain } from '../../../../../content/test/support/world-maps.js';
 import { entryTicketFor } from '../../../../src/entries/main-menu/network/entry/ticket.js';
-import type {
-  NetworkScreenServices,
-  networkScreen,
-} from '../../../../src/entries/main-menu/network/index.js';
+import type { networkScreen } from '../../../../src/entries/main-menu/network/index.js';
 import { type RankedPlay, rankedPlay } from '../../../../src/entries/main-menu/network/ranked/play.js';
+import type { NetworkScreenServices } from '../../../../src/entries/main-menu/network/services.js';
 import * as worldNames from '../../../../src/view/runtime/save-load/world-names.js';
 import { OGAR, ok, playerOver, refuse } from '../account/support.js';
 import {
