@@ -91,6 +91,8 @@ const RESERVED_NAMES = [
   'guest',
   'host',
   'mod',
+  // What `match settle` takes in place of a winner.
+  'none',
   'official',
   'operator',
   'player',
