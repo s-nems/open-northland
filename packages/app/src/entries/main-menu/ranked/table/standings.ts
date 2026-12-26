@@ -1,3 +1,4 @@
+import type { ApiResult } from '@open-northland/client-shell/api/client';
 import type { RankedLadderAnswer, RankedLadderQuery, RankedRegion, RankedSeason } from '@open-northland/data';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { node } from '../../dom.js';
@@ -21,8 +22,8 @@ export interface StandingsDeps {
   readonly context: RankingContext;
   /** Every season the server has, none when it did not say. */
   readonly seasons: () => Promise<readonly RankedSeason[]>;
-  /** What the server said to the filter the table shows now, null for nothing. */
-  readonly onAnswer: (answer: RankedLadderAnswer | null) => void;
+  /** What the server said to the filter the table shows now. */
+  readonly onAnswer: (answer: ApiResult<RankedLadderAnswer>) => void;
   readonly clearSearch: () => void;
   /** The player asks again after no answer. */
   readonly retry: () => void;
@@ -119,11 +120,11 @@ export function standings({ context, seasons, onAnswer, clearSearch, retry }: St
     frame.removeAttribute('aria-busy');
     if (!answer.ok) {
       frame.replaceChildren(failureNotice(answer.error, retry));
-      onAnswer(null);
+      onAnswer(answer);
       return null;
     }
     season = answer.value.season;
-    onAnswer(answer.value);
+    onAnswer(answer);
     if (answer.value.total === 0) {
       const empty = await nothing();
       if (!overtaken()) frame.replaceChildren(empty);

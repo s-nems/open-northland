@@ -109,7 +109,7 @@ export const PROFILE: RankedProfileAnswer = {
   ],
 };
 
-/** What the server says to a path under `/v1/ranked/`: null for no answer at all, 204 for done and 404 for
+/** What the server says to a path under `/v1/ranked/`, or will say: null for no answer at all, 204 for done and 404 for
  *  an id nobody has. */
 export type Says = (path: string, query: URLSearchParams, request: ApiRequest) => unknown;
 
@@ -123,7 +123,7 @@ export function openWindow(place: RankingPlace, says: Says, { viewer = null }: S
     const { pathname, searchParams } = new URL(request.path, 'http://server');
     const path = pathname.replace('/v1/ranked/', '');
     asked.push(`${path}${searchParams.size === 0 ? '' : `?${searchParams}`}`);
-    const answer = says(path, searchParams, request);
+    const answer = await says(path, searchParams, request);
     if (answer === null) throw new Error('no link');
     if (answer === 404) return { status: 404, body: { error: 'notFound' } };
     if (answer === 204) return { status: 204 };

@@ -6,7 +6,7 @@ import { paintMapThumb } from '../../map-select/card.js';
 import { mapPreviewViews } from '../../map-select/model.js';
 import { mapTitle, type RankingContext } from '../context.js';
 import { formatMoment, formatPoints } from '../format.js';
-import { emptyPanel, failureNotice, waiting } from '../notice.js';
+import { emptyPanel, type Failure, failureNotice, waiting } from '../notice.js';
 import { columnHeads, openRowButton, pagedRows, type RowPage, stepRowsByArrow } from '../paged-rows.js';
 import { playerLabel } from '../player.js';
 import { changeOf } from './change.js';
@@ -99,6 +99,17 @@ export function matchList({ context, of }: MatchListDeps) {
     row: rowOf,
   });
 
+  /** Says that there is no answer, and with `retry` asks again for whatever is to be listed. */
+  const fail = (error: Failure, retry: () => void): void => {
+    asked++;
+    element.removeAttribute('aria-busy');
+    element.replaceChildren(
+      failureNotice(error, () => {
+        element.replaceChildren(waiting());
+        retry();
+      }),
+    );
+  };
   /** `first` when the caller has the first page already. */
   const show = async (next: MatchListQuery, first?: RankedMatchesAnswer): Promise<void> => {
     query = next;
@@ -111,13 +122,13 @@ export function matchList({ context, of }: MatchListDeps) {
       context.viewer,
     ]);
     if (mine !== asked || context.closed.aborted) return;
+    if (!answer.ok) {
+      fail(answer.error, () => void show(next));
+      return;
+    }
     element.removeAttribute('aria-busy');
     maps = listed;
     viewer = self;
-    if (!answer.ok) {
-      element.replaceChildren(failureNotice(answer.error, () => void show(next)));
-      return;
-    }
     if (answer.value.total === 0) {
       element.replaceChildren(emptyPanel(copy.empty.noMatches));
       return;
@@ -130,6 +141,7 @@ export function matchList({ context, of }: MatchListDeps) {
   return {
     element,
     show: (next: MatchListQuery, first?: RankedMatchesAnswer): void => void show(next, first),
+    fail,
     dispose: rows.dispose,
   };
 }

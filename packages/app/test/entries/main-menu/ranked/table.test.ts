@@ -174,6 +174,79 @@ describe('the cards beside the table', () => {
     expect(recent(view)).toEqual(['Astrid']);
   });
 
+  const shown = (view: ReturnType<typeof openWindow>): readonly string[] =>
+    [...view.root.querySelectorAll<HTMLElement>('.ranking-page .network-menu__side > *')]
+      .filter((card) => card.closest('[hidden]') === null)
+      .map((card) => card.querySelector('h2')?.textContent ?? '');
+  const { title: ownTitle } = messages().networkRanked.own;
+
+  it('come although the player searches while they are on their way', async () => {
+    let answer: (profile: unknown) => void = () => undefined;
+    const profile = new Promise((resolve) => {
+      answer = resolve;
+    });
+    const view = openWindow(
+      { kind: 'table' },
+      shows((query) => ladder(query.has('q') ? ROWS.slice(0, 1) : ROWS), profile),
+      { viewer: OGAR },
+    );
+    await vi.waitFor(() => expect(view.text('td.is-place')).toHaveLength(4));
+    const search = searchField(view);
+    search.value = 'Sig';
+    search.dispatchEvent(new Event('input'));
+    await vi.waitFor(() => expect(view.text('td.is-place')).toHaveLength(1));
+    answer(PROFILE);
+    await vi.waitFor(() => expect(shown(view)).toEqual([copy.season, ownTitle, copy.recent]));
+  });
+
+  it('are asked for again after one did not come', async () => {
+    let away = true;
+    const says = shows((query) => ladder(query.has('q') ? ROWS.slice(0, 1) : ROWS));
+    const view = openWindow(
+      { kind: 'table' },
+      (...asked) => (away && asked[0].startsWith('players') ? null : says(...asked)),
+      { viewer: OGAR },
+    );
+    await vi.waitFor(() => expect(shown(view)).toEqual([copy.season, copy.recent]));
+    away = false;
+    const search = searchField(view);
+    search.value = 'Sig';
+    search.dispatchEvent(new Event('input'));
+    await vi.waitFor(() => expect(shown(view)).toEqual([copy.season, ownTitle, copy.recent]));
+    const loads = view.asked.filter((path) => path.startsWith('matches')).length;
+    search.value = '';
+    search.dispatchEvent(new Event('input'));
+    await vi.waitFor(() => expect(view.text('td.is-place')).toHaveLength(4));
+    // Once they are there nothing asks for them again.
+    expect(view.asked.filter((path) => path.startsWith('matches'))).toHaveLength(loads);
+  });
+
+  it('stay with their season while another one does not come, which the matches say as well', async () => {
+    let away = false;
+    const says = shows((query) => ladder(ROWS, query.get('season') === '1' ? PAST : SEASON));
+    const view = openWindow({ kind: 'table' }, (...asked) => (away ? null : says(...asked)), {
+      viewer: OGAR,
+    });
+    await vi.waitFor(() => expect(shown(view)).toHaveLength(3));
+    view.button(copy.matches).click();
+    await vi.waitFor(() => expect(view.text('td.is-map')).toHaveLength(1));
+    away = true;
+    pick(view, PAST.name);
+    const visible = (): readonly string[] =>
+      [...view.root.querySelectorAll<HTMLElement>('.ranking-notice__title')]
+        .filter((title) => title.closest('[hidden]') === null)
+        .map(({ textContent }) => textContent ?? '');
+    await vi.waitFor(() => expect(visible()).toEqual([copy.failures.unreachable]));
+    expect(shown(view)).toEqual([copy.season, ownTitle, copy.yours]);
+    away = false;
+    [...view.root.querySelectorAll('button')]
+      .find((each) => each.textContent === copy.failures.retry && each.closest('[hidden]') === null)
+      ?.click();
+    await vi.waitFor(() => expect(view.asked).toContain('matches?season=1'));
+    await vi.waitFor(() => expect(view.text('td.is-map')).toHaveLength(1));
+    expect(visible()).toEqual([]);
+  });
+
   it('lead the reader to their row, wherever in the table it is', async () => {
     const view = openWindow(
       { kind: 'table' },

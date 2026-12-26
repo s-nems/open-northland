@@ -1,3 +1,4 @@
+import type { ApiResult } from '@open-northland/client-shell/api/client';
 import type { RankedLadderAnswer, RankedMatch, RankedRegion, RankedSeason } from '@open-northland/data';
 import { RANKED_REGIONS } from '@open-northland/data';
 import { countText, messages } from '@open-northland/i18n';
@@ -36,13 +37,14 @@ export function tablePage(context: RankingContext): RankingPage {
   let view: View = 'table';
   let viewer: string | null = null;
 
+  const retry = (): void => {
+    seasons = nameSeasons();
+    table.show(filter);
+  };
   const table = standings({
     context,
     seasons: () => seasons,
-    retry() {
-      seasons = nameSeasons();
-      table.show(filter);
-    },
+    retry,
     onAnswer: (answer) => take(answer),
     clearSearch() {
       search.value = '';
@@ -51,6 +53,12 @@ export function tablePage(context: RankingContext): RankingPage {
     },
   });
   const matches = matchList({ context });
+  /** The season whose matches were listed last, null for none or after a failure. */
+  let listed: number | null = null;
+  const listMatches = (): void => {
+    listed = season?.id ?? null;
+    matches.show({ season: season?.id });
+  };
 
   const refilter = (change: Partial<StandingsFilter>): void => {
     clearTimeout(typing);
@@ -127,38 +135,46 @@ export function tablePage(context: RankingContext): RankingPage {
   const showSeason = (): void => {
     if (season !== null) seasonPart.show(season, begun, { players, matches: matchTotal });
   };
-  /** The cards of a season that was not shown before. */
-  const loadCards = async (of: RankedSeason): Promise<void> => {
+  /** The season whose cards are there or on their way; null once one of them did not come. */
+  let carded: number | null = null;
+  const loadCards = async (of: number): Promise<void> => {
+    carded = of;
     const [played, profile] = await Promise.all([
-      context.api.matches({ season: of.id }),
+      context.api.matches({ season: of }),
       context.viewer.then((id) => {
         viewer = id;
-        return id === null ? null : context.api.profile(id, { season: of.id });
+        return id === null ? null : context.api.profile(id, { season: of });
       }),
     ]);
-    if (season !== of || context.closed.aborted) return;
-    if (played.ok) {
-      matchTotal = played.value.total;
-      latest = played.value.matches;
-      showSeason();
-    }
+    if (carded !== of || context.closed.aborted) return;
+    if (!played.ok || profile?.ok === false) carded = null;
+    matchTotal = played.ok ? played.value.total : null;
+    latest = played.ok ? played.value.matches : null;
+    yours = profile?.ok === true ? profile.value.matches.matches : null;
     if (profile === null) own.show(null, false);
-    else if (profile.ok) {
-      own.show(profile.value.standing, true);
-      yours = profile.value.matches.matches;
-    }
+    else if (profile.ok) own.show(profile.value.standing, true);
+    else own.element.hidden = true;
+    showSeason();
     showRecent();
   };
-  function take(answer: RankedLadderAnswer | null): void {
-    page.side.hidden = answer === null || answer.season === null;
-    if (answer === null || answer.season === null) return;
-    const other = answer.season.id !== season?.id;
-    if (other) {
+  function take(told: ApiResult<RankedLadderAnswer>): void {
+    if (!told.ok) {
+      // The cards stay with the season they are about, which is the last one that came.
+      page.side.hidden = season === null;
+      if (view !== 'matches') return;
+      listed = null;
+      matches.fail(told.error, retry);
+      return;
+    }
+    const answer = told.value;
+    page.side.hidden = answer.season === null;
+    if (answer.season === null) return;
+    if (answer.season.id !== season?.id) {
       regions = new Set();
       matchTotal = null;
-      if (view === 'matches') matches.show({ season: answer.season.id });
     }
     season = answer.season;
+    if (view === 'matches' && listed !== season.id) listMatches();
     const narrowed = filter.region !== null || filter.text !== '';
     found.textContent = narrowed ? countText(copy.players, answer.total) : '';
     if (!narrowed) {
@@ -167,7 +183,7 @@ export function tablePage(context: RankingContext): RankingPage {
       showFilters();
     }
     showSeason();
-    if (other) void loadCards(season);
+    if (carded !== season.id) void loadCards(season.id);
   }
 
   const lists = {
@@ -198,7 +214,7 @@ export function tablePage(context: RankingContext): RankingPage {
       lists[id].hidden = id !== view;
     }
     showRecent();
-    if (changed && view === 'matches') matches.show({ season: season?.id });
+    if (changed && view === 'matches') listMatches();
   }
   setView(view);
 
