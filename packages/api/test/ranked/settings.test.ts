@@ -9,7 +9,7 @@ describe('the settings file', () => {
     expect(judge(SETTINGS)).toEqual({ ok: true, value: SETTINGS });
   });
 
-  it('is refused for a seat or a nation no relay takes', () => {
+  it('is refused for a seat, a nation or a speed no relay takes', () => {
     const [first, ...others] = SETTINGS.pool;
     const pool = [{ ...first, pairs: [[0, 99]] }, ...others];
     expect(judge({ ...SETTINGS, pool })).toMatchObject({
@@ -19,6 +19,10 @@ describe('the settings file', () => {
     expect(judge({ ...SETTINGS, nations: [1, 999] })).toMatchObject({
       ok: false,
       reason: expect.stringContaining('nations'),
+    });
+    expect(judge({ ...SETTINGS, speeds: [3, 99] })).toMatchObject({
+      ok: false,
+      reason: expect.stringContaining('speeds'),
     });
   });
 });

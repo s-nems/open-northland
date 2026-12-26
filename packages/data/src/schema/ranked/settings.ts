@@ -1,12 +1,9 @@
 import { z } from 'zod';
 import { instant, type Validated, validated } from '../news/validated.js';
 
-/** What ranked games are played under: written by the server's operator, read by relays and games. */
+/** What ranked games are played under: written by the server's operator, read by relays and games. How much
+ *  of each a relay takes, its protocol says, and the server holds the file to that too. */
 
-const MAX_MAPS = 64;
-const MAX_NATIONS = 32;
-const MAX_SPEED = 8;
-const MAX_SPEEDS = 8;
 const KIB = 1024;
 export const RANKED_SETTINGS_MAX_BYTES = 64 * KIB;
 /** The lobby peaces a match can have, in minutes of match time: the session's own `PEACE_MINUTES`. */
@@ -17,7 +14,7 @@ export type RankedNotice = (typeof RANKED_NOTICES)[number];
 
 const peaceMinutes = z.literal(RANKED_PEACE_MINUTES);
 const seat = z.number().int().min(0);
-const speed = z.number().positive().max(MAX_SPEED);
+const speed = z.number().positive();
 
 const poolMapShape = {
   map: z.string().regex(/^[a-z0-9_-]{1,128}$/i),
@@ -36,7 +33,7 @@ const settingsShape = {
   /** What a room's creator may choose from; the first is where a new room starts. */
   speeds: z.tuple([speed], speed),
   /** The nations a player may choose from, by tribe number. */
-  nations: z.array(z.number().int().positive()).min(1).max(MAX_NATIONS),
+  nations: z.array(z.number().int().positive()).min(1),
 };
 
 export const RankedSettings = z.object({
@@ -53,7 +50,7 @@ const RankedSettingsFile = z
     /** False takes no new match. */
     accepting: z.boolean(),
     ...settingsShape,
-    pool: z.array(z.strictObject(poolMapShape)).min(1).max(MAX_MAPS),
+    pool: z.array(z.strictObject(poolMapShape)).min(1),
     notices: z.array(z.enum(RANKED_NOTICES)),
   })
   .refine(({ vetoes, pool }) => 2 * vetoes < pool.length, {
@@ -66,10 +63,6 @@ const RankedSettingsFile = z
   })
   .refine(({ nations }) => distinct(nations), { path: ['nations'], message: 'a nation is named twice' })
   .refine(({ speeds }) => distinct(speeds), { path: ['speeds'], message: 'a speed is named twice' })
-  .refine(({ speeds }) => speeds.length <= MAX_SPEEDS, {
-    path: ['speeds'],
-    message: `more than ${MAX_SPEEDS} speeds`,
-  })
   .refine(({ pool }) => pool.every(({ pairs }) => pairs.every(([a, b]) => a !== b)), {
     path: ['pool'],
     message: 'a pair names one seat twice',
