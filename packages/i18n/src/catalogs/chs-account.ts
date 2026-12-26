@@ -37,7 +37,6 @@ export const chsAccount = {
   code: {
     title: '请查看邮箱',
     sent: '我们已向 {email} 发送六位验证码，{minutes} 分钟内有效。如果没有收到，请查看垃圾邮件。',
-    reset: '如果有账号使用 {email}，六位验证码已经发出，{minutes} 分钟内有效。如果没有收到，请查看垃圾邮件。',
     again: '重新发送',
     sentAgain: '新的验证码已发送，旧的已失效。',
     otherEmail: '更改邮箱',
@@ -133,6 +132,7 @@ export const chsAccount = {
     codeEnded: '这个验证码已失效，请重新获取。',
     emailInvalid: '这不是有效的电子邮箱。',
     emailTaken: '这个电子邮箱已有账号。',
+    emailUnknown: '这个电子邮箱没有账号。',
     emailNeeded: '请先为账号添加电子邮箱。',
     mailNotSent: '邮件发送失败，请稍后重试。',
     rateLimited: '尝试次数过多，请{when}再试。',

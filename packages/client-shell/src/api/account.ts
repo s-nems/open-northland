@@ -188,7 +188,7 @@ export class PlayerAccount {
     return this.signingIn('/v1/auth/login', typed, SignedInAnswer);
   }
 
-  /** Has a code for a new password sent to the address, if an account has it. */
+  /** Has a code for a new password sent to the address of an account. */
   async sendReset(
     typed: Pick<SetEmailRequest, 'email' | 'language'>,
   ): Promise<AccountResult<EmailResetAnswer>> {

@@ -73,6 +73,8 @@ export const AccountError = z.discriminatedUnion('error', [
   code('emailNeeded'),
   /** Another account confirmed the address. */
   code('emailTaken'),
+  /** No account has the address, so no password can be set by it. */
+  code('emailUnknown'),
   code('mailNotSent'),
   /** Not the code of the mail. */
   code('wrongCode'),

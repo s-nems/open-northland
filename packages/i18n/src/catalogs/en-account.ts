@@ -37,8 +37,6 @@ export const enAccount = {
   code: {
     title: 'Check your e-mail',
     sent: 'We sent a six-digit code to {email}. It works for {minutes} minutes. If it is not there, look in your spam folder.',
-    reset:
-      'If an account has the address {email}, a six-digit code is on its way. It works for {minutes} minutes. If it is not there, look in your spam folder.',
     again: 'Send again',
     sentAgain: 'We sent a new code. The old one no longer works.',
     otherEmail: 'Change the address',
@@ -138,6 +136,7 @@ export const enAccount = {
     codeEnded: 'This code no longer works. Ask for a new one.',
     emailInvalid: 'This is not an e-mail address.',
     emailTaken: 'There is already an account with this address.',
+    emailUnknown: 'There is no account with this address.',
     emailNeeded: 'Add an e-mail address to the account first.',
     mailNotSent: 'The e-mail could not be sent. Try again later.',
     rateLimited: 'Too many attempts. Try again {when}.',

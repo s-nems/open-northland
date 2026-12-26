@@ -225,6 +225,16 @@ describe('a new account', () => {
 });
 
 describe('a forgotten password', () => {
+  it('cannot be replaced by an address no account has, which it says at once', async () => {
+    await action({ '/v1/auth/email/reset': () => refuse('emailUnknown') });
+    screen.button(copy.forgotten).click();
+    screen.send('nobody@mail.example');
+    await vi.waitFor(() => expect(screen.text()).toContain(copy.errors.emailUnknown));
+    expect(() => screen.button(copy.code.have)).toThrow('no button');
+    screen.escape();
+    screen.escape();
+  });
+
   it('is replaced by the code sent to the address typed as the login', async () => {
     const { result, sent } = await action({
       '/v1/auth/login': () => refuse('wrongCredentials'),

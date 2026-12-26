@@ -37,8 +37,6 @@ export const chtAccount = {
   code: {
     title: '請查看信箱',
     sent: '我們已將六位數驗證碼寄到 {email}，{minutes} 分鐘內有效。如果沒有收到，請查看垃圾郵件。',
-    reset:
-      '如果有帳號使用 {email}，六位數驗證碼已經寄出，{minutes} 分鐘內有效。如果沒有收到，請查看垃圾郵件。',
     again: '重新寄出',
     sentAgain: '新的驗證碼已寄出，舊的已失效。',
     otherEmail: '變更地址',
@@ -134,6 +132,7 @@ export const chtAccount = {
     codeEnded: '這個驗證碼已失效，請重新取得。',
     emailInvalid: '這不是有效的電子郵件地址。',
     emailTaken: '這個電子郵件地址已有帳號。',
+    emailUnknown: '這個電子郵件地址沒有帳號。',
     emailNeeded: '請先為帳號加入電子郵件地址。',
     mailNotSent: '郵件寄送失敗，請稍後重試。',
     rateLimited: '嘗試次數過多，請{when}再試。',

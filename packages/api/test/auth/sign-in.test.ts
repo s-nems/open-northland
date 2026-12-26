@@ -220,7 +220,6 @@ describe('signing in', () => {
     expect((await signIn(server, email, PASSWORD, spent)).status).toBe(200);
     const asked = await server.call('POST', '/v1/auth/email/reset', { email }, spent);
     const { reset } = EmailResetAnswer.parse(asked.body);
-    await server.auth.outbox.idle();
     const body = { reset, code: codeOf(server.mails.at(-1)), password: 'two oxen, one cart' };
     expect((await server.call('POST', '/v1/auth/email/reset/confirm', body, spent)).status).toBe(200);
   });

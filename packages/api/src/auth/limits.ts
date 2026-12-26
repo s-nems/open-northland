@@ -70,8 +70,8 @@ export class AuthLimits {
     return this.limits.spend([{ budget: CONFIRMATIONS, key: accountId }]);
   }
 
-  /** A code to `email` for a client at `address`, or the word that another account has the address. Counted
-   *  before anything is looked up, so a refusal does not tell whether the address belongs to an account. */
+  /** A code to `email` for a client at `address`, or the word whether an account has the address. Counted
+   *  before anything is looked up, so a refusal does not tell it. */
   mail(address: string, email: string): GiveBack {
     const always = CLIENT_MAILS.flatMap((budget) => this.limits.perClient(budget, address));
     return this.limits.spendEither(
@@ -85,9 +85,8 @@ export class AuthLimits {
     return this.limits.trySpend([ALL_NEW_ADDRESSES]);
   }
 
-  /** Counts a reset that finds an account, before its mail; false when the server has sent too many, which is
-   *  not for its asker to hear. */
-  resetGoes(): boolean {
-    return this.limits.trySpend([ALL_RESETS]) !== null;
+  /** Counts the code of a reset, before its mail; null when the server has sent too many. */
+  resetGoes(): GiveBack | null {
+    return this.limits.trySpend([ALL_RESETS]);
   }
 }

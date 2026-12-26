@@ -95,7 +95,6 @@ export const OAuthAttemptAnswer = z.discriminatedUnion('state', [
 ]);
 export type OAuthAttemptAnswer = z.infer<typeof OAuthAttemptAnswer>;
 
-/** The same whether or not the address belongs to an account. */
 export const EmailResetAnswer = z.object({
   /** Sent back with the code of the mail. */
   reset: z.string(),

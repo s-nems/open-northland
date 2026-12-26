@@ -13,7 +13,7 @@ import { accountRefused, refuseBadPassword } from '../refusals.js';
 import { newToken } from '../secrets.js';
 import { newMailedCode } from './codes.js';
 import { confirmMail, movedMail, resetMail } from './mails.js';
-import { countNewAddress, logMailSpent, offeredMailer, sendNow, usableAddress } from './sending.js';
+import { countNewAddress, countReset, offeredMailer, sendNow, usableAddress } from './sending.js';
 
 /** Changing the address of an account, and the new password it leads to. */
 export function emailRoutes(auth: Auth): readonly JsonRoute[] {
@@ -61,21 +61,20 @@ export function emailRoutes(auth: Auth): readonly JsonRoute[] {
       return { status: OK, body: answer };
     }),
 
-    bodyRoute('POST', /^\/v1\/auth\/email\/reset$/, EmailResetRequest, ({ body, address }) => {
+    bodyRoute('POST', /^\/v1\/auth\/email\/reset$/, EmailResetRequest, async ({ body, address }) => {
       const mailer = offeredMailer(auth);
       const email = usableAddress(body.email);
-      auth.limits.mail(address, email);
-      const holder = emails.resettable(email);
-      const account = holder === null ? null : auth.accounts.byId(holder);
+      const { language } = body;
+      const { account, giveBack } = countReset(auth, address, email);
       const reset = newToken();
       const code = newMailedCode();
-      const { language } = body;
-      const goes = account !== null && auth.limits.resetGoes();
-      // Without its mail nobody can know the code, so it must open nothing to whoever guesses it.
-      emails.resets.hold(reset, goes ? { accountId: account.id, address: email, language } : null, code);
-      // From here on nothing the asker sees or waits for may depend on whether there is an account.
-      if (goes) auth.outbox.post(mailer, resetMail(email, language, code, account.name));
-      else if (account !== null) logMailSpent(auth);
+      try {
+        await sendNow(auth, mailer, resetMail(email, language, code, account.name));
+      } catch (error) {
+        giveBack();
+        throw error;
+      }
+      emails.resets.hold(reset, { accountId: account.id, address: email, language }, code);
       const answer: EmailResetAnswer = { reset };
       return { status: OK, body: answer };
     }),
@@ -89,8 +88,8 @@ export function emailRoutes(auth: Auth): readonly JsonRoute[] {
       async ({ request, body, address }) => {
         auth.limits.otherSignIn(address);
         const reset = emails.resets.check(body.reset, body.code);
-        const account = reset && auth.accounts.byId(reset.accountId);
-        if (reset === null || account === null) throw accountRefused({ error: 'codeEnded' });
+        const account = auth.accounts.byId(reset.accountId);
+        if (account === null) throw accountRefused({ error: 'codeEnded' });
         refuseBadPassword(body.password, account.name);
         const passwordHash = await auth.hash(body.password);
         const signedIn = auth.database.transaction(() => {

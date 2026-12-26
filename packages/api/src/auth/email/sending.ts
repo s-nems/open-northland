@@ -3,6 +3,7 @@ import type { GiveBack } from '../../http/client-limits.js';
 import { refused } from '../../http/refusal.js';
 import { errorMessage } from '../../log.js';
 import type { Mail, Mailer } from '../../mail/mailer.js';
+import type { AccountRow } from '../accounts.js';
 import type { Auth } from '../auth.js';
 import { accountRefused } from '../refusals.js';
 
@@ -19,27 +20,42 @@ export function usableAddress(raw: string): string {
   return address;
 }
 
-/** Tells the operator of a mail the server had no room for among those of the day. */
-export function logMailSpent(auth: Auth): void {
-  auth.log('mail not sent', { error: 'too many mails in a day' });
-}
-
 /** Counts the code a client at `address` has sent to `email` for a new account or address. Refuses the request
- *  when another account has the address, or when the server sent its codes of the day: that is no doing of
- *  whoever asks, so they hear only that the mail did not go out. */
+ *  when another account has the address. */
 export function countNewAddress(auth: Auth, address: string, email: string): GiveBack {
   const giveBack = auth.limits.mail(address, email);
   // Counted like a mail, so nobody asks about one address after another.
   if (auth.emails.holder(email) !== null) throw accountRefused({ error: 'emailTaken' });
-  const giveBackDaily = auth.limits.newAddressGoes();
-  if (giveBackDaily === null) {
+  return countToday(auth, giveBack, auth.limits.newAddressGoes());
+}
+
+/** Counts the code a client at `address` has sent to `email` for a new password, and finds the account it is
+ *  for. Refuses the request when there is none. */
+export function countReset(
+  auth: Auth,
+  address: string,
+  email: string,
+): { readonly account: AccountRow; readonly giveBack: GiveBack } {
+  const giveBack = auth.limits.mail(address, email);
+  const holder = auth.emails.resettable(email);
+  const account = holder === null ? null : auth.accounts.byId(holder);
+  // Counted as well, as above.
+  if (account === null) throw accountRefused({ error: 'emailUnknown' });
+  return { account, giveBack: countToday(auth, giveBack, auth.limits.resetGoes()) };
+}
+
+/** Joins what one code cost its asker and the whole server. Refuses the request when the server has sent its
+ *  codes of the day (`today` is null): that is no doing of whoever asks, so they hear only that the mail did
+ *  not go out, and the operator reads why. */
+function countToday(auth: Auth, giveBack: GiveBack, today: GiveBack | null): GiveBack {
+  if (today === null) {
     giveBack();
-    logMailSpent(auth);
+    auth.log('mail not sent', { error: 'too many mails in a day' });
     throw accountRefused({ error: 'mailNotSent' });
   }
   return () => {
     giveBack();
-    giveBackDaily();
+    today();
   };
 }
 

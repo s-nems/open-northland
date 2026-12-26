@@ -13,6 +13,7 @@ const ERROR_STATUS: Readonly<Record<AccountError['error'], number>> = {
   signInAgain: 403,
   signInCancelled: 403,
   wrongCode: 403,
+  emailUnknown: 404,
   nameReserved: 409,
   nameTaken: 409,
   renameTooSoon: 409,

@@ -373,7 +373,7 @@ in is so again when the accounts are back. Until then an account is deleted by [
 | `POST /v1/auth/oauth/<service>/remove` | `{ password? }` | `{ account }`; the other sessions end |
 | `POST /v1/auth/email` | `{ email, password?, language? }` | `{ account }`; sends a code to the new address, which until then is `nextEmail` |
 | `POST /v1/auth/email/confirm` | `{ code }` | `{ account }`; the address takes the place of the one before |
-| `POST /v1/auth/email/reset` | `{ email, language? }` | `{ reset }`, whether or not anybody has the address |
+| `POST /v1/auth/email/reset` | `{ email, language? }` | `{ reset }`; sends a code to the address of an account |
 | `POST /v1/auth/email/reset/confirm` | `{ reset, code, password, transport? }` | `{ account, token? }`: sets the new password, ends every session and removes the Google and Discord logins, which a thief may have added |
 
 `<service>` is `google` or `discord`; `language` is a game language code. `packages/data` describes each
@@ -386,7 +386,7 @@ A refusal is `{ "error": "<code>" }`, some with more values, and the game words 
 | 400 | `badRequest`, `nameInvalid` and `passwordInvalid` with a `reason`, `termsRequired`, `emailInvalid` |
 | 401 | `signedOut`, `wrongCredentials` |
 | 403 | `originNotAllowed`, `wrongPassword`, `signInAgain`, `signInCancelled`, `wrongCode` |
-| 404, 405 | `notFound`, `notOffered`, `methodNotAllowed` |
+| 404, 405 | `notFound`, `emailUnknown`, `notOffered`, `methodNotAllowed` |
 | 409 | `nameTaken`, `nameReserved`, `renameTooSoon` with `availableAt`, `loginTaken`, `loginExists`, `lastLogin`, `emailTaken`, `emailNeeded` |
 | 410 | `attemptEnded`, `codeEnded` |
 | 413, 415 | `bodyTooLarge`, `bodyNotJson` |
@@ -458,15 +458,14 @@ removed; a login of a service the server no longer offers does not count as one.
 
 A code comes back from the address before anything is done with it: an account is made, an address is stored or a
 password replaced. One address belongs to one account and signs in in place of the name. Who asks for a code to an
-address another account has gets `emailTaken` at once and no mail; it counts as a mail asked for, so nobody can go
-through many addresses.
+address another account has gets `emailTaken` at once and no mail, and who asks for a reset by one no account has gets
+`emailUnknown`. Both count as a mail asked for, so nobody can go through many addresses.
 
 - A code has 6 digits, lives 15 minutes and takes 5 tries. It is kept in memory alone, so a restart ends it: in the
   database six digits could be guessed back even from a hash. At most 10,000 wait for each purpose, then the oldest go.
 - Until `register/confirm` there is no account, and the name is free for everybody. Both the name and the address
   are looked up again there, so it may answer `nameTaken` or `emailTaken`. To send the code again or to another
   address the game calls `register` again; an older `registration` keeps its own code until that ends.
-- `email/reset` answers the same for an unknown address and sends its mail after the answer.
 - A mail that did not go out (`mailNotSent`) counts toward no limit, and the code sent before it still works.
 - `registration` and `reset` bind the code to who asked, so strangers cannot use up the owner's tries.
 - An address another took the place of gets a mail that says so, in the language it was confirmed in, whatever the
@@ -521,7 +520,7 @@ account counts apart from its name, and a mailed code counts toward neither.
 | Mails one client asks for | 10 an hour and 30 a day |
 | Mails to one address, from everywhere | 3 an hour and 8 a day, then 1 a day per client |
 | Codes for new accounts and new addresses, of the whole server | 40 a day; past it `mailNotSent`, and the log tells |
-| Codes for resets, of the whole server | 10 a day; past it only the log tells |
+| Codes for resets, of the whole server | 10 a day; past it the same |
 
 The last two keep the server within Resend's free plan, 100 mails a day and 3,000 a month: a flood gets at most 98 codes
 through on its first day and 50 on each day after. The notices of changed addresses are not counted. With a larger plan

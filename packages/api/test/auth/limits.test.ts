@@ -14,7 +14,7 @@ describe('AuthLimits', () => {
       const sent = { newAddresses: 0, resets: 0 };
       for (let minute = 0; minute < DAY_MINUTES; minute++) {
         while (limits.newAddressGoes() !== null) sent.newAddresses += 1;
-        while (limits.resetGoes()) sent.resets += 1;
+        while (limits.resetGoes() !== null) sent.resets += 1;
         now += MINUTE;
       }
       return sent;

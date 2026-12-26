@@ -287,7 +287,7 @@ export function signInSteps(win: AccountWindow, account: PlayerAccount, { title,
       const next = newPasswordField();
       showMailedCode(win, {
         title: copy.lost.title,
-        sent: copy.code.reset,
+        sent: copy.code.sent,
         email: sent.email,
         fields: [next],
         notes: [node('p', 'account-window__muted', copy.lost.others)],

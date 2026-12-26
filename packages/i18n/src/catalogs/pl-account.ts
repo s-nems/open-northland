@@ -37,8 +37,6 @@ export const plAccount = {
   code: {
     title: 'Sprawdź pocztę',
     sent: 'Wysłaliśmy sześciocyfrowy kod na adres {email}. Działa przez {minutes} minut. Jeśli go nie widzisz, zajrzyj do spamu.',
-    reset:
-      'Jeśli jakieś konto ma adres {email}, sześciocyfrowy kod jest już w drodze. Działa przez {minutes} minut. Jeśli go nie widzisz, zajrzyj do spamu.',
     again: 'Wyślij ponownie',
     sentAgain: 'Wysłaliśmy nowy kod. Poprzedni już nie działa.',
     otherEmail: 'Zmień adres',
@@ -135,6 +133,7 @@ export const plAccount = {
     codeEnded: 'Ten kod już nie działa. Poproś o nowy.',
     emailInvalid: 'To nie jest adres e-mail.',
     emailTaken: 'Na ten adres jest już konto.',
+    emailUnknown: 'Na ten adres nie ma konta.',
     emailNeeded: 'Najpierw dodaj do konta adres e-mail.',
     mailNotSent: 'Nie udało się wysłać e-maila. Spróbuj później.',
     rateLimited: 'Za dużo prób. Spróbuj ponownie {when}.',

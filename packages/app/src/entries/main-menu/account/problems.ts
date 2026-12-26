@@ -87,6 +87,7 @@ export function problemOf(error: ApiRefusal<AccountError>, service = ''): Proble
       return { at: 'code', text: copy.wrongCode };
     case 'emailInvalid':
     case 'emailTaken':
+    case 'emailUnknown':
       return { at: 'email', text: copy[error.error] };
     case 'rateLimited':
     case 'busy':

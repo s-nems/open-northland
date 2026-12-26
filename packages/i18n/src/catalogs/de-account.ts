@@ -38,8 +38,6 @@ export const deAccount = {
   code: {
     title: 'Prüfe deine E-Mails',
     sent: 'Wir haben einen sechsstelligen Code an {email} geschickt. Er gilt {minutes} Minuten. Wenn du ihn nicht findest, sieh im Spamordner nach.',
-    reset:
-      'Falls ein Konto die Adresse {email} hat, ist ein sechsstelliger Code unterwegs. Er gilt {minutes} Minuten. Wenn du ihn nicht findest, sieh im Spamordner nach.',
     again: 'Noch einmal senden',
     sentAgain: 'Wir haben einen neuen Code geschickt. Der alte gilt nicht mehr.',
     otherEmail: 'Adresse ändern',
@@ -140,6 +138,7 @@ export const deAccount = {
     codeEnded: 'Dieser Code gilt nicht mehr. Fordere einen neuen an.',
     emailInvalid: 'Das ist keine E-Mail-Adresse.',
     emailTaken: 'Zu dieser Adresse gibt es schon ein Konto.',
+    emailUnknown: 'Zu dieser Adresse gibt es kein Konto.',
     emailNeeded: 'Füge dem Konto zuerst eine E-Mail-Adresse hinzu.',
     mailNotSent: 'Die E-Mail konnte nicht gesendet werden. Versuche es später noch einmal.',
     rateLimited: 'Zu viele Versuche. Versuche es {when} noch einmal.',

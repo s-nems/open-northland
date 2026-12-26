@@ -5,7 +5,7 @@ import {
   RegistrationAnswer,
   SignedInAnswer,
 } from '@open-northland/data';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Auth } from '../../../src/auth/auth.js';
 import type { Mail } from '../../../src/mail/mailer.js';
 import {
@@ -65,9 +65,7 @@ describe('the address of an account', () => {
     expect((await confirm(code(), headers)).status).toBe(200);
   };
   const askReset = async (email: string, headers: Record<string, string> = {}): Promise<string> => {
-    const { reset } = EmailResetAnswer.parse((await post('email/reset', { email }, headers)).body);
-    await server.auth.outbox.idle();
-    return reset;
+    return EmailResetAnswer.parse((await post('email/reset', { email }, headers)).body).reset;
   };
   const reset = (asked: string, typed: string, password = NEW_PASSWORD) =>
     post('email/reset/confirm', { reset: asked, code: typed, password, transport: 'token' });
@@ -146,33 +144,15 @@ describe('the address of an account', () => {
     expect((await post('login', { login: 'Snems', password: NEW_PASSWORD })).status).toBe(200);
   });
 
-  it('answers a reset the same whether or not anybody has the address', async () => {
-    await have(ADDRESS);
-    // A mail that hangs holds up no answer.
-    let finish = (): void => undefined;
-    sending = () =>
-      new Promise((resolve) => {
-        finish = resolve;
-      });
-    const seen = new Set<string>();
-    for (const [n, email] of [ADDRESS, 'nobody@mail.example'].entries()) {
-      const client = { 'x-forwarded-for': `203.0.113.${n}` };
-      const kinds: unknown[] = [];
-      let asked = '';
-      // The first of three an hour went to the confirmation.
-      if (n === 1) await post('email/reset', { email }, client);
-      for (let ask = 0; ask < 5; ask++) {
-        const answer = await post('email/reset', { email }, client);
-        kinds.push([answer.status, Object.keys(answer.body as object), answer.headers.get('retry-after')]);
-        if (answer.status === 200) asked = EmailResetAnswer.parse(answer.body).reset;
-      }
-      for (let guess = 0; guess < 6; guess++) kinds.push((await reset(asked, '')).body);
-      seen.add(JSON.stringify(kinds));
+  it('says at once that no account has an address, which counts as a mail asked for', async () => {
+    const ask = (n: number) => post('email/reset', { email: `n${n}@mail.example` });
+    let asked = 0;
+    for (let answer = await ask(0); answer.status !== 429; answer = await ask(asked)) {
+      expect(answer).toMatchObject({ status: 404, body: { error: 'emailUnknown' } });
+      asked += 1;
     }
-    expect([...seen]).toHaveLength(1);
-    expect([...seen][0]).toMatch(/200.*429.*wrongCode.*codeEnded/);
-    sending = async () => undefined;
-    finish();
+    expect(asked).toBeLessThan(20);
+    expect(mails).toEqual([]);
   });
 
   it('takes the code only from who asked for that reset', async () => {
@@ -190,18 +170,10 @@ describe('the address of an account', () => {
     const ask = async (client: string) =>
       (await post('email/reset', { email: ADDRESS }, { 'x-forwarded-for': client })).status;
     for (let n = 0; n < 9; n++) await ask('198.51.100.1');
-    await server.auth.outbox.idle();
     expect(mails.length).toBeLessThan(6);
     expect(await ask('198.51.100.1')).toBe(429);
     expect(await ask('203.0.113.1')).toBe(200);
     expect(await ask('203.0.113.1')).toBe(429);
-    // One client cannot write to the whole world either.
-    const spam = async (n: number) =>
-      (await post('email/reset', { email: `n${n}@mail.example` }, { 'x-forwarded-for': '198.51.100.2' }))
-        .status;
-    let sent = 0;
-    while ((await spam(sent)) === 200) sent += 1;
-    expect(sent).toBeLessThan(20);
   });
 
   it('belongs to one account, whoever else asks for it or has a code for it on the way', async () => {
@@ -226,16 +198,13 @@ describe('the address of an account', () => {
     expect((await reset(await askReset(FIRST), code())).status).toBe(200);
     // The account has it again, and the other one leads nowhere.
     expect(stored()).toEqual([{ id, address: FIRST }]);
-    const before = mails.length;
-    await askReset(ADDRESS);
-    expect(mails).toHaveLength(before);
+    await leadNowhere(ADDRESS);
   });
 
-  /** Asks for a reset by each address and expects no mail to any of them. */
+  /** Asks for a reset by each address and expects that none leads to an account. */
   const leadNowhere = async (...addresses: readonly string[]): Promise<void> => {
-    const before = mails.length;
-    for (const address of addresses) await askReset(address);
-    expect(mails).toHaveLength(before);
+    for (const email of addresses)
+      expect((await post('email/reset', { email })).body).toEqual({ error: 'emailUnknown' });
   };
   /** Whether each notice so far tells a way back, by the address it went to. */
   const promised = async () => {
@@ -392,22 +361,18 @@ describe('the address of an account', () => {
     expect(mails).toHaveLength(before + 1);
   });
 
-  it('opens nothing by a code that was not mailed, as the server has sent enough for the day', async () => {
+  it('hears that no mail goes out once the server has sent enough for the day, and the operator why', async () => {
     await have(ADDRESS);
-    const held: string[] = [];
-    const { resets } = server.auth.emails;
-    const hold = resets.hold.bind(resets);
-    vi.spyOn(resets, 'hold').mockImplementation((key, subject, code) => {
-      held.push(code);
-      hold(key, subject, code);
-    });
-    while (server.auth.limits.resetGoes());
+    while (server.auth.limits.resetGoes() !== null);
     const before = mails.length;
-    const asked = await askReset(ADDRESS);
+    // More often than one client may ask for a mail: what did not go out counts for nothing.
+    for (let n = 0; n < 5; n++)
+      expect(await post('email/reset', { email: ADDRESS })).toMatchObject({
+        status: 503,
+        body: { error: 'mailNotSent' },
+      });
     expect(mails).toHaveLength(before);
     expect(logged.join('\n')).toContain('too many mails in a day');
-    expect((await reset(asked, held.at(-1) ?? '')).body).toEqual({ error: 'codeEnded' });
-    expect((await post('login', { login: 'Snems', password: PASSWORD })).status).toBe(200);
   });
 
   it('tells its owner when the mail did not go out, and logs neither the address nor the code', async () => {
@@ -418,7 +383,7 @@ describe('the address of an account', () => {
     expect(await set('other@mail.example')).toMatchObject({ status: 503, body: { error: 'mailNotSent' } });
     const me = await server.call('GET', '/v1/auth/me', undefined, mine);
     expect(AccountAnswer.parse(me.body).account.nextEmail).toBeNull();
-    await askReset(ADDRESS);
+    expect((await post('email/reset', { email: ADDRESS })).body).toEqual({ error: 'mailNotSent' });
     expect(logged.filter((line) => line.includes('mail not sent'))).toHaveLength(2);
     expect(logged.join('\n')).not.toMatch(/snems@|other@|\d{6}/);
   });
@@ -448,7 +413,6 @@ describe('the address of an account', () => {
       const written = async (path: string, body: object): Promise<Mail> => {
         server.pass(DAY);
         await post(path, { ...body, language }, mine);
-        await server.auth.outbox.idle();
         return mails.at(-1) ?? expect.fail('no mail');
       };
       const withCode = [
