@@ -92,10 +92,13 @@ export const chtSurfaces = {
       modeTags: '遊戲類型：{modes}',
       versionChanged: '{label} + 變更',
       traitCaptions: {
+        players: '玩家',
+        lineup: '陣營',
         style: '類型',
         difficulty: '難度',
         length: '時長',
         resources: '資源',
+        terrain: '地形',
         nation: '推薦民族',
         year: '年份',
       },
@@ -125,6 +128,10 @@ export const chtSurfaces = {
           low: '稀少',
           medium: '適中',
           high: '豐富',
+        },
+        terrain: {
+          land: '陸地',
+          islands: '島嶼',
         },
         nation: {
           viking: '維京人',

@@ -631,6 +631,7 @@ const meta = {
       difficulty: 'hard',
       length: 'medium',
       resources: 'high',
+      terrain: 'islands',
       year: 2026,
     },
   },

@@ -91,10 +91,13 @@ export const plSurfaces = {
       modeTags: 'Rodzaje gry: {modes}',
       versionChanged: '{label} + zmiany',
       traitCaptions: {
+        players: 'Gracze',
+        lineup: 'Układ',
         style: 'Typ',
         difficulty: 'Trudność',
         length: 'Długość',
         resources: 'Surowce',
+        terrain: 'Teren',
         nation: 'Sugerowana nacja',
         year: 'Rok',
       },
@@ -124,6 +127,10 @@ export const plSurfaces = {
           low: 'mało',
           medium: 'średnio',
           high: 'dużo',
+        },
+        terrain: {
+          land: 'ląd',
+          islands: 'wyspy',
         },
         nation: {
           viking: 'Wiking',

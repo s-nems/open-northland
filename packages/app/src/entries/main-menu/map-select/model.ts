@@ -11,7 +11,7 @@ import {
 import { isMultiplayerMapType, MAP_TYPE } from '@open-northland/data';
 import { compareLabels } from '@open-northland/i18n';
 import { hasWords, searchWords } from '@open-northland/ui/parts/name-search';
-import { hasTraits, type TraitFilter } from './traits.js';
+import { type FacetFilter, hasFacets } from './facets.js';
 
 /**
  * Pure state for the map list over the rows `map-source/listing.ts` of `@open-northland/content` makes:
@@ -72,18 +72,18 @@ export interface MapSelectMemory {
   /** The content tab shown in place of the map list, or `null` while a filter tab is. */
   content: MapContentTab | null;
   query: string;
-  /** The labels chosen in the filter bar, which only a tab that shows the bar filters by. */
-  traits: TraitFilter;
+  /** The values chosen in the filter bar, which only a tab that shows the bar filters by. */
+  facets: FacetFilter;
   selectedId: string | null;
 }
 
 /** New Game opens on free play; a room shows no tab bar, so it keeps every map under `all`. */
 export function initialMapSelectMemory(filter: MapFilter): MapSelectMemory {
-  return { filter, content: null, query: '', traits: {}, selectedId: null };
+  return { filter, content: null, query: '', facets: {}, selectedId: null };
 }
 
-/** Lessons follow one course and scenes carry no labels, so their tabs show no label filters. */
-export function filtersByTraits(filter: MapFilter): boolean {
+/** Lessons follow one course and scenes carry no labels, so their tabs show no filter bar. */
+export function filtersByFacets(filter: MapFilter): boolean {
   return filter !== 'tutorial' && filter !== 'scenes';
 }
 
@@ -114,15 +114,15 @@ function searchTextOf(item: MapSelectItem): string {
 /**
  * The rows a menu shows: those the listing takes, under the chosen tab (`all` is every map but the
  * tutorial lessons, never a scene). Search finds every typed word in the title, the id stem or the
- * name of a mode the row offers, its own included. The chosen `traits` must all be those of the row's
- * map or of one of its modes.
+ * name of a mode the row offers, its own included. The row's map or one of its modes must have all
+ * the chosen `facets`.
  */
 export function filterItems(
   items: readonly MapSelectItem[],
   listing: MapListing,
   filter: MapFilter,
   query: string,
-  traits: TraitFilter = {},
+  facets: FacetFilter = {},
 ): readonly MapSelectItem[] {
   const words = searchWords(query);
   const matches = items.filter(
@@ -130,7 +130,7 @@ export function filterItems(
       listedIn(item, listing) &&
       matchesFilter(item, filter) &&
       hasWords(searchTextOf(item), words) &&
-      (!filtersByTraits(filter) || hasTraits(item, traits)),
+      (!filtersByFacets(filter) || hasFacets(item, facets)),
   );
   if (filter === 'scenes') return matches;
   if (filter === 'tutorial') return matches.sort((a, b) => (a.tutorialStep ?? 0) - (b.tutorialStep ?? 0));

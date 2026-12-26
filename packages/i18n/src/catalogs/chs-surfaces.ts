@@ -92,10 +92,13 @@ export const chsSurfaces = {
       modeTags: '游戏类型：{modes}',
       versionChanged: '{label} + 更改',
       traitCaptions: {
+        players: '玩家',
+        lineup: '阵营',
         style: '类型',
         difficulty: '难度',
         length: '时长',
         resources: '资源',
+        terrain: '地形',
         nation: '推荐民族',
         year: '年份',
       },
@@ -125,6 +128,10 @@ export const chsSurfaces = {
           low: '稀少',
           medium: '适中',
           high: '丰富',
+        },
+        terrain: {
+          land: '陆地',
+          islands: '岛屿',
         },
         nation: {
           viking: '维京人',

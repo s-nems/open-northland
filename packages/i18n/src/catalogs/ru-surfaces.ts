@@ -110,10 +110,13 @@ export const ruSurfaces = {
       modeTags: 'Типы игры: {modes}',
       versionChanged: '{label} + изменения',
       traitCaptions: {
+        players: 'Игроки',
+        lineup: 'Расстановка',
         style: 'Тип',
         difficulty: 'Сложность',
         length: 'Длительность',
         resources: 'Ресурсы',
+        terrain: 'Местность',
         nation: 'Рекомендуемый народ',
         year: 'Год',
       },
@@ -143,6 +146,10 @@ export const ruSurfaces = {
           low: 'мало',
           medium: 'средне',
           high: 'много',
+        },
+        terrain: {
+          land: 'суша',
+          islands: 'острова',
         },
         nation: {
           viking: 'викинги',

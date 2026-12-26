@@ -110,10 +110,13 @@ export const deSurfaces = {
       modeTags: 'Spieltypen: {modes}',
       versionChanged: '{label} + Änderungen',
       traitCaptions: {
+        players: 'Spieler',
+        lineup: 'Aufstellung',
         style: 'Typ',
         difficulty: 'Schwierigkeit',
         length: 'Länge',
         resources: 'Rohstoffe',
+        terrain: 'Gelände',
         nation: 'Empfohlenes Volk',
         year: 'Jahr',
       },
@@ -143,6 +146,10 @@ export const deSurfaces = {
           low: 'wenig',
           medium: 'mittel',
           high: 'viel',
+        },
+        terrain: {
+          land: 'Land',
+          islands: 'Inseln',
         },
         nation: {
           viking: 'Wikinger',

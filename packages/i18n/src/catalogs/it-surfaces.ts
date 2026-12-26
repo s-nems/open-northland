@@ -107,10 +107,13 @@ export const itSurfaces = {
       modeTags: 'Tipi di partita: {modes}',
       versionChanged: '{label} + modifiche',
       traitCaptions: {
+        players: 'Giocatori',
+        lineup: 'Schieramento',
         style: 'Tipo',
         difficulty: 'Difficoltà',
         length: 'Durata',
         resources: 'Risorse',
+        terrain: 'Terreno',
         nation: 'Nazione consigliata',
         year: 'Anno',
       },
@@ -140,6 +143,10 @@ export const itSurfaces = {
           low: 'poche',
           medium: 'medie',
           high: 'molte',
+        },
+        terrain: {
+          land: 'terraferma',
+          islands: 'isole',
         },
         nation: {
           viking: 'Vichinghi',

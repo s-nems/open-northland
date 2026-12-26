@@ -4,20 +4,23 @@ import {
   mapItem,
   sceneItem,
 } from '@open-northland/content/map-source/listing';
-import { MAP_TYPE, type MapsIndexEntry, type MapTraits } from '@open-northland/data';
+import {
+  MAP_TYPE,
+  type MapsIndexEntry,
+  type MapsIndexPlayerSlot,
+  type MapTraits,
+} from '@open-northland/data';
 import { setActiveLocale } from '@open-northland/i18n';
 import { describe, expect, it } from 'vitest';
 import { MENU_PICTURE, TINY_FINGERPRINT } from '../../../../../content/test/support/catalog-maps.js';
 import {
-  filterItems,
-  type MapFilter,
-  mapPreviewViews,
-} from '../../../../src/entries/main-menu/map-select/model.js';
-import {
-  type TraitFilter,
-  traitChoices,
-  traitLines,
-} from '../../../../src/entries/main-menu/map-select/traits.js';
+  type FacetFilter,
+  facetChoices,
+  MAP_FACETS,
+  type MapFacet,
+} from '../../../../src/entries/main-menu/map-select/facets.js';
+import { filterItems, mapPreviewViews } from '../../../../src/entries/main-menu/map-select/model.js';
+import { traitLines } from '../../../../src/entries/main-menu/map-select/traits.js';
 
 describe('map preview views', () => {
   const both = { fingerprint: TINY_FINGERPRINT, picture: MENU_PICTURE, minimap: true } as const;
@@ -186,7 +189,18 @@ describe('foldMapModes', () => {
   });
 });
 
-describe('label filters', () => {
+describe('the filter bar', () => {
+  const seat = (player: number): MapsIndexPlayerSlot => ({
+    player,
+    type: 'human',
+    tribeId: 1,
+    colorId: player,
+    claimable: true,
+    hidden: false,
+    aiAllowed: true,
+    noneAllowed: true,
+    hasComputerControl: false,
+  });
   const listed = (id: string, traits: MapTraits, over: Partial<MapsIndexEntry> = {}) =>
     mapItem({
       id,
@@ -196,29 +210,61 @@ describe('label filters', () => {
       traits,
       ...over,
     });
-  const war = listed('war', { style: 'military', resources: 'high' });
-  const base = listed('base', { style: 'economic', resources: 'low' });
+  // Two rivals and an observer, who is neutral to both.
+  const war = listed(
+    'war',
+    { style: 'military', resources: 'high' },
+    { players: [seat(0), seat(1), seat(2)], relations: [{ a: 0, b: 1, stance: 'enemy' }] },
+  );
+  const base = listed(
+    'base',
+    { style: 'economic', resources: 'low' },
+    { players: [seat(0), seat(1), seat(2)] },
+  );
   const coop = listed(
     'base_coop',
     { style: 'coop', difficulty: 'hard' },
-    { mode: { of: 'base', name: { eng: 'Together' } } },
+    {
+      mode: { of: 'base', name: { eng: 'Together' } },
+      players: [seat(0), seat(1)],
+      relations: [{ a: 0, b: 1, stance: 'ally' }],
+    },
   );
   const bare = mapItem({ id: 'bare', fingerprint: TINY_FINGERPRINT, minimap: false });
   const rows = foldMapModes([war, base, coop, bare]);
-  const idsOf = (filter: MapFilter, traits: TraitFilter) =>
-    filterItems(rows, 'multiplayer', filter, '', traits).map((item) => item.id);
+  const choices = (facet: MapFacet) => facetChoices(rows, facet, undefined);
+  /** The filter of the values named, as a pick in the bar makes it. */
+  const chosen = (values: Partial<Record<MapFacet, string>>): FacetFilter =>
+    Object.fromEntries(
+      MAP_FACETS.flatMap((facet) => {
+        const found = choices(facet).find(({ value }) => value === values[facet]);
+        return found === undefined ? [] : [[facet, found]];
+      }),
+    );
+  const idsOf = (values: Partial<Record<MapFacet, string>>) =>
+    filterItems(rows, 'multiplayer', 'all', '', chosen(values)).map((item) => item.id);
 
-  it('keeps the maps with every chosen label, a base map also by a mode it offers', () => {
-    expect(idsOf('all', {})).toEqual(['bare', 'base', 'war']);
-    expect(idsOf('all', { style: 'military' })).toEqual(['war']);
-    expect(idsOf('all', { style: 'coop', difficulty: 'hard' })).toEqual(['base']);
+  it('keeps the maps with every chosen value, a base map also by a mode it offers', () => {
+    expect(idsOf({})).toEqual(['bare', 'base', 'war']);
+    expect(idsOf({ style: 'military' })).toEqual(['war']);
+    expect(idsOf({ style: 'coop', difficulty: 'hard' })).toEqual(['base']);
     // No single map of the row is both.
-    expect(idsOf('all', { style: 'coop', resources: 'low' })).toEqual([]);
+    expect(idsOf({ style: 'coop', resources: 'low' })).toEqual([]);
   });
 
-  it('lists on the card the values of the map and of its modes, each once', () => {
+  it('counts the seats that play, without an observer, and reads the lineup of a multiplayer map', () => {
+    expect(choices('players').map(({ value, count }) => [value, count])).toEqual([
+      ['2', 2],
+      ['3', 1],
+    ]);
+    expect(choices('lineup').map(({ value }) => value)).toEqual(['1v1', 'allied', 'neutral']);
+    expect(idsOf({ lineup: '1v1' })).toEqual(['war']);
+    expect(idsOf({ players: '2', lineup: 'allied' })).toEqual(['base']);
+  });
+
+  it('lists on the card the labels of the map and of its modes, each once', () => {
     setActiveLocale('eng');
-    const [row] = filterItems(rows, 'multiplayer', 'all', '', { style: 'coop' });
+    const [row] = filterItems(rows, 'multiplayer', 'all', '', chosen({ style: 'coop' }));
     if (row === undefined) throw new Error('no row');
     expect(traitLines(row)).toEqual([
       { caption: 'Style', value: 'economic, co-op' },
@@ -227,7 +273,7 @@ describe('label filters', () => {
     ]);
   });
 
-  it('leaves the lessons alone, whose tab shows no label filters', () => {
+  it('leaves the lessons alone, whose tab shows no bar', () => {
     const lesson = mapItem({
       id: 'lesson',
       fingerprint: TINY_FINGERPRINT,
@@ -235,16 +281,17 @@ describe('label filters', () => {
       campaign: { campaignId: 100, missionId: 1 },
       mapTypes: [MAP_TYPE.SINGLE_PLAYER_CAMPAIGN],
     });
-    expect(filterItems([lesson], 'single', 'tutorial', '', { style: 'military' })).toEqual([lesson]);
+    expect(filterItems([lesson], 'single', 'tutorial', '', chosen({ style: 'military' }))).toEqual([lesson]);
   });
 
-  it('offers the values some row carries, and the chosen one when none does', () => {
-    expect(traitChoices(rows, 'style', undefined).map(({ value, count }) => [value, count])).toEqual([
+  it('offers the values some row has in their own order, and the chosen one when none does', () => {
+    expect(choices('style').map(({ value, count }) => [value, count])).toEqual([
       ['military', 1],
       ['economic', 1],
       ['coop', 1],
     ]);
-    expect(traitChoices(rows, 'nation', undefined)).toEqual([]);
-    expect(traitChoices(rows, 'nation', 'frank')).toMatchObject([{ value: 'frank', count: 0 }]);
+    expect(choices('nation')).toEqual([]);
+    const frank = { value: 'frank', text: 'Franks', rank: 1 };
+    expect(facetChoices(rows, 'nation', frank)).toEqual([{ ...frank, count: 0 }]);
   });
 });

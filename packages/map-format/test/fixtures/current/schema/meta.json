@@ -306,6 +306,10 @@
               "type": "string",
               "enum": ["low", "medium", "high"]
             },
+            "terrain": {
+              "type": "string",
+              "enum": ["land", "islands"]
+            },
             "nation": {
               "type": "string",
               "enum": ["viking", "frank", "byzantine", "saracen", "egypt", "several"]

@@ -167,6 +167,20 @@ function joinsSide(
   );
 }
 
+/** Two sides of one seat each read as a duel, `1 vs 1`, rather than a free-for-all. */
+const DUEL_SIDES = 2;
+
+/** Whether the lineup reads as its sides set against each other, `3 vs 3` or `1 vs 1`. */
+export function readsAsSides({ format, sides }: MapLineup): boolean {
+  return format === 'teams' || (format === 'free-for-all' && sides.length === DUEL_SIDES);
+}
+
+/** How many seats a person may take in the format itself, without those that stand outside it, such as
+ *  an observer's. */
+export function contenderCount({ sides }: MapLineup): number {
+  return sides.reduce((total, side) => total + side, 0);
+}
+
 /** A multiplayer map's lineup over `players`, its roster as the played map offers it. A
  *  single-player map is played by one person against its script, so it has none. */
 export function mapItemLineup(

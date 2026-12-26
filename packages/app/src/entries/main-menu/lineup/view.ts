@@ -7,20 +7,19 @@ import {
   type LineupGroupKind,
   listsOwnRelations,
   type MapLineup,
+  readsAsSides,
   type StanceReader,
 } from './model.js';
-
-/** Two sides of one seat each read as a duel, `1 vs 1`, rather than a free-for-all. */
-const DUEL_SIDES = 2;
 
 /** The lineup in a few words: `3 vs 3`, `free for all`, `all allied`. */
 export function lineupLabel(lineup: MapLineup): string {
   const copy = messages().mainMenu.lineup;
+  const sides = lineup.sides.join(copy.sideSeparator);
   switch (lineup.format) {
     case 'teams':
-      return lineup.sides.join(copy.sideSeparator);
+      return sides;
     case 'free-for-all':
-      return lineup.sides.length === DUEL_SIDES ? lineup.sides.join(copy.sideSeparator) : copy.freeForAll;
+      return readsAsSides(lineup) ? sides : copy.freeForAll;
     case 'allied':
       return copy.allied;
     case 'neutral':

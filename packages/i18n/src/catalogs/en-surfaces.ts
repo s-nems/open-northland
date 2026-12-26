@@ -92,10 +92,13 @@ export const enSurfaces = {
       modeTags: 'Game types: {modes}',
       versionChanged: '{label} + changes',
       traitCaptions: {
+        players: 'Players',
+        lineup: 'Lineup',
         style: 'Style',
         difficulty: 'Difficulty',
         length: 'Length',
         resources: 'Resources',
+        terrain: 'Terrain',
         nation: 'Suggested nation',
         year: 'Year',
       },
@@ -125,6 +128,10 @@ export const enSurfaces = {
           low: 'scarce',
           medium: 'average',
           high: 'plentiful',
+        },
+        terrain: {
+          land: 'land',
+          islands: 'islands',
         },
         nation: {
           viking: 'Vikings',

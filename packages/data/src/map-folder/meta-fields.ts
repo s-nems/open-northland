@@ -24,6 +24,9 @@ export const MAP_TRAIT_VALUES = {
   length: ['short', 'medium', 'long'],
   /** How much iron and gold a player of the map can count on. */
   resources: ['low', 'medium', 'high'],
+  /** `islands` when water parts the players from each other or from their main goal, so ships are
+   *  needed. */
+  terrain: ['land', 'islands'],
   /** The nation the map suggests to its player, who may pick another. The words are the label's own
    *  and join no tribe of the content. */
   nation: ['viking', 'frank', 'byzantine', 'saracen', 'egypt', 'several'],
@@ -41,6 +44,7 @@ export const MapTraits = z.strictObject({
   difficulty: z.enum(MAP_TRAIT_VALUES.difficulty).optional(),
   length: z.enum(MAP_TRAIT_VALUES.length).optional(),
   resources: z.enum(MAP_TRAIT_VALUES.resources).optional(),
+  terrain: z.enum(MAP_TRAIT_VALUES.terrain).optional(),
   nation: z.enum(MAP_TRAIT_VALUES.nation).optional(),
   /** The year the map was made. */
   year: z.number().int().min(MAP_YEARS.min).max(MAP_YEARS.max).optional(),
