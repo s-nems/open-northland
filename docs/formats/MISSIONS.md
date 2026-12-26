@@ -1414,13 +1414,8 @@ behavior (a reading, the same in the owned 2001 copy; not timed against the runn
   animals turned wild; a winner keeps playing.
 - The goods and inhabitants rows also show their progress (`have/need`) in the on-screen info lines.
 
-Here: the map format adds two defaults ([how a match ends](MAP-FORMAT.md#how-a-match-ends)), and a
-session may play the map as a duel of its two people (`GameSession.duel`). The table then runs as above,
-guards included, but the match counts the two seats alone and the first verdict of either decides both: a
-win of one is the other's loss, a death, loss or surrender of one the other's win. A death, a surrender and
-a script's verdict are read on their own tick instead of the next check, so the earlier of two wins; two of
-the same kind on one check leave no winner and both seats lose. A map without a table plays a duel by its
-script's verdicts and by deaths.
+Here: the map format adds two defaults ([how a match ends](MAP-FORMAT.md#how-a-match-ends)), and in a
+duel (`GameSession.duel`) the first verdict of either player decides for both.
 
 ## Open questions
 

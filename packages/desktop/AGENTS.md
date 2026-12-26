@@ -38,12 +38,12 @@
 
 `src/account/` talks to the game's server for the page, because it alone holds the session's token.
 
-- The token never reaches the page: `readSessionToken` takes it out of every answer. It is sent only to the
-  addresses the shell was set up with, `ON_API_URL` at start or at build time, which has to be the web app's.
-- It lies in `account.json`, encrypted by the system where the system can. Read it at the first request and
-  not before: a keychain may ask the player.
-- Another service's sign-in opens in the system browser and comes back to a loopback port with a one-time
-  code. Any web page can knock at that port, so only the server's answer to the code counts.
+- The token never reaches the page: `readSessionToken` takes it out of every answer. It goes only to the server the
+  shell was set up with (`ON_API_URL`).
+- `account.json` holds it, encrypted where the system can. Read it at the first request, not before: a keychain may
+  ask the player.
+- A sign-in through another service comes back from the system browser to a loopback port. Any web page can knock
+  there, so only the server's answer to the code counts.
 - Do not log requests, answers or addresses with a query.
 
 ## Editor agent server

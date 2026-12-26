@@ -184,38 +184,30 @@ image's package list. For the map service, see [API image](API.md#api-image).
 
 ### Ranked games
 
-An official relay hosts ranked games for the accounts of one [API server](API.md#ranked-play) and shares one
-[lobby](NETWORK.md#the-hall) with that server's other relays: the rooms, the players and the chat of all of them. It [lets nobody in without such an account](NETWORK.md#official-relays-and-accounts)
-while the server has them. It needs all three `RELAY_RANKED_*` settings; with none of them
-the relay hosts ordinary games only, for whoever brings a nick, and with one or two it does not start.
+An official relay hosts ranked games for the accounts of one [API server](API.md#ranked-play) and shares its
+[lobby](NETWORK.md#the-hall) with that server's other relays. While the server has accounts, the relay
+[takes nobody without one](NETWORK.md#official-relays-and-accounts). It needs all three `RELAY_RANKED_*` settings. With none
+of them a relay hosts ordinary games for anybody with a nick.
 
 1. Mount a volume at `/var/lib/open-northland-relay` and set the three variables.
-2. Start the relay. It makes its key on the first start and logs a `ranked relay` line at every start, whose
-   `apiRankedRelays` is the relay's entry for `API_RANKED_RELAYS` of the API server. Put `eu`, `na` or `ap` in
-   the place of `<region>`, and the relay's public `wss://` address when `RELAY_PUBLIC_URL` is unset.
-3. Restart the API server with the entry and [`API_ACCOUNTS=on`](API.md#switching-accounts-on). `accounts
-   server reached` in the relay's log says that the two agree; `accounts server silent` gives the reason they
-   do not: `relayRefused` for another name or key, `clockOff` for a wrong clock.
+2. Start the relay. It makes its key and logs a `ranked relay` line, whose `apiRankedRelays` is its entry for
+   `API_RANKED_RELAYS` of the API server. Replace `<region>` by `eu`, `na` or `ap`.
+3. Restart the API server with the entry and [`API_ACCOUNTS=on`](API.md#switching-accounts-on). The relay logs
+   `accounts server reached`, or `accounts server silent` with the reason: `relayRefused` is a wrong name or key,
+   `clockOff` a wrong clock.
 
-The relay calls the API server every second while somebody is in the hall and every 15 seconds otherwise, and at once
-when something happens. With ten players on each of two relays that is some 200 KB a minute for each, with sixty
-on each and a change every three seconds 2 to 3 MB; 500 players and 100 rooms on one relay make a body of 70 KB.
-A proxy before that server has to take bodies up to 64 MiB under `/v1/relay/`. When the server does not
-answer for 45 seconds the relay takes no new ranked match (`ranked games closed`), and its lobby shows its own rooms and
-players alone; both come back by themselves. Matches under way go on.
+A proxy before the API server has to take bodies up to 64 MiB under `/v1/relay/`. When that server does not answer for
+45 seconds, the relay starts no ranked match and lists only its own rooms and players until it is back. Matches under
+way go on.
 
-`RELAY_RANKED_DIR` holds:
+`RELAY_RANKED_DIR` belongs to one relay and has to outlive updates. It holds:
 
-- `relay-key.pem`, readable by the relay's user alone. **Back it up**, and give it to nobody: whoever has it can
-  report matches as this relay. A lost key costs nothing but a new entry at the API server: start without the
-  file and list the new public key. A damaged one stops the start.
-- `matches/`, two files for each match: `<id>.json` with its players and result, and `<id>.jsonl.gz` with its
-  recording, chat included. They need no backup, but keep the volume across updates: a match waits there until
-  the API server has taken it, whatever is restarted meanwhile. What was delivered is deleted a day later, what
-  nobody takes after 30 days (`ranked match given up`). A file that does not read becomes `<file>.rejected`.
+- `relay-key.pem`. Back it up and give it to nobody: its holder can report matches as this relay. Without the file
+  the relay makes a new key, which needs a new entry at the API server.
+- `matches/`: players, result and recording of each match until the API server has taken it.
 
-A relay that stops or dies ends its matches without a result, and reports them so at the next start. Watch
-the log for `ranked queue full`: at 1 GiB of matches the relay ends the recordings of running ones where they are
-(`ranked recording cut`) and starts no new ones, so none of these matches can be checked. `ranked match refused`
-and `ranked recording lost` name single matches. One relay per directory: two would report each other's matches
-as ended.
+| Line in the log | Meaning |
+| --- | --- |
+| `ranked queue full` | 1 GiB of matches waits for the API server. No ranked match starts, and running ones go on without a recording (`ranked recording cut`) |
+| `ranked match given up` | The API server did not take the match for 30 days, and it was deleted |
+| `ranked match refused`, `ranked recording lost` | One match has no result or no recording there |
