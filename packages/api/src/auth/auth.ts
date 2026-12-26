@@ -110,6 +110,7 @@ export class Auth {
       ...emailRoutes(this),
     ];
     this.routes = [featuresRoute(this), ...(this.enabled ? routes : routes.map(switchedOff))];
+    this.emails.forgetFormer();
   }
 
   /** The other service of that name, or null when this server is not registered with it. */
@@ -152,6 +153,7 @@ export class Auth {
   signIn(request: IncomingMessage, account: AccountRow, transport: SessionTransport): SignedIn {
     return this.database.transaction(() => {
       this.signOut(request);
+      this.emails.forgetFormer();
       const token = this.sessions.start(account.id, transport);
       const body = { account: this.view(account) };
       return transport === 'token'

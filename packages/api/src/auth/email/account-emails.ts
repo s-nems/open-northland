@@ -69,6 +69,12 @@ export class AccountEmails {
     return this.holder(address) ?? former() ?? null;
   }
 
+  /** Deletes the former addresses that lead back no more. */
+  forgetFormer(): void {
+    const sql = 'DELETE FROM former_emails WHERE replaced_at <= ?';
+    if (this.database.run(sql, this.now() - FORMER_EMAIL_MS) > 0) this.database.checkpoint();
+  }
+
   /** Stores the address its reader confirmed. The one before leads to the account for some days more, unless an
    *  older one still does: whatever came after that may be a thief's and never leads back. When the older one
    *  itself comes back, no other does. False when another account has the address. */
@@ -77,7 +83,7 @@ export class AccountEmails {
       const holder = this.holder(address);
       if (holder !== null) return holder === accountId;
       const now = this.now();
-      this.database.run('DELETE FROM former_emails WHERE replaced_at <= ?', now - FORMER_EMAIL_MS);
+      this.forgetFormer();
       const older = this.database.get<{ address: string }>(
         'SELECT address FROM former_emails WHERE account_id = ?',
         accountId,

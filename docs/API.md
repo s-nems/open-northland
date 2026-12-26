@@ -545,7 +545,8 @@ was said under the account's name for its two weeks, but [without the name](NETW
 The server keeps the database and the two files beside it readable by its own user alone, whatever the directory allows.
 
 The e-mail address is stored with the language of its mails. It is readable, because a key to encrypt it would lie on
-the same server and protect only copies of the file. Encrypt those copies whole: they hold password hashes too.
+the same server and protect only copies of the file. Encrypt those copies whole: they hold password hashes too. A former
+address is deleted once its 7 days are over, at the next sign-in of anybody or start of the server.
 
 The server migrates the database at start, in one transaction. It refuses to start on a database a newer
 build migrated, so going back to an older image needs the database from before the upgrade. Copy a running

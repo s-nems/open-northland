@@ -6,6 +6,7 @@ import {
   SignedInAnswer,
 } from '@open-northland/data';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Auth } from '../../../src/auth/auth.js';
 import type { Mail } from '../../../src/mail/mailer.js';
 import {
   type AuthServer,
@@ -262,6 +263,23 @@ describe('the address of an account', () => {
     await leadNowhere(FIRST, thiefs, ADDRESS);
     expect((await reset(last, lastCode)).body).toEqual({ error: 'codeEnded' });
     expect(stored()).toEqual([{ id, address: another }]);
+  });
+
+  it('is forgotten once it leads back no more, at the next sign-in of anybody or start of the server', async () => {
+    const former = () => server.database.all('SELECT address FROM former_emails');
+    const signIn = () => post('login', { login: 'Snems', password: PASSWORD });
+    await have(ADDRESS);
+    await signIn();
+    expect(former()).toEqual([{ address: FIRST }]);
+    server.pass(7 * DAY);
+    await signIn();
+    expect(former()).toEqual([]);
+
+    await have(FIRST);
+    expect(former()).toEqual([{ address: ADDRESS }]);
+    const options = { database: server.database, cookieDomain: null, trustForwardedFor: false };
+    new Auth({ ...options, enabled: false, now: () => Date.UTC(2031, 0, 1) });
+    expect(former()).toEqual([]);
   });
 
   it('leads back after a theft that followed a change by its owner, whose newer address does not', async () => {
