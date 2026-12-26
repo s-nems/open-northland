@@ -90,14 +90,14 @@ export const versions = {
   },
   remove: {
     title: '删除“{version}”？',
-    trash: '该版本会移到系统回收站。',
+    trash: '该版本会移到回收站。',
     permanent: '该版本将被永久删除，无法撤销。',
     confirm: '删除',
   },
   toast: {
     named: '已保存版本“{version}”。',
     replaced: '已用当前状态替换版本“{version}”。',
-    replacedTrash: '已替换版本“{version}”。旧版本已移到系统回收站。',
+    replacedTrash: '已替换版本“{version}”。旧版本已移到回收站。',
     removed: '已删除版本“{version}”。',
     trashed: '已将版本“{version}”移到回收站。',
     removeFailed: '无法删除该版本。',

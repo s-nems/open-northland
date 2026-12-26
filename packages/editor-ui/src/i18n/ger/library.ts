@@ -122,7 +122,7 @@ export const library = {
   },
   removeToTrash: {
     title: 'Karte „{name}“ entfernen?',
-    body: 'Die Karte kommt in den Papierkorb des Systems.',
+    body: 'Die Karte kommt in den Papierkorb.',
     confirm: 'Entfernen',
   },
   removeMissing: {
