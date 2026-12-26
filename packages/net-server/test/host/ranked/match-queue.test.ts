@@ -35,7 +35,6 @@ const WON: RankedOutcome = {
   winner: 'ania',
   reason: 'map',
   tick: 9000,
-  hash: '0123abcd',
   review: false,
   recorded: true,
 };

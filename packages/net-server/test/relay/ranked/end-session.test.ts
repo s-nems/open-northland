@@ -74,7 +74,6 @@ describe('a ranked match decided in the world', () => {
           winner: `account-${end.winner.toLowerCase()}`,
           reason: end.by,
           tick,
-          hash: ania.sim?.hashState(),
           review: false,
           recorded: true,
         },

@@ -179,8 +179,6 @@ export interface OfficialOutcome {
   readonly reason: RankedReason;
   /** The last tick it ran, 0 when its clock never did or the relay cannot tell. */
   readonly tick: number;
-  /** The state hash the clients agreed on at `tick`, if any reported one. */
-  readonly hash: string | null;
   /** The points wait until the match has been run again. */
   readonly review: boolean;
   /** Whether the recording holds the whole match. */

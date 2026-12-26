@@ -42,7 +42,7 @@ describe('a ranked match in its room', () => {
     expect(s.host.outcomes).toEqual([
       [
         s.host.matches[0]?.matchId,
-        expect.objectContaining({ winner: 'account-bjorn', reason, tick: 0, hash: null, review: false }),
+        expect.objectContaining({ winner: 'account-bjorn', reason, tick: 0, review: false }),
       ],
     ]);
     // Bjorn's world never comes, and nothing asks for it any more.

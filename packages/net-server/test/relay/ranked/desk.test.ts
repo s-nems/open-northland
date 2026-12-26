@@ -194,7 +194,6 @@ describe('ranked games in the hall', () => {
     const listed = () => watching.last('rooms')?.rooms[0];
     const ranked = {
       choice: { kind: 'map', mapId: 'brody' },
-      mapId: 'brody',
       speed: 2,
       rating: 1612,
       account: 'account-ania',
@@ -202,6 +201,6 @@ describe('ranked games in the hall', () => {
     expect(listed()).toMatchObject({ name: 'Wieczorem', seats: 2, members: ['Ania'], ranked });
     a.send({ kind: 'setRankedRules', choice: { kind: 'veto' }, speed: 3 });
     advance(HALL_REFRESH_MS);
-    expect(listed()?.ranked).toEqual({ ...ranked, choice: { kind: 'veto' }, mapId: null, speed: 3 });
+    expect(listed()?.ranked).toEqual({ ...ranked, choice: { kind: 'veto' }, speed: 3 });
   });
 });

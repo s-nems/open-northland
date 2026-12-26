@@ -92,7 +92,6 @@ const summary: RoomSummary = {
   playedMs: null,
   ranked: {
     choice: { kind: 'map', mapId: 'wyspa' },
-    mapId: 'wyspa',
     speed: 2,
     rating: 1533,
     account: BJORN.account,

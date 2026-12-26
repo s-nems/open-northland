@@ -154,7 +154,6 @@ export function parseRankedRoomSummary(value: unknown, at: string): RankedRoomSu
   const raw = asRecord(value, at);
   return {
     choice: parseRankedMapChoice(raw.choice, `${at}.choice`),
-    mapId: raw.mapId === null ? null : parseRankedMapId(raw.mapId, `${at}.mapId`),
     speed: parseSpeed(raw.speed, `${at}.speed`),
     rating: asInteger(raw.rating, `${at}.rating`),
     account: parseRankedId(raw.account, `${at}.account`),

@@ -367,6 +367,6 @@ export const rankedRoom = (id: string, more: Partial<RoomSummary> = {}): RoomSum
   world: { kind: 'map', mapId: UNDRAWN_MAP_ID },
   locked: false,
   playedMs: null,
-  ranked: { choice: { kind: 'veto' }, mapId: null, speed: 2, rating: 1523, account: 'b' },
+  ranked: { choice: { kind: 'veto' }, speed: 2, rating: 1523, account: 'b' },
   ...more,
 });

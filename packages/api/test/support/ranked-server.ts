@@ -157,7 +157,6 @@ const WON: OfficialOutcome = {
   winner: null,
   reason: 'map',
   tick: 9000,
-  hash: '0123abcd',
   review: false,
   recorded: true,
 };

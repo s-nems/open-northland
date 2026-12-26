@@ -184,7 +184,7 @@ describe('running matches again', () => {
     await play('m', { winner: ann, reason: 'defeat' });
     await play('n', { winner: ann, reason: 'resigned' });
     await play('never came about', { reason: 'aborted' });
-    await play('given up while it loaded', { winner: ann, reason: 'left', tick: 0, hash: null });
+    await play('given up while it loaded', { winner: ann, reason: 'left', tick: 0 });
     await sweep();
     expect(runner.ran).toEqual([]);
     server.pass(HOUR_MS);

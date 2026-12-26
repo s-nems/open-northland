@@ -45,7 +45,6 @@ const room = (id: string, more: Partial<RoomSummary> = {}): RoomSummary => ({
 });
 const ranked = {
   choice: { kind: 'veto' },
-  mapId: null,
   speed: 3,
   rating: 1500,
   account: 'ann',
@@ -90,7 +89,7 @@ describe('the largest sync', () => {
     seats: MAX_SEATS,
     world: { kind: 'map', mapId },
     playedMs: 1_234_567_890.123_456,
-    ranked: { ...ranked, choice: { kind: 'map', mapId }, mapId, account },
+    ranked: { ...ranked, choice: { kind: 'map', mapId }, account },
   });
   const online = { nick, flag, room: roomId, roomName: text(MAX_ROOM_NAME_LENGTH), account };
   const recent = { nick, at, account };

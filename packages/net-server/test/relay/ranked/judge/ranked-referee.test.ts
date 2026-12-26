@@ -289,7 +289,6 @@ describe('a game under the ranked referee', () => {
         winner: 'acc-b',
         reason: 'resigned',
         tick: frames,
-        hash: null,
         review: false,
         recorded: true,
       },
@@ -307,7 +306,7 @@ describe('a game under the ranked referee', () => {
       { kind: 'ended', tick, hash: HASH },
       { kind: 'rankedDecided', winner: 'Ania', reason: 'defeat', matchId: 'm1' },
     ]);
-    expect(t.outcomes).toEqual([expect.objectContaining({ winner: 'acc-a', tick, hash: HASH })]);
+    expect(t.outcomes).toEqual([expect.objectContaining({ winner: 'acc-a', tick })]);
   });
 
   it('ends with a player who leaves instead of handing the seat on', () => {

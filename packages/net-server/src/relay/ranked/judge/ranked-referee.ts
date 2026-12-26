@@ -326,8 +326,8 @@ export class RankedReferee implements Referee {
     const hash = result?.hash ?? null;
     const named = { winner: this.playerIn(winner)?.account ?? null, reason, review };
     this.recording.lines.finish({ at: this.wallClock(), tick, hash, outcome: named });
-    const outcome: RankedOutcome = { ...named, tick, hash, recorded: this.recording.whole };
-    this.table.log('ranked match decided', { match: this.matchId, ...outcome });
+    const outcome: RankedOutcome = { ...named, tick, recorded: this.recording.whole };
+    this.table.log('ranked match decided', { match: this.matchId, ...outcome, hash });
     this.tellHost(() => this.host.ended(this.match, outcome));
   }
 

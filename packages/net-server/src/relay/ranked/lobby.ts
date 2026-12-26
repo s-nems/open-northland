@@ -328,7 +328,7 @@ export class RankedLobby {
     const player = creator === null ? undefined : this.players.get(creator);
     if (player === undefined) return null;
     const { rating, account } = player.standing;
-    return { choice: this.choice, mapId: this.map?.mapId ?? null, speed: this.speed, rating, account };
+    return { choice: this.choice, speed: this.speed, rating, account };
   }
 
   /** What the match still owes the player, before it the whole of it, and whether the player gave it up. */

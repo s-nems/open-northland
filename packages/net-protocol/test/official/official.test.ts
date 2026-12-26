@@ -41,7 +41,7 @@ const room: RoomSummary = {
   world: { kind: 'map', mapId: 'first' },
   locked: false,
   playedMs: null,
-  ranked: { choice: { kind: 'map', mapId: 'first' }, mapId: 'first', speed: 3, rating: 1500, account: ANN },
+  ranked: { choice: { kind: 'map', mapId: 'first' }, speed: 3, rating: 1500, account: ANN },
 };
 const line = { id: 'l1', from: 'Ann', flag: 'PL', text: 'anyone?', at: TIME };
 const plainRoom: RoomSummary = {
@@ -113,7 +113,6 @@ const result: OfficialMatchResult = {
     winner: ANN,
     reason: 'map',
     tick: 9000,
-    hash: '0123abcd',
     review: false,
     recorded: true,
   },
@@ -221,7 +220,6 @@ describe('the official link', () => {
       [parseMatchStart, { ...start, at: -1 }],
       [parseMatchStart, { ...start, speed: 0 }],
       [parseMatchResult, { ...result, outcome: { ...result.outcome, reason: 'luck' } }],
-      [parseMatchResult, { ...result, outcome: { ...result.outcome, hash: 'none' } }],
       [parseResultAnswer, { ...rated, state: 'pending' }],
       [parseTicketPayload, { ...ticket, v: TICKET_VERSION + 1 }],
       [parseTicketPayload, { ...ticket, relay: 'EU 1' }],

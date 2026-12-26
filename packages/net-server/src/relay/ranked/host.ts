@@ -59,8 +59,6 @@ export interface RankedOutcome {
   readonly reason: RankedReason;
   /** The last tick it ran, 0 when its clock never did. */
   readonly tick: number;
-  /** The state hash the clients agreed on at `tick`; null when none reported one. */
-  readonly hash: string | null;
   /** Whether the points wait until the match has been run again from its recording. */
   readonly review: boolean;
   /** Whether the recording holds the whole match. */

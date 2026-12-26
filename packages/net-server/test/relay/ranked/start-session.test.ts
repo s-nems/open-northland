@@ -62,7 +62,6 @@ describe('a ranked game', () => {
           winner: 'account-ania',
           reason: 'resigned',
           tick: decided,
-          hash: null,
           review: false,
           recorded: true,
         },

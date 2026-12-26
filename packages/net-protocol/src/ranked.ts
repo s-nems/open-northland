@@ -109,7 +109,6 @@ export interface RankedRoomView {
 /** `RoomSummary.ranked`: what the room list says about a ranked room, its creator's rating included. */
 export interface RankedRoomSummary {
   readonly choice: RankedMapChoice;
-  readonly mapId: string | null;
   readonly speed: number;
   readonly rating: number;
   readonly account: AccountId;

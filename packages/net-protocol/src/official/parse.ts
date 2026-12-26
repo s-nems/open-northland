@@ -20,7 +20,6 @@ import { parsePeace, parseRelayId, parseRemoteRoom, parseRoomSummary } from '../
 import { parseSeatIndex, parseTribe } from '../parse/seats.js';
 import { parseHallChatLine, parseOnlinePlayer, parseRecentPlayer } from '../parse/server.js';
 import { asTimestamp, parseLine, parseNick } from '../parse/text.js';
-import { parseStateHash } from '../parse/wire.js';
 import { asArray, asBoolean, asCount, asInteger, asOneOf, asRecord, asString, keysOf } from '../untrusted.js';
 import {
   MAX_HALL_ACCOUNTS,
@@ -269,7 +268,6 @@ function parseOutcome(value: unknown, at: string): OfficialOutcome {
     winner: raw.winner === null ? null : parseRankedId(raw.winner, `${at}.winner`),
     reason: asOneOf(raw.reason, RANKED_REASONS, `${at}.reason`),
     tick: asCount(raw.tick, `${at}.tick`),
-    hash: raw.hash === null ? null : parseStateHash(raw.hash, `${at}.hash`),
     review: asBoolean(raw.review, `${at}.review`),
     recorded: asBoolean(raw.recorded, `${at}.recorded`),
   };

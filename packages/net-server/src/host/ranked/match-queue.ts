@@ -38,7 +38,6 @@ const CUT_SHORT: OfficialOutcome = {
   winner: null,
   reason: 'server',
   tick: 0,
-  hash: null,
   review: false,
   recorded: false,
 };

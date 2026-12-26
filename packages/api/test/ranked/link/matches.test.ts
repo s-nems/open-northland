@@ -48,7 +48,7 @@ describe('the matches a relay plays', () => {
 
   it.each<[string, Partial<OfficialOutcome>, string, string]>([
     ['nobody won', { reason: 'absent' }, 'noResult', 'unrated'],
-    ['a game did not load', { reason: 'aborted', tick: 0, hash: null }, 'aborted', 'unrated'],
+    ['a game did not load', { reason: 'aborted', tick: 0 }, 'aborted', 'unrated'],
     ['the worlds differed', { winner: 'ann', reason: 'map', review: true }, 'review', 'review'],
     ['the reports differed', { reason: 'review', review: true }, 'review', 'review'],
     [
@@ -68,7 +68,7 @@ describe('the matches a relay plays', () => {
   it('rates a match given up before its game began', async () => {
     const { eu } = server;
     await eu.start('m', ann, bea);
-    const { body } = await eu.result('m', { winner: ann, reason: 'left', tick: 0, hash: null });
+    const { body } = await eu.result('m', { winner: ann, reason: 'left', tick: 0 });
     expect(body).toMatchObject({ state: 'rated', changes: [{ account: ann }, { account: bea }] });
     expect((await eu.recording('m', gzipped('{}'))).status).toBe(204);
     const { match } = await (await server.call('GET', '/v1/ranked/matches/m')).json();

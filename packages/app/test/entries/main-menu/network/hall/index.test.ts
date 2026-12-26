@@ -63,7 +63,7 @@ function room(id: string, more: Partial<RoomSummary> = {}): RoomSummary {
     ...more,
   };
 }
-const RANKED = { choice: { kind: 'veto' }, mapId: null, speed: 3, rating: 1500, account: 'a' } as const;
+const RANKED = { choice: { kind: 'veto' }, speed: 3, rating: 1500, account: 'a' } as const;
 const overThere = (one: RoomSummary): RemoteRoom => ({ relay: NA.id, url: NA.url, room: one });
 
 it('signs the lines of a deleted account as the ranking does, and marks a nick of the same words apart', () => {

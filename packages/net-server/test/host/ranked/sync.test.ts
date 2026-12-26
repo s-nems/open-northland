@@ -35,7 +35,7 @@ const room = (id: string): RoomSummary => ({
   world: { kind: 'map', mapId: 'zatoka' },
   locked: false,
   playedMs: null,
-  ranked: { choice: { kind: 'veto' }, mapId: null, speed: 3, rating: 1500, account: 'ania' },
+  ranked: { choice: { kind: 'veto' }, speed: 3, rating: 1500, account: 'ania' },
 });
 const line = (text: string): OfficialChatLine => ({ id: text, from: 'Ania', text, at: 1 });
 
