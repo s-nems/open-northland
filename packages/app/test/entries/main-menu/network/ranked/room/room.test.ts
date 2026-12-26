@@ -341,6 +341,31 @@ describe('an open ranked room', () => {
     expect(client.setReady).toHaveBeenLastCalledWith(false);
   });
 
+  it('says a readiness once, however often it is clicked, and again once it was refused or lost', () => {
+    const { element, screen, show, client, offline } = mount();
+    const readyClicks = (label: string, detail: number) =>
+      button(element, label).dispatchEvent(new MouseEvent('click', { bubbles: true, detail }));
+    show({});
+    readyClicks(ordinary.becomeReady, 1);
+    readyClicks(ordinary.becomeReady, 1);
+    expect(client.setReady).toHaveBeenCalledTimes(1);
+    // The relay is faster than the second click of a double one.
+    show({}, [{ ...ASTRID, ready: true }, BJORN]);
+    readyClicks(ordinary.withdrawReady, 2);
+    expect(client.setReady).toHaveBeenCalledTimes(1);
+    show({}, [ASTRID, BJORN]);
+    for (const undone of [() => screen.rejected('setReady'), offline]) {
+      readyClicks(ordinary.becomeReady, 1);
+      const asked = client.setReady.mock.calls.length;
+      undone();
+      show({});
+      readyClicks(ordinary.becomeReady, 1);
+      expect(client.setReady).toHaveBeenCalledTimes(asked + 1);
+      show({}, [{ ...ASTRID, ready: true }, BJORN]);
+      show({}, [ASTRID, BJORN]);
+    }
+  });
+
   it.each([
     ['speed', { speeds: [2] }, 2],
     [

@@ -15,6 +15,14 @@ export function actionBar(act: Readonly<Record<BarAction, () => void>>) {
   words.append(title, detail);
   const buttons = new Map(ORDER.map((action) => [action, button('', act[action])]));
   root.append(words, ...buttons.values());
+  // The second click of a double one would take back what the first one said.
+  root.addEventListener(
+    'click',
+    (event) => {
+      if (event.detail > 1) event.stopPropagation();
+    },
+    { capture: true },
+  );
   /** To the main button, or to the words while none can be pressed. */
   function focus(): void {
     const open = [...buttons.values()].filter((each) => !each.hidden && !each.disabled);

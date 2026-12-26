@@ -54,7 +54,7 @@ export function mountRankedRoom(deps: RankedRoomDeps): RoomScreen {
   let opponent: RankedPlayerView | null = null;
   let gone: string | null = null;
   let changed: RulesChange | null = null;
-  /** The `rulesRevision` the player said to be ready for, until the relay has them so. */
+  /** The `rulesRevision` the player said to be ready for, until the relay has them so or refuses it. */
   let readyFor: number | null = null;
   let notice = '';
 
@@ -107,7 +107,7 @@ export function mountRankedRoom(deps: RankedRoomDeps): RoomScreen {
     const { self, room } = client.ranked;
     if (self === null || room === null) return;
     if (self.ready) client.setReady(false);
-    else {
+    else if (readyFor !== room.rulesRevision) {
       readyFor = room.rulesRevision;
       client.setReady(true, room.rulesRevision);
     }
@@ -269,6 +269,7 @@ export function mountRankedRoom(deps: RankedRoomDeps): RoomScreen {
       const linked = online && !connected;
       current = room;
       connected = online;
+      if (!online) readyFor = null;
       const { ranked } = room;
       if (ranked === undefined) return;
       if (before === null) opponent = client.ranked.opponent;
@@ -290,6 +291,7 @@ export function mountRankedRoom(deps: RankedRoomDeps): RoomScreen {
       if (of === 'setNations') nations.refused();
       else if (of === 'setRankedRules') map.choiceRefused();
       else if (of === 'veto') map.strikesRefused();
+      else if (of === 'setReady') readyFor = null;
     },
     handOverRules: () => null,
     showMapChange: () => undefined,
