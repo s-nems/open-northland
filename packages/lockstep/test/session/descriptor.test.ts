@@ -63,7 +63,7 @@ describe('game session descriptor', () => {
     const fallback = session({ world: { kind: 'map', mapId: '' } });
     expect(roundTrip(fallback)).toEqual(fallback);
     expect(() => roundTrip(session({ world: { kind: 'scene', sceneId: '' } }))).toThrow(/world.sceneId/);
-    for (const mapId of ['map\nname', '\u0000', 'map\u202ename']) {
+    for (const mapId of ['map\nname', '\u0000', 'map\u202ename', 'map\uffff']) {
       expect(() => roundTrip(session({ world: { kind: 'map', mapId } }))).toThrow(/world.mapId/);
     }
     // Unassigned as of Unicode 17.

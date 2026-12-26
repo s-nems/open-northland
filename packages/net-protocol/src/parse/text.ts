@@ -8,7 +8,7 @@ const FLAG_SHAPE = /^[A-Z]{2}$/;
  *  not know passes, as the peer's may be newer: a refusal would cost the whole message. The code points in
  *  numbers are kept for invisible characters. */
 const PRINTABLE =
-  /^[^\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Zl}\p{Zp}\u2065\ufff0-\ufff8\u{e0000}-\u{e00ff}\u{e01f0}-\u{e0fff}]+$/u;
+  /^[^\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Zl}\p{Zp}\p{Noncharacter_Code_Point}\u2065\ufff0-\ufff8\u{e0000}-\u{e00ff}\u{e01f0}-\u{e0fff}]+$/u;
 
 export function parseToken(value: unknown, at: string): string {
   const token = asString(value, at, MAX_TOKEN_LENGTH);

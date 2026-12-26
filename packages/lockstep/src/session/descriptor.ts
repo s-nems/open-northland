@@ -250,7 +250,7 @@ function parseSeed(value: unknown): number {
 
 /** Control, invisible and direction-changing characters. Not one that this runtime's Unicode does not know: whoever
  *  wrote it may have a newer one. */
-export const UNPRINTABLE = /[\p{Cc}\p{Cf}\p{Cs}\p{Co}]/u;
+export const UNPRINTABLE = /[\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Noncharacter_Code_Point}]/u;
 
 /** A world id names a file or a registered scene: one line of printable text. */
 function worldId(value: unknown, at: string): string {

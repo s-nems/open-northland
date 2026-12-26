@@ -25,6 +25,7 @@ describe('printable wire lines', () => {
     ['a tag', '\u{e0041}'],
     ['a code point kept for an invisible character', '\u{e0080}'],
     ['a private one', '\ue000'],
+    ['one that never will be a character', '\ufdd0'],
     ['half of a pair', '\ud800'],
     ['a control character', '\u0007'],
   ])('refuses %s', (_, hidden) => {
