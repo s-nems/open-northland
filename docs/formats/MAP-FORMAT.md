@@ -26,7 +26,7 @@ game reads anywhere (place, weather rectangle, page view) is a 32-bit integer.
 
 `MAP_FORMAT_VERSION` (`packages/map-format/src/version.ts`) is 2, shared by every document of a
 map and independent of `IR_VERSION`. Release 0.9.0 froze version 1; "Migration" and "Changing the
-format" apply. Version 2 adds `showPage`'s `seat`, a rule's `objectiveSeat`, `sharedCounters`, a
+format" apply. Version 2 adds the labels of `listing.traits`, `showPage`'s `seat`, a rule's `objectiveSeat`, `sharedCounters`, a
 counter's `values` and `option`, numbers read from the map ("Numbers read from the map"), the casualty
 tallies among them, places that move ("Places that move"), films and subtitles ("Assets") with the page's `film` block, the
 `playVideo`, `removeObjectType`, `runRuleActions`, `revealAreaFor`, `limitSight`, `healPeopleInAreaBy`, `healPeople`,

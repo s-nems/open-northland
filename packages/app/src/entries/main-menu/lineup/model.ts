@@ -34,6 +34,9 @@ export interface MapLineup {
   readonly groups: readonly LineupGroup[];
 }
 
+/** What names a lineup, whoever sits where. */
+export type LineupShape = Pick<MapLineup, 'format' | 'sides'>;
+
 /** Fewer seats a person may take leave nobody to line up against. */
 const MIN_CONTENDERS = 2;
 
@@ -171,13 +174,13 @@ function joinsSide(
 const DUEL_SIDES = 2;
 
 /** Whether the lineup reads as its sides set against each other, `3 vs 3` or `1 vs 1`. */
-export function readsAsSides({ format, sides }: MapLineup): boolean {
+export function readsAsSides({ format, sides }: LineupShape): boolean {
   return format === 'teams' || (format === 'free-for-all' && sides.length === DUEL_SIDES);
 }
 
 /** How many seats a person may take in the format itself, without those that stand outside it, such as
  *  an observer's. */
-export function contenderCount({ sides }: MapLineup): number {
+export function contenderCount({ sides }: Pick<LineupShape, 'sides'>): number {
   return sides.reduce((total, side) => total + side, 0);
 }
 

@@ -16,7 +16,6 @@ import { MENU_PICTURE, TINY_FINGERPRINT } from '../../../../../content/test/supp
 import {
   type FacetFilter,
   facetChoices,
-  MAP_FACETS,
   type MapFacet,
 } from '../../../../src/entries/main-menu/map-select/facets.js';
 import { filterItems, mapPreviewViews } from '../../../../src/entries/main-menu/map-select/model.js';
@@ -233,16 +232,8 @@ describe('the filter bar', () => {
   const bare = mapItem({ id: 'bare', fingerprint: TINY_FINGERPRINT, minimap: false });
   const rows = foldMapModes([war, base, coop, bare]);
   const choices = (facet: MapFacet) => facetChoices(rows, facet, undefined);
-  /** The filter of the values named, as a pick in the bar makes it. */
-  const chosen = (values: Partial<Record<MapFacet, string>>): FacetFilter =>
-    Object.fromEntries(
-      MAP_FACETS.flatMap((facet) => {
-        const found = choices(facet).find(({ value }) => value === values[facet]);
-        return found === undefined ? [] : [[facet, found]];
-      }),
-    );
-  const idsOf = (values: Partial<Record<MapFacet, string>>) =>
-    filterItems(rows, 'multiplayer', 'all', '', chosen(values)).map((item) => item.id);
+  const idsOf = (filter: FacetFilter) =>
+    filterItems(rows, 'multiplayer', 'all', '', filter).map((item) => item.id);
 
   it('keeps the maps with every chosen value, a base map also by a mode it offers', () => {
     expect(idsOf({})).toEqual(['bare', 'base', 'war']);
@@ -264,7 +255,7 @@ describe('the filter bar', () => {
 
   it('lists on the card the labels of the map and of its modes, each once', () => {
     setActiveLocale('eng');
-    const [row] = filterItems(rows, 'multiplayer', 'all', '', chosen({ style: 'coop' }));
+    const [row] = filterItems(rows, 'multiplayer', 'all', '', { style: 'coop' });
     if (row === undefined) throw new Error('no row');
     expect(traitLines(row)).toEqual([
       { caption: 'Style', value: 'economic, co-op' },
@@ -281,7 +272,7 @@ describe('the filter bar', () => {
       campaign: { campaignId: 100, missionId: 1 },
       mapTypes: [MAP_TYPE.SINGLE_PLAYER_CAMPAIGN],
     });
-    expect(filterItems([lesson], 'single', 'tutorial', '', chosen({ style: 'military' }))).toEqual([lesson]);
+    expect(filterItems([lesson], 'single', 'tutorial', '', { style: 'military' })).toEqual([lesson]);
   });
 
   it('offers the values some row has in their own order, and the chosen one when none does', () => {
@@ -291,7 +282,31 @@ describe('the filter bar', () => {
       ['coop', 1],
     ]);
     expect(choices('nation')).toEqual([]);
-    const frank = { value: 'frank', text: 'Franks', rank: 1 };
-    expect(facetChoices(rows, 'nation', frank)).toEqual([{ ...frank, count: 0 }]);
+    setActiveLocale('eng');
+    expect(facetChoices(rows, 'nation', 'frank')).toEqual([{ value: 'frank', text: 'Franks', count: 0 }]);
+    expect(facetChoices(rows, 'lineup', '2v2')).toContainEqual({ value: '2v2', text: '2 vs 2', count: 0 });
+  });
+
+  it('takes uneven teams as one lineup whichever side sits first', () => {
+    const uneven = (id: string, alone: number) => {
+      const seats = [0, 1, 2, 3];
+      const pairs = seats.flatMap((a) => seats.filter((b) => b > a).map((b) => ({ a, b })));
+      return listed(
+        id,
+        {},
+        {
+          players: seats.map(seat),
+          relations: pairs.map(({ a, b }) => ({
+            a,
+            b,
+            stance: a === alone || b === alone ? 'enemy' : 'ally',
+          })),
+        },
+      );
+    };
+    setActiveLocale('eng');
+    expect(facetChoices([uneven('first', 0), uneven('last', 3)], 'lineup', undefined)).toEqual([
+      { value: '1v3', text: '1 vs 3', count: 2 },
+    ]);
   });
 });

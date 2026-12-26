@@ -5,6 +5,7 @@ import { GLYPH } from '@open-northland/ui/icons';
 import {
   type LineupGroup,
   type LineupGroupKind,
+  type LineupShape,
   listsOwnRelations,
   type MapLineup,
   readsAsSides,
@@ -12,7 +13,7 @@ import {
 } from './model.js';
 
 /** The lineup in a few words: `3 vs 3`, `free for all`, `all allied`. */
-export function lineupLabel(lineup: MapLineup): string {
+export function lineupLabel(lineup: LineupShape): string {
   const copy = messages().mainMenu.lineup;
   const sides = lineup.sides.join(copy.sideSeparator);
   switch (lineup.format) {
