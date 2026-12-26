@@ -76,18 +76,16 @@ export class AccountEmails {
   }
 
   /** Stores the address its reader confirmed. The one before leads to the account for some days more, unless an
-   *  older one still does: whatever came after that may be a thief's and never leads back. When the older one
-   *  itself comes back, no other does. False when another account has the address. */
+   *  older one still does: whatever came after that may be a thief's and never leads back. An address somebody
+   *  confirms is nobody's former one any more. False when another account has the address. */
   confirm(accountId: string, { address, language }: Mailbox): boolean {
     return this.database.transaction(() => {
       const holder = this.holder(address);
       if (holder !== null) return holder === accountId;
       const now = this.now();
       this.forgetFormer();
-      const older = this.database.get<{ address: string }>(
-        'SELECT address FROM former_emails WHERE account_id = ?',
-        accountId,
-      );
+      const older = this.database.get('SELECT 1 FROM former_emails WHERE account_id = ?', accountId);
+      this.database.run('DELETE FROM former_emails WHERE address = ?', address);
       if (older === undefined) {
         this.database.run(
           `INSERT INTO former_emails (account_id, address, replaced_at)
@@ -95,8 +93,6 @@ export class AccountEmails {
           now,
           accountId,
         );
-      } else if (older.address === address) {
-        this.database.run('DELETE FROM former_emails WHERE account_id = ?', accountId);
       }
       this.database.run(
         `INSERT INTO account_emails (account_id, address, language, confirmed_at) VALUES (?, ?, ?, ?)

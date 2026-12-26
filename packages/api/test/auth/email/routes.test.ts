@@ -296,6 +296,15 @@ describe('the address of an account', () => {
     await leadNowhere('thief@mail.example');
   });
 
+  it('stands in the way of no newer one once another account has it', async () => {
+    await have(ADDRESS);
+    await have(FIRST, bearer((await server.register('Olaf')).token));
+    await have('thief@mail.example');
+    expect(await promised()).toContainEqual([ADDRESS, true]);
+    expect((await reset(await askReset(ADDRESS), code())).status).toBe(200);
+    expect(stored()).toContainEqual({ id, address: ADDRESS });
+  });
+
   it('comes back for good when its owner puts it back, whatever a thief put in between', async () => {
     const thiefs = ['thief@mail.example', 'another@mail.example'];
     for (const next of [...thiefs, FIRST]) {
