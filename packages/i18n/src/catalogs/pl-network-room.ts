@@ -15,8 +15,7 @@ export const plNetworkRoom: { readonly [Key in keyof typeof enNetworkRoom]: stri
   savedGame: 'Zapisana gra',
   changeMap: 'Zmień mapę',
   changingMap: 'Zmienianie mapy…',
-  changeMapHint:
-    'Gracze zostają w pokoju i na swoich miejscach, jeśli nowa mapa je ma. Kto nie znajdzie miejsca, obserwuje. Wszyscy zgłaszają gotowość jeszcze raz.',
+  changeMapHint: 'Po zmianie mapy wszyscy zgłaszają gotowość jeszcze raz.',
   hostPicksMap: 'Mapę wybiera gospodarz: {nick}.',
   mapChanged: 'Gospodarz zmienił mapę. Zgłoś gotowość jeszcze raz.',
   saveChosen: 'Gospodarz wybrał zapisaną grę. Zgłoś gotowość jeszcze raz.',

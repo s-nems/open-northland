@@ -6,7 +6,7 @@ export const plNetworkRanked = {
   full: 'Komplet',
   status: {
     closed: 'Gry rankingowe są teraz wyłączone.',
-    unreachable: 'Serwer kont nie odpowiada. Gry rankingowe wrócą, gdy znów zadziała.',
+    unreachable: 'Serwer kont nie odpowiada.',
     notHere: 'Na tym serwerze nie ma gier rankingowych. Znajdziesz je na serwerach oficjalnych.',
   },
   own: {
@@ -62,11 +62,9 @@ export const plNetworkRanked = {
     pauses: '{pauses} pauzy na gracza',
     leaving: 'Wyjście z gry to porażka',
     setUp: 'Ustaw mapę, prędkość i nację',
-    readyAlone: 'Gra ruszy, gdy dołączy przeciwnik i obaj zgłosicie gotowość.',
     readyHint: 'Zgłoś gotowość, gdy wszystko ci pasuje',
     awaited: '{nick} czeka na ciebie',
     waitingReady: 'Czekamy na gotowość: {nick}',
-    gameNext: 'Gdy obaj będziecie gotowi, gra ruszy.',
     mapChanged: '{nick} zmienia mapę',
     speedChanged: '{nick} zmienia prędkość',
     settingsChanged: 'Zmieniły się zasady gier rankingowych',
@@ -94,7 +92,7 @@ export const plNetworkRanked = {
   reloaded: 'Odświeżenie strony wyprowadziło cię z pokoju. Możesz dołączyć jeszcze raz.',
   chat: {
     title: 'Czat',
-    hint: 'Widzą go gracze ze wszystkich regionów. Wiadomości zostają przez dwa tygodnie.',
+    hint: 'Wiadomości widzą wszyscy, przez dwa tygodnie.',
     placeholder: 'Napisz do wszystkich…',
   },
 } as const;

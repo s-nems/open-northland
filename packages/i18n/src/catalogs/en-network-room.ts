@@ -13,8 +13,7 @@ export const enNetworkRoom = {
   savedGame: 'Saved game',
   changeMap: 'Change map',
   changingMap: 'Changing the map…',
-  changeMapHint:
-    'Players stay in the room and keep their seats if the new map has them. Whoever finds no seat observes. Everyone gets ready again.',
+  changeMapHint: 'After a change of map everyone gets ready again.',
   hostPicksMap: 'The host, {nick}, chooses the map.',
   mapChanged: 'The host changed the map. Get ready again.',
   saveChosen: 'The host chose a saved game. Get ready again.',

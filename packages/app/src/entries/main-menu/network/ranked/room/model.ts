@@ -161,7 +161,7 @@ function openBar(at: RoomMoment, ranked: RankedRoomView, isReady: boolean): Room
       warns: true,
       offers: [offer('retry', ordinary.retry), ready],
     };
-  const next = opponent === null ? copy.readyAlone : issues.length > 0 ? ordinary.checkFiles : copy.gameNext;
+  const next = opponent !== null && issues.length > 0 ? ordinary.checkFiles : '';
   const say = (title: string, detail = next, warns = false): RoomBar => ({
     title,
     detail,

@@ -13,8 +13,7 @@ export const chtNetworkRoom = {
   savedGame: '已儲存的遊戲',
   changeMap: '更換地圖',
   changingMap: '正在更換地圖…',
-  changeMapHint:
-    '玩家會留在房間裡；新地圖有相同席位時，席位也會保留。沒有席位的玩家轉為觀戰。所有人需要重新確認準備就緒。',
+  changeMapHint: '更換地圖後，所有人需要重新確認準備就緒。',
   hostPicksMap: '地圖由房主 {nick} 選擇。',
   mapChanged: '房主更換了地圖。請重新確認準備就緒。',
   saveChosen: '房主選擇了存檔。請重新確認準備就緒。',

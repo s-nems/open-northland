@@ -228,7 +228,6 @@ describe('an open ranked room', () => {
     expect(bar(element)).toBe(copy.room.setUp);
     show({});
     expect(bar(element)).toBe(copy.room.readyHint);
-    expect(shown(element)).toContain(copy.room.gameNext);
     show({}, [ASTRID, { ...BJORN, ready: true }]);
     expect(bar(element)).toBe(said(copy.room.awaited, 'Bjorn'));
     show({ choice: { kind: 'map', mapId: 'island' }, mapId: 'island' }, [{ ...ASTRID, ready: true }, BJORN]);

@@ -7,7 +7,7 @@ export const enNetworkRanked = {
   full: 'Full',
   status: {
     closed: 'Ranked games are closed right now.',
-    unreachable: 'The account server is not answering. Ranked games will be back when it does.',
+    unreachable: 'The account server is not answering.',
     notHere: 'There are no ranked games on this server. The official servers have them.',
   },
   own: {
@@ -63,11 +63,9 @@ export const enNetworkRanked = {
     pauses: '{pauses} pauses each',
     leaving: 'Leaving the game is a loss',
     setUp: 'Set the map, the speed and your nation',
-    readyAlone: 'The game starts when an opponent has joined and you are both ready.',
     readyHint: 'Get ready when it all looks good to you',
     awaited: '{nick} is waiting for you',
     waitingReady: 'Waiting for {nick} to get ready',
-    gameNext: 'When you are both ready, the game starts.',
     mapChanged: '{nick} changed the map',
     speedChanged: '{nick} changed the speed',
     settingsChanged: 'The rules of ranked games have changed',
@@ -95,7 +93,7 @@ export const enNetworkRanked = {
   reloaded: 'Reloading the page took you out of the room. You can join it again.',
   chat: {
     title: 'Chat',
-    hint: 'Players in every region see it. Messages stay for two weeks.',
+    hint: 'Everyone sees the messages, for two weeks.',
     placeholder: 'Write to everyone…',
   },
 } as const;

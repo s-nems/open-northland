@@ -6,8 +6,7 @@ export const itNetworkRanked = {
   full: 'Completa',
   status: {
     closed: 'Le partite classificate ora sono chiuse.',
-    unreachable:
-      'Il server degli account non risponde. Le partite classificate torneranno quando risponderà.',
+    unreachable: 'Il server degli account non risponde.',
     notHere: 'Su questo server non ci sono partite classificate. Le trovi sui server ufficiali.',
   },
   own: {
@@ -65,11 +64,9 @@ export const itNetworkRanked = {
     pauses: '{pauses} pause a testa',
     leaving: 'Chi esce dalla partita perde',
     setUp: 'Scegli mappa, velocità e popolo',
-    readyAlone: "La partita inizia quando arriva l'avversario e siete entrambi pronti.",
     readyHint: 'Segnala che sei pronto quando ti va bene tutto',
     awaited: '{nick} ti aspetta',
     waitingReady: 'In attesa che {nick} sia pronto',
-    gameNext: 'Quando sarete entrambi pronti, la partita inizierà.',
     mapChanged: '{nick} ha cambiato la mappa',
     speedChanged: '{nick} ha cambiato la velocità',
     settingsChanged: 'Le regole delle partite classificate sono cambiate',
@@ -97,7 +94,7 @@ export const itNetworkRanked = {
   reloaded: 'Ricaricando la pagina sei uscito dalla stanza. Puoi rientrare.',
   chat: {
     title: 'Chat',
-    hint: 'La vedono i giocatori di tutte le regioni. I messaggi restano per due settimane.',
+    hint: 'I messaggi li vedono tutti, per due settimane.',
     placeholder: 'Scrivi a tutti…',
   },
 } as const;

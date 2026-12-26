@@ -13,8 +13,7 @@ export const deNetworkRoom = {
   savedGame: 'Spielstand',
   changeMap: 'Karte wechseln',
   changingMap: 'Karte wird gewechselt…',
-  changeMapHint:
-    'Die Spieler bleiben im Raum und behalten ihre Plätze, wenn die neue Karte sie hat. Wer keinen Platz findet, schaut zu. Alle bestätigen ihre Bereitschaft erneut.',
+  changeMapHint: 'Nach einem Kartenwechsel bestätigen alle ihre Bereitschaft erneut.',
   hostPicksMap: 'Die Karte wählt der Gastgeber: {nick}.',
   mapChanged: 'Der Gastgeber hat die Karte gewechselt. Bestätige deine Bereitschaft erneut.',
   saveChosen: 'Der Gastgeber hat einen Spielstand gewählt. Bestätige deine Bereitschaft erneut.',

@@ -13,8 +13,7 @@ export const itNetworkRoom = {
   savedGame: 'Partita salvata',
   changeMap: 'Cambia mappa',
   changingMap: 'Cambio della mappa…',
-  changeMapHint:
-    "I giocatori restano nella stanza e tengono il loro posto, se c'è anche nella nuova mappa. Chi non trova posto osserva. Tutti confermano di nuovo di essere pronti.",
+  changeMapHint: 'Dopo un cambio di mappa tutti confermano di nuovo di essere pronti.',
   hostPicksMap: "La mappa la sceglie l'host: {nick}.",
   mapChanged: "L'host ha cambiato la mappa. Conferma di nuovo che sei pronto.",
   saveChosen: "L'host ha scelto una partita salvata. Conferma di nuovo che sei pronto.",

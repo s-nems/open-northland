@@ -6,7 +6,7 @@ export const chtNetworkRanked = {
   full: '已滿',
   status: {
     closed: '排名賽目前關閉。',
-    unreachable: '帳號伺服器沒有回應。恢復後即可繼續排名賽。',
+    unreachable: '帳號伺服器沒有回應。',
     notHere: '這個伺服器不提供排名賽。請前往官方伺服器。',
   },
   own: {
@@ -62,11 +62,9 @@ export const chtNetworkRanked = {
     pauses: '每人 {pauses} 次暫停',
     leaving: '離開比賽即判負',
     setUp: '請選擇地圖、速度和你的民族',
-    readyAlone: '對手加入且雙方都準備好後，比賽開始。',
     readyHint: '都合適的話，請點擊準備',
     awaited: '{nick} 正在等你',
     waitingReady: '正在等待 {nick} 準備',
-    gameNext: '雙方都準備好後，比賽開始。',
     mapChanged: '{nick} 更換了地圖',
     speedChanged: '{nick} 更改了速度',
     settingsChanged: '排名賽規則已更改',
@@ -94,7 +92,7 @@ export const chtNetworkRanked = {
   reloaded: '重新整理頁面後你已離開房間。可以重新加入。',
   chat: {
     title: '聊天',
-    hint: '所有地區的玩家都看得到。訊息保留兩週。',
+    hint: '所有人都看得到訊息，保留兩週。',
     placeholder: '對所有人說…',
   },
 } as const;

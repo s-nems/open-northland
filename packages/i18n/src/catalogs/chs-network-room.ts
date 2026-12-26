@@ -13,8 +13,7 @@ export const chsNetworkRoom = {
   savedGame: '已保存的游戏',
   changeMap: '更换地图',
   changingMap: '正在更换地图…',
-  changeMapHint:
-    '玩家会留在房间里；新地图有相同席位时，席位也会保留。没有席位的玩家转为观战。所有人需要重新确认准备就绪。',
+  changeMapHint: '更换地图后，所有人需要重新确认准备就绪。',
   hostPicksMap: '地图由房主 {nick} 选择。',
   mapChanged: '房主更换了地图。请重新确认准备就绪。',
   saveChosen: '房主选择了存档。请重新确认准备就绪。',

@@ -6,7 +6,7 @@ export const deNetworkRanked = {
   full: 'Voll',
   status: {
     closed: 'Ranglistenspiele gibt es gerade nicht.',
-    unreachable: 'Der Kontoserver antwortet nicht. Ranglistenspiele gibt es wieder, sobald er antwortet.',
+    unreachable: 'Der Kontoserver antwortet nicht.',
     notHere: 'Auf diesem Server gibt es keine Ranglistenspiele. Du findest sie auf den offiziellen Servern.',
   },
   own: {
@@ -63,11 +63,9 @@ export const deNetworkRanked = {
     pauses: 'Je {pauses} Pausen',
     leaving: 'Verlassen zählt als Niederlage',
     setUp: 'Wähle Karte, Tempo und Nation',
-    readyAlone: 'Das Spiel beginnt, wenn ein Gegner da ist und ihr beide bereit seid.',
     readyHint: 'Melde dich bereit, wenn dir alles passt',
     awaited: '{nick} wartet auf dich',
     waitingReady: 'Warten, bis {nick} bereit ist',
-    gameNext: 'Wenn ihr beide bereit seid, beginnt das Spiel.',
     mapChanged: '{nick} hat die Karte geändert',
     speedChanged: '{nick} hat das Tempo geändert',
     settingsChanged: 'Die Regeln der Ranglistenspiele haben sich geändert',
@@ -95,7 +93,7 @@ export const deNetworkRanked = {
   reloaded: 'Durch das Neuladen der Seite bist du nicht mehr im Raum. Du kannst wieder beitreten.',
   chat: {
     title: 'Chat',
-    hint: 'Spieler aus allen Regionen sehen ihn. Nachrichten bleiben zwei Wochen.',
+    hint: 'Alle sehen die Nachrichten, zwei Wochen lang.',
     placeholder: 'Schreib an alle…',
   },
 } as const;

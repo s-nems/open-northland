@@ -6,7 +6,7 @@ export const chsNetworkRanked = {
   full: '已满',
   status: {
     closed: '排位赛目前关闭。',
-    unreachable: '账号服务器没有响应。恢复后即可继续排位赛。',
+    unreachable: '账号服务器没有响应。',
     notHere: '此服务器不提供排位赛。请前往官方服务器。',
   },
   own: {
@@ -62,11 +62,9 @@ export const chsNetworkRanked = {
     pauses: '每人 {pauses} 次暂停',
     leaving: '离开比赛即判负',
     setUp: '请选择地图、速度和你的民族',
-    readyAlone: '对手加入且双方都准备好后，比赛开始。',
     readyHint: '都合适的话，请点击准备',
     awaited: '{nick} 正在等你',
     waitingReady: '正在等待 {nick} 准备',
-    gameNext: '双方都准备好后，比赛开始。',
     mapChanged: '{nick} 更换了地图',
     speedChanged: '{nick} 更改了速度',
     settingsChanged: '排位赛规则已更改',
@@ -94,7 +92,7 @@ export const chsNetworkRanked = {
   reloaded: '刷新页面后你已离开房间。可以重新加入。',
   chat: {
     title: '聊天',
-    hint: '所有地区的玩家都能看到。消息保留两周。',
+    hint: '所有人都能看到消息，保留两周。',
     placeholder: '对所有人说…',
   },
 } as const;
