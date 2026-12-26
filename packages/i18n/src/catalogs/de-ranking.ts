@@ -147,6 +147,7 @@ export const deRanking = {
     sent: 'Meldung gesendet. Danke.',
     signedOut: 'Du bist nicht mehr angemeldet.',
     tooMany: 'Zu viele Meldungen. Versuche es später.',
+    notYet: 'Der Server hat diese Partie noch nicht. Versuche es gleich noch einmal.',
     failed: 'Die Meldung wurde nicht gesendet. Versuche es erneut.',
   },
 };

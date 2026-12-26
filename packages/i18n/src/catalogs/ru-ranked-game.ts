@@ -78,7 +78,6 @@ export const ruRankedGame = {
     gone: '{nick} выходит из комнаты.',
     toGames: 'Назад к играм',
     map: 'Показать карту',
-    profile: 'Профиль: {nick}',
     noReplay: 'На этом устройстве ещё нет повтора этой игры.',
   },
 } as const;

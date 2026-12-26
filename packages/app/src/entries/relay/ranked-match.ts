@@ -1,17 +1,18 @@
 import { pageApi } from '@open-northland/client-shell/api/page';
 import { RankedApi } from '@open-northland/client-shell/api/ranked';
 import type { RelayClientView } from '@open-northland/net-client';
+import { diag } from '@open-northland/platform/log';
 import type { RankedResultDeps } from '../../hud/dom/ranked/result.js';
 import type { NetworkConnection } from '../../net/connection.js';
 import type { RankedMatchSource } from '../../view/net/ranked/index.js';
-import type { RankingWindow } from '../main-menu/ranked/index.js';
+import type { ReportDialog } from '../main-menu/ranked/matches/report-dialog.js';
 import { replaySearch } from '../main-menu/saves/replay-play.js';
 import { clockStandsFor, waitsForWorldOf } from './net-panel-feed.js';
 import { rankedCheck } from './ranked-check.js';
 
 /** What a decided match's result does and shows, with a world behind it or not. */
 export interface RankedResultActions extends Omit<RankedResultDeps, 'watchReplay' | 'colourOf'> {
-  /** Takes down the ranking window it opened, which must not outlive the screen. */
+  /** Takes down the report it opened, which must not outlive the screen. */
   close(): void;
 }
 
@@ -22,15 +23,8 @@ export const endsThisMatch = ({ room, ranked }: Pick<RelayClientView, 'room' | '
 
 export function rankedResultActions(connection: NetworkConnection): RankedResultActions {
   const { client } = connection;
-  let window: RankingWindow | null = null;
+  let reporting: { readonly match: string; readonly dialog: ReportDialog } | null = null;
   let closed = false;
-  const open = (which: (ranking: typeof import('../main-menu/ranked/index.js')) => RankingWindow): void => {
-    void import('../main-menu/ranked/index.js').then((ranking) => {
-      if (closed) return;
-      window?.close();
-      window = which(ranking);
-    });
-  };
   const api = () => new RankedApi(pageApi().client);
   const checked = rankedCheck({ ask: (match) => api().match(match), now: () => performance.now() });
   let season: { name: string | null } | null = null;
@@ -51,13 +45,20 @@ export function rankedResultActions(connection: NetworkConnection): RankedResult
       }
       return season.name;
     },
-    openRanking: () => open((ranking) => ranking.openRanking()),
-    openProfile: (account) => open((ranking) => ranking.openProfile(account)),
-    openMatch: (match) => open((ranking) => ranking.openMatch(match)),
+    report(match, player, sent) {
+      void import('../main-menu/ranked/matches/report-dialog.js').then(
+        ({ reportDialog }) => {
+          if (closed) return;
+          if (reporting?.match !== match)
+            reporting = { match, dialog: reportDialog(api(), match, player, sent) };
+          reporting.dialog.open();
+        },
+        (error: unknown) => diag.warn('net', 'the report did not open', { error: String(error) }),
+      );
+    },
     close() {
       closed = true;
-      window?.close();
-      window = null;
+      reporting?.dialog.close();
     },
   };
 }

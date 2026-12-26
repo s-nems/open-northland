@@ -79,7 +79,6 @@ export const itRankedGame = {
     gone: '{nick} è uscito dalla stanza.',
     toGames: 'Torna alle partite',
     map: 'Mostra la mappa',
-    profile: 'Profilo: {nick}',
     noReplay: "Su questo dispositivo non c'è ancora il replay di questa partita.",
   },
 } as const;

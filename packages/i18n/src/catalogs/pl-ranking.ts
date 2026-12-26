@@ -145,6 +145,7 @@ export const plRanking = {
     sent: 'Zgłoszenie wysłane. Dziękujemy.',
     signedOut: 'Twoje logowanie wygasło.',
     tooMany: 'Za dużo zgłoszeń. Spróbuj później.',
+    notYet: 'Serwer nie ma jeszcze tego meczu. Spróbuj ponownie za chwilę.',
     failed: 'Nie udało się wysłać zgłoszenia. Spróbuj ponownie.',
   },
 };

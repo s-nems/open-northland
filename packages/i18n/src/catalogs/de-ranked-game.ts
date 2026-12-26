@@ -81,7 +81,6 @@ export const deRankedGame = {
     gone: '{nick} hat den Raum verlassen.',
     toGames: 'Zurück zu den Spielen',
     map: 'Karte zeigen',
-    profile: 'Profil: {nick}',
     noReplay: 'Auf diesem Gerät gibt es noch kein Replay dieses Spiels.',
   },
 } as const;

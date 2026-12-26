@@ -78,7 +78,6 @@ export const chsRankedGame = {
     gone: '{nick} 已离开房间。',
     toGames: '返回对局列表',
     map: '查看地图',
-    profile: '个人资料：{nick}',
     noReplay: '此设备上还没有这场游戏的录像。',
   },
 } as const;

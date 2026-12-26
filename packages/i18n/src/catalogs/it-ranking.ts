@@ -146,6 +146,7 @@ export const itRanking = {
     sent: 'Segnalazione inviata. Grazie.',
     signedOut: "Non hai più effettuato l'accesso.",
     tooMany: 'Troppe segnalazioni. Riprova più tardi.',
+    notYet: 'Il server non ha ancora questa partita. Riprova tra un momento.',
     failed: 'La segnalazione non è stata inviata. Riprova.',
   },
 };

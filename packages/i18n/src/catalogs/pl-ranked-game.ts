@@ -78,7 +78,6 @@ export const plRankedGame = {
     gone: '{nick} wychodzi z pokoju.',
     toGames: 'Wróć do gier',
     map: 'Pokaż mapę',
-    profile: 'Profil: {nick}',
     noReplay: 'Na tym urządzeniu nie ma jeszcze powtórki tej gry.',
   },
 } as const;

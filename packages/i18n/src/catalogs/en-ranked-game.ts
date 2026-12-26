@@ -82,7 +82,6 @@ export const enRankedGame = {
     gone: '{nick} has left the room.',
     toGames: 'Back to the games',
     map: 'Show the map',
-    profile: 'Profile: {nick}',
     noReplay: 'There is no replay of this game on this device yet.',
   },
 } as const;

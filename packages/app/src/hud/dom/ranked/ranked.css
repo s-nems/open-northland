@@ -221,17 +221,11 @@
 .on-hud .on-ranked-result__name {
   flex: 0 1 auto;
   min-width: 0;
-  padding: 0;
   overflow: hidden;
-  border: 0;
-  background: none;
   color: var(--text-hi);
   font: 700 18px / 1.3 var(--font-body);
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.on-hud .on-ranked-result__name:hover bdi {
-  text-decoration: underline;
 }
 .on-hud .on-ranked-result__about {
   flex: none;

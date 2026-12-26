@@ -19,10 +19,6 @@ export function openProfile(account: string): RankingWindow {
   return open([{ kind: 'profile', account }]);
 }
 
-export function openMatch(id: string): RankingWindow {
-  return open([{ kind: 'match', id }]);
-}
-
 /** The match's page as it stands when opened from the season's table, which its way back leads to. */
 export function openMatchInRanking(id: string): RankingWindow {
   return open([{ kind: 'table' }, { kind: 'match', id }]);
@@ -38,7 +34,7 @@ export function rankingButton(): HTMLButtonElement {
 
 function open(places: readonly RankingPlace[]): RankingWindow {
   const { client, account } = pageApi();
-  // Inside the menu the window leaves with it; over a game it stands on the page.
+  // Inside the menu the window leaves with it.
   const parent = document.querySelector<HTMLElement>('body > .main-menu') ?? document.body;
   return openRankingWindow(parent, places, {
     api: new RankedApi(client),

@@ -145,6 +145,7 @@ export const chtRanking = {
     sent: '檢舉已傳送，謝謝。',
     signedOut: '你已不再處於登入狀態。',
     tooMany: '檢舉次數過多，請稍後再試。',
+    notYet: '伺服器尚未收到這場比賽，請稍後再試。',
     failed: '檢舉未能傳送，請重試。',
   },
 };

@@ -49,9 +49,7 @@ function window(over: Partial<RankedResultDeps> = {}) {
     season: () => null,
     colourOf: () => null,
     watchReplay: null,
-    openRanking: vi.fn(),
-    openProfile: vi.fn(),
-    openMatch: vi.fn(),
+    report: vi.fn(),
     ...over,
   };
   const source = rankedResultSource(deps);
@@ -124,5 +122,31 @@ describe('the result of a ranked match', () => {
     at.session = { ...at.session, room: null, self: null, opponent: null };
     part.refresh();
     expect(points()).toHaveLength(2);
+  });
+
+  it('reports the opponent once, and still says so when the window opens again', () => {
+    const report = vi.fn<RankedResultDeps['report']>();
+    const { open } = window({ report });
+    const copy = messages().ranking.report;
+    const [button] = open().aside;
+    expect(button?.textContent).toBe(copy.open);
+    button?.click();
+    const [match, player, sent] = report.mock.lastCall ?? [];
+    expect([match, player]).toEqual(['m1', { id: 'account-Bjorn', name: 'Bjorn' }]);
+    sent?.();
+    const [again] = open().aside;
+    expect(again?.textContent).toBe(copy.sent);
+    again?.click();
+    expect(report).toHaveBeenCalledOnce();
+  });
+
+  it('reports nobody while it knows no opponent', () => {
+    const { at, open } = window();
+    at.session = { ...at.session, room: null, self: null, opponent: null };
+    const part = open();
+    expect(part.aside.map(({ hidden }) => hidden)).toEqual([true]);
+    at.session = { ...at.session, result: rated };
+    part.refresh();
+    expect(part.aside.map(({ hidden }) => hidden)).toEqual([false]);
   });
 });

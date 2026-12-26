@@ -3,7 +3,7 @@ import {
   MAX_RANKED_REPORT_NOTE,
   RANKED_REPORT_REASONS,
   type RankedMatch,
-  type RankedMatchPlayer,
+  type RankedPlayer,
   type RankedReportReason,
 } from '@open-northland/data';
 import { messages } from '@open-northland/i18n';
@@ -18,8 +18,17 @@ export function reportable({ players }: Pick<RankedMatch, 'players'>, viewer: st
 
 function failureText({ error }: Failure): string {
   const copy = messages().ranking.report;
-  if (error === 'signedOut') return copy.signedOut;
-  return error === 'rateLimited' ? copy.tooMany : copy.failed;
+  switch (error) {
+    case 'signedOut':
+      return copy.signedOut;
+    case 'rateLimited':
+      return copy.tooMany;
+    // The relay may still have to hand over a match that just ended.
+    case 'notFound':
+      return copy.notYet;
+    default:
+      return copy.failed;
+  }
 }
 
 let forms = 0;
@@ -28,7 +37,7 @@ let forms = 0;
 export function reportForm(
   api: Pick<RankedApi, 'report'>,
   match: string,
-  players: readonly RankedMatchPlayer[],
+  players: readonly Pick<RankedPlayer, 'id' | 'name'>[],
   { onSent, onClose }: { readonly onSent: () => void; readonly onClose: () => void },
 ): HTMLFormElement {
   const copy = messages().ranking.report;

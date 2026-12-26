@@ -145,6 +145,7 @@ export const chsRanking = {
     sent: '举报已发送，谢谢。',
     signedOut: '你已不再处于登录状态。',
     tooMany: '举报次数过多，请稍后再试。',
+    notYet: '服务器尚未收到这场比赛，请稍后再试。',
     failed: '举报未能发送，请重试。',
   },
 };

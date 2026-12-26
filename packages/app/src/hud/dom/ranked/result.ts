@@ -28,10 +28,14 @@ export interface RankedResultDeps {
   readonly colourOf: (seat: number) => string | null;
   /** Plays the recording of this device, or answers why it cannot; absent where there was no game. */
   readonly watchReplay: (() => Promise<string | null>) | null;
-  readonly openRanking: () => void;
-  readonly openProfile: (account: string) => void;
-  /** The match's page, where a player is reported. */
-  readonly openMatch: (match: string) => void;
+  /** Opens the report of a player of the match; `sent` runs once the server took it. */
+  readonly report: (match: string, player: ReportedPlayer, sent: () => void) => void;
+}
+
+export interface ReportedPlayer {
+  /** The account. */
+  readonly id: string;
+  readonly name: string;
 }
 
 /** A ranked match's part of the result window, while the window is open. */
@@ -69,10 +73,16 @@ interface LastRead {
   readonly model: RankedResultModel | null;
 }
 
+interface Kept {
+  last: LastRead | null;
+  counted: string | null;
+  reported: string | null;
+}
+
 export function rankedResultSource(deps: RankedResultDeps): RankedResultSource {
   /** What outlives a window: the last rows known, as the room takes the players with it, and the match
-   *  whose points were counted before the player's eyes. */
-  const kept: { last: LastRead | null; counted: string | null } = { last: null, counted: null };
+   *  whose points were counted before the player's eyes and the one whose opponent was reported. */
+  const kept: Kept = { last: null, counted: null, reported: null };
   const read = (): RankedResultModel | null => {
     const session = deps.session();
     const linkClosed = deps.linkClosed();
@@ -91,7 +101,7 @@ export function rankedResultSource(deps: RankedResultDeps): RankedResultSource {
 function openPart(
   deps: RankedResultDeps,
   read: () => RankedResultModel | null,
-  kept: { counted: string | null },
+  kept: Kept,
 ): RankedResultPart {
   const copy = messages().rankedGame.result;
   const ranking = messages().ranking;
@@ -123,11 +133,21 @@ function openPart(
       say(why);
     });
   });
-  const table = action(ranking.title, deps.openRanking);
   const report = action(ranking.report.open, () => {
     const model = read();
-    if (model !== null) deps.openMatch(model.matchId);
+    const opponent = opponentOf(model);
+    if (model === null || opponent === undefined) return;
+    const { matchId } = model;
+    deps.report(matchId, { id: opponent.account, name: opponent.nick }, () => {
+      kept.reported = matchId;
+    });
   });
+  const drawReport = (model: RankedResultModel | null): void => {
+    setHidden(report, opponentOf(model) === undefined);
+    const sent = model !== null && kept.reported === model.matchId;
+    report.disabled = sent;
+    write(report, sent ? ranking.report.sent : ranking.report.open);
+  };
 
   const cards = new Map<string, PlayerCard>();
   let drawn: RankedResultModel | null = null;
@@ -141,7 +161,7 @@ function openPart(
     drawn = model;
     stopCounting();
     const shown = model.rows.map((row) => {
-      const card = cards.get(row.nick) ?? playerCard(row, deps, scope.signal);
+      const card = cards.get(row.nick) ?? playerCard(row, deps.colourOf);
       cards.set(row.nick, card);
       card.update(row, model.note);
       return card;
@@ -168,13 +188,14 @@ function openPart(
   const refresh = (): void => {
     const model = read();
     if (model !== null) drawPlayers(model);
+    drawReport(model);
   };
   refresh();
 
   return {
     players,
     problem,
-    actions: [...(watchReplay === null ? [] : [replay]), table],
+    actions: watchReplay === null ? [] : [replay],
     aside: [report],
     speed: deps.speed === null ? null : formatRoomSpeed(deps.speed),
     title() {
@@ -199,6 +220,9 @@ function openPart(
   };
 }
 
+const opponentOf = (model: RankedResultModel | null): RankedResultRow | undefined =>
+  model?.rows.find(({ self }) => !self);
+
 /** Points of a rating, which nobody groups. */
 const points = (value: number): string => formatNumber(value, 0, 0, false);
 
@@ -217,11 +241,10 @@ interface PlayerCard {
   count(share: number): void;
 }
 
-/** One player: the name, which opens the profile, the nation, the points with their change, and the place. */
+/** One player: the name, the nation, the points with their change, and the place. */
 function playerCard(
-  { nick, account, self, seat, nation }: RankedResultRow,
-  { colourOf, openProfile }: RankedResultDeps,
-  signal: AbortSignal,
+  { nick, self, seat, nation }: RankedResultRow,
+  colourOf: RankedResultDeps['colourOf'],
 ): PlayerCard {
   const copy = messages().rankedGame.result;
   const box = element('section', 'on-ranked-result__player');
@@ -229,12 +252,8 @@ function playerCard(
   const colour = element('span', 'on-ranked-result__colour');
   const swatch = seat === null ? null : colourOf(seat);
   if (swatch !== null) colour.style.background = swatch;
-  const name = button('on-ranked-result__name');
-  const bare = element('bdi', '');
-  bare.textContent = nick;
-  name.append(bare);
-  name.setAttribute('aria-label', formatMessage(copy.profile, { nick: isolated(nick) }));
-  name.addEventListener('click', () => openProfile(account), { signal });
+  const name = element('bdi', 'on-ranked-result__name');
+  name.textContent = nick;
   const about = element('span', 'on-ranked-result__about');
   about.textContent = [...(self ? [copy.you] : []), ...(nation === null ? [] : [tribeName(nation)])].join(
     ' · ',

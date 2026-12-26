@@ -1,5 +1,5 @@
-/* The ranking window (window.ts) in the look of bronze.css: a screen of its own over the menu, a room or
-   a finished game. Its lists scroll inside it, so the head and the filters stay. */
+/* The ranking window (window.ts) in the look of bronze.css: a screen of its own over the menu or a room.
+   Its lists scroll inside it, so the head and the filters stay. */
 
 .ranking-window {
   width: 100vw;
@@ -951,6 +951,32 @@
   gap: calc(var(--u) * 14);
   padding: calc(var(--u) * 18) calc(var(--u) * 20);
   box-shadow: none;
+}
+
+/* The form alone, over the result of a match (matches/report-dialog.ts). */
+.ranking-report-window {
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.ranking-report-window::backdrop {
+  background: rgb(6 10 16 / 0.66);
+}
+
+.ranking-report-window > .ranking {
+  position: static;
+  padding: 0;
+  background: none;
+}
+
+.ranking-report-window .ranking-report {
+  overflow-y: auto;
+  width: min(100vw - 24px, calc(var(--u) * 520));
+  max-height: calc(100vh - 24px);
 }
 
 .ranking-report__choices {

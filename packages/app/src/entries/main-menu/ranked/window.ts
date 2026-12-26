@@ -1,5 +1,4 @@
 import { messages } from '@open-northland/i18n';
-import { FIELD_KEYS_ATTRIBUTE } from '@open-northland/ui/hotkeys';
 import { holdsText, node } from '../dom.js';
 import { menuSettings } from '../settings/state.js';
 import type { RankingContext, RankingPage, RankingPlace } from './context.js';
@@ -22,9 +21,9 @@ export interface RankingWindow {
 let windows = 0;
 
 /**
- * The ranking as one window over whatever opened it: the menu, a room, whose seat stays taken, or a
- * finished game. A page opened from another stands over it, and the way back finds it as it was. It opens
- * on the last of `places`, as if each were opened from the one before.
+ * The ranking as one window over whatever opened it: the menu or a room, whose seat stays taken. A page
+ * opened from another stands over it, and the way back finds it as it was. It opens on the last of `places`,
+ * as if each were opened from the one before.
  */
 export function openRankingWindow(
   parent: HTMLElement,
@@ -40,8 +39,6 @@ export function openRankingWindow(
   const dialog = node('dialog', 'ranking-window');
   const root = node('div', 'main-menu ranking');
   root.style.setProperty('--ui-factor', String(menuSettings().uiScaleFactor));
-  // The game under the window hears none of the keys pressed in it.
-  root.setAttribute(FIELD_KEYS_ATTRIBUTE, '');
   const head = node('header', 'ranking-head');
   const back = node('button', 'main-menu__back');
   back.type = 'button';

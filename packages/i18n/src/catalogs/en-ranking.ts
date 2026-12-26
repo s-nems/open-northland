@@ -145,6 +145,7 @@ export const enRanking = {
     sent: 'Report sent. Thank you.',
     signedOut: 'You are no longer signed in.',
     tooMany: 'Too many reports. Try again later.',
+    notYet: 'The server does not have this match yet. Try again in a moment.',
     failed: 'The report was not sent. Try again.',
   },
 } as const;
