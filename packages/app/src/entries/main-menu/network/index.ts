@@ -3,10 +3,8 @@ import { pageApi } from '@open-northland/client-shell/api/page';
 import { RankedApi } from '@open-northland/client-shell/api/ranked';
 import { errorText } from '@open-northland/client-shell/diag/error-text';
 import { nextPaint } from '@open-northland/client-shell/next-paint';
-import { patchStoredSettings, readStoredSettings } from '@open-northland/client-shell/settings/store';
-import { requireServedContent } from '@open-northland/content/map/loader';
-import { apiBaseUrl, loadMapSources, playableMapSources } from '@open-northland/content/map-source/index';
-import { type MapSelectItem, mapSourceItem } from '@open-northland/content/map-source/listing';
+import { patchStoredSettings } from '@open-northland/client-shell/settings/store';
+import type { MapSelectItem } from '@open-northland/content/map-source/listing';
 import {
   MAP_DELIVERY_PATIENCE_MINUTES,
   MapFilesDamagedError,
@@ -14,10 +12,9 @@ import {
   MapNotDeliveredError,
   type MapVerifyNotice,
 } from '@open-northland/content/transfer/index';
-import { type MapText, RANKED_REGIONS, rankedRelayAt } from '@open-northland/data';
+import { RANKED_REGIONS, rankedRelayAt } from '@open-northland/data';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { type ClosingCode, MAX_NICK_LENGTH, type RoomView } from '@open-northland/net-protocol';
-import { diag } from '@open-northland/platform/log';
 import type { LaunchEntry } from '../../../launch.js';
 import { type ConnectionEvent, NetworkConnection, type TimedLinkReport } from '../../../net/connection.js';
 import { type RelayMapRequest, relayMapRequest } from '../../../net/map-request.js';
@@ -38,15 +35,15 @@ import { screenHead } from '../screen-head.js';
 import { roomAssets } from './assets.js';
 import { connectionBar } from './connection-bar.js';
 import { createRoomCard } from './create-card.js';
-import { type PreparedRoomGame, prepareRoomGame } from './creation.js';
 import { networkEntry } from './entry/index.js';
 import { type EntryTicket, entryTicketFor } from './entry/ticket.js';
 import { roomGamePick } from './game-pick.js';
 import { networkHall } from './hall/index.js';
 import { type HallRoom, isOwnLine, type OwnNames } from './hall/model.js';
 import { roomMapChange } from './map-change.js';
-import { openingMaps } from './map-pick.js';
-import { overtakenRefusal, relayAddress, validNetworkNick, worldTitle } from './model.js';
+import { overtakenRefusal, relayAddress, validNetworkNick } from './model.js';
+import { prepareOpeningGame } from './opening-game.js';
+import { ownMaps } from './own-maps.js';
 import { button } from './parts.js';
 import { ownRankingCard } from './ranked/own-card.js';
 import { type RankedPlay, rankedPlay } from './ranked/play.js';
@@ -173,21 +170,16 @@ export function networkScreen(
   /** What the next `left` says instead of `copy.left`: the relay explains a removal just before it. */
   let leftNotice: string | null = null;
 
-  /** Map names for the room header; a room shown before the listing answers names its map by id. */
-  let mapNames: ReadonlyMap<string, MapText | undefined> = new Map();
-  let mapPreviews: ReadonlyMap<string, MapSelectItem> = new Map();
-  const loadMapNames = (): void => {
-    const api = apiBaseUrl();
-    void loadMapSources().then((sources) => {
-      mapNames = new Map(sources.map((source) => [source.entry.id, source.entry.name]));
-      mapPreviews = new Map(sources.map((source) => [source.entry.id, mapSourceItem(source, api)]));
-      const current = connection;
-      if (disposed) return;
-      hall.repaintRooms();
-      if (room !== null && current?.client.room) room.update(current.client.room, current.connected);
-    });
-  };
-  loadMapNames();
+  const maps = ownMaps(() => {
+    if (disposed) return;
+    hall.repaintRooms();
+    refreshRoom();
+  });
+  /** Shows the room as the relay has it, beside what else is known by now. */
+  function refreshRoom(): void {
+    const view = connection?.client.room;
+    if (room !== null && view != null) room.update(view, connection?.connected === true);
+  }
 
   const notice = (text: string, action: HTMLElement | null = null): void => {
     status.textContent = text;
@@ -276,7 +268,7 @@ export function networkScreen(
     linked,
     self: ownNames,
     official: () => ({ here: here(), notHere: play.status() === 'notHere' }),
-    worldTitle: (world) => worldTitle(world, mapNames),
+    worldTitle: (world) => maps.title(world),
     pings: regions,
     join(target, password) {
       if (!busy) void joinRoom(target, password);
@@ -288,8 +280,7 @@ export function networkScreen(
   head.append(playerAccount.element);
   /** The card of a map: from this player's own lists, else from the copy the room delivered. */
   const mapItemOf = (mapId: string): MapSelectItem | null =>
-    mapPreviews.get(mapId) ?? (assets?.verifiedMap()?.mapId === mapId ? assets.mapListing() : null);
-  const mapTitle = (mapId: string): string => worldTitle({ kind: 'map', mapId }, mapNames);
+    maps.card(mapId) ?? (assets?.verifiedMap()?.mapId === mapId ? assets.mapListing() : null);
   const play = services.ranked(
     () => {
       if (connection === null || !entered) return null;
@@ -392,8 +383,7 @@ export function networkScreen(
     hall.showRelay();
     hall.repaintRooms();
     create.offerRanked(play.status() === 'open');
-    const view = connection?.client.room;
-    if (room !== null && view != null) room.update(view, connection?.connected === true);
+    refreshRoom();
   }
   function closeProfile(): void {
     profile?.close();
@@ -785,7 +775,7 @@ export function networkScreen(
       client: current.client,
       regionLine,
       mapItem: mapItemOf,
-      mapTitle,
+      mapTitle: (mapId) => maps.title({ kind: 'map', mapId }),
       peaceMinutes: play.peaceMinutes,
       news: play.news,
       openProfile: showProfile,
@@ -812,7 +802,7 @@ export function networkScreen(
       onChangeMap: openPicker,
       rejoin: enteredStartedRoom ? launchGame : null,
       onRetryCompatibility: () => assets?.retry(),
-      worldTitle: (world) => worldTitle(world, mapNames, assets?.verifiedMap() ?? null),
+      worldTitle: (world) => maps.title(world, assets?.verifiedMap()),
     });
   }
 
@@ -958,7 +948,7 @@ export function networkScreen(
       giveUpAsking();
       if (room !== null || here() === null) notice(copy.reconnecting);
     }
-    if (current.client.room) room?.update(current.client.room, current.connected);
+    refreshRoom();
     sync();
   }
   /** What waited for this relay's answer gets none any more. The way to another relay goes on. */
@@ -1049,19 +1039,10 @@ export function networkScreen(
     connection = next;
     mapRequest = relayMapRequest(next.client);
     setup = rankedSetup({ client: next.client, onFailed: failure });
-    assets = services.assets(
-      next.client,
-      failure,
-      { verifyNotice },
-      () => {
-        const current = connection;
-        if (room && current?.client.room) room.update(current.client.room, current.connected);
-      },
-      () => {
-        loadMapNames();
-        feedSetup();
-      },
-    );
+    assets = services.assets(next.client, failure, { verifyNotice }, refreshRoom, () => {
+      maps.load();
+      feedSetup();
+    });
     unsubscribe = next.subscribe(observe);
   }
   /** Goes on with `next`, on which the player is in, in place of the connection the screen had: in the room they
@@ -1196,22 +1177,3 @@ const SEAT_TRIES = 3;
 const REPLACED: ClosingCode = 'replaced';
 /** Whether another connection took over whom this one was for. */
 const isReplaced = ({ reason }: TimedLinkReport): boolean => reason === REPLACED;
-
-/** The game a new room opens on: the map its creator last hosted, else the first one listed whose files
- *  prove playable, since the room is there to pick another. */
-async function prepareOpeningGame(params: URLSearchParams): Promise<PreparedRoomGame> {
-  // What no map can do without fails once here, not for each map.
-  await requireServedContent();
-  const api = apiBaseUrl();
-  const maps = (await playableMapSources()).map((source) => mapSourceItem(source, api));
-  let failure: unknown = new Error(messages().network.noMaps);
-  for (const mapId of openingMaps(maps, readStoredSettings().netHostedMap)) {
-    try {
-      return await prepareRoomGame({ kind: 'map', mapId }, params);
-    } catch (error) {
-      diag.warn('net', 'a new room cannot open on a map', { mapId, error: errorText(error) });
-      failure = error;
-    }
-  }
-  throw failure;
-}
