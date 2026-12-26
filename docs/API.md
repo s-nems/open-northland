@@ -321,9 +321,9 @@ a privacy note to read and a backup of the database.
 
 Without accounts:
 
-- `features` answers `accounts: false`, and the game shows no way to sign in. Every other account route
-  answers `notOffered`, and nobody is signed in, whatever session they bring. So there are no tickets and no
-  reports about players either.
+- `features` answers `accounts: false`, and the game shows no way to sign in. Every other account route, the tickets and
+  the reports about players answer `notOffered`, whatever session comes along. It is not `signedOut`, at which the
+  desktop app would forget its session.
 - The official relays hear of it with their next sync and [let everybody in by a nick](NETWORK.md#official-relays-and-accounts).
 - No ranked match can start: `config` says `open: false`, and the relays hear `accepting: false` whatever `ranked.json`
   says, so they answer `rankedClosed`. The ladder and the matches stay, and so do the catalogue, the bug reports and

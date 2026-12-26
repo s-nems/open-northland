@@ -7,6 +7,7 @@ export const REQUEST_ERROR_STATUS: Readonly<Record<RequestError['error'], number
   signedOut: 401,
   originNotAllowed: 403,
   notFound: 404,
+  notOffered: 404,
   methodNotAllowed: 405,
   bodyTooLarge: 413,
   bodyNotJson: 415,

@@ -88,6 +88,16 @@ describe('the session of the desktop app', () => {
     await expect(left.account.request(SERVER, post('/v1/auth/logout'))).resolves.toEqual({ status: 204 });
     expect(left.stored()).toBeNull();
   });
+
+  it('keeps the token while the accounts of the server are switched off', async () => {
+    const session = { server: SERVER, token: 'token' };
+    const off = shell(() => [404, { error: 'notOffered' }], session);
+    for (const path of ['/v1/ranked/tickets', '/v1/auth/logout']) {
+      const answer = { status: 404, body: { error: 'notOffered' } };
+      await expect(off.account.request(SERVER, post(path))).resolves.toEqual(answer);
+    }
+    expect(off.stored()).toEqual(session);
+  });
 });
 
 describe('signing in through the browser', () => {

@@ -142,6 +142,8 @@ export class Auth {
 
   /** Who the request comes from; refuses one from nobody. */
   requireSession(request: IncomingMessage): Session {
+    // Not `signedOut`, at which a client that holds a token drops it: the session goes on with the accounts.
+    if (!this.enabled) throw refused({ error: 'notOffered' });
     const session = this.sessionOf(request);
     // The cookie stays: this may be a late answer to a page that has signed in again since.
     if (session === null) throw refused({ error: 'signedOut' });
@@ -237,7 +239,7 @@ function switchedOff(route: JsonRoute): JsonRoute {
     ...route,
     takesBody: false,
     handle: () => {
-      throw accountRefused({ error: 'notOffered' });
+      throw refused({ error: 'notOffered' });
     },
   };
 }

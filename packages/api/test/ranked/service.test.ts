@@ -18,7 +18,7 @@ describe('ranked play on a server whose accounts are switched off', () => {
   });
   afterEach(() => server.close());
 
-  it('gives no ticket and takes no report, also from a session of before', async () => {
+  it('gives no ticket and takes no report, and does not call a session of before ended', async () => {
     const token = server.signIn(ann);
     const calls = [
       ['/v1/ranked/tickets', { for: 'entry', address: 'wss://eu.example' }],
@@ -27,9 +27,10 @@ describe('ranked play on a server whose accounts are switched off', () => {
     ] as const;
     for (const [path, body] of calls) {
       const answer = await server.call('POST', path, body, token);
-      expect([answer.status, await answer.json()], path).toEqual([401, { error: 'signedOut' }]);
+      expect([answer.status, await answer.json()], path).toEqual([404, { error: 'notOffered' }]);
     }
     expect(server.ranked.reports.list({ match: null, player: null }, 1)).toEqual([]);
+    expect(server.database.all('SELECT account_id AS id FROM sessions')).toEqual([{ id: ann }]);
   });
 
   it('is closed for the relays and the game, and the ladder stays', async () => {

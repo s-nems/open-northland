@@ -17,7 +17,6 @@ import {
   SessionsAnswer,
   type SetEmailRequest,
   SignedInAnswer,
-  SignedInError,
 } from '@open-northland/data';
 import { type ApiCall, type ApiClient, type ApiResult, NO_ANSWER } from './client.js';
 import type { OutsideDoor, OutsideOptions, OutsideSignIn } from './outside.js';
@@ -65,12 +64,7 @@ export class PlayerAccount {
 
   constructor(private readonly deps: PlayerAccountDeps) {
     this.client = deps.client;
-    this.client.onRefusal('signedOut', () => {
-      // A server whose accounts were switched off since knows nobody either.
-      const ended = this.name !== null;
-      this.become(null);
-      if (ended) this.askAgain();
-    });
+    this.client.onRefusal('signedOut', () => this.become(null));
     this.client.onRefusal('notOffered', () => this.askAgain());
   }
 
@@ -125,7 +119,7 @@ export class PlayerAccount {
       method: 'GET',
       path: '/v1/auth/me',
       answer: AccountAnswer,
-      refusal: SignedInError,
+      refusal: RequestError,
     });
     if (asked.ok) return { ok: true, value: this.become(asked.value.account) };
     const { error } = asked;

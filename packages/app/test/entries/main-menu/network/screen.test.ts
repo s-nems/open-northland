@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { RankedApi } from '@open-northland/client-shell/api/ranked';
 import * as storeBrowser from '@open-northland/client-shell/runtime/save-load/store-browser';
 import * as mapSources from '@open-northland/content/map-source/index';
 import { verifiedMapListing, verifyMapDocuments } from '@open-northland/content/transfer/index';
@@ -14,6 +15,7 @@ import {
   textsDocument,
 } from '../../../../../content/test/support/catalog-maps.js';
 import { decodedTerrain } from '../../../../../content/test/support/world-maps.js';
+import { entryTicketFor } from '../../../../src/entries/main-menu/network/entry/ticket.js';
 import type {
   NetworkScreenServices,
   networkScreen,
@@ -587,11 +589,18 @@ describe('the way onto an official relay', () => {
 
     it('off: asks a player who gets no ticket any more for a nick', async () => {
       const on = { accounts: true };
-      const me = () => (on.accounts ? ok({ account: OGAR }) : refuse('notOffered'));
-      const player = playerOver(switching(on, { '/v1/auth/me': me }), null, OGAR).account;
+      const { account: player, client } = playerOver(
+        switching(on, {
+          '/v1/auth/me': () => (on.accounts ? ok({ account: OGAR }) : refuse('notOffered')),
+          '/v1/ranked/tickets': () => refuse('notOffered'),
+        }),
+        null,
+        OGAR,
+      );
+      const api = new RankedApi(client);
       const { screen, text } = official([], {
         account: () => player,
-        entryTicket: async () => NO_SESSION,
+        entryTicket: (address) => entryTicketFor(address, { account: player, api }),
       });
       await vi.waitFor(() => expect(player.offered).toBe(true));
       on.accounts = false;

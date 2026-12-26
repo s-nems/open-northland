@@ -13,7 +13,7 @@ export type EntryTicket =
       readonly ok: false;
       /** A whole sentence for the player. */
       readonly text: string;
-      /** Nobody is signed in, or not any more. */
+      /** Nobody is signed in any more, or the server has its accounts switched off by now. */
       readonly signedOut: boolean;
       /** The account is good on other relays, not on the one asked about. */
       readonly relayUnknown: boolean;
@@ -47,7 +47,7 @@ function refused(error: ApiRefusal<RankedTicketError>): EntryTicket {
   return {
     ok: false,
     text: wordsOf(error),
-    signedOut: error.error === 'signedOut',
+    signedOut: error.error === 'signedOut' || error.error === 'notOffered',
     relayUnknown: error.error === 'relayUnknown',
   };
 }
@@ -57,6 +57,8 @@ function wordsOf(error: ApiRefusal<RankedTicketError>): string {
   switch (error.error) {
     case 'relayUnknown':
       return network.entry.unknownServer;
+    case 'notOffered':
+      return network.entry.accountsOff;
     // Answers to a ranked ticket alone.
     case 'rankedBanned':
     case 'rankedClosed':

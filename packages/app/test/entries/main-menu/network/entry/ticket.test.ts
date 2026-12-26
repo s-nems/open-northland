@@ -47,6 +47,12 @@ it('says why there is none, and whether a sign-in or another relay would help', 
     signedOut: true,
     relayUnknown: false,
   });
+  await expect(refused({ error: 'notOffered' })).resolves.toEqual({
+    ok: false,
+    text: network.entry.accountsOff,
+    signedOut: true,
+    relayUnknown: false,
+  });
   await expect(refused({ error: 'relayUnknown' })).resolves.toEqual({
     ok: false,
     text: network.entry.unknownServer,

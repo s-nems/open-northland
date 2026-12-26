@@ -1,5 +1,6 @@
 import { emailAddress } from '@open-northland/data';
 import type { GiveBack } from '../../http/client-limits.js';
+import { refused } from '../../http/refusal.js';
 import { errorMessage } from '../../log.js';
 import type { Mail, Mailer } from '../../mail/mailer.js';
 import type { Auth } from '../auth.js';
@@ -7,7 +8,7 @@ import { accountRefused } from '../refusals.js';
 
 /** The way mail goes out; refuses the request on a server without one. */
 export function offeredMailer(auth: Auth): Mailer {
-  if (auth.mailer === null) throw accountRefused({ error: 'notOffered' });
+  if (auth.mailer === null) throw refused({ error: 'notOffered' });
   return auth.mailer;
 }
 

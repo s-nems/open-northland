@@ -51,7 +51,7 @@ export function outsideRoutes(
 ): readonly JsonRoute[] {
   const offered = (name: string | undefined): OutsideProvider => {
     const provider = auth.provider(name ?? '');
-    if (provider === null) throw accountRefused({ error: 'notOffered' });
+    if (provider === null) throw refused({ error: 'notOffered' });
     return provider;
   };
 
