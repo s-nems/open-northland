@@ -14,7 +14,6 @@ export interface RankedSkill {
 export const RANKED_NEWCOMER: RankedSkill = { rating: RANKED_START_RATING, deviation: 150 };
 /** Where many games lead: it keeps a regular player's points moving, about 10 a game against an equal. */
 export const RANKED_LEAST_DEVIATION = 60;
-const MAX_DEVIATION = 350;
 /** Rating points in one unit of Glicko-2's own scale. */
 const SCALE = 173.7178;
 const VOLATILITY = 0.06;
@@ -24,8 +23,7 @@ const VARIANCE_PER_MS = (PERIODS_PER_DAY * (VOLATILITY * SCALE) ** 2) / DAY_MS;
 
 /** The skill after a time without games, which only makes it less certain. */
 export function restedSkill({ rating, deviation }: RankedSkill, idleMs: number): RankedSkill {
-  const grown = Math.sqrt(deviation ** 2 + Math.max(0, idleMs) * VARIANCE_PER_MS);
-  return { rating, deviation: Math.min(MAX_DEVIATION, grown) };
+  return { rating, deviation: Math.sqrt(deviation ** 2 + Math.max(0, idleMs) * VARIANCE_PER_MS) };
 }
 
 /** `mine` after a game against `theirs`, both as rested at its end. */
