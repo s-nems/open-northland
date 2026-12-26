@@ -6,9 +6,11 @@ import {
   MAX_PLAYERS,
   ownerOf,
   type PlayerTradeOffer,
+  playerBit,
   playerTradeOffers,
   removePlayerTradeOffer,
   removePlayerTradeOffers,
+  storeSharedWith,
   TRADE_LIMIT_NONE,
   UnderConstruction,
   Upgrading,
@@ -103,7 +105,8 @@ export function canPostPlayerTradeOffer(
 }
 
 /** Post `spec` at `house`, or refuse when the house cannot carry it. Each mutual friend of the owner
- *  gets one `tradeOfferPosted` notice naming the new offer. */
+ *  who does not already have the house shared gets one `tradeOfferPosted` notice naming the new offer;
+ *  a friend the house is shared with works it as an own house and cannot pick the offer. */
 export function postPlayerTradeOffer(
   world: World,
   ctx: SystemContext,
@@ -126,6 +129,7 @@ export function postPlayerTradeOffer(
   for (let player = 0; player < MAX_PLAYERS; player += 1) {
     if (player === owner) continue;
     if (!alliedPlayers(world, owner, player)) continue;
+    if ((storeSharedWith(world, house) & playerBit(player)) !== 0) continue;
     ctx.events.emit({
       kind: 'tradeOfferPosted',
       player,

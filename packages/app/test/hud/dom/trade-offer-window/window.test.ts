@@ -178,6 +178,31 @@ describe('trade offer window', () => {
     });
   });
 
+  it('names the chosen goods in the summary and toggles unlimited with the infinity button', () => {
+    const h = setup();
+    h.window.open(HOUSE);
+    h.pick('give', 'Wood');
+    h.pick('take', 'Planks');
+    const names = [...h.plane.querySelectorAll('.on-trade-offer-pick__good')].map((node) => node.textContent);
+    expect(names).toEqual(['Wood', 'Planks']);
+
+    const infinity = h.button('.on-trade-offer-unlimited');
+    expect(infinity.getAttribute('aria-pressed')).toBe('false');
+    infinity.click();
+    expect(infinity.getAttribute('aria-pressed')).toBe('true');
+    infinity.click();
+    expect(infinity.getAttribute('aria-pressed')).toBe('false');
+    infinity.click();
+    h.button('.on-trade-offer-footer .on-button--accent').click();
+    expect(h.postTradeOffer).toHaveBeenCalledWith(HOUSE, {
+      giveGood: WOOD,
+      giveAmount: 1,
+      takeGood: PLANK,
+      takeAmount: 1,
+      count: 0,
+    });
+  });
+
   it('closes when the house stops being postable and names the open-offer limit when it is full', () => {
     const h = setup();
     h.window.open(HOUSE);

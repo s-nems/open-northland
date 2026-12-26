@@ -38,6 +38,7 @@ import { carriesBetweenCartAndDoor } from '../vehicles/hauling-cart.js';
 import { tradeVehicleStock, vehicleLineCap, vehicleStockGood } from '../vehicles/stock.js';
 import { activeOffer, type TradeOffer } from './agreements.js';
 import { sameFoodClass } from './goods.js';
+import { routeCrossesSea } from './ship.js';
 
 // Where a trader's route goods ride: the hold of the hauling cart it pulls as its tool, else its own
 // hands, one unit a trip (owner's choice; the original's trader commands a cart and idles without one).
@@ -480,20 +481,44 @@ export function unloadTraderHold(
   grantTradeExperience(world, ctx, trader);
 }
 
-/** Units of `good`'s food class in the trader's hold (hands and cart together). */
-function holdClassUnits(world: World, ctx: SystemContext, trader: Entity, good: number): number {
-  const hold = traderHoldOf(world, ctx, trader);
+/** Units of `good`'s food class in `hold`. */
+function holdClassUnits(ctx: SystemContext, hold: TraderHold, good: number): number {
   let total = 0;
   for (const [aboard, amount] of hold.entries) if (sameFoodClass(ctx, aboard, good)) total += amount;
   return total;
 }
 
-/** Remove `units` of `good`'s class from the trader's hold, hands first then cart lines. Returns the
- *  units actually removed. */
+/** The hold a player-offer exchange reads and moves: on a sea-crossing route the pinned ship's hold
+ *  with the near hold, matching the hold the trade decisions read; else the near hold alone. */
+interface ExchangeHold {
+  readonly hold: TraderHold;
+  readonly near: TraderHold;
+  readonly ship: Entity | null;
+  readonly shipHold: TraderHold | null;
+}
+
+function exchangeHoldOf(world: World, ctx: SystemContext, trader: Entity): ExchangeHold {
+  const near = traderHoldOf(world, ctx, trader);
+  const ship = world.tryGet(trader, TradeShip)?.vehicle;
+  if (
+    ship === undefined ||
+    ctx.terrain === undefined ||
+    !routeCrossesSea(world, { content: ctx.content, terrain: ctx.terrain }, ctx.terrain, trader)
+  ) {
+    return { hold: near, near, ship: null, shipHold: null };
+  }
+  const ferry: FerryHold | null = ferryHoldOf(world, ctx, near, ship);
+  if (ferry === null) return { hold: near, near, ship: null, shipHold: null };
+  return { hold: ferry, near, ship, shipHold: ferry.aboard };
+}
+
+/** Remove `units` of `good`'s class from the trader's hold, hands first, then cart lines, then the
+ *  pinned ship's lines. Returns the units actually removed. */
 function removeHoldClass(
   world: World,
   ctx: SystemContext,
   trader: Entity,
+  ship: Entity | null,
   good: number,
   units: number,
 ): number {
@@ -506,16 +531,53 @@ function removeHoldClass(
     remaining -= take;
   }
   if (cart !== null && remaining > 0) {
-    const stock = world.get(cart, VehicleStock);
-    for (const [lineGood, line] of vehicleStockEntries(stock)) {
-      if (remaining <= 0) break;
-      if (line.current <= 0 || !sameFoodClass(ctx, lineGood, good)) continue;
-      const take = Math.min(remaining, line.current);
-      const moved = tradeVehicleStock(world, cart, ctx.content, lineGood, -take);
-      remaining -= Math.max(0, -moved);
-    }
+    remaining -= removeVehicleClass(world, ctx, cart, good, remaining);
+  }
+  if (ship !== null && remaining > 0) {
+    remaining -= removeVehicleClass(world, ctx, ship, good, remaining);
   }
   return units - remaining;
+}
+
+function removeVehicleClass(
+  world: World,
+  ctx: SystemContext,
+  vehicle: Entity,
+  good: number,
+  units: number,
+): number {
+  const stock = world.get(vehicle, VehicleStock);
+  let remaining = units;
+  for (const [lineGood, line] of vehicleStockEntries(stock)) {
+    if (remaining <= 0) break;
+    if (line.current <= 0 || !sameFoodClass(ctx, lineGood, good)) continue;
+    const take = Math.min(remaining, line.current);
+    const moved = tradeVehicleStock(world, vehicle, ctx.content, lineGood, -take);
+    remaining -= Math.max(0, -moved);
+  }
+  return units - remaining;
+}
+
+/** Add `units` of `good` to the trader's hold, near hold first, then the pinned ship's lines. */
+function addExchangeGoods(
+  world: World,
+  ctx: SystemContext,
+  trader: Entity,
+  ship: Entity | null,
+  good: number,
+  units: number,
+): boolean {
+  const near = traderHoldOf(world, ctx, trader);
+  let remaining = units;
+  if (remaining > 0 && near.room > 0 && near.carries(good)) {
+    const moved = moveThroughHold(world, ctx, trader, good, Math.min(remaining, near.room));
+    remaining -= Math.max(0, moved);
+  }
+  if (remaining > 0 && ship !== null) {
+    const moved = tradeVehicleStock(world, ship, ctx.content, good, remaining);
+    remaining -= Math.max(0, moved);
+  }
+  return remaining === 0;
 }
 
 /**
@@ -523,7 +585,8 @@ function removeHoldClass(
  * `giveAmount` of its give good and takes the whole `takeAmount` of the offer's take good; the house's
  * stock loses the take good and gains the give good. Nothing moves unless every check holds. A
  * successful exchange consumes one exchange of the offer, records the goods traded and trains the
- * trader.
+ * trader. The hold is the one the trade decisions read, the pinned ship's included on a sea route, and
+ * the house's goods stop at its owner's storage minimum.
  */
 function settlePlayerOfferExchange(
   world: World,
@@ -536,22 +599,27 @@ function settlePlayerOfferExchange(
   const current = activeOffer(world, ctx, trader, route);
   if (current === undefined || current.source !== 'player' || current.id !== offered.id) return;
   const { giveGood, giveAmount, takeGood, takeAmount } = current;
-  const hold = traderHoldOf(world, ctx, trader);
+  const { hold, near, ship, shipHold } = exchangeHoldOf(world, ctx, trader);
   if (hold.capacity < Math.max(giveAmount, takeAmount)) return;
   if (hold.load - giveAmount + takeAmount > hold.capacity) return;
   const takenForm = edibleGoodFormOf(ctx.content, takeGood);
   if (!hold.carries(takenForm)) return;
-  if (holdClassUnits(world, ctx, trader, giveGood) < giveAmount) return;
-  if (stockOf(world, house, takeGood) < takeAmount) return;
+  if (holdClassUnits(ctx, hold, giveGood) < giveAmount) return;
+  const houseTake = stockOf(world, house, takeGood);
+  if (houseTake < takeAmount) return;
+  if (cappedByStorageMinimum(world, ctx, house, takeGood, houseTake) < takeAmount) return;
   if (roomFor(world, ctx, house, giveGood) < giveAmount) return;
-  const removed = removeHoldClass(world, ctx, trader, giveGood, giveAmount);
-  if (removed !== giveAmount) return;
-  const cart = haulingCartOf(world, ctx, trader);
-  if (cart !== null) {
-    if (tradeVehicleStock(world, cart, ctx.content, takenForm, takeAmount) !== takeAmount) return;
-  } else {
-    addCarry(world, trader, takenForm, takeAmount);
+  // Physical room after the swap, so nothing moves half way when the load is split with the ship.
+  const fromNear = Math.min(giveAmount, holdClassUnits(ctx, near, giveGood));
+  const fromShip = giveAmount - fromNear;
+  if (fromShip > 0 && (shipHold === null || holdClassUnits(ctx, shipHold, giveGood) < fromShip)) {
+    return;
   }
+  const roomAfter = near.room + fromNear + (ship === null ? 0 : (shipHold?.room ?? 0) + fromShip);
+  if (roomAfter < takeAmount) return;
+  const removed = removeHoldClass(world, ctx, trader, ship, giveGood, giveAmount);
+  if (removed !== giveAmount) return;
+  if (!addExchangeGoods(world, ctx, trader, ship, takenForm, takeAmount)) return;
   setStockAmount(world, house, takeGood, stockOf(world, house, takeGood) - takeAmount);
   setStockAmount(world, house, giveGood, stockOf(world, house, giveGood) + giveAmount);
   consumePlayerTradeOffer(world, current.id);

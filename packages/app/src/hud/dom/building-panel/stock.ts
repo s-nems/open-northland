@@ -4,6 +4,7 @@ import { stockAmount } from '@open-northland/ui/parts/amount';
 import { createCategoryTabs } from '@open-northland/ui/parts/category-tabs';
 import { element, removeAttribute, setAttribute, setClass, setHidden } from '@open-northland/ui/parts/dom';
 import { meterFill } from '@open-northland/ui/parts/meter-row';
+import { createRoundButton } from '@open-northland/ui/parts/round-button';
 import { createSection } from '@open-northland/ui/parts/section';
 import {
   keptRanking,
@@ -47,7 +48,12 @@ export function createStockSection(
   onLayout: () => void,
 ): StockSection {
   const sharing = createSharingFold(deps, onLayout);
-  const title = createSection(sharing.control);
+  const offer = createRoundButton('ledger', () => {
+    if (shown?.tradeOfferPostable === true) deps.windows.tradeOffer?.(shown.entityId);
+  });
+  const controls = element('span', 'on-section__group');
+  controls.append(offer.element, sharing.control);
+  const title = createSection(controls);
   let tab = 0;
   let shown: BuildingPanelModel | null = null;
   const tabs = createCategoryTabs(
@@ -210,7 +216,14 @@ export function createStockSection(
       shown = model;
       setHidden(root, model.stock.length === 0);
       if (model.stock.length === 0) return;
-      title.update(messages().hud.buildingPanel.stock);
+      const panelCopy = messages().hud.buildingPanel;
+      title.update(panelCopy.stock);
+      const canOffer = model.tradeOfferPostable && deps.windows.tradeOffer !== undefined;
+      offer.update(
+        canOffer
+          ? { face: { glyph: GLYPH.scales }, label: panelCopy.offerNew, tooltip: panelCopy.offerNew }
+          : null,
+      );
       sharing.update(model, fresh);
       if (fresh) {
         tab = OVERVIEW_TAB;

@@ -42,7 +42,11 @@ import { fetchAtCart, fetchHaulingCart, stowAtCart } from '../settlers/drives/ec
 import type { PlannerContext } from '../settlers/planner/context.js';
 import { QUALIFIES } from '../settlers/targets/cell-index.js';
 import { interactionCell, unclaimedStockOf } from '../settlers/targets/index.js';
-import { LendableTally, storageLendable } from '../settlers/targets/stores/storage-reserve.js';
+import {
+  cappedByStorageMinimum,
+  LendableTally,
+  storageLendable,
+} from '../settlers/targets/stores/storage-reserve.js';
 import { isUnreachableGoal, unreachableGoals } from '../settlers/unreachable-goals.js';
 import { navigationLimitFor, rankFromNode } from '../signposts/index.js';
 import { settlementReachAt } from '../signposts/settlement-reach.js';
@@ -556,7 +560,8 @@ function decideExchange(
 }
 
 /** At the player's own house before a trip to a posted offer: clear everything but the give good into
- *  the house, then load the whole `giveAmount` once the hold can carry both sides of the exchange.
+ *  the house, return any give good above the offer's amount, then load the whole `giveAmount` once the
+ *  hold can carry both sides of the exchange and the home store can take the whole returned amount.
  *  No shuttling, partial exchange or hidden reserve: the swap is atomic. */
 function decidePlayerPreparation(scope: LoadScope, hold: TraderHold, offer: TradeOffer): TradeAction {
   const { world, ctx, stop } = scope;
@@ -568,8 +573,18 @@ function decidePlayerPreparation(scope: LoadScope, hold: TraderHold, offer: Trad
   if (strays.length > 0) return WAIT;
   const need = offer.giveAmount;
   if (hold.capacity < Math.max(need, offer.takeAmount)) return WAIT;
-  if (!hold.carries(edibleGoodFormOf(ctx.content, offer.takeGood))) return WAIT;
+  const taken = edibleGoodFormOf(ctx.content, offer.takeGood);
+  if (!hold.carries(taken)) return WAIT;
   const aboard = aboardOfClass(ctx, hold, offer.giveGood);
+  if (aboard > need) {
+    const giving = hold.entries.find(([good]) => sameFoodClass(ctx, good, offer.giveGood));
+    if (giving !== undefined) {
+      const unload = unloadAtHome(scope, giving[0]);
+      if (unload !== null) return unload;
+    }
+    return WAIT;
+  }
+  if (!homeRoomFor(scope, taken, offer.takeAmount)) return WAIT;
   if (aboard >= need) return NEXT;
   if (hold.room <= 0 || keepsOwnStock(world, ctx, stop.house, offer.giveGood)) return WAIT;
   const source = loadSourceOf(scope, offer.giveGood, TRADE_LIMIT_NONE);
@@ -578,8 +593,9 @@ function decidePlayerPreparation(scope: LoadScope, hold: TraderHold, offer: Trad
 }
 
 /** At the foreign house: hand the whole exchange over in one atomic completion when the hold carries
- *  every give unit, the house holds every take unit and has room for the give units. A hold with
- *  strays goes home first; one short of give goods goes home to fetch them. */
+ *  exactly the offer's give amount, the house holds every take unit above its owner's storage minimum
+ *  and has room for the give units. A hold with strays or with more give goods than the offer asks
+ *  goes home first; one short of give goods goes home to fetch them. */
 function decidePlayerExchange(
   world: World,
   ctx: SystemContext,
@@ -592,10 +608,14 @@ function decidePlayerExchange(
   const strays = hold.entries.some(([good]) => !sameFoodClass(ctx, good, offer.giveGood));
   if (strays) return NEXT;
   const aboard = aboardOfClass(ctx, hold, offer.giveGood);
-  if (aboard < need) return NEXT;
+  if (aboard !== need) return NEXT;
   if (!hold.carries(edibleGoodFormOf(ctx.content, offer.takeGood))) return WAIT;
   if (hold.load - need + offer.takeAmount > hold.capacity) return WAIT;
-  if (stockOf(world, house, offer.takeGood) < offer.takeAmount) return WAIT;
+  const houseTake = stockOf(world, house, offer.takeGood);
+  if (houseTake < offer.takeAmount) return WAIT;
+  if (cappedByStorageMinimum(world, ctx, house, offer.takeGood, houseTake) < offer.takeAmount) {
+    return WAIT;
+  }
   if (roomFor(world, ctx, house, offer.giveGood) < need) return WAIT;
   const giving = hold.entries.find(([good]) => sameFoodClass(ctx, good, offer.giveGood));
   if (giving === undefined) return NEXT;
@@ -887,6 +907,23 @@ function traderRankFrom(
 function unloadAtHome(scope: LoadScope, good: number): StopWork | null {
   const into = storeTaking(scope, scope.stop.house, scope.exclude, scope.countsSettlement, good, 0);
   return into === null ? null : { kind: 'unload', good, into };
+}
+
+/** Whether the stop's own house, or its settlement when it stands for one, has a slot with room for
+ *  `units` of `good`: a posted offer's whole returned amount must fit before the trader sets out. */
+function homeRoomFor(scope: LoadScope, good: number, units: number): boolean {
+  const { world, ctx } = scope;
+  let room = 0;
+  const homeSlot = storableFormAt(world, ctx, scope.stop.house, good);
+  if (homeSlot !== undefined) room += roomFor(world, ctx, scope.stop.house, homeSlot);
+  if (!scope.countsSettlement) return room >= units;
+  if (room >= units) return true;
+  for (const member of membersOf(scope, scope.stop.house, scope.exclude, good)) {
+    const slot = storableFormAt(world, ctx, member, good);
+    if (slot !== undefined) room += roomFor(world, ctx, member, slot);
+    if (room >= units) return true;
+  }
+  return false;
 }
 
 /** The goods a house type counts as its own stock, ascending: what a trader may take out of it. */

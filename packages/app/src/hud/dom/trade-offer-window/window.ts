@@ -3,8 +3,16 @@ import { formatMessage, messages } from '@open-northland/i18n';
 import { GLYPH, STOCK_TAB_GLYPHS } from '@open-northland/ui/icons';
 import { stockAmount } from '@open-northland/ui/parts/amount';
 import { type Counter, createCounter } from '@open-northland/ui/parts/counter';
-import { button, element, setClass, setHidden, write } from '@open-northland/ui/parts/dom';
-import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
+import {
+  button,
+  element,
+  setAttribute,
+  setClass,
+  setHidden,
+  setTip,
+  write,
+} from '@open-northland/ui/parts/dom';
+import { type GoodIconPainter, goodIconMarkup } from '@open-northland/ui/parts/good-slot';
 import { createStockBrowser, type StockBrowserRow } from '@open-northland/ui/parts/stock-browser';
 import { attachTipLayer, type TipChip } from '@open-northland/ui/parts/tip-layer';
 import { centralWindowPlacer, createHudWindow } from '@open-northland/ui/window';
@@ -14,6 +22,7 @@ import type { SettlerPanelActions } from '../settler-panel/actions.js';
 import { draftProblem, emptyDraft, type TradeOfferDraft } from './model.js';
 
 const TRADE_OFFER_WINDOW_W = 720;
+const OFFER_GOOD_PX = 34;
 const AMOUNT_RANGE = { min: 1, max: TRADE_OFFER_MAX_AMOUNT } as const;
 const COUNT_UNLIMITED = TRADE_OFFER_MAX_COUNT + 1;
 const COUNT_RANGE = { min: 1, max: TRADE_OFFER_MAX_COUNT, unlimited: COUNT_UNLIMITED } as const;
@@ -47,10 +56,8 @@ export interface TradeOfferWindow {
   dispose(): void;
 }
 
-interface CounterRow {
+interface DraftCounter {
   readonly root: HTMLElement;
-  readonly label: HTMLElement;
-  readonly hint: HTMLElement;
   readonly counter: Counter;
 }
 
@@ -62,16 +69,21 @@ interface OfferColumn {
   readonly browser: ReturnType<typeof createStockBrowser>;
 }
 
-function counterRow(
+interface OfferSideView {
+  readonly root: HTMLElement;
+  readonly frame: HTMLElement;
+  readonly label: HTMLElement;
+  readonly good: HTMLElement;
+}
+
+function draftCounter(
   range: { readonly min: number; readonly max: number; readonly unlimited?: number },
   onChange: (next: number) => void,
-): CounterRow {
-  const root = element('div', 'on-ledger on-ledger--ctl on-trade-offer-count');
-  const label = element('span', 'on-trade-offer-count__label');
-  const hint = element('span', 'on-trade-offer-count__hint');
+): DraftCounter {
+  const root = element('div', 'on-trade-offer-count');
   const counter = createCounter(range, onChange);
-  root.append(label, hint, counter.element);
-  return { root, label, hint, counter };
+  root.append(counter.element);
+  return { root, counter };
 }
 
 export function createTradeOfferWindow(deps: TradeOfferWindowDeps): TradeOfferWindow {
@@ -92,6 +104,7 @@ export function createTradeOfferWindow(deps: TradeOfferWindowDeps): TradeOfferWi
   let houseId: number | null = null;
   let shown: BuildingPanelModel | null = null;
   let draft: TradeOfferDraft = emptyDraft();
+  let finiteCount = 1;
 
   const pickGood = (side: OfferSide, goodType: number): void => {
     draft = side === 'give' ? { ...draft, giveGood: goodType } : { ...draft, takeGood: goodType };
@@ -130,30 +143,58 @@ export function createTradeOfferWindow(deps: TradeOfferWindowDeps): TradeOfferWi
   const columns = element('div', 'on-trade-houses on-trade-offer-houses');
   columns.append(giveColumn.root, takeColumn.root);
 
-  const giveCounter = counterRow(AMOUNT_RANGE, (next) => {
+  const giveCounter = draftCounter(AMOUNT_RANGE, (next) => {
     draft = { ...draft, giveAmount: next };
     paint();
   });
-  const takeCounter = counterRow(AMOUNT_RANGE, (next) => {
+  const takeCounter = draftCounter(AMOUNT_RANGE, (next) => {
     draft = { ...draft, takeAmount: next };
     paint();
   });
-  const countCounter = counterRow(COUNT_RANGE, (next) => {
+  const countCounter = draftCounter(COUNT_RANGE, (next) => {
+    if (next < COUNT_UNLIMITED) finiteCount = next;
     draft = { ...draft, countValue: next };
     paint();
   });
-  const detailsTitle = element('div', 'on-section on-trade-transfers__title', '<span></span>');
-  const detailsTitleText = detailsTitle.firstElementChild;
-  if (!(detailsTitleText instanceof HTMLElement)) throw new Error('trade offer: details title');
-  write(detailsTitleText, windowCopy.kicker);
+  const makeSide = (side: OfferSide, counter: DraftCounter): OfferSideView => {
+    const root = element('div', `on-trade-offer-side on-trade-offer-side--${side}`);
+    const tile = element('span', 'on-trade-offer-good');
+    tile.innerHTML = goodIconMarkup(OFFER_GOOD_PX);
+    const frame = tile.querySelector('.on-good__frame');
+    if (!(frame instanceof HTMLElement)) throw new Error('trade offer: good frame');
+    const text = element('span', 'on-trade-offer-pick');
+    const label = element('span', 'on-trade-offer-pick__kind');
+    const good = element('span', 'on-trade-offer-pick__good');
+    text.append(label, good);
+    if (side === 'give') root.append(tile, text, counter.root);
+    else root.append(counter.root, text, tile);
+    return { root, frame, label, good };
+  };
+  const giveSide = makeSide('give', giveCounter);
+  const takeSide = makeSide('take', takeCounter);
+  const swap = element('span', 'on-trade-offer-swap', GLYPH.swap);
+  const summary = element('div', 'on-trade-offer-summary');
+  summary.append(giveSide.root, swap, takeSide.root);
+  const countLabel = element('span', 'on-trade-offer-exchanges__label');
+  const unlimited = button('on-trade-offer-unlimited', GLYPH.infinity);
+  unlimited.addEventListener('click', () => {
+    const next = draft.countValue >= COUNT_UNLIMITED ? finiteCount : COUNT_UNLIMITED;
+    if (next === draft.countValue) return;
+    draft = { ...draft, countValue: next };
+    paint();
+  });
+  const exchanges = element('div', 'on-trade-offer-exchanges');
+  exchanges.append(countLabel, countCounter.root, unlimited);
   const status = element('p', 'on-trade-offer-status');
   status.setAttribute('role', 'status');
   const footer = element('div', 'on-trade-offer-footer');
   const cancel = button('on-button');
   const submit = button('on-button on-button--accent');
   footer.append(cancel, submit);
-  const details = element('div', 'on-trade-transfers on-trade-offer-details');
-  details.append(detailsTitle, giveCounter.root, takeCounter.root, countCounter.root, status, footer);
+  const ledger = element('div', 'on-trade-offer-ledger');
+  ledger.append(exchanges, status, footer);
+  const details = element('div', 'on-trade-offer-details');
+  details.append(summary, ledger);
   hudWindow.body.append(columns, details);
   cancel.addEventListener('click', () => hudWindow.dismiss());
   submit.addEventListener('click', () => {
@@ -198,8 +239,13 @@ export function createTradeOfferWindow(deps: TradeOfferWindowDeps): TradeOfferWi
     });
   };
 
-  function selectedLabel(rows: readonly StockRow[], good: number | null): string {
-    return rows.find((row) => row.goodType === good)?.label ?? '';
+  function selectedRow(rows: readonly StockRow[], good: number | null): StockRow | undefined {
+    return good === null ? undefined : rows.find((row) => row.goodType === good);
+  }
+
+  function paintGood(frame: HTMLElement, row: StockRow | undefined): void {
+    if (row?.goodId !== undefined) deps.icons(frame, row.goodId, OFFER_GOOD_PX);
+    else frame.style.cssText = '';
   }
 
   function paint(): void {
@@ -221,12 +267,15 @@ export function createTradeOfferWindow(deps: TradeOfferWindowDeps): TradeOfferWi
       rows: rowsFor('take', shown.stock),
       empty,
     });
-    write(giveCounter.label, windowCopy.giveAmount);
-    write(takeCounter.label, windowCopy.takeAmount);
-    write(countCounter.label, windowCopy.count);
-    write(giveCounter.hint, selectedLabel(shown.stock, draft.giveGood));
-    write(takeCounter.hint, selectedLabel(shown.stock, draft.takeGood));
-    write(countCounter.hint, windowCopy.countHint);
+    const giveRow = selectedRow(shown.stock, draft.giveGood);
+    const takeRow = selectedRow(shown.stock, draft.takeGood);
+    write(giveSide.label, windowCopy.give);
+    write(takeSide.label, windowCopy.take);
+    write(giveSide.good, giveRow?.label ?? '—');
+    write(takeSide.good, takeRow?.label ?? '—');
+    paintGood(giveSide.frame, giveRow);
+    paintGood(takeSide.frame, takeRow);
+    write(countLabel, windowCopy.count);
     const counterCopy = copy.tradeWindow;
     giveCounter.counter.update({
       value: draft.giveAmount,
@@ -249,6 +298,11 @@ export function createTradeOfferWindow(deps: TradeOfferWindowDeps): TradeOfferWi
       lessTooltip: windowCopy.countLessTooltip,
       moreTooltip: counterCopy.upToMoreTooltip,
     });
+    const unlimitedOn = draft.countValue >= COUNT_UNLIMITED;
+    setClass(unlimited, 'on-trade-offer-unlimited--on', unlimitedOn);
+    setAttribute(unlimited, 'aria-pressed', String(unlimitedOn));
+    setAttribute(unlimited, 'aria-label', copy.tradeOfferUnlimited);
+    setTip(unlimited, windowCopy.countHint);
     const problem = draftProblem(shown, draft, TRADE_OFFER_MAX_OPEN);
     setHidden(status, problem === null);
     write(status, problem === null ? '' : problemText(problem));
@@ -289,6 +343,7 @@ export function createTradeOfferWindow(deps: TradeOfferWindowDeps): TradeOfferWi
       houseId = house;
       shown = model;
       draft = emptyDraft();
+      finiteCount = 1;
       giveColumn.browser.reset();
       takeColumn.browser.reset();
       hudWindow.open();

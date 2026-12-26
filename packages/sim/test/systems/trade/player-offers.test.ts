@@ -26,7 +26,9 @@ import {
   Simulation,
   serializeSaveGame,
 } from '../../../src/index.js';
+import { stockCapacity } from '../../../src/systems/stores/index.js';
 import { createVehicle } from '../../../src/systems/vehicles/index.js';
+import { stockVehicleGoods } from '../../../src/systems/vehicles/stock.js';
 import { retypeHouse, standingHouse } from '../../fixtures/buildings.js';
 import { economyContent } from '../../fixtures/content/economy.js';
 import { withLooks } from '../../fixtures/content/looks.js';
@@ -402,6 +404,167 @@ describe('player trade offers', () => {
     expect(stockOf(sim, postHouse, PLANK)).toBe(0);
     expect(goodsTradedWith(sim.world, HUMAN, NEIGHBOUR)).toBe(0);
     expect(sim.tradeOffersAt(postHouse)[0]?.remaining).toBe(1);
+  });
+
+  it('brings give goods above the offer amount home before exchanging', () => {
+    const sim = newSim();
+    const home = houseAt(sim, HOME_X, HUMAN, WAREHOUSE, [[PLANK, 0]]);
+    const postHouse = houseAt(sim, POST_X, NEIGHBOUR, WAREHOUSE, [[WOOD, 20]]);
+    const trader = traderAt(sim, HOME_X);
+    befriend(sim, HUMAN, NEIGHBOUR);
+    sim.step();
+    post(sim, NEIGHBOUR, postHouse, {
+      giveGood: WOOD,
+      giveAmount: 10,
+      takeGood: PLANK,
+      takeAmount: 1,
+      count: 1,
+    });
+    sim.step();
+    attach(sim, trader, home);
+    attach(sim, trader, postHouse);
+    sim.enqueue(
+      playerCommand(HUMAN, {
+        kind: 'setTradeOffer',
+        entity: trader,
+        offer: { source: 'player', id: 1 },
+      }),
+    );
+    sim.step();
+    const cart = sim.world.tryGet(trader, HaulingCart)?.vehicle;
+    if (cart === undefined) throw new Error('trader has no cart');
+    stockVehicleGoods(sim.world, cart, sim.content, PLANK, 12);
+    sim.run(RUN_TICKS * 2);
+
+    expect(stockOf(sim, postHouse, WOOD)).toBe(10);
+    expect(stockOf(sim, postHouse, PLANK)).toBe(1);
+    expect(stockOf(sim, home, PLANK)).toBe(11);
+    expect(holdOf(sim, trader, PLANK) + holdOf(sim, trader, WOOD)).toBe(0);
+    expect(goodsTradedWith(sim.world, HUMAN, NEIGHBOUR)).toBe(10);
+    expect(sim.tradeOffersAt(postHouse)).toEqual([]);
+  });
+
+  it('does not sell below the poster storage minimum', () => {
+    const sim = newSim();
+    const home = houseAt(sim, HOME_X, HUMAN, WAREHOUSE, [[PLANK, 5]]);
+    const postHouse = houseAt(sim, POST_X, NEIGHBOUR, WAREHOUSE, [[WOOD, 10]]);
+    const trader = traderAt(sim, HOME_X);
+    befriend(sim, HUMAN, NEIGHBOUR);
+    sim.step();
+    sim.enqueue(
+      playerCommand(NEIGHBOUR, {
+        kind: 'setStorageMinimum',
+        player: NEIGHBOUR,
+        goodType: WOOD,
+        amount: 9,
+      }),
+    );
+    post(sim, NEIGHBOUR, postHouse, {
+      giveGood: WOOD,
+      giveAmount: 2,
+      takeGood: PLANK,
+      takeAmount: 1,
+      count: 1,
+    });
+    sim.step();
+    attach(sim, trader, home);
+    attach(sim, trader, postHouse);
+    sim.enqueue(
+      playerCommand(HUMAN, {
+        kind: 'setTradeOffer',
+        entity: trader,
+        offer: { source: 'player', id: 1 },
+      }),
+    );
+    sim.run(RUN_TICKS);
+    expect(stockOf(sim, postHouse, WOOD)).toBe(10);
+    expect(stockOf(sim, postHouse, PLANK)).toBe(0);
+    expect(goodsTradedWith(sim.world, HUMAN, NEIGHBOUR)).toBe(0);
+
+    sim.enqueue(
+      playerCommand(NEIGHBOUR, {
+        kind: 'setStorageMinimum',
+        player: NEIGHBOUR,
+        goodType: WOOD,
+        amount: 8,
+      }),
+    );
+    sim.run(RUN_TICKS * 2);
+    expect(stockOf(sim, postHouse, WOOD)).toBe(8);
+    expect(stockOf(sim, postHouse, PLANK)).toBe(1);
+    expect(stockOf(sim, home, PLANK) + holdOf(sim, trader, PLANK)).toBe(4);
+    expect(stockOf(sim, home, WOOD) + holdOf(sim, trader, WOOD)).toBe(2);
+    expect(goodsTradedWith(sim.world, HUMAN, NEIGHBOUR)).toBe(2);
+  });
+
+  it('does not set out while the home store has no room for the returned goods', () => {
+    const sim = newSim();
+    const home = houseAt(sim, HOME_X, HUMAN, WAREHOUSE, [[PLANK, 5]]);
+    sim.world.mut(home, Stockpile).amounts.set(WOOD, stockCapacity(sim.world, ctxOf(sim), home, WOOD));
+    const postHouse = houseAt(sim, POST_X, NEIGHBOUR, WAREHOUSE, [[WOOD, 5]]);
+    const trader = traderAt(sim, HOME_X);
+    befriend(sim, HUMAN, NEIGHBOUR);
+    sim.step();
+    post(sim, NEIGHBOUR, postHouse, {
+      giveGood: WOOD,
+      giveAmount: 2,
+      takeGood: PLANK,
+      takeAmount: 1,
+      count: 1,
+    });
+    sim.step();
+    attach(sim, trader, home);
+    attach(sim, trader, postHouse);
+    sim.enqueue(
+      playerCommand(HUMAN, {
+        kind: 'setTradeOffer',
+        entity: trader,
+        offer: { source: 'player', id: 1 },
+      }),
+    );
+    sim.run(RUN_TICKS);
+    expect(stockOf(sim, postHouse, WOOD)).toBe(5);
+    expect(stockOf(sim, postHouse, PLANK)).toBe(0);
+    expect(stockOf(sim, home, PLANK)).toBe(5);
+    expect(holdOf(sim, trader, PLANK)).toBe(0);
+    expect(goodsTradedWith(sim.world, HUMAN, NEIGHBOUR)).toBe(0);
+
+    sim.world.mut(home, Stockpile).amounts.set(WOOD, 0);
+    sim.run(RUN_TICKS * 2);
+    expect(stockOf(sim, postHouse, WOOD)).toBe(3);
+    expect(stockOf(sim, postHouse, PLANK)).toBe(1);
+    expect(stockOf(sim, home, PLANK) + holdOf(sim, trader, PLANK)).toBe(4);
+    expect(stockOf(sim, home, WOOD) + holdOf(sim, trader, WOOD)).toBe(2);
+    expect(goodsTradedWith(sim.world, HUMAN, NEIGHBOUR)).toBe(2);
+  });
+
+  it('does not notify a friend the house is already shared with', () => {
+    const sim = newSim();
+    const house = houseAt(sim, HOME_X, HUMAN, WAREHOUSE, [[WOOD, 5]]);
+    befriend(sim, HUMAN, NEIGHBOUR);
+    befriend(sim, HUMAN, OUTSIDER);
+    sim.step();
+    sim.enqueue(
+      playerCommand(HUMAN, {
+        kind: 'setStoreSharing',
+        player: HUMAN,
+        building: house,
+        other: NEIGHBOUR,
+        shared: true,
+      }),
+    );
+    sim.step();
+    post(sim, HUMAN, house, {
+      giveGood: WOOD,
+      giveAmount: 2,
+      takeGood: PLANK,
+      takeAmount: 1,
+      count: 1,
+    });
+    sim.step();
+
+    const notices = sim.events.current().filter((event) => event.kind === 'tradeOfferPosted');
+    expect(notices).toEqual([{ kind: 'tradeOfferPosted', player: OUTSIDER, from: HUMAN, house, offer: 1 }]);
   });
 
   it('returns goods in transit home when the poster withdraws', () => {
