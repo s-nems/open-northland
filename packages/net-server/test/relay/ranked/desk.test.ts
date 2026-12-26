@@ -9,8 +9,11 @@ import {
   rankedRoom,
   rankedStage,
   rankedView,
+  readiedRoom,
   readyBoth,
   refusal,
+  report,
+  sendSetup,
 } from '../../support/ranked-room.js';
 
 /** Who comes into a ranked room, and what the relay asks of them. */
@@ -202,5 +205,22 @@ describe('ranked games in the hall', () => {
     a.send({ kind: 'setRankedRules', choice: { kind: 'veto' }, speed: 3 });
     advance(HALL_REFRESH_MS);
     expect(listed()?.ranked).toEqual({ ...ranked, choice: { kind: 'veto' }, speed: 3 });
+  });
+
+  it('list a room under no map until the match on the drawn one starts', () => {
+    const stage = rankedStage();
+    const watching = stage.introduce(TOKEN_C, 'Cezary');
+    const { a, b, advance } = readiedRoom({}, stage);
+    const world = () => {
+      advance(HALL_REFRESH_MS);
+      return watching.last('rooms')?.rooms[0]?.world;
+    };
+    expect(rankedRoom(a).settings.world).toEqual({ kind: 'map', mapId: 'zatoka' });
+    expect(world()).toEqual({ kind: 'map', mapId: UNDRAWN_MAP_ID });
+    for (const peer of [a, b]) {
+      report(peer);
+      sendSetup(peer);
+    }
+    expect(world()).toEqual({ kind: 'map', mapId: 'zatoka' });
   });
 });

@@ -574,7 +574,7 @@ export class Room {
       state: this.state,
       members: [...this.members.values()].flatMap((member) => (member.connected ? [member.nick] : [])),
       seats: ranked === null ? this.lobby.seats.count : RANKED_PLAYERS,
-      world: this.lobby.settings.world,
+      world: this.ranked?.listedWorld ?? this.lobby.settings.world,
       locked: this.gate.locked,
       playedMs: this.life.playedMs(now),
       ...(ranked === null ? {} : { ranked }),

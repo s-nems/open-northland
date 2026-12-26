@@ -321,7 +321,8 @@ and `veto`.
   outside the room.
 
 `rooms` lists a ranked room with `ranked: { choice, speed, rating, account }`, the rating and account being
-its creator's, and `seats` 2; so it does one of another relay in `remote`.
+its creator's, and `seats` 2; so it does one of another relay in `remote`. Until the match starts a drawn map is
+listed as `UNDRAWN_MAP_ID`.
 
 While the accounts server does not answer, `welcome` and `rooms` stop offering ranked games and nobody opens
 a ranked room, joins one or readies up in it (`rankedUnreachable`). Rooms stay open, a match under way plays

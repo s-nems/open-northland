@@ -331,6 +331,12 @@ export class RankedLobby {
     return { choice: this.choice, speed: this.speed, rating, account };
   }
 
+  /** The room's world as the hall lists it: a drawn map is for the two players alone until they play on it. */
+  get listedWorld(): RoomSettings['world'] {
+    const hidden = this.choice.kind === 'veto' && !this.started;
+    return this.settingsOn(hidden ? null : this.map).world;
+  }
+
   /** What the match still owes the player, before it the whole of it, and whether the player gave it up. */
   private matchStanding(member: Member): Pick<RankedPlayerView, 'pausesLeft' | 'awayLeftMs' | 'gaveUp'> {
     const { judging } = this;
