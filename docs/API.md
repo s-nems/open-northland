@@ -756,7 +756,7 @@ Never two run at once.
 | The re-run | A match in review | A settled match |
 | --- | --- | --- |
 | reached an end, on the state the players reported if they agreed on one | ends as in the re-run | stays, or goes into review when the winner is another |
-| was still open when a player resigned, left or stayed away | ends as the relay said, unless that player may have been in a false world or kept from coming back | stays |
+| was still open when a player resigned, left or stayed away | ends as the relay said, unless that player may have been in a false world or kept from coming back | stays, or goes into review in that case |
 | was still open when the match broke off, and one player's game had left its world | the other player wins | goes into review |
 | broke, or shows neither an end nor one player at fault | waits for the operator, with the reason | goes into review |
 | could not be made, or broke off | waits for the operator, with the reason | stays, with the reason noted |
