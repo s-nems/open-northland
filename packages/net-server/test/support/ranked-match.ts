@@ -23,8 +23,8 @@ export function play(s: Pick<MessageStage, 'advance'>, peers: readonly Peer[], m
 const ON_ZATOKA: RankedPlan = { mapId: 'zatoka' };
 
 /** Seats, nations and map revealed, and neither world loaded yet. */
-export function startedMatch(plan = ON_ZATOKA) {
-  const room = settingUpRoom(plan);
+export function startedMatch(plan = ON_ZATOKA, s?: Parameters<typeof settingUpRoom>[1]) {
+  const room = settingUpRoom(plan, s);
   room.a.send({ kind: 'chat', text: 'glhf' });
   for (const peer of [room.a, room.b]) sendSetup(peer);
   return room;

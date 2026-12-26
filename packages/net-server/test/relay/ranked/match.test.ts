@@ -13,7 +13,7 @@ import { HALL_REFRESH_MS } from '../../../src/relay/relay.js';
 import { LOADING_STALL_MS } from '../../../src/relay/room/room.js';
 import { ackThrough, type Peer, seatCommand, TOKEN_A, TOKEN_B } from '../../support/message-stage.js';
 import { loadedMatch, longMatch, play, runningMatch, startedMatch } from '../../support/ranked-match.js';
-import { rankedView, refusal } from '../../support/ranked-room.js';
+import { rankedStage, rankedView, refusal } from '../../support/ranked-room.js';
 
 /** The ranked room from its start on, message by message: what the judge says reaches the room. */
 
@@ -126,6 +126,31 @@ describe('a ranked match in its room', () => {
     expect(refusal(s.a)).toEqual({ code: 'worldTickMismatch', tick: 5 });
     expect(s.host.outcomes).toEqual([
       [expect.any(String), expect.objectContaining({ winner: null, reason: 'aborted' })],
+    ]);
+  });
+
+  it('names in the log whose world stood where, and whose load stood still', () => {
+    const logged: unknown[] = [];
+    const log = (event: string, fields = {}): void => {
+      if (event.startsWith('ranked world') || event.startsWith('ranked load')) logged.push([event, fields]);
+    };
+    const match = expect.any(String);
+    const apart = startedMatch({}, rankedStage(undefined, log));
+    apart.b.send({ kind: 'loaded', tick: 5, world: 0 });
+    apart.a.send({ kind: 'loaded', tick: 0, world: 0 });
+    const other = { nick: 'Bjorn', tick: 5 };
+    expect(logged).toEqual([
+      [
+        'ranked worlds built apart',
+        expect.objectContaining({ match, nick: 'Ania', tick: 0, first: 5, other }),
+      ],
+    ]);
+    logged.length = 0;
+    const still = startedMatch({}, rankedStage(undefined, log));
+    still.a.send({ kind: 'loaded', tick: 0, world: 0 });
+    play(still, [still.a, still.b], LOADING_STALL_MS + SECOND_MS);
+    expect(logged).toEqual([
+      ['ranked load stood still', expect.objectContaining({ match, nicks: ['Bjorn'] })],
     ]);
   });
 

@@ -219,12 +219,14 @@ export class RankedReferee implements Referee {
   }
 
   builtApart(member: Member, tick: number): void {
-    const { nick } = member;
+    const other = [...this.table.members.values()].find((each) => each !== member);
     this.table.log('ranked worlds built apart', {
       match: this.matchId,
-      nick,
+      nick: member.nick,
       tick,
       first: this.table.clock.tick,
+      // The first one may have been the member's own, before it came back.
+      other: other === undefined ? null : { nick: other.nick, tick: other.loaded ? other.ackedTick : null },
     });
     this.judge.builtApart();
     this.speak();
@@ -235,6 +237,10 @@ export class RankedReferee implements Referee {
     this.judge.stalled(
       this.players.flatMap(({ token, seat }) => (members.some((each) => each.token === token) ? [seat] : [])),
     );
+    if (this.over) {
+      const nicks = members.map(({ nick }) => nick);
+      this.table.log('ranked load stood still', { match: this.matchId, nicks });
+    }
     this.speak();
   }
 
