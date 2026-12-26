@@ -5,7 +5,7 @@ import {
   RegistrationAnswer,
   SignedInAnswer,
 } from '@open-northland/data';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Mail } from '../../../src/mail/mailer.js';
 import {
   type AuthServer,
@@ -330,6 +330,24 @@ describe('the address of an account', () => {
     const before = mails.length;
     await askReset(ADDRESS, { 'x-forwarded-for': '203.0.113.9' });
     expect(mails).toHaveLength(before + 1);
+  });
+
+  it('opens nothing by a code that was not mailed, as the server has sent enough for the day', async () => {
+    await have(ADDRESS);
+    const held: string[] = [];
+    const { resets } = server.auth.emails;
+    const hold = resets.hold.bind(resets);
+    vi.spyOn(resets, 'hold').mockImplementation((key, subject, code) => {
+      held.push(code);
+      hold(key, subject, code);
+    });
+    while (server.auth.limits.resetGoes());
+    const before = mails.length;
+    const asked = await askReset(ADDRESS);
+    expect(mails).toHaveLength(before);
+    expect(logged.join('\n')).toContain('too many mails in a day');
+    expect((await reset(asked, held.at(-1) ?? '')).body).toEqual({ error: 'codeEnded' });
+    expect((await post('login', { login: 'Snems', password: PASSWORD })).status).toBe(200);
   });
 
   it('tells its owner when the mail did not go out, and logs neither the address nor the code', async () => {

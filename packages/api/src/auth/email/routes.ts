@@ -71,12 +71,12 @@ export function emailRoutes(auth: Auth): readonly JsonRoute[] {
       const reset = newToken();
       const code = newMailedCode();
       const { language } = body;
-      emails.resets.hold(reset, account && { accountId: account.id, address: email, language }, code);
+      const goes = account !== null && auth.limits.resetGoes();
+      // Without its mail nobody can know the code, so it must open nothing to whoever guesses it.
+      emails.resets.hold(reset, goes ? { accountId: account.id, address: email, language } : null, code);
       // From here on nothing the asker sees or waits for may depend on whether there is an account.
-      if (account !== null) {
-        if (auth.limits.resetGoes()) auth.outbox.post(mailer, resetMail(email, language, code, account.name));
-        else auth.log('mail not sent', { error: 'too many mails in a day' });
-      }
+      if (goes) auth.outbox.post(mailer, resetMail(email, language, code, account.name));
+      else if (account !== null) auth.log('mail not sent', { error: 'too many mails in a day' });
       const answer: EmailResetAnswer = { reset };
       return { status: OK, body: answer };
     }),

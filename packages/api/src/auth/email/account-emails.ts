@@ -10,8 +10,8 @@ export interface Mailbox {
   readonly language: Language;
 }
 
-/** What a reset was asked for: the account the address leads to, or null for an address nobody has, which is
- *  treated the same up to the end. */
+/** What a reset was asked for: the account the address leads to, or null where no mail went out, as for an
+ *  address nobody has, which is treated the same up to the end. */
 export type Reset = (Mailbox & { readonly accountId: string }) | null;
 
 /** An account that is made once its code comes back. */
