@@ -303,7 +303,7 @@ index from the directory names. The contact field is the only personal data, and
 
 ## Accounts
 
-Ranked games need an account. `packages/data` (`schema/account/`) owns the requests, the answers, the error
+Multiplayer on the official relays needs an account. `packages/data` (`schema/account/`) owns the requests, the answers, the error
 codes and the rules for a name, so the game checks a form while it is filled in.
 
 ### Switching accounts on
@@ -426,8 +426,8 @@ network address or user agent. Only the server's own user can read the files.
 
 - Copy a running database with SQLite's `VACUUM INTO` or its backup command, never file by file. Encrypt the copies:
   they hold readable e-mail addresses and password hashes.
-- The server migrates the database at start and refuses one that a newer build migrated. Going back to an older image
-  needs the copy from before the upgrade.
+- The server migrates the database at start. It refuses one that a newer build migrated, so going back to an older image
+  needs the copy from before the upgrade, and one that ran a step in another form than this build has it.
 - The whole server waits while another process writes to it, up to 5 seconds.
 
 Deleting an account erases its name, former names, password, address, logins, sessions and the notes of its reports at
@@ -452,7 +452,9 @@ all accounts ever deleted. It is no part of a copy of the database, so copy it t
    server first, which migrates it, and run the command right after.
 4. Start the server. `deleted accounts are back` in the log means that step 3 is missing. The server deletes none by
    itself, in case the copy is back because of wrong deletions.
-5. Tell the players that passwords, logins and addresses are those of the copy. An old password that somebody else
+5. Delete the recordings in `ON_API_RECORDINGS_DIR` that came after the copy. The database does not know their matches, so
+   nothing else ever deletes them.
+6. Tell the players that passwords, logins and addresses are those of the copy. An old password that somebody else
    knows works again.
 
 ## Ranked play
