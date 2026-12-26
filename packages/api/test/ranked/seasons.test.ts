@@ -1,6 +1,14 @@
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { Seasons, seasonState } from '../../src/ranked/seasons.js';
-import { DAY_MS, type RankedWorld, rankedWorld, SETTINGS, START } from '../support/ranked-fixture.js';
+import {
+  DAY_MS,
+  HOUR_MS,
+  type RankedWorld,
+  rankedWorld,
+  SETTINGS,
+  START,
+  won,
+} from '../support/ranked-fixture.js';
 
 let world: RankedWorld;
 beforeEach(() => {
@@ -37,6 +45,33 @@ it('replaces a season that still waits for its start only when told to', () => {
   expect(states()).toEqual([
     ['Second', 'upcoming'],
     ['First', 'running'],
+  ]);
+});
+
+it('takes a running season back while it has no match, and the one before it goes on', () => {
+  const { seasons, players } = world.ranked;
+  const [ann, bea] = [world.join('Ann'), world.join('Bea')];
+  seasons.start('First');
+  world.play('m', ann, bea, 0);
+  world.now += DAY_MS;
+  const mistyped = seasons.start('Secnod');
+  players.setRegion(mistyped.id, ann, 'eu');
+  world.now += HOUR_MS;
+  seasons.start('Second', world.now + DAY_MS, true);
+  expect(states()).toEqual([
+    ['Second', 'upcoming'],
+    ['First', 'running'],
+  ]);
+  world.start('n', bea, ann);
+  expect(world.end('n', won(bea))?.season).toBe(seasons.byId(1)?.id);
+  expect(players.standing(1, ann)).toMatchObject({ won: 1, lost: 1 });
+  world.now += DAY_MS;
+  world.start('o', bea, ann);
+  world.end('o', { state: 'aborted' });
+  expect(() => seasons.start('Other', null, true)).toThrow(/"Second" has matches/);
+  expect(states()).toEqual([
+    ['Second', 'running'],
+    ['First', 'final'],
   ]);
 });
 

@@ -90,7 +90,8 @@ export type Command = CommandShape &
 export const COMMANDS: Readonly<Record<string, Command>> = {
   'season start': {
     usage: '<name> [--at <time>] [--replace]',
-    about: 'start a season now or at a time like 2030-01-31T18:00+01:00, which ends the one before',
+    about:
+      'start a season now or at a time like 2030-01-31T18:00+01:00, which ends the one before; --replace first takes back the latest season, which must still wait for its start or have no match, and the one before it goes on until the new start',
     takes: [1, 1],
     options: ['at', 'replace'],
     needsReason: false,

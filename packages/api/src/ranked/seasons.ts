@@ -62,17 +62,17 @@ export class Seasons {
     return { season, before };
   }
 
-  /** Makes a season that starts at `at`, or now, and ends the one before it. A season that still waits
-   *  for its start gives way only with `replace`. */
+  /** Makes a season that starts at `at`, or now, and ends the one before it. `replace` takes back the latest
+   *  season first: one that still waits for its start, or that runs without a match yet. */
   start(name: string, at: number | null = null, replace = false): Season {
     const title = parseLine(name, 'the season name', MAX_SEASON_NAME_LENGTH);
     return this.database.transaction(() => {
       const now = this.now();
       const startsAt = at ?? now;
-      const waiting = this.list().filter((season) => season.startsAt > now);
-      for (const { id, name: other } of waiting) {
-        if (!replace) throw new Error(`"${other}" still waits for its start and must be replaced`);
-        this.database.run('DELETE FROM seasons WHERE id = ?', id);
+      const [latest] = this.list();
+      if (latest !== undefined && replace) this.takeBack(latest);
+      else if (latest !== undefined && latest.startsAt > now) {
+        throw new Error(`"${latest.name}" still waits for its start and must be replaced`);
       }
       const running = this.current();
       if (startsAt < now || startsAt === running?.startsAt) {
@@ -83,5 +83,15 @@ export class Seasons {
       if (made === null) throw new Error('the season was not stored');
       return made;
     });
+  }
+
+  /** Undoes the start of the latest season, so the one before it goes on. */
+  private takeBack({ id, name }: Season): void {
+    if (this.database.get('SELECT 1 FROM matches WHERE season_id = ?', id) !== undefined) {
+      throw new Error(`"${name}" has matches already and cannot be replaced`);
+    }
+    // Set by whoever asked for a ticket; the next one sets it anew.
+    this.database.run('DELETE FROM ranked_regions WHERE season_id = ?', id);
+    this.database.run('DELETE FROM seasons WHERE id = ?', id);
   }
 }

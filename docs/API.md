@@ -622,6 +622,9 @@ a season, no match can start. A match under way keeps what it started with.
 - A season runs until the next one starts; an operator starts them. A match counts for the season it started
   in, however late it ends or its result arrives. A season is `closing` while one of its matches has no
   result, then `final`: only then its first three carry a badge.
+- `season start` with `--replace` first takes back the latest season: one that still waits for its start, or one started
+  by mistake, as long as it has no match, whatever became of it. The season before it then goes on until the new one starts,
+  as if the other had never been. A notice already sent stays sent.
 - A match is `running`, then `settled`, `aborted` (it never came about: a game did not load, or the two did not
   start on the same tick), `noResult`, or in `review` until it has been [run again](#re-runs) from its
   recording. An operator can make it `voided` or decide it.
