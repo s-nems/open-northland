@@ -1,4 +1,4 @@
-import { type GameSession, parseGameSession } from './descriptor.js';
+import { type GameSession, parseGameSession, UNPRINTABLE } from './descriptor.js';
 
 export interface SavedSessionSeat {
   readonly player: number;
@@ -53,7 +53,7 @@ function parsePresent(value: unknown): SavedSessionMetadata {
         nick.length === 0 ||
         nick.length > MAX_ROSTER_NICK_LENGTH ||
         nick.trim() !== nick ||
-        !/^\P{C}+$/u.test(nick))
+        UNPRINTABLE.test(nick))
     )
       throw new Error(
         `saved roster nick must be null or a printable name of at most ${MAX_ROSTER_NICK_LENGTH} characters`,

@@ -248,10 +248,14 @@ function parseSeed(value: unknown): number {
   return seed;
 }
 
+/** Control, invisible and direction-changing characters. Not one that this runtime's Unicode does not know: whoever
+ *  wrote it may have a newer one. */
+export const UNPRINTABLE = /[\p{Cc}\p{Cf}\p{Cs}\p{Co}]/u;
+
 /** A world id names a file or a registered scene: one line of printable text. */
 function worldId(value: unknown, at: string): string {
   const id = text(value, at);
-  if (id.length === 0 || /\p{C}/u.test(id)) throw new Error(`${at} must be one printable line`);
+  if (id.length === 0 || UNPRINTABLE.test(id)) throw new Error(`${at} must be one printable line`);
   return id;
 }
 

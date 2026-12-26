@@ -58,6 +58,15 @@ describe('persisted session metadata', () => {
     ])
       expect(() => parseSavedSessionMetadata(value)).toThrow();
   });
+  it('keeps a name with a character newer than its Unicode', () => {
+    const humans = {
+      ...descriptor,
+      seats: descriptor.seats.map((seat) => ({ ...seat, mode: 'human' as const })),
+    };
+    // Unassigned as of Unicode 17.
+    const roster = ['Ania\u{1faff}', 'Bartek'].map((nick, player) => ({ player, nick }));
+    expect(parseSavedSessionMetadata(createSavedSessionMetadata(humans, roster)).roster).toEqual(roster);
+  });
   it('rejects duplicate or unprintable player names', () => {
     const humans = {
       ...descriptor,

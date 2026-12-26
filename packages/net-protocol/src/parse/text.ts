@@ -4,8 +4,11 @@ import { asNonNegativeNumber, asString } from '../untrusted.js';
 
 const TOKEN_SHAPE = /^[A-Za-z0-9_-]+$/;
 const FLAG_SHAPE = /^[A-Z]{2}$/;
-/** Unicode line and paragraph separators are outside the control-character categories. */
-const PRINTABLE = /^[^\p{C}\p{Zl}\p{Zp}]+$/u;
+/** Without control, invisible and direction-changing characters and line breaks. One this runtime's Unicode does
+ *  not know passes, as the peer's may be newer: a refusal would cost the whole message. The code points in
+ *  numbers are kept for invisible characters. */
+const PRINTABLE =
+  /^[^\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Zl}\p{Zp}\u2065\ufff0-\ufff8\u{e0000}-\u{e00ff}\u{e01f0}-\u{e0fff}]+$/u;
 
 export function parseToken(value: unknown, at: string): string {
   const token = asString(value, at, MAX_TOKEN_LENGTH);
