@@ -1,7 +1,7 @@
 import { chmodSync, closeSync, mkdirSync, openSync, statSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync, type SQLInputValue, type StatementSync } from 'node:sqlite';
-import { type Migration, migrate } from './migrations.js';
+import { type Migration, migrate, rollBack } from './migrations.js';
 
 export const DATABASE_FILE = 'api.sqlite';
 export const MEMORY_DATABASE = ':memory:';
@@ -53,11 +53,7 @@ export class Database {
       this.db.exec('COMMIT');
     } catch (error) {
       this.afterwards = [];
-      try {
-        this.db.exec('ROLLBACK');
-      } catch {
-        // SQLite ended the transaction itself, as on a full disk.
-      }
+      rollBack(this.db);
       throw error;
     } finally {
       this.writing = false;

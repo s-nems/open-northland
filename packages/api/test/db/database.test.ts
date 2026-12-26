@@ -49,6 +49,16 @@ describe('openDatabase', () => {
     expect(() => openDatabase(path, [NOTES])).toThrow(/newer build/);
   });
 
+  it('refuses a database whose step was changed after it ran, but not one explained better', async () => {
+    const path = await file();
+    openDatabase(path, [NOTES]).database.close();
+    const reworded = { ...NOTES, sql: `-- What players wrote.\n${NOTES.sql.replace(' (', '\n  (')}` };
+    openDatabase(path, [reworded]).database.close();
+    const changed = { ...NOTES, sql: 'CREATE TABLE notes (text TEXT NOT NULL, at INTEGER) STRICT;' };
+    expect(() => openDatabase(path, [changed, TAGS])).toThrow(/another step 1 \(notes\)/);
+    expect(openDatabase(path, [NOTES, TAGS]).migrated).toEqual(['tags']);
+  });
+
   it('lets a second connection to the file write between transactions, never inside one', async () => {
     const path = await file();
     const server = track(openDatabase(path, [NOTES]).database);
