@@ -1,4 +1,9 @@
-import { RANKED_COUNTDOWN_MS, RANKED_LOADING_ALLOWANCE_MS, TICK_MS } from '@open-northland/net-protocol';
+import {
+  RANKED_AWAY_ALLOWANCE_MS,
+  RANKED_COUNTDOWN_MS,
+  RANKED_LOADING_ALLOWANCE_MS,
+  TICK_MS,
+} from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
 import { SILENT_AFTER_MS } from '../../../src/relay/member.js';
 import {
@@ -100,6 +105,18 @@ describe('a present opponent who sends no copy to a player who came back without
     expect(s.a.of('snapshotRequest').length).toBeGreaterThan(0);
     return s;
   };
+
+  it('stays named when the link of the one who waited breaks for good', () => {
+    const { a, back, ...s } = comesBack();
+    idle(s, [a, back], COPY_PATIENCE_MS + SECOND_MS);
+    back.send({ kind: 'loaded', tick: 0, world: 0 });
+    idle(s, [a, back], WORLD_OWED_MS);
+    expect(faults(s)).toMatchObject([{ what: 'worldWithheld' }]);
+    s.relay.disconnect(back.handle);
+    idle(s, [a], RANKED_AWAY_ALLOWANCE_MS + SECOND_MS);
+    a.send({ kind: 'claimWin' });
+    expect(s.host.outcomes.at(-1)?.[1]).toMatchObject({ reason: 'absent', review: true });
+  });
 
   it('pays for the longer way back, and is named to whoever judges the match', () => {
     const { a, back, ...s } = comesBack();

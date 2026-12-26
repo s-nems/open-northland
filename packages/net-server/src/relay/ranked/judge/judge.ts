@@ -245,6 +245,7 @@ export class Judge {
     const mayBeFalse = from !== seat || player.wantsWorld || player.copy?.mayBeFalse === true;
     player.copy = { from, tick, mayBeFalse };
     if (player.absence?.reason === 'resync') player.settleWait();
+    if (player.absence !== null) player.absence.letDown = false;
     player.wantsWorld = false;
     this.needsReview = true;
     this.records.push({ kind: 'copy', from, to: seat, of: tick, state: 'sent' });
@@ -377,7 +378,6 @@ export class Judge {
     if (absence.copyDue !== null) return;
     absence.dueMs = 0;
     absence.owedMs = 0;
-    absence.letDown = false;
   }
 
   /** The clock need not wait for the player any more. After more than a blink it runs on with a countdown,
