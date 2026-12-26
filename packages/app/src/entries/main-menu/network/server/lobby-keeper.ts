@@ -6,8 +6,8 @@ import { type Door, type WayIn, wayIntoLobby, wayTo } from './way-in.js';
 /** How long a link may stay silent or down before the player goes on in another region. A design value: a dropped
  *  one is tried again after one and after three seconds. */
 const LINK_PATIENCE_MS = 4000;
-/** How long no relay at all may answer before the player is told. A design value: a line of their own that fell
- *  away for a moment, all regions with it, is mostly back by then. */
+/** How long no relay at all may answer, or the accounts server give no ticket to any, before the player is told. A
+ *  design value: a line of their own that fell away for a moment, all regions with it, is mostly back by then. */
 const OUTAGE_PATIENCE_MS = 20_000;
 /** How long a player does nothing in the lobby of a far region before they go back to the nearest one. A design
  *  value. */
@@ -150,7 +150,12 @@ export function lobbyKeeper({ regions, source, setOut, goOnWith, giveUp }: Lobby
     // The relay may be back and want a ticket only after the others were tried.
     if (mine.failed !== null && (first === null || first === mine.failed.first)) {
       const { stranded } = mine.failed;
-      if (lost.closed === null && !stranded.stale && !due(lost.at + OUTAGE_PATIENCE_MS)) return;
+      const until = lost.at + OUTAGE_PATIENCE_MS;
+      if (stranded.noTicket && performance.now() < until) {
+        if (due(Math.min(awayPace.next(), until))) void goAway(mine, now.region, first);
+        return;
+      }
+      if (lost.closed === null && !stranded.stale && !due(until)) return;
       drop();
       giveUp(stranded);
       return;

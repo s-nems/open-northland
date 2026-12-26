@@ -56,6 +56,8 @@ export interface Stranded {
   readonly why: Refusal | null;
   /** What the page knows of the accounts server is old: the session ended, or the accounts were switched on. */
   readonly stale: boolean;
+  /** A relay wanted a ticket that the accounts server did not give, which it may a moment later. */
+  readonly noTicket: boolean;
 }
 
 /** The connection to the relay that let the player in, with its lobby, or the room it put them back into, on it. */
@@ -150,14 +152,20 @@ export function setOut(way: WayIn, { byAccount, self, introduce, connect }: Trav
 
   async function travel(): Promise<Arrival | null> {
     let refused: Refusal | null = null;
-    const stranded = (why: Refusal | null, stale = false): Stranded => ({ connection: null, why, stale });
+    const stranded = (why: Refusal | null, more: Partial<Stranded> = {}): Stranded => ({
+      connection: null,
+      why,
+      stale: false,
+      noTicket: false,
+      ...more,
+    });
     let door = await way.next();
     while (door !== null && !givenUp) {
       const asked = door.known ? null : await (door.introduction ?? introduce(door.url));
       if (givenUp) break;
       const noTicket = asked === null || asked.ok ? null : asked;
       const unproved = noTicket === null ? null : { text: noTicket.text, card: null, ofRelay: false };
-      if (noTicket?.signedOut === true) return stranded(unproved, true);
+      if (noTicket?.signedOut === true) return stranded(unproved, { stale: true });
       if (noTicket?.relayUnknown === true) {
         refused ??= unproved;
         door = await way.next();
@@ -175,9 +183,9 @@ export function setOut(way: WayIn, { byAccount, self, introduce, connect }: Trav
       if (why !== null && 'broken' in why) return stranded(why.broken);
       if (why?.wantsTicket === true) {
         // Whoever comes by a nick learns this way that the server has accounts by now.
-        if (!byAccount) return stranded(why, true);
+        if (!byAccount) return stranded(why, { stale: true });
         // There is no ticket to be had for any relay.
-        if (unproved !== null) return stranded(unproved);
+        if (unproved !== null) return stranded(unproved, { noTicket: true });
         // One asked for ahead may have run out by now.
         if (door.known || door.introduction !== undefined) {
           door = { url: door.url, known: false };

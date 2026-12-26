@@ -281,6 +281,43 @@ describe('when the region of the lobby falls away', () => {
     screen.dispose();
   });
 
+  it('asks again for a ticket the accounts server does not give, as long as it waits for a lost line', async () => {
+    const { errors } = messages().account;
+    const [europe, ...more] = [EU, EU, EU, EU, EU].map((url) => fakeConnection(url));
+    if (europe === undefined) throw new Error('no relay');
+    const [, second, third] = more;
+    let away = true;
+    const noTicket = { ok: false, text: errors.unreachable, signedOut: false, relayUnknown: false } as const;
+    const { screen, urls, entryTicket, atEntry, text } = await inLobby([europe, ...more]);
+    const given = entryTicket.getMockImplementation();
+    entryTicket.mockImplementation(async (address) =>
+      away || given === undefined ? noTicket : given(address),
+    );
+    const forget = async (relay: Fake | undefined): Promise<void> => {
+      relay?.link({ state: 'closed', reason: 'ticketRequired' });
+      await settle();
+    };
+    await forget(europe);
+    await forget(more[0]);
+    expect(atEntry()).toBe(false);
+    away = false;
+    await vi.advanceTimersByTimeAsync(FEW_SECONDS_MS);
+    await second?.letIn({ relay: 'eu' });
+    expect([atEntry(), urls().length]).toEqual([false, 3]);
+    expect(text()).toContain(formatMessage(network.connected, { nick: NICK }));
+
+    away = true;
+    await vi.advanceTimersByTimeAsync(HALF_MINUTE_MS);
+    await forget(second);
+    await forget(third);
+    expect(atEntry()).toBe(false);
+    await vi.advanceTimersByTimeAsync(HALF_MINUTE_MS);
+    await forget(more[3]);
+    expect(atEntry()).toBe(true);
+    expect(text()).toContain(errors.unreachable);
+    screen.dispose();
+  });
+
   it('goes nowhere when another page took over the player', async () => {
     const europe = fakeConnection(EU);
     const { screen, urls, atEntry, text } = await inLobby([europe]);
