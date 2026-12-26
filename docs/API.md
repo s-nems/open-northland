@@ -7,9 +7,9 @@ npm run api
 PORT=9000 API_SYNC_INTERVAL=30m npm run api
 ```
 
-`npm run api` builds the workspace and starts `packages/api`. The server keeps a local catalogue,
-archives and converted maps, stores the bug reports players send and holds the players' accounts and
-ranked matches. The simulation runs only in a process of its own, for the [re-runs](#re-runs) of ranked matches.
+`npm run api` builds the workspace and starts `packages/api`. The server keeps a local catalogue, archives and
+converted maps, stores the bug reports players send, and holds the accounts and ranked matches. It runs the
+simulation only for the [re-runs](#re-runs) of ranked matches, in a process of its own.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
@@ -24,22 +24,22 @@ ranked matches. The simulation runs only in a process of its own, for the [re-ru
 | `API_CONVERT_CONCURRENCY` | `1` | Concurrent download/conversion jobs; 1 to 8 |
 | `API_CONVERT_TIMEOUT_SECONDS` | `120` | Worker lifetime including startup; 1 to 600 seconds |
 | `ON_API_REPORTS_DIR` | `.api-reports` | Bug report directory, relative to the working directory |
-| `API_TRUST_FORWARDED_FOR` | `0` | `1` keys every limit on the last `X-Forwarded-For` entry and marks session cookies `Secure` whatever the `Host`; set only behind a proxy that overwrites it |
-| `API_REPORT_ORIGINS` | `https://game.opennorthland.org,app://game` | Comma-separated browser origins whose pages may post reports, sign in and use an account; loopback `http` origins are always allowed |
-| `ON_API_DB_DIR` | `.api-db` | Database directory, relative to the working directory; see [accounts](#accounts) |
-| `API_ACCOUNTS` | `off` | `on` lets players make accounts and sign in, which ranked play needs; see [switching accounts on](#switching-accounts-on) |
-| `ON_API_RECORDINGS_DIR` | `.api-recordings` | Directory of the ranked matches' recordings, relative to the working directory; see [recordings](#recordings) |
-| `API_RANKED_RELAYS` | unset | The relays that may play ranked matches; see [official relays](#official-relays) |
-| `API_RANKED_MAX_RECORDINGS_BYTES` | unset | Past this many bytes the oldest recordings go; unset keeps every one |
-| `API_RANKED_CONTENT_URL` | unset | Address of the game's web host, like `https://game.example.org`; with it the server runs disputed matches again, see [re-runs](#re-runs) |
-| `RANKED_NOTICE_URL` | unset | A chat webhook to tell of ranked play, a secret; see [notices](#notices) |
-| `RANKED_NOTICE_LANGUAGE` | `pl` | Language of the notices, `pl` or `en` |
-| `API_COOKIE_DOMAIN` | unset | Shares the web game's session cookie with every host below this domain, which has to cover the host of `API_PUBLIC_URL`; unset keeps it to the server's own host |
-| `API_PUBLIC_URL` | unset | The server's address as browsers reach it, like `https://api.example.org`; needed by the next two |
-| `API_GOOGLE_CLIENT_ID`, `API_GOOGLE_CLIENT_SECRET` | unset | Together offer sign-in with Google; see [setting up](#setting-up-other-ways-in) |
+| `API_TRUST_FORWARDED_FOR` | `0` | `1` takes a client's address from the last `X-Forwarded-For` entry and marks session cookies `Secure`; set only behind a proxy that overwrites the header |
+| `API_REPORT_ORIGINS` | `https://game.opennorthland.org,app://game` | Comma-separated browser origins that may post reports and use accounts; loopback `http` origins always may |
+| `ON_API_DB_DIR` | `.api-db` | Directory of the [database](#stored-accounts), relative to the working directory |
+| `API_ACCOUNTS` | `off` | `on` offers accounts, which ranked play needs; see [switching accounts on](#switching-accounts-on) |
+| `API_PUBLIC_URL` | unset | The server's address as browsers reach it, like `https://api.example.org`; needed for Google and Discord |
+| `API_GOOGLE_CLIENT_ID`, `API_GOOGLE_CLIENT_SECRET` | unset | Together offer sign-in with Google; see [setting up](#setting-up-google-discord-and-mail) |
 | `API_DISCORD_CLIENT_ID`, `API_DISCORD_CLIENT_SECRET` | unset | Together offer sign-in with Discord |
-| `API_MAIL_KEY`, `API_MAIL_FROM` | unset | Together send the codes for a [sign-up, a new address and a forgotten password](#codes-by-e-mail): a Resend key and the sender, an address or `Name <address>` |
-| `API_MAIL_TO_LOG` | `0` | `1` sends no mail and writes each one, address and code included, to the log as an event `mail`; for development and a test server, never together with a key |
+| `API_MAIL_KEY`, `API_MAIL_FROM` | unset | Together send mailed codes: a Resend key and the sender, an address or `Name <address>` |
+| `API_MAIL_TO_LOG` | `0` | `1` writes every mail, code included, to the log instead of sending it; for development and test servers |
+| `API_COOKIE_DOMAIN` | unset | Shares the session cookie with every host below this domain, which has to cover `API_PUBLIC_URL`; for a server with [several addresses](#the-address-the-game-uses) |
+| `API_RANKED_RELAYS` | unset | The relays that may play ranked matches; see [official relays](#official-relays) |
+| `ON_API_RECORDINGS_DIR` | `.api-recordings` | Directory of the [recordings](#recordings) of ranked matches, relative to the working directory |
+| `API_RANKED_MAX_RECORDINGS_BYTES` | unset | Past this many bytes the oldest recordings go; unset keeps every one |
+| `API_RANKED_CONTENT_URL` | unset | The game's web host, like `https://game.example.org`; switches on [re-runs](#re-runs) |
+| `RANKED_NOTICE_URL` | unset | A chat webhook for [notices](#notices), a secret |
+| `RANKED_NOTICE_LANGUAGE` | `pl` | Language of the notices, `pl` or `en` |
 
 Report limits ([bug reports](#bug-reports)), each a positive integer:
 
@@ -58,25 +58,21 @@ Report limits ([bug reports](#bug-reports)), each a positive integer:
 | `API_REPORT_MAX_STORED_BYTES` | 2147483648 (2 GiB stored) |
 | `API_REPORT_MAX_STORED` | 20000 stored reports |
 
-The app defaults to `https://api.opennorthland.org`. Set `ON_API_URL` when starting Vite or building
-the app, or use `?api=http://127.0.0.1:8790` for one session. Electron uses the build's API setting, or
-`ON_API_URL` when it starts. Each takes several addresses of one server split by commas, its own first and
-proxies nearer to distant players after it: the game uses the one whose `/healthz` answers first. A session
-cookie then has to be shared between them (`API_COOKIE_DOMAIN`), or the player is signed in to one only.
+### The address the game uses
 
-Anybody can write a link with `?api=`, so on the web it moves only what is open to everybody, such as the catalogue. A
-password, a session, a code or a request for a ticket goes to the addresses the build names and to no other; only a game
-page opened from `localhost`, `127.0.0.1` or `[::1]` may also use a server on such an address. Elsewhere the sign-in window says
-that a link named another server and leads back to the game's own. So a server for a trial goes into the build, or into
-`ON_API_URL` when Vite starts, also for a page opened from another device of the network. A token kept for the tab remembers
-the server that gave it and is sent to no other.
+The game uses `https://api.opennorthland.org`. `ON_API_URL` names another server when Vite starts, when the app is built
+and when the desktop app starts. `?api=http://127.0.0.1:8790` does so for one session.
 
-Such a nearer proxy has to hand on the address of the player it speaks for. The main proxy, the one in front of the
-server, must trust the nearer proxy alone for it, known by its own address, and pass the player's address on as the last
-entry of `X-Forwarded-For`, which is the one the server reads. Where the last entry is the nearer proxy's own address,
-everybody who comes that way is one client: they share its [limits](#limits), so ten mailed codes an hour or one busy
-player shut out all the others. Where the main proxy believes anybody, each request can name another address, and no
-limit per client holds.
+Anybody can write a link with `?api=`, so on the web passwords, sessions and ticket requests still go to the addresses of
+the build alone, unless page and server both run on loopback. A server for a trial therefore goes into `ON_API_URL`.
+
+`ON_API_URL` takes several addresses of one server split by commas, its own first and proxies nearer to distant players
+after it. The game uses the one whose `/healthz` answers first. This needs two things:
+
+- `API_COOKIE_DOMAIN` has to cover them all, or the player is signed in to one only.
+- The main proxy, in front of the server, passes on the player's address as the last `X-Forwarded-For` entry, or
+  everybody behind the nearer proxy shares the [limits](#limits) of one client. It believes the nearer proxy alone about
+  that address, or anybody can forge one.
 
 ### Sync and conversion
 
@@ -127,13 +123,12 @@ kept archive on the next catalogue, without an IR change; the other entries keep
 
 ## Endpoints
 
-All resource routes accept `GET` and `HEAD`; the report routes accept only `POST`, and the account
-routes the methods [listed there](#account-routes). A request has 10 seconds to arrive, a relay's recording 10
-minutes.
+Resource routes accept `GET` and `HEAD`, report routes only `POST`, and account routes the methods
+[listed there](#account-routes). A request has 10 seconds to arrive, a relay's recording 10 minutes.
 
 | Path | Response |
 | --- | --- |
-| `/healthz` | Build, game version, last sync time, staleness, entry count, conversion counts, whether the report store is `full` and whether the report decoder is failing (`decoderFailing`), and [ranked play in numbers](#recordings); 503 until a catalogue is loaded |
+| `/healthz` | Build, game version, last sync time, staleness, entry count, conversion counts, whether the report store is `full` and whether the report decoder is failing (`decoderFailing`); under `ranked` the seconds since each relay spoke, the matches `running`, in `review` and left `forOperator`, and the recordings with whether their disk is `full`; 503 until a catalogue is loaded |
 | `/v1/catalog` | Compact `CatalogBrowse` list, sorted by id; `X-Game-Version` names `API_GAME_VERSION` when set, and `X-Map-Format` the map format version the conversions are written in |
 | `/v1/maps/<id>` | Full `CatalogEntry`, including map indexes and lobby rosters |
 | `/v1/maps/<id>/thumbnail` | Screenshot or 404 |
@@ -142,9 +137,8 @@ minutes.
 | `/v1/news` | The main menu's news, `NewsDocument`; see [news](#news) |
 | `/v1/online` | `{ "players": 8 }`: the connections at the relays of `API_RELAYS`, summed over those whose `/healthz` answers within 3 seconds; `null` when none does. Asked on demand, at most every 30 seconds |
 | `POST /v1/reports`, `POST /v1/reports/<id>` | A bug report and its addendum; see [bug reports](#bug-reports) |
-| `/v1/auth/*` | Accounts and sessions; see [accounts](#accounts) |
-| `/v1/ranked/*` | Seasons, the ladder, players and matches; see [ranked play](#ranked-play) |
-| `POST /v1/ranked/tickets`, `POST /v1/ranked/matches/<id>/report` | For players signed in; see [ranked routes](#ranked-routes-of-a-signed-in-player) |
+| `/v1/auth/*` | Accounts and sessions; see [account routes](#account-routes) |
+| `/v1/ranked/*` | [Ranked reads](#ranked-reads), and [two routes](#ranked-routes-of-a-signed-in-player) for signed-in players |
 | `/v1/relay/*` | For [official relays](#official-relays) alone |
 
 Map suffixes: `.terrain.json`, `.meta.json`, `.texts.json`, `.script.json`, `.briefing.json`; per
@@ -154,8 +148,8 @@ and `.briefing.json`; per listed picture or recording, `.asset-<16hex>.png` or `
 
 HTTP behavior:
 
-- `/v1` reads, `/v1/auth/*` apart, allow all CORS origins and expose `ETag`, `X-Game-Version` and `X-Map-Format`. `OPTIONS`
-  returns 204 and allows `GET`, `HEAD`, `If-None-Match`.
+- `/v1` reads, `/v1/auth/*` apart, allow all CORS origins and expose `ETag`, `X-Game-Version` and `X-Map-Format`.
+  `OPTIONS` returns 204 and allows `GET`, `HEAD`, `If-None-Match`.
 - Resources have SHA-256 ETags and cache policies. Matching `If-None-Match` returns 304.
   Errors are non-cacheable JSON: `{ "error": "..." }`.
 - The list supports precompressed gzip, `Vary: Accept-Encoding` and a separate ETag per representation.
@@ -309,283 +303,167 @@ index from the directory names. The contact field is the only personal data, and
 
 ## Accounts
 
-Ranked games need an account. `packages/data` (`schema/account/`) owns the requests, the
-answers, the error codes and the rules a name must meet, so the game can check a form while it is
-filled in.
+Ranked games need an account. `packages/data` (`schema/account/`) owns the requests, the answers, the error
+codes and the rules for a name, so the game checks a form while it is filled in.
 
 ### Switching accounts on
 
-`API_ACCOUNTS=on` does it, and nothing else in the settings. The default is `off`, because a server with accounts keeps
-people's names, passwords and e-mail addresses: an update must not begin that by itself, before there are terms and
-a privacy note to read and a backup of the database.
+Set `API_ACCOUNTS=on`. It is off by default because a server with accounts keeps names, passwords and e-mail
+addresses: first there have to be terms, a privacy note and a backup of the database.
 
 Without accounts:
 
-- `features` answers `accounts: false`, and the game shows no way to sign in. Every other account route, the tickets and
-  the reports about players answer `notOffered`, whatever session comes along. It is not `signedOut`, at which the
-  desktop app would forget its session.
-- The official relays hear of it with their next sync and [let everybody in by a nick](NETWORK.md#official-relays-and-accounts).
-- No ranked match can start: `config` says `open: false`, and the relays hear `accepting: false` whatever `ranked.json`
-  says, so they answer `rankedClosed`. The ladder and the matches stay, and so do the catalogue, the bug reports and
-  the news.
-- The settings of Google, Discord and mail are checked at start and not used.
+- The game shows no way to sign in. Whatever needs an account answers `notOffered`, never `signedOut`, at which the
+  desktop app would drop its session.
+- The official relays [let everybody in by a nick](NETWORK.md#official-relays-and-accounts).
+- No ranked match starts, whatever `ranked.json` says. The ladder and the matches stay readable.
 
-Switching accounts off again deletes nothing. A match under way goes on and its result counts, and whoever was signed
-in is so again when the accounts are back. Until then an account is deleted by [the operator](#operator-commands) alone.
+Switching accounts off again deletes nothing: a running match still counts, and sessions hold when the accounts are
+back. Until then only [the operator](#operator-commands) can delete an account.
 
 ### Requests and sessions
 
-- Bodies are JSON (`Content-Type: application/json`) of at most 16 KiB; every answer is JSON or empty and
-  never cached.
-- Only the origins in `API_REPORT_ORIGINS` and loopback get CORS headers, with credentials; any other `Origin`,
-  `null` included, answers 403. A write that carries a cookie but no `Origin` is refused too.
-- A sign-in names its `transport`. `cookie`, the default, sets an `HttpOnly`, `SameSite=Lax` cookie that
-  scripts cannot read. `token` returns the token once in the answer, for the desktop app and for a page on another
-  site, neither of which the cookie reaches; it comes back as `Authorization: Bearer <token>` and counts before a cookie.
-- The cookie is `Secure` and called `__Host-on_session`, which only this host can set. `API_COOKIE_DOMAIN`
-  is for a second host name of the server: it shares the cookie, as `__Secure-on_session`, with every host
-  below the domain, and any of them can then read or plant a session. A server asked by a loopback `Host` without a proxy in front sets a plain
-  `on_session`, since it has no TLS. So a game page on `http://localhost:<port>` stays signed in only to a
-  server on `http://localhost`, not on `127.0.0.1` or another site; use the `token` transport there.
-- A session ends 180 days after its last use, on sign-out, when its owner ends it from the list, and, all
-  but the current one, when the password changes. An account keeps its 20 last used sessions.
-- A stop takes no new requests and waits up to 4 seconds for the answers under way.
+- Bodies are JSON of at most 16 KiB. Answers are never cached.
+- Only the origins in `API_REPORT_ORIGINS` and loopback may call. Any other `Origin` gets 403, and so does a write
+  that carries a cookie and no `Origin`.
+- A sign-in names its `transport`. `cookie`, the default, is for a page on the server's own site. `token` is for the
+  desktop app and pages on another site, which send it back as `Authorization: Bearer <token>`.
+- The cookie belongs to this host alone. With `API_COOKIE_DOMAIN` every host below the domain can read it or plant
+  another, so keep that domain narrow.
+- A session ends 180 days after its last use, on sign-out or when its owner ends it. A new password ends all but the
+  current one. An account keeps its 20 last used sessions.
 
 ### Account routes
 
-| Route | Body | Answer |
-| --- | --- | --- |
-| `GET /v1/auth/features` | | `{ accounts, google, discord, email, terms }`: whether there are accounts, the ways in this server offers and the version of the terms in force |
-| `POST /v1/auth/register` | `{ name, email, password, terms, language?, transport? }` | `{ registration }`; sends a code to the address and makes no account yet |
-| `POST /v1/auth/register/confirm` | `{ registration, code }` | `{ account, token? }`: makes the account and signs it in |
-| `POST /v1/auth/login` | `{ login, password, transport? }` | `{ account, token? }`; `login` is the name or the address |
-| `POST /v1/auth/logout` | | 204, signed in or not |
-| `GET /v1/auth/me` | | `{ account }`; renews the cookie |
-| `POST /v1/auth/name` | `{ name }` | `{ account }` |
-| `POST /v1/auth/password` | `{ current?, password }` | `{ account }` |
-| `POST /v1/auth/delete` | `{ password? }` | 204 |
-| `GET /v1/auth/sessions` | | `{ sessions }`, the last used first |
-| `DELETE /v1/auth/sessions/<id>` | | 204 |
-| `POST /v1/auth/oauth/<service>/begin` | `{ transport?, redirectPort?, challenge?, link?, password? }` | `{ url, attempt }` |
-| `GET /v1/auth/oauth/<service>/callback` | | A page for the browser, or a redirect to the desktop app |
-| `POST /v1/auth/oauth/attempt` | `{ attempt, verifier?, code? }` | `{ state }`: `pending`, `needsName` with a `suggestedName?`, or `done` with `account` and `token?` |
-| `POST /v1/auth/oauth/complete` | `{ attempt, verifier?, name, terms }` | `{ account, token? }` |
-| `POST /v1/auth/oauth/<service>/remove` | `{ password? }` | `{ account }`; the other sessions end |
-| `POST /v1/auth/email` | `{ email, password?, language? }` | `{ account }`; sends a code to the new address, which until then is `nextEmail` |
-| `POST /v1/auth/email/confirm` | `{ code }` | `{ account }`; the address takes the place of the one before |
-| `POST /v1/auth/email/reset` | `{ email, language? }` | `{ reset }`; sends a code to the address of an account |
-| `POST /v1/auth/email/reset/confirm` | `{ reset, code, password, transport? }` | `{ account, token? }`: sets the new password, ends every session and removes the Google and Discord logins, which a thief may have added |
+`schema/account/` has the bodies, the answers and what each error code means, `auth/refusals.ts` the status of each code.
 
-`<service>` is `google` or `discord`; `language` is a game language code. `packages/data` describes each
-field.
-
-A refusal is `{ "error": "<code>" }`, some with more values, and the game words it itself:
-
-| Status | Codes |
+| Route under `/v1/auth/` | What it does |
 | --- | --- |
-| 400 | `badRequest`, `nameInvalid` and `passwordInvalid` with a `reason`, `termsRequired`, `emailInvalid` |
-| 401 | `signedOut`, `wrongCredentials` |
-| 403 | `originNotAllowed`, `wrongPassword`, `signInAgain`, `signInCancelled`, `wrongCode` |
-| 404, 405 | `notFound`, `emailUnknown`, `notOffered`, `methodNotAllowed` |
-| 409 | `nameTaken`, `nameReserved`, `renameTooSoon` with `availableAt`, `loginTaken`, `loginExists`, `lastLogin`, `emailTaken`, `emailNeeded` |
-| 410 | `attemptEnded`, `codeEnded` |
-| 413, 415 | `bodyTooLarge`, `bodyNotJson` |
-| 429, 503 | `rateLimited`, `busy`, both with `retryAfterSeconds` and `Retry-After` |
-| 500 | `internal` |
-| 503 | `providerFailed`, `mailNotSent` |
+| `GET features` | Tells what this server offers and the version of the terms in force |
+| `POST register`, `POST register/confirm` | Mails a code, and makes the account when it comes back |
+| `POST login`, `POST logout` | Signs in by the name or the address, and out |
+| `GET me` | Gives the account and renews the cookie |
+| `POST name`, `POST password`, `POST delete` | Changes or deletes the account |
+| `GET sessions`, `DELETE sessions/<id>` | Lists the sessions, ends one |
+| `POST email`, `POST email/confirm` | Mails a code to a new address, and stores the address when it comes back |
+| `POST email/reset`, `POST email/reset/confirm` | Mails a code, and sets a new password when it comes back. Ends every session and removes the Google and Discord logins, which a thief may have added |
+| `POST oauth/<service>/begin`, `GET oauth/<service>/callback`, `POST oauth/attempt`, `POST oauth/complete` | [Sign-in through Google and Discord](#sign-in-through-google-and-discord) |
+| `POST oauth/<service>/remove` | Removes such a login and ends the other sessions |
 
-A wrong password, an unknown name or address and an account without a password get the same answer after the
-same work.
+### Names, passwords and mailed codes
 
-### Names and passwords
-
-- A name has 3 to 20 characters: letters of the scripts in everyday use, digits, `_`, `-` and single
-  spaces. Two are enough when both are Chinese characters, kana or Korean syllables. One word keeps to one
-  alphabet, though Latin letters may stand among Chinese, Japanese and Korean ones. Invisible characters,
-  symbols, loose accents and single Korean letters are refused.
-- Two names count as the same when they look alike: case, accents, separators and similar letters
-  (`l`, `I`, `1`; Latin and Cyrillic `a`; `rn` and `m`) do not tell them apart. Signing in finds an
-  account by any such spelling. The game's name and words like `admin` are reserved, also as one word of a
-  longer name.
-- A name can change once in 30 days. The former names stay on record; one is free for others 30 days after
-  it was given up, so nobody can take it over at once and pose as its former owner.
-- A password has 8 to 256 characters and is neither one of the commonest nor the name. It is stored as
-  scrypt with its cost, two hashes run at a time and 16 wait; past that the server answers `busy`.
-- Every account with a password has a confirmed address, which can change but not go. One made through Google or
-  Discord needs none until it sets a password; before that the server answers `emailNeeded`.
-- Changing the password or the address, adding or removing a login and deleting the account take the password
-  again. An account without a password needs a sign-in of the last 15 minutes instead.
+- Names that look alike count as one, also when signing in: case, accents, separators and similar letters (`l`, `I`,
+  `1`) do not tell two apart (`auth/name-key.ts`).
+- A name changes once in 30 days. Nobody else gets the old one for as long, so nobody poses as its former owner.
+- An account with a password always has a confirmed address, or the password could not be reset. One made through
+  Google or Discord needs none until it sets a password.
+- Changing the password or the address, adding or removing a login and deleting the account ask for the password
+  again. An account without one needs a sign-in of the last 15 minutes.
+- A mailed code has 6 digits, lives 15 minutes and takes 5 tries. It is never stored, because six digits could be
+  guessed back even from a hash. A restart ends it.
+- `emailTaken` and `emailUnknown` say at once whether an account has an address. Each counts as a mail asked for, so
+  nobody can go through many addresses.
+- A replaced address can still reset the password for 7 days, and a mail says so: the owner's way back from a thief who
+  knows the password. Only the first one replaced in those days leads back, however often the thief changes it.
 
 ### Sign-in through Google and Discord
 
-The server asks Google for `openid` and Discord for `identify`, and keeps the service's id of the person and
-nothing else. Discord's display name is offered as the account name when it is free, and then forgotten. This
-never finds an account by an e-mail address: only somebody signed in to it can add a login.
+The server keeps the service's id of the person and nothing else. It never finds an account by an e-mail address: only
+somebody signed in can add a login to it, with `link: true` in `begin`. The last way in cannot be removed.
 
-1. The game calls `begin` and opens `url`, the service's own page. Nobody but the caller gets `attempt`.
-2. The service sends the browser to `callback`. The server asks the service who that was.
-3. The game asks `attempt` how it went. `needsName` is the first sign-in of that person: ask for a name and
-   the terms and send `complete`. The session comes only in these two answers, never in an address.
+1. The game calls `begin` and opens `url`, the service's own page. Only the caller gets `attempt`.
+2. The service sends the browser to `callback`, and the server asks the service who that was.
+3. The game asks `attempt` how it went. After `needsName` it asks for a name and the terms and sends `complete`.
+   The session comes in these two answers alone, never in an address.
 
-**Web page.** `begin` sets the `on_sign_in` cookie, by which the browser is known at the callback and at each
-question. Open the popup in the click itself, before `begin` answers, or the browser blocks it. Ask every
-2 seconds, one question at a time. The callback shows a page of its own in the browser's language and closes
-itself where it may.
+A sign-in counts only where it began, or somebody could begin one, send its link to a player and get the player's
+session (`auth/outside/attempts.ts`). A page of the server's site is known by the cookie `on_sign_in`. The desktop app
+listens on a port of `127.0.0.1`, to which the browser brings a `code`, and proves itself by PKCE. A page on `localhost`,
+as under `npm run dev`, does the same with its own port. Any other page offers no Google or Discord.
 
-**Desktop app.** It listens on a free port of `127.0.0.1`, makes a random `verifier` of 43 to 128 letters and
-digits and sends `transport: "token"`, `redirectPort` and `challenge`, the base64url of the verifier's
-SHA-256. The system browser ends at `http://127.0.0.1:<redirectPort>/?code=<code>&state=<state>`, or
-`?error=<code of a refusal>&state=<state>`, the `state` being the one in the `url` that `begin` gave. The app sends `attempt`, `verifier` and `code` to `attempt`, and `verifier` to `complete` too. A code
-that is not its own gets `pending`: keep listening.
+### Setting up Google, Discord and mail
 
-**Web page on the player's own machine.** A game at `http://127.0.0.1:<port>` or `http://localhost:<port>`, such as one under
-`npm run dev`, gets no cookie from a server on another site. It goes the way of the desktop app, `redirectPort` being the
-port it stands at. The popup comes back to that address, where the game takes a `code` or `error` with a `state` and nothing
-else for the end of a sign-in. It hands it over a `BroadcastChannel` to the page that waits for that `state` and closes; when
-none does at `127.0.0.1` it goes on to `localhost`. A waiting page ends with the attempt or when the player cancels. A page at any other address of another site
-offers no Google or Discord: it has no safe way back.
+Each is off until all of its settings are there and accounts are on. Half of a pair, or Google or Discord without
+`API_PUBLIC_URL`, stops the start. The start log names what is on.
 
-An attempt lives 10 minutes, and 10 more once the service has answered; it is in memory, comes back once and
-gives one session. It is built against somebody who begins a sign-in and sends its link to a player. The
-player's browser has no cookie of that attempt, so the server refuses it before it asks the service. In the
-desktop way the code goes to the player's own machine, and whoever began hears `pending` until the end. A
-program already running on the player's machine is not something this can stop.
-
-`link: true` in `begin` adds the login to the account signed in, in the same steps. The last way in cannot be
-removed; a login of a service the server no longer offers does not count as one.
-
-### Codes by e-mail
-
-A code comes back from the address before anything is done with it: an account is made, an address is stored or a
-password replaced. One address belongs to one account and signs in in place of the name. Who asks for a code to an
-address another account has gets `emailTaken` at once and no mail, and who asks for a reset by one no account has gets
-`emailUnknown`. Both count as a mail asked for, so nobody can go through many addresses.
-
-- A code has 6 digits, lives 15 minutes and takes 5 tries. It is kept in memory alone, so a restart ends it: in the
-  database six digits could be guessed back even from a hash. At most 10,000 wait for each purpose, then the oldest go.
-- Until `register/confirm` there is no account, and the name is free for everybody. Both the name and the address
-  are looked up again there, so it may answer `nameTaken` or `emailTaken`. To send the code again or to another
-  address the game calls `register` again; an older `registration` keeps its own code until that ends.
-- A mail that did not go out (`mailNotSent`) counts toward no limit, and the code sent before it still works.
-- `registration` and `reset` bind the code to who asked, so strangers cannot use up the owner's tries.
-- An address another took the place of gets a mail that says so, in the language it was confirmed in, whatever the
-  change asks for. For 7 days `email/reset` still works by it.
-- Only one former address of an account leads back at a time. One replaced during the 7 days of an older one never does,
-  since it may be a thief's, and its mail tells of no way back. When the account gets the older one again, by a reset or
-  by `email/confirm`, no other leads there. So a thief who knows the password cannot keep the account by changing its
-  address, however often. An owner who changed it in the days before a theft gets back by the older address alone.
-- Mails are plain text and HTML in the game's languages and look, with what the code is for and no link. They load
-  nothing from a server: the logo is sent along. They never carry the name a stranger typed.
-- Without `API_MAIL_KEY` or `API_MAIL_TO_LOG`, `features` answers `email: false`: nobody can sign up with a
-  password, reset one or change an address. Signing in goes on, and so do sign-ups through Google and Discord.
-
-### Setting up other ways in
-
-Each is off until all of its settings are there and [accounts are on](#switching-accounts-on); `features` tells
-the game. A server with only half of a pair, or without `API_PUBLIC_URL`, does not start. The start log names
-what is on, never a key; its `mail` is `resend`, `log` or `null`.
-
-| Service | Where | Register |
+| Service | Where | What to register |
 | --- | --- | --- |
-| Google | Google Cloud console, Google Auth Platform: a client of type "Web application" | Redirect address `<API_PUBLIC_URL>/v1/auth/oauth/google/callback`; scope `openid`; publish the app, or only its test users can sign in |
-| Discord | Discord developer portal, an application's OAuth2 page | Redirect address `<API_PUBLIC_URL>/v1/auth/oauth/discord/callback`; leave "Public client" off |
-| Resend | Resend dashboard | The domain of `API_MAIL_FROM` with its SPF, DKIM and DMARC records; a key that may only send |
+| Google | Google Cloud console, Google Auth Platform: a client of type "Web application" | Redirect address `<API_PUBLIC_URL>/v1/auth/oauth/google/callback`, scope `openid`. Publish the app, or only its test users can sign in |
+| Discord | Discord developer portal, an application's OAuth2 page | Redirect address `<API_PUBLIC_URL>/v1/auth/oauth/discord/callback`. Leave "Public client" off |
+| Resend | Resend dashboard | The domain of `API_MAIL_FROM` with its SPF, DKIM and DMARC records, and a key that may only send |
 
-- The address must match to the letter. For a server at home register `http://localhost:8790/...` in an
-  application of its own and set `API_PUBLIC_URL=http://localhost:8790`. The desktop app needs no address
-  registered.
-- The callback always comes to `API_PUBLIC_URL`. A game page that talks to the server through a second host
-  name can sign in this way only when `API_COOKIE_DOMAIN` covers both.
-- Leave the query of `/v1/auth/oauth/*/callback` out of a proxy's access log. It holds a code that works once
-  and only with this server's secret, but no log needs it.
-- The keys belong in the environment of the server alone. The server reaches `accounts.google.com` only
-  through the player's browser; it calls `oauth2.googleapis.com`, `discord.com` and `api.resend.com` over
-  HTTPS itself.
+- The redirect address must match to the letter. For a server at home set `API_PUBLIC_URL=http://localhost:8790` and
+  register that address in an application of its own.
+- Without mail nobody can sign up with a password, reset one or change an address.
+- Leave the query of `/v1/auth/oauth/*/callback` out of a proxy's access log: it holds the code of a sign-in.
 - The privacy note has to name the services that are on.
 
 ### Limits
 
-In memory, so a restart clears them. A spent limit gives single uses back evenly over its window. Clients
-are keyed as for [bug reports](#bug-reports), an IPv6 /56 at three times the amount. Names are public, so
-guesses at one name cannot lock its owner out: each client keeps a few tries of its own, the address of the
-account counts apart from its name, and a mailed code counts toward neither.
+In memory, so a restart clears them. A spent limit gives single uses back evenly over its window. Clients are keyed
+as for [bug reports](#bug-reports), an IPv6 /56 at three times the amount.
 
 | What | Limit |
 | --- | --- |
-| Everything one client sends but `GET`, counted before the body is read | 200 in 10 minutes |
-| Sign-ins of every kind and mailed codes one client brings back | 30 in 15 minutes |
-| Failed sign-ins to one name or address, from everywhere | 200 an hour, then 3 an hour per client |
-| Wrong passwords of somebody signed in | 10 in 15 minutes per account |
-| Questions of one client how a sign-in goes, apart from the first row | 1200 in 10 minutes |
-| Mails one client asks for | 10 an hour and 30 a day |
-| Mails to one address, from everywhere | 3 an hour and 8 a day, then 1 a day per client |
-| Codes for new accounts and new addresses, of the whole server | 40 a day; past it `mailNotSent`, and the log tells |
-| Codes for resets, of the whole server | 10 a day; past it the same |
+| Requests of one client but `GET` and `oauth/attempt` | 200 in 10 minutes |
+| Sign-ins and mailed codes one client brings back | 30 in 15 minutes |
+| Failed sign-ins to one name or address | 200 an hour, then 3 an hour per client, so nobody can lock an owner out |
+| Wrong passwords of somebody signed in | 10 in 15 minutes |
+| Mails one client asks for | 10 an hour, 30 a day |
+| Mails to one address | 3 an hour, 8 a day, then 1 a day per client |
+| Mailed codes of the whole server | 40 a day for new accounts and addresses, 10 a day for resets, then `mailNotSent` |
+| Ranked reads of one client | 1200 in 10 minutes |
+| Tickets of one account | 60 in 10 minutes |
+| Reports of one account about players | 10 an hour, 30 a day |
 
-The last two keep the server within Resend's free plan, 100 mails a day and 3,000 a month: a flood gets at most 98 codes
-through on its first day and 50 on each day after. The notices of changed addresses are not counted. With a larger plan
-raise them in `packages/api/src/auth/limits.ts`.
+The limit of the whole server keeps it within the 100 mails a day of Resend's free plan. With a larger plan raise it in
+`packages/api/src/auth/limits.ts`. The log says `mail not sent` when it is spent.
 
 ### Stored accounts
 
-`<ON_API_DB_DIR>/api.sqlite`, with its `-wal` and `-shm` files beside it, holds what a player's account
-needs and nothing about the client: no network address, no user agent. Deleting an account erases its name,
-former names, password, e-mail address, logins and sessions, overwrites them in the file
-before it answers, and frees the name. The bare id stays for the matches that name it. Its name and what it said in
-ranked matches go later, as the game tells before the deletion: from the [stored recordings](#recordings) after 30 days,
-though not before the match is decided, and from backups when the operator drops those, of which the server knows
-nothing. A relay keeps its own copy of a recording for a day after this
-server took it. What the opponent wrote stays, also where it names the player. The relays' shared chat keeps what
-was said under the account's name for its two weeks, but [without the name](NETWORK.md#names-in-the-hall).
+`<ON_API_DB_DIR>/api.sqlite`, with its `-wal` and `-shm` files beside it, holds the accounts and ranked play, and nobody's
+network address or user agent. Only the server's own user can read the files.
 
-The server keeps the database and the two files beside it readable by its own user alone, whatever the directory allows.
+- Copy a running database with SQLite's `VACUUM INTO` or its backup command, never file by file. Encrypt the copies:
+  they hold readable e-mail addresses and password hashes.
+- The server migrates the database at start and refuses one that a newer build migrated. Going back to an older image
+  needs the copy from before the upgrade.
+- The whole server waits while another process writes to it, up to 5 seconds.
 
-The e-mail address is stored with the language of its mails. It is readable, because a key to encrypt it would lie on
-the same server and protect only copies of the file. Encrypt those copies whole: they hold password hashes too. A former
-address is deleted once its 7 days are over, at the next sign-in of anybody or start of the server.
+Deleting an account erases its name, former names, password, address, logins, sessions and the notes of its reports at
+once, in the file too, and frees the name. The rest goes later or stays:
 
-The server migrates the database at start, in one transaction. It refuses to start on a database a newer
-build migrated, so going back to an older image needs the database from before the upgrade. Copy a running
-database with SQLite's `VACUUM INTO` or its backup command, never file by file. Another process may write
-to it at the same time; the whole server waits for a long write, up to 5 seconds.
-
-Node 22 prints one `ExperimentalWarning` about SQLite at start.
+- The [stored recordings](#recordings) lose its name, flag and chat lines after 30 days. A relay keeps its own copy of a
+  recording for a day after this server took it.
+- Backups keep the account until the operator drops them.
+- The relays' chat keeps its lines [without the name](NETWORK.md#names-in-the-hall).
+- The bare id stays for the matches that name it, and so does what an opponent wrote.
 
 ### Putting a copy of the database back
 
-A copy has the accounts deleted since it was made, with their names, passwords and addresses. `deleted-accounts.txt` beside
-the database is what tells them: the bare id of every account ever deleted, one on each line, written with each
-deletion, the operator's included. It is no part of a copy of the database, and the server never takes a line out of it.
+A copy brings back the accounts deleted since it was made. `deleted-accounts.txt` beside the database lists the ids of
+all accounts ever deleted. It is no part of a copy of the database, so copy it to another place too, and more often.
 
 1. Stop the server. Put the copy in the place of `api.sqlite` and remove the old `-wal` and `-shm` files. Leave
    `deleted-accounts.txt` as it is.
-2. Empty the sessions. Those that ended since the copy would hold again, a thief's too; everybody signs in anew.
+2. End all sessions, or those that ended after the copy hold again, a thief's too:
    `node -e "new (require('node:sqlite').DatabaseSync)(process.argv[1]).exec('DELETE FROM sessions')" <ON_API_DB_DIR>/api.sqlite`
-3. Before the server starts, run `player delete --from <ON_API_DB_DIR>/deleted-accounts.txt`. A copy of an older
-   build is refused there: start the server first, which migrates it, and run the command right after.
-4. Start the server. While accounts of the list are there again, it logs `deleted accounts are back` with
-   their number at every start. It deletes none by itself, in case the copy is back because of wrong deletions.
-
-- The command deletes as the owner did, for good, and may run again: it passes over what is deleted already and
-  over accounts made after the copy, says how many of each there were, and notes each deletion in the log.
-- The 30 days after which the stored recordings lose the name begin again with it.
-- Passwords, Google and Discord logins and addresses are those of the copy. Tell the players: whoever changed one since
-  has to do it again, and an old password that somebody else knows works until then.
-- A lost disk takes the list along. Copy it to another place too, and more often than the database, since only what
-  is newer than the copy matters. It holds nothing but ids. Accounts deleted after its last copy come back unnoticed.
+3. Run `player delete --from <ON_API_DB_DIR>/deleted-accounts.txt`. It refuses a copy of an older build: then start the
+   server first, which migrates it, and run the command right after.
+4. Start the server. `deleted accounts are back` in the log means that step 3 is missing. The server deletes none by
+   itself, in case the copy is back because of wrong deletions.
+5. Tell the players that passwords, logins and addresses are those of the copy. An old password that somebody else
+   knows works again.
 
 ## Ranked play
 
-Seasons of 1v1 matches between accounts and the ladder they add up to. Relays play the matches; this
-server keeps and rates them. `packages/data` (`schema/ranked/`) owns the settings, the queries and the
-answers.
+Seasons of 1v1 matches between accounts and the ladder they add up to. Relays play the matches, this server keeps and
+rates them. `packages/data` (`schema/ranked/`) owns the settings, the queries and the answers.
 
 ### Settings
 
-`<ON_API_DB_DIR>/ranked.json` says what a match is played under. It is read again whenever it changes, as
-the [news](#news) are: an invalid file keeps the last good settings and logs one `ranked settings refused`
-with the reason. So is one with a seat, a nation or a map name no relay takes. Without the file, or without
-a season, no match can start. A match under way keeps what it started with.
+`<ON_API_DB_DIR>/ranked.json` says what a match is played under. Without the file, or without a season, no match can
+start. A running match keeps what it started with.
 
 ```json
 {
@@ -609,266 +487,185 @@ a season, no match can start. A match under way keeps what it started with.
 | Key | Meaning |
 | --- | --- |
 | `accepting` | `false` takes no new match |
-| `closesAt` | From this moment no new match starts, like `2030-01-31T18:00+01:00`; `null` plans no end. Set it before an update that stops the relays |
+| `closesAt` | From this moment no new match starts, like `2030-01-31T18:00+01:00`; `null` plans no end |
 | `vetoes` | How many maps each player may strike. Twice the vetoes must leave a map |
 | `peaceMinutes` | The peace at the start in match time: 30, 45, 60, 75, 90, 120 or 180. A map may name its own |
-| `speeds` | The game speeds a room's creator may choose from, each at most 8; a new room starts on the first. All of them count in one ladder |
-| `nations` | The tribe numbers a player may choose from |
+| `speeds` | The game speeds to choose from, each at most 8. A new room starts on the first |
+| `nations` | The tribe numbers to choose from |
 | `pool` | The maps by id; `pairs` are the seats that may meet on one |
-| `notices` | What the server tells a chat, see [notices](#notices) |
+| `notices` | The [events](#notices) told to a chat |
 
-`npm run api:admin -- settings check <file>` judges a file as the server would and tells whether it takes new matches.
+A change counts at once, as for the [news](#news). A refused file logs `ranked settings refused` with the reason. The last
+good settings then stay, though only until the next start, so check a file before you put it in place:
+`npm run api:admin -- settings check <file>`.
 
 ### Seasons and matches
 
-- A season runs until the next one starts; an operator starts them. A match counts for the season it started
-  in, however late it ends or its result arrives. A season is `closing` while one of its matches has no
-  result, then `final`.
-- `season start` with `--replace` first takes back the latest season: one that still waits for its start, or one started
-  by mistake, as long as it has no match, whatever became of it. The season before it then goes on until the new one starts,
-  as if the other had never been. A notice already sent stays sent.
-- A match is `running`, then `settled`, `aborted` (it never came about: a game did not load, or the two did not
-  start on the same tick), `noResult`, or in `review` until it has been [run again](#re-runs) from its
-  recording. An operator can make it `voided` or decide it.
-  Only `settled` matches count, and one a later check put back into `review`, until the operator decides.
-- The first word on a match counts and repeating it changes nothing, so a relay may send again what got no
-  answer. A re-run decides only matches in review, and an operator's decision stands above both.
-- A match its relay has not named for 5 minutes ends as `noResult`. It is the one end the relay may still
-  replace, when it comes back with the result.
-- Times come on the relay's clock together with what that clock shows as it sends, so a wrong clock or a
-  message that waited moves no match into another season.
+A season runs until the next one starts. A match counts for the season it started in, however late its result comes. A
+season that is over is `closing` while one of its matches runs or is in review, then `final`.
+
+| State of a match | Meaning |
+| --- | --- |
+| `running` | Its relay plays it. When the relay has not named it for 5 minutes it ends as `noResult`, until that relay comes back with the result |
+| `settled` | It has a winner and counts |
+| `aborted` | It never came about: a game did not load, or the two did not start alike |
+| `noResult` | It ended without a winner |
+| `review` | It waits for a [re-run](#re-runs) or the operator, and counts only if it was settled before |
+| `voided` | The operator took it back |
+
+A relay may send a result again: the first one counts. A re-run decides only matches in review. What an operator decided
+stands above both.
 
 ### Rating
 
-Glicko-2 with one update per match and its volatility fixed at 0.06. Everybody starts a season at 1500 with a
-deviation of 150, which falls to 60 at least and grows slowly while a player does not play. A first match
-between two newcomers moves about 50 points, an even one between regular players about 10, and a win gives
-at least 3. The numbers were chosen in a simulation of a small ladder.
+Glicko-2 with one update per match and a fixed volatility. The numbers in `schema/ranked/rating.ts` and `points.ts` were
+chosen in a simulation of a small ladder. Everybody starts a season at 1500 points, and the first five matches of a player
+add 50 each, won or lost. The fourth and later matches of the same two players within seven days count half. Places go by
+points, then matches won, then who got there first.
 
-Each of a player's first five matches of a season adds a bonus of 50 points, won or lost. The points shown
-and the order of the table hold it; the forecast of a match leaves it out, since it says nothing of strength.
-
-Of the matches of the same two players within seven days three count in full and later ones half, the least
-win included. There is no rule for large gaps, no trial period and no decay. A player has a place from the first settled match on:
-by rating, then matches won, then who got there first.
-
-The table and the ratings of a season are only ever computed from all its settled matches in the order they
-ended. A late, changed or voided result therefore needs no correction of its own. A season of 5000 matches
-takes 15 to 40 ms, during which the server answers nothing else.
+A season's table is always computed anew from all its settled matches in the order they ended, so a late, changed or
+voided result needs no correction of its own.
 
 ### Ranked reads
 
-Open to every origin like the other `/v1` reads, the same for everybody and cacheable for 10 seconds, with an
-`ETag`. They tell a player's name, region, matches and points and nothing else about the account. Refusals
-are `badRequest` (400), `notFound` (404) and `rateLimited` (429, with `Retry-After`) as `{ "error": "<code>" }`. One client
-gets 1200 reads in 10 minutes. Lists answer 50 rows from `offset`.
+Open to every origin like the other `/v1` reads, the same for everybody and cacheable for 10 seconds. They tell a
+player's name, region, matches and points and nothing else about the account.
 
-| Path under `/v1/ranked/` | Query | Answer |
-| --- | --- | --- |
-| `config` | | `{ open, season, settings, relays }`: whether a match may start now, and under what; `settings` leaves out `accepting` and `notices`, and `relays` gives the `id` and the address `url` of each official relay |
-| `seasons` | | `{ seasons }`, the newest first, a planned one included |
-| `ladder` | `season`, `region` (`eu`, `na`, `ap`), `q`, `offset` or `around` | `{ season, total, offset, rows }`. `q` is part of a name as loosely as names are told apart; `around` is an account whose row the page is laid around |
-| `players/<account>` | `season`, `viewer` | Standing, rating chart, the place in every season played, the first page of matches and the wins and losses against `viewer` |
-| `matches` | `season`, `player`, `offset` | `{ total, offset, matches }`, the latest first |
-| `matches/<id>` | | `{ match }` |
+| Path under `/v1/ranked/` | Answer |
+| --- | --- |
+| `config` | Whether a match may start now, the season, the settings and the official relays |
+| `seasons` | The newest first, a planned one included |
+| `ladder` | 50 rows of a season's table: of a region, by part of a name (`q`), from `offset` or `around` an account |
+| `players/<account>` | Standing, rating chart, place in every season, first page of matches, record against `viewer` |
+| `matches`, `matches/<id>` | 50 matches from `offset`, the latest first, of a season or a player; one match |
 
-Without `season` an answer is about the running one, and `matches` about all. `place` is the place in the
-whole ladder, whatever the filter. The region is the one the player last asked to play from in that season. A
-deleted account keeps its row and its matches with `name: null`. A banned one keeps them too, marked
-`banned`: a ban only stops new matches, and points won unfairly are taken back by voiding the matches.
+Without `season` an answer is about the running one, and `matches` about all. A deleted account keeps its row and its
+matches with `name: null`. A banned one keeps them marked `banned`: a ban only stops new matches, so void the matches to
+take points back.
 
 ### Ranked routes of a signed-in player
 
 As the [account routes](#requests-and-sessions): JSON, the game's own origins, a session.
 
-| Route | Body | Answer |
-| --- | --- | --- |
-| `POST /v1/ranked/tickets` | `{ for: "entry", address }` or `{ for: "ranked", address, region? }` | `{ ticket, account: { id, name } }`: a proof of the account for the official relay at that address, good once and for 2 minutes, and whose it is. `entry` is for [coming to the relay](NETWORK.md#official-relays-and-accounts), `ranked` for a ranked room. Ask for it right before connecting, or creating or joining the room |
-| `POST /v1/ranked/matches/<id>/report` | `{ player, reason, note }` | 204; the first report of an account about a match stays |
+`POST /v1/ranked/tickets` gives a ticket, which proves the account to the official relay at `address`, once and for 2
+minutes: `for: "entry"` to [come to the relay](NETWORK.md#official-relays-and-accounts), `for: "ranked"` to enter a ranked
+room there.
 
-- `address` is where the game is really connected, never the name a relay gives itself: anybody can run a relay that says it
-  is `eu`, and whoever holds a ticket for `eu` can play there as its owner. The game gives the ticket to that connection
-  alone. Upper case, a trailing slash and the default port make no difference; `ws` in place of `wss` does.
-- A ticket is refused with `relayUnknown` (404) for an address that is not on the list, and a ranked one also with
-  `rankedBanned` (403), `rankedClosed` (409), or `matchRunning` (409) with `relay` while the account plays on
-  another relay. An account gets 60 of both in 10 minutes. The region goes to the ladder; without one it stays as it was,
-  at first the relay's.
-- Anybody signed in may report a player of a match, not only the opponent, since names and results are open to all: 10
-  in an hour and 30 in a day. `report list` shows them to the operator, and so do `match show` and `player show`. Deleting
-  an account erases what it wrote.
+- `address` is where the game is really connected, never the name a relay gives itself. Anybody can run a relay that
+  says it is `eu`, and whoever holds a ticket for `eu` can play there as its owner.
+- `relayUnknown` refuses an address that is not on the list. A ranked ticket is also refused with `rankedBanned`,
+  `rankedClosed`, or `matchRunning` while the account plays on another relay.
+
+`POST /v1/ranked/matches/<id>/report` tells the operator about a player of the match. Anybody signed in may send one for
+each match, since names and results are open to all.
 
 ### Official relays
 
 Only relays the operator lists may play ranked matches. [The official link](NETWORK.md#the-official-link) is the
-contract; the relay's side is set up in [Ranked games](BUILDING.md#ranked-games).
+contract, and [Ranked games](BUILDING.md#ranked-games) sets up the relay's side.
 
 ```bash
 API_RANKED_RELAYS="eu=eu,wss://eu.example.org,<key>;na=na,wss://na.example.org,<key>"
 ```
 
 - An entry is `<id>=<region>,<address>,<public key>`: the relay's `RELAY_RANKED_ID`, one of `eu`, `na` and `ap`, the
-  WebSocket address players join it at, and the key it logs at every start. The address is what tells the relay from
-  one that only claims its name, so it has to be the one the game connects to (`network/server/regions.ts` in the app), and
-  `wss://` but for a relay on this machine.
-- A relay makes up to 3000 calls in 10 minutes, five a second, and adds up to 320 hall lines a minute: 120 new ones and the 200 it
-  may have kept, which it brings again after a restart of the server. Everybody else hears the same
-  `relayRefused`, before a byte of a body is read. `relay refused` in the log names a listed relay with a wrong key
-  or a clock off by over a minute.
-- A match that begins after the ban or the deletion of one of its accounts is not taken, nor one a relay tells of over
-  30 days after its start: the relay ends both unrated. So a relay with a stolen key cannot reach seasons long past.
-- The hall's last 200 lines and the relays' rooms and players are in memory only. After a restart the relays bring them
-  again within 15 seconds, and nothing leaves the players' lists meanwhile.
-- `<ON_API_DB_DIR>/ranked-ticket-key.pem` signs the tickets. The server makes it on its first start, readable by its
-  own user alone. Whoever has it can play as any account: delete the file, or put another Ed25519 key (PKCS #8 PEM) in its
-  place, and restart. The relays learn the new key within seconds, and only tickets under way are lost.
+  address the game connects to (`network/server/regions.ts` in the app), and the key the relay logs at every start.
+- The address must be `wss://`, unless the relay is on this machine. It tells the relay from one that only claims its
+  name.
+- `relay refused` in the log names a listed relay with a wrong key, or with a clock off by over a minute.
+- `<ON_API_DB_DIR>/ranked-ticket-key.pem`, made on the first start, signs the tickets. Whoever has it can play as any
+  account. If it leaks, delete it and restart: the relays learn the new key by themselves, and only tickets under way
+  are lost.
 
 ### Recordings
 
-A relay's recording is the evidence of its match, and the operator's alone: no route gives it out. It lies in
-`ON_API_RECORDINGS_DIR` as `<match>.jsonl.gz` just as it came, with every name and chat line, readable by the server's
-user alone. The database holds its hash and size.
+A relay's recording is the evidence of its match. It lies in `ON_API_RECORDINGS_DIR` as `<match>.jsonl.gz`, with every
+name and chat line, readable by the server's user alone. No route gives it out.
 
-- To watch one, copy the file, which `match show` and `report list` name, to a computer with the game and take "Import
-  from file" under "Replays" in the main menu. It plays on the version of the game the match was played on, where the game
-  has the map, with the names and the chat of the match. A match given up while it loaded or counted down has `tick` 0 and
-  no game to watch.
-- A player's own game records every match as well. That replay stays on the player's computer and is the player's.
-- An upload is hashed while it is written to `.tmp/` and moved into place whole. At most 64 MiB, 4 at a time, and
-  none while less than 1 GiB of the disk is free: the relay keeps it and tries again.
-- `API_RANKED_MAX_RECORDINGS_BYTES` drops the recordings of the matches that ended first while all together are
-  larger. One of a running match or one in review is never dropped. A match without a recording keeps its result.
-- The stored file changes once: 30 days after an account is deleted, its name, its flag and every line it wrote are
-  taken out, and `?1` or `?2` stands for the name, by its place in the header. The bare account id and the orders stay,
-  and so does what the opponent wrote. The server does this at night, between 1:00 and 5:00 UTC. A match that runs or is in
-  review keeps its evidence whole until the first night after it is decided. Copies you made elsewhere are yours to clean.
-  A recording that does not read cannot be changed, so it is deleted instead, and the log says `recording dropped` with the
-  reason. After `recording not changed` the disk was to blame, and the server tries again the next night.
-
-`/healthz` tells under `ranked`: the relays and how many seconds ago each spoke last, the matches running and in
-review, how many of those only the operator will decide (`forOperator`), and the recordings' number and bytes, the limit
-and whether the disk is `full`.
+- A recording has at most 64 MiB. While less than 1 GiB of the disk is free the server takes none, and the relay tries
+  again later.
+- `API_RANKED_MAX_RECORDINGS_BYTES` drops the recordings of the matches that ended first, never one of a running match or
+  one in review. The match keeps its result.
+- 30 days after an account is deleted its name, flag and chat lines are taken out, at night and only once the match is
+  decided. Nothing else changes a stored recording. One that does not read is deleted (`recording dropped`). After
+  `recording not changed` the disk was to blame, and the server tries again the next night.
+- Copies you made elsewhere are yours to clean.
 
 ### Re-runs
 
-With `API_RANKED_CONTENT_URL` the server plays a match again from its recording, in the game's own simulation, and
-compares the end. It does so at once for a match in review, as soon as its recording is there, and between 1:00 and
-5:00 UTC for every other settled match that got to its first tick, each once, as a check on changed games.
-Never two run at once.
+With `API_RANKED_CONTENT_URL` the server plays matches again from their recordings, in the game's own simulation, one at a
+time. A match in review runs as soon as its recording is there. A settled match runs once, between 1:00 and 5:00 UTC, to
+find changed games.
 
-| The re-run | A match in review | A settled match |
-| --- | --- | --- |
-| reached an end, on the state the players reported if they agreed on one | ends as in the re-run | stays, or goes into review when the winner is another |
-| was still open when a player resigned, left or stayed away | ends as the relay said, unless that player may have been in a false world or kept from coming back | stays, or goes into review in that case |
-| was still open when the match broke off, and one player's game had left its world | the other player wins | goes into review |
-| broke, or shows neither an end nor one player at fault | waits for the operator, with the reason | goes into review |
-| could not be made, or broke off | waits for the operator, with the reason | stays, with the reason noted |
+| The re-run of a match in review | The match |
+| --- | --- |
+| reached an end | ends that way |
+| was still open when a player resigned, left or stayed away | ends as the relay said |
+| was still open when the match broke off, and one player's game had left its world | goes to the other player |
+| shows anything else, or could not be made | waits for the operator |
 
-- When the players' games disagree, the relay writes down what each of them told, since it cannot know who was right. The
-  re-run compares that with its own world on the same tick. A game that told of another state or of an end that was none,
-  and did not come back into the match's world, loses the match if it broke off over that. One that took a copy and went on costs
-  its player nothing. The operator decides when both were wrong, when the opponent did not send the copy that was asked for,
-  or when one may have gone on in a copy that was itself false. `match show` names the seats and ticks.
-- A player who dropped and came back may need a copy of the opponent's world. When that one did not send it in the minute he
-  has, or the player never went on from the one he sent, giving up or staying away right then loses by no re-run either: the
-  operator decides. `match show` says which it was.
-- The relay cannot look into a copy, so a cheat can send a false one, and a cheat can take a true one and pretend. So a
-  player who told nothing wrong until a copy of the opponent's world, and did after it, loses by no re-run, not even after
-  resigning or leaving: the operator decides. `match show` has the tick of the copy and the first tick that differed. A
-  difference on the very next tick is what a false copy mostly looks like, though that player alone says so. One long
-  after it proves nothing either: the games compare what a tick changed, and the false part may have lain still until then.
-- A settled match that goes into review keeps its points. The server never takes points back by itself: `match settle`
-  or `match void` does. The season stays `closing` until then.
-- `match show <match>` tells what the last re-run found, `rerun list` the latest ones, and `match rerun <match>` asks
-  for one at any hour; the server takes it up within half a minute. The log has a `match re-run` line for each. What an
-  operator decided is never changed.
-- A match whose relay had to cut the recording is not run by itself: `match show` says `refused`.
-- Each run has a process of its own, which starts at the lowest priority, without the server's settings, and ends with
-  the run. It is killed after 30 minutes and gives up over 1 GiB of memory. On
-  Linux the kernel ends it first when memory runs out. A match whose run broke off is not tried again unasked, also when the
-  server went down with it.
-- The rules and the map's documents come from the web host, by the content hash in its `version.json`, and are kept in
-  `<ON_API_DATA_DIR>/ranked-content`, about 16 MB for a release. A match is played only on files with the fingerprints
-  its players' games agreed on. While the host does not answer, the match is tried every 15 minutes, one asked for too. A host without
-  a `version.json`, such as `npm run dev`, is read anew each time.
+A settled match stays when the re-run names the same winner or could not be made. Otherwise it goes into review and
+keeps its points: once given, only the operator moves them.
 
-A re-run needs the very game the match was played with: the program carries the identity of the client sources it was
-built from, and a recording of another one is refused. So build the API image from the commit the game was released
-from. An API fix between two releases starts from that commit too, and leaves the client packages and
-`package-lock.json` alone, or no match can be run again until the next release.
+A player whose game left the match's world, or who lost the connection, goes on in a copy of the opponent's world, which
+the relay cannot look into. A cheat can send a false copy or none, or take a true one and pretend. So nobody loses by a
+re-run who may have been sent a false copy, or none: the operator decides (`ranked/rerun/conclusion.ts`).
 
-Before a release that starts a new season, so that no match is left over:
-
-1. Set `closesAt` in the settings and wait until `/healthz` shows `running` 0 and `review` equal to `forOperator`:
-   the server has then decided all it can.
-2. Go through `match list --state review`. `match show` has what the relay saw and why the re-run did not decide; the
-   recording still plays in the old game. Decide each with `match settle` or `match void`.
-3. Release the game and the API together, then start the season.
-4. Set `closesAt` back to `null`: until then no match starts in the new season either. `settings check` tells whether the
-   settings take new matches.
-
-A match left over all the same stays in review with the note that another version played it. No server and no game of the
-new release can play it: decide it by what `match show` tells, or void it. Its season is not final before that.
-
-What a re-run costs, measured with matches of two computer players whose orders were written into a recording as
-the players', peace for the first hour, in the bundled program on Node 22:
-
-| Match of 100 minutes (72000 ticks) | Orders | Recording, unpacked | Idle x86 laptop | The same, other work on every core | Memory at most |
-| --- | --- | --- | --- | --- | --- |
-| `bogata_kotlina`, seats 0 and 2 | 7179 | 0.07 MB, 1.1 MB | 109 s | 297 s | 393 MB |
-| `piramida_skarbow`, seats 0 and 5 | 10300 | 0.09 MB, 1.5 MB | 84 s | 136 s | 367 MB |
-
-The laptop is an AMD Ryzen 7 4800HS under WSL2. The image itself took 33 and 70 s for them on a busy Apple laptop, with
-a limit of 1200 MB on the container and within 372 MB.
-
-The longest war a relay takes stays below the limit of memory too: 11700 orders to 500 soldiers each, 200 MB as the game
-keeps them and 60 MB of recording, took 573 MB at most against 425 MB for the same world without an order, and 683 MB with
-a line of Chinese chat, which doubles the text in memory. That is an Apple laptop on Node 26, over 20000 ticks.
+- A re-run refuses a recording of any other build of the game. So build the API image from the commit the game was
+  released from. An API fix between two releases starts from that commit too, and leaves the client packages and
+  `package-lock.json` alone, or no match can be run again until the next release.
+- While the web host does not answer, a match is tried again every 15 minutes. A run that broke off is not tried again
+  unasked.
+- A run has the lowest priority and at most 30 minutes and 1 GiB of memory. A match of 100 minutes takes up to 5 minutes
+  and 400 MB.
 
 ### Notices
 
-With `RANKED_NOTICE_URL` the server posts to a chat's webhook that takes `{ "content": "..." }`, such as
-Discord's. `notices` in the settings names the events, read again for each:
+With `RANKED_NOTICE_URL` the server posts to a chat's webhook that takes `{ "content": "..." }`, such as Discord's.
+`notices` in the settings names the events:
 
 | Event | Told |
 | --- | --- |
 | `waiting` | Somebody has waited 20 seconds in a room without a password; once in 15 minutes per player |
 | `started`, `ended` | A match began; its winner and both players' points, no result, or that it waits for a check |
 | `leader` | Another player leads the running season |
-| `season` | A season began, and the first three of the one before; once, also when it began while the server was down |
+| `season` | A season began, and the first three of the one before |
 
-Names are escaped and mention nobody. Notices go out one by one; one that cannot be sent is logged as `notice not
-sent` and dropped, and nothing waits for it. The address stays out of the log. What an operator's command decides
-is not told, but for a new season.
+A notice that cannot be sent is logged as `notice not sent` and dropped. An operator's decisions are not told.
 
 ### Operator commands
 
 ```bash
 npm run api:admin -- help
-npm run api:admin -- season start "Season 1"
 npm run api:admin -- season start "Season 2" --at 2030-01-31T18:00+01:00
 npm run api:admin -- match list --player Ogar --state review
-npm run api:admin -- match rerun <match>
 npm run api:admin -- match settle <match> --winner Ogar --why "the recording shows it"
-npm run api:admin -- match void <match> <match> --why "arranged games"
-npm run api:admin -- player ban Ogar --why "arranged games"
-npm run api:admin -- player delete Ogar --why "asked by mail"
-npm run api:admin -- player delete --from /db/deleted-accounts.txt
-npm run api:admin -- report list --player Ogar
 docker exec <container> node packages/api/dist/admin/main.js accounts count
 ```
 
-They work on the database `ON_API_DB_DIR` names, beside the running server, which sees a change with the
-next request. They make no database and refuse one of another build's layout. A player is a name, in any
-spelling that counts as the same, or an account id. A deleted account keeps its id, which `--winner` and the commands that
-only read take too.
+`help` explains every command. The commands work on the database in `ON_API_DB_DIR` beside the running server, which sees
+a change with the next request. A player is a name or an account id.
 
-`player delete` does what the owner's own deletion does, at once and for good. `--from` takes a file with an account id
-on each line, for [a database put back from a copy](#putting-a-copy-of-the-database-back). A line that is no id is
-printed and passed over: a crash may have cut it short, and a name may be somebody else's by now.
+A change to a match or a player needs `--why`. `log` lists the changes with their reason and who made them: `--by <name>`,
+else the user of the system. Leave names out of a reason, because it outlives a deleted account.
 
-Every change to a match or a player, a list of deletions apart, needs `--why`. It is kept in the database with
-its reason and who made it: `--by <name>`, else the user of the system. `log` lists them.
-They name accounts by id; leave names out of a reason, because it outlives a deleted account.
+To decide a match in review, or look into a report about a player:
+
+1. `match show <match>` has what the relay saw, what the re-run found, the reports and the file of the recording. When a
+   game first differed on the tick right after a copy of the opponent's world, that copy was most likely false. A later
+   difference proves nothing.
+2. Copy the recording to a computer with the game and open it with "Import from file" under "Replays" in the main menu.
+   It plays only on the version the match was played on.
+3. `match rerun <match>` asks for another re-run, which starts within half a minute.
+4. Decide with `match settle`, `match void` or `player ban`. `--winner none` ends a match without a result.
+
+Before a release, since the new version can neither run nor play the matches of the old one:
+
+1. Set `closesAt` in the settings. Wait until `/healthz` shows `running` 0 and `review` equal to `forOperator`: the server
+   has then decided all it can.
+2. Decide what `match list --state review` still lists. A match left over keeps its season from being final.
+3. Release the game and the API together, then start the new season if there is one.
+4. Set `closesAt` back to `null`, or no match starts.
 
 ## Import and play flow
 
@@ -950,13 +747,14 @@ docker run --rm -p 127.0.0.1:8790:8790 -v on-api-data:/data -v on-api-reports:/r
 curl -s http://127.0.0.1:8790/healthz
 ```
 
-`packages/api/Dockerfile` supports `linux/amd64` and `linux/arm64`. It includes compiled API,
-map-import, formats, data, net-protocol and translations packages, the repository's `translations/` overlays at
-`/app/translations`, and runtime dependencies. The simulation for the [re-runs](#re-runs) is one bundled file of 10 MB,
-`dist/rerun-program.js`, so the packages it is made of are not in the image. It contains no Pixi or game content. Archives and
-converted maps stay in `/data`, bug reports in their own volume `/reports`, the accounts and ranked play in
-theirs, `/db`, and the recordings in a fourth, `/recordings`. A new overlay reaches the catalogue with the next image.
+`packages/api/Dockerfile` supports `linux/amd64` and `linux/arm64`. It includes the compiled API, map-import, map-format,
+formats, data, net-protocol and translations packages, the repository's `translations/` overlays at `/app/translations`, and runtime
+dependencies. The simulation for the [re-runs](#re-runs) is one bundled file, `dist/rerun-program.js`. The image contains
+no Pixi or game content. A new overlay reaches the catalogue with the next image.
 
-Defaults: `PORT=8790`, `ON_API_DATA_DIR=/data`, `ON_API_REPORTS_DIR=/reports`, `ON_API_DB_DIR=/db`, `ON_API_RECORDINGS_DIR=/recordings`. The `API_BUILD` build argument sets the reported build,
+Each kind of data has a volume of its own: `/data` for archives and converted maps, `/reports` for bug reports, `/db` for
+accounts and ranked play, `/recordings` for the recordings.
+
+The image sets `PORT=8790` and the four directories above. The `API_BUILD` build argument sets the reported build,
 `API_GAME_VERSION` the catalogue's game release.
 Health becomes ready after the first catalogue sync; conversion continues in the background.

@@ -16,7 +16,8 @@ export interface RerunLimits {
   readonly timeoutMs: number;
 }
 
-/** Well above the longest war a relay takes, by the measurements under "Re-runs" in docs/API.md. */
+/** The longest war a relay takes, 11700 orders to 500 soldiers each, needed 683 MB with a line of Chinese chat, which
+ *  doubles the recording's text in memory. A match of 100 minutes took 5 minutes on a busy laptop. */
 export const RERUN_LIMITS: RerunLimits = { memoryMb: 1024, timeoutMs: 30 * 60_000 };
 
 /** Runs one match again and says what came of it. It never throws. */
