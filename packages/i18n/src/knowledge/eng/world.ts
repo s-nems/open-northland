@@ -838,7 +838,7 @@ export const WORLD: ArticleGroup = {
           steps: [
             'Open the multiplayer screen and sign in, or create an account.',
             'Create a room and choose the "Ranked" game type, or join a ranked room from the list. Players in every region see these rooms and share one chat, so you can arrange a game there. The list shows the region a room is played over and your ping to it: the lower, the sooner your orders are carried out.',
-            'In the room its creator chooses the map and the speed, and each player marks their nation, one or several.',
+            'In the room its creator chooses the map and the speed, and each player picks a nation.',
             'Get ready. The match starts once both players are. Another map or speed takes your readiness back.',
           ],
         },
@@ -848,7 +848,7 @@ export const WORLD: ArticleGroup = {
           list: [
             '"Map veto": each of you secretly strikes out maps you would rather not play. Once you are both ready, one of the rest is picked at random. Your choice comes back in the next room.',
             "A chosen map: the room's creator picks it from the ranked maps, and nobody strikes anything out.",
-            'Nation: if you marked several, one of them is picked at random. Your opponent sees it only when the match starts.',
+            'Nation: pick one, or turn on "Random from several" and tick those one is picked from. Your opponent sees it only when the match starts.',
             'Who starts where on the map is always random.',
           ],
         },

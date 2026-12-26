@@ -859,7 +859,7 @@ export const WORLD: ArticleGroup = {
           steps: [
             'Öffne den Mehrspielerbereich und melde dich an oder erstelle ein Konto.',
             'Erstelle einen Raum und wähle den Spieltyp „Rangliste“, oder tritt einem Ranglistenraum aus der Liste bei. Spieler aus allen Regionen sehen diese Räume und haben einen gemeinsamen Chat, in dem ihr euch verabreden könnt. Die Liste zeigt die Region, über die gespielt wird, und deinen Ping dorthin: Je niedriger er ist, desto schneller werden deine Befehle ausgeführt.',
-            'Im Raum wählt der Ersteller die Karte und das Tempo, und jeder Spieler markiert seine Nation, eine oder mehrere.',
+            'Im Raum wählt der Ersteller die Karte und das Tempo, und jeder Spieler seine Nation.',
             'Melde dich bereit. Die Partie beginnt, sobald es beide Spieler sind. Eine andere Karte oder ein anderes Tempo hebt die Bereitschaft auf.',
           ],
         },
@@ -871,7 +871,7 @@ export const WORLD: ArticleGroup = {
           list: [
             '„Karten-Veto“: Jeder streicht heimlich Karten, auf denen er nicht spielen möchte. Sobald ihr beide bereit seid, wird eine der übrigen ausgelost. Im nächsten Raum sind deine Karten schon gestrichen.',
             'Gewählte Karte: Wer den Raum erstellt hat, nimmt eine der Ranglistenkarten, und niemand streicht etwas.',
-            'Nation: Hast du mehrere markiert, wird eine davon ausgelost. Dein Gegner sieht sie erst beim Start.',
+            'Nation: Wähle eine, oder schalte „Aus mehreren losen“ ein und markiere die, aus denen ausgelost wird. Dein Gegner sieht sie erst beim Start.',
             'Wer wo auf der Karte beginnt, wird immer ausgelost.',
           ],
         },

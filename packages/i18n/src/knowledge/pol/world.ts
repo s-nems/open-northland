@@ -820,7 +820,7 @@ export const WORLD: ArticleGroup = {
           steps: [
             'Wejdź do gry wieloosobowej i zaloguj się albo załóż konto.',
             'Utwórz pokój i wybierz rodzaj gry "Rankingowa" albo dołącz do takiego pokoju z listy. Te pokoje widzą gracze ze wszystkich regionów, a czat jest wspólny, więc możesz się na nim umówić na grę. Na liście widać region, przez który toczy się gra, i twój ping do niego: im niższy, tym szybciej wykonywane są rozkazy.',
-            'W pokoju jego twórca wybiera mapę i prędkość, a każdy gracz zaznacza swoją nację, jedną albo kilka.',
+            'W pokoju jego twórca wybiera mapę i prędkość, a każdy gracz swoją nację.',
             'Zgłoś gotowość. Mecz ruszy, gdy zrobią to obaj gracze. Zmiana mapy albo prędkości cofa gotowość.',
           ],
         },
@@ -830,7 +830,7 @@ export const WORLD: ArticleGroup = {
           list: [
             '"Veto map": każdy po cichu skreśla mapy, na których nie chce grać. Gdy obaj zgłosicie gotowość, gra losuje jedną z reszty. Twoje skreślenia wrócą w następnym pokoju.',
             'Wybrana mapa: twórca pokoju wskazuje ją z puli map rankingowych i nikt niczego nie skreśla.',
-            'Nacja: z kilku zaznaczonych gra losuje jedną. Przeciwnik zobaczy ją dopiero przy starcie.',
+            'Nacja: wybierasz jedną albo włączasz "Losuj z kilku" i zaznaczasz te, z których gra ma losować. Przeciwnik zobaczy ją dopiero przy starcie.',
             'To, kto gdzie zaczyna na mapie, zawsze jest losowane.',
           ],
         },

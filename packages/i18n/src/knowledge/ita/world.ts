@@ -870,7 +870,7 @@ export const WORLD: ArticleGroup = {
           steps: [
             'Apri la schermata multiplayer e accedi, oppure crea un account.',
             'Crea una stanza di tipo «Classificata» o entra in una della lista. Queste stanze sono visibili ai giocatori di tutte le regioni, e anche la chat è in comune: lì potete accordarvi per una partita. La lista mostra la regione su cui si gioca e il tuo ping verso di essa: più è basso, prima vengono eseguiti i tuoi ordini.',
-            "Nella stanza chi l'ha creata sceglie la mappa e la velocità, e ogni giocatore segna il suo popolo, uno o più di uno.",
+            "Nella stanza chi l'ha creata sceglie la mappa e la velocità, e ogni giocatore il suo popolo.",
             'Segnala che sei pronto. La partita inizia quando lo sono entrambi i giocatori. Cambiare mappa o velocità annulla la conferma.',
           ],
         },
@@ -880,7 +880,7 @@ export const WORLD: ArticleGroup = {
           list: [
             '«Veto delle mappe»: ognuno scarta in segreto le mappe su cui non vuole giocare. Quando siete entrambi pronti, se ne estrae una tra le altre. Nella prossima stanza ritrovi le mappe che hai scartato.',
             'Mappa scelta: chi ha creato la stanza la prende tra le mappe classificate, e nessuno scarta nulla.',
-            "Popolo: se ne hai segnati diversi, se ne estrae uno. L'avversario lo vede solo all'inizio della partita.",
+            "Popolo: scegline uno, oppure attiva «A caso tra più popoli» e segna quelli tra cui estrarre. L'avversario lo vede solo all'inizio della partita.",
             'Chi inizia in quale punto della mappa si decide sempre per sorteggio.',
           ],
         },
