@@ -7,6 +7,8 @@ CREATE TABLE account_emails (
   account_id TEXT PRIMARY KEY REFERENCES accounts (id),
   -- In lower case; one address leads to one account.
   address TEXT NOT NULL UNIQUE,
+  -- As its owner asked for when confirming it.
+  language TEXT NOT NULL,
   confirmed_at INTEGER NOT NULL
 ) STRICT, WITHOUT ROWID;
 

@@ -18,7 +18,8 @@ const secret = z.string().max(200);
 const transport = z.enum(SESSION_TRANSPORTS).default('cookie');
 /** `AuthFeatures.terms` as the player saw and accepted it. */
 const terms = z.number().int().optional();
-/** The language of a mail; one this server does not know yet is no reason to refuse the request. */
+/** The language of the mail and, once the address is confirmed, of later notices to it; one this server does not
+ *  know yet is no reason to refuse the request. */
 const language = z.enum(LANGUAGES).default('eng').catch('eng');
 
 export const RegisterRequest = z.object({

@@ -25,7 +25,7 @@ export function emailRoutes(auth: Auth): readonly JsonRoute[] {
       const session = auth.requireSession(request);
       const email = usableAddress(body.email);
       const account = await auth.confirmed(session, body.password);
-      if (emails.of(account.id) === email) {
+      if (emails.of(account.id)?.address === email) {
         // Nothing to confirm, and the wish for another address is taken back.
         emails.waiting.spend(account.id);
       } else {
@@ -50,13 +50,13 @@ export function emailRoutes(auth: Auth): readonly JsonRoute[] {
       const mailer = offeredMailer(auth);
       const account = auth.accounts.byId(auth.requireSession(request).accountId);
       if (account === null) throw refused({ error: 'signedOut' });
-      const { address, language } = emails.waiting.check(account.id, body.code);
+      const next = emails.waiting.check(account.id, body.code);
       emails.waiting.spend(account.id);
       const before = emails.of(account.id);
-      if (!emails.confirm(account.id, address)) throw accountRefused({ error: 'emailTaken' });
-      if (before !== null && before !== address) {
-        const leadsBack = emails.resettable(before) === account.id;
-        auth.outbox.post(mailer, movedMail(before, language, account.name, leadsBack));
+      if (!emails.confirm(account.id, next)) throw accountRefused({ error: 'emailTaken' });
+      if (before !== null && before.address !== next.address) {
+        const leadsBack = emails.resettable(before.address) === account.id;
+        auth.outbox.post(mailer, movedMail(before, account.name, leadsBack));
       }
       const answer: AccountAnswer = { account: auth.view(account) };
       return { status: OK, body: answer };
@@ -70,11 +70,11 @@ export function emailRoutes(auth: Auth): readonly JsonRoute[] {
       const account = holder === null ? null : auth.accounts.byId(holder);
       const reset = newToken();
       const code = newMailedCode();
-      emails.resets.hold(reset, account && { accountId: account.id, address: email }, code);
+      const { language } = body;
+      emails.resets.hold(reset, account && { accountId: account.id, address: email, language }, code);
       // From here on nothing the asker sees or waits for may depend on whether there is an account.
       if (account !== null) {
-        if (auth.limits.resetGoes())
-          auth.outbox.post(mailer, resetMail(email, body.language, code, account.name));
+        if (auth.limits.resetGoes()) auth.outbox.post(mailer, resetMail(email, language, code, account.name));
         else auth.log('mail not sent', { error: 'too many mails in a day' });
       }
       const answer: EmailResetAnswer = { reset };
@@ -99,7 +99,7 @@ export function emailRoutes(auth: Auth): readonly JsonRoute[] {
           if (!emails.resets.spend(body.reset) || emails.resettable(reset.address) !== account.id)
             return null;
           if (!auth.accounts.resetPassword(account.id, passwordHash)) return null;
-          emails.confirm(account.id, reset.address);
+          emails.confirm(account.id, reset);
           emails.waiting.spend(account.id);
           auth.sessions.endOthers(account.id, null);
           auth.outsideLogins.removeAll(account.id);

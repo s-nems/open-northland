@@ -298,7 +298,7 @@ describe('signing in through another service', () => {
 
   it('never joins accounts because an address is the same', async () => {
     const { id } = await server.register('Anna');
-    server.auth.emails.confirm(id, ANNA.email ?? '');
+    server.auth.emails.confirm(id, { address: ANNA.email ?? '', language: 'eng' });
     expect(stateOf((await through(browser, ANNA)).answer).state).toBe('needsName');
   });
 

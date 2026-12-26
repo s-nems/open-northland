@@ -1,4 +1,10 @@
-import { AccountAnswer, EmailResetAnswer, LANGUAGES, SignedInAnswer } from '@open-northland/data';
+import {
+  AccountAnswer,
+  EmailResetAnswer,
+  LANGUAGES,
+  RegistrationAnswer,
+  SignedInAnswer,
+} from '@open-northland/data';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Mail } from '../../../src/mail/mailer.js';
 import {
@@ -44,7 +50,7 @@ describe('the address of an account', () => {
     const registered = await server.register('Snems');
     id = registered.id;
     mine = bearer(registered.token);
-    server.auth.emails.confirm(id, FIRST);
+    server.auth.emails.confirm(id, { address: FIRST, language: 'eng' });
   });
   afterEach(() => server.close());
 
@@ -259,10 +265,38 @@ describe('the address of an account', () => {
     expect((await reset(await askReset(FIRST), code())).status).toBe(200);
   });
 
+  it('is told of a change in the language it was confirmed in, whatever the change asks for', async () => {
+    const signUp = async (name: string, email: string, language: string) => {
+      const body = { name, email, language, password: PASSWORD, terms: 1, transport: 'token' };
+      const { registration } = RegistrationAnswer.parse((await post('register', body)).body);
+      const made = await post('register/confirm', { registration, code: code() });
+      return bearer(SignedInAnswer.parse(made.body).token ?? '');
+    };
+    const change = async (email: string, language: string, headers: Record<string, string>) => {
+      await post('email', { email, language, password: PASSWORD }, headers);
+      expect((await confirm(code(), headers)).status).toBe(200);
+      await server.auth.outbox.idle();
+    };
+    const outsider = server.auth.accounts.create({ name: 'Outsider', terms: 1, passwordHash: null });
+    const later = bearer(server.auth.sessions.start(outsider?.id ?? '', 'token'));
+    await change('later@mail.example', 'ger', later);
+    expect(notices).toEqual([]);
+
+    await change('thief1@mail.example', 'chs', later);
+    await change('thief2@mail.example', 'chs', await signUp('Olaf', 'olaf@mail.example', 'pol'));
+    await change('thief3@mail.example', 'chs', await signUp('Anna', 'anna@mail.example', 'tlh'));
+    expect(notices.map(({ to, html }) => [to, /<html lang="([^"]+)"/.exec(html)?.[1]])).toEqual([
+      ['later@mail.example', 'de'],
+      ['olaf@mail.example', 'pl'],
+      // A language this server does not know.
+      ['anna@mail.example', 'en'],
+    ]);
+  });
+
   it('resets nothing any more once somebody else has it or the account is gone', async () => {
     await have(ADDRESS);
     const olaf = await server.register('Olaf');
-    server.auth.emails.confirm(olaf.id, FIRST);
+    server.auth.emails.confirm(olaf.id, { address: FIRST, language: 'eng' });
     expect((await reset(await askReset(FIRST), code())).body).toMatchObject({ account: { name: 'Olaf' } });
 
     const last = await askReset(ADDRESS);

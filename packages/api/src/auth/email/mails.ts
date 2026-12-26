@@ -1,6 +1,7 @@
 import { FORMER_EMAIL_DAYS, type Language, MAILED_CODE_MINUTES } from '@open-northland/data';
 import { mailOf } from '../../mail/letter.js';
 import type { Mail } from '../../mail/mailer.js';
+import type { Mailbox } from './account-emails.js';
 
 /** The heading of a mail with a code, and what stands before the code. */
 interface CodeWords {
@@ -212,11 +213,12 @@ export function resetMail(to: string, language: Language, code: string, name: st
 }
 
 /** To the address an account had, once another took its place: the one place where its owner hears of a thief.
- *  `leadsBack` is whether a reset still works by it. */
-export function movedMail(to: string, language: Language, name: string, leadsBack: boolean): Mail {
+ *  So it is in the language that address was confirmed in, not one the thief asks for. `leadsBack` is whether a
+ *  reset still works by it. */
+export function movedMail({ address, language }: Mailbox, name: string, leadsBack: boolean): Mail {
   const { moved, footer } = TEXTS[language];
   return mailOf({
-    to,
+    to: address,
     language,
     subject: moved.subject,
     heading: moved.subject,

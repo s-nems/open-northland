@@ -210,7 +210,7 @@ describe('an account of somebody signed in', () => {
 
   it('takes a sign-in just made for the password of an account that has none', async () => {
     const outsider = server.auth.accounts.create({ name: 'Outsider', terms: 1, passwordHash: null });
-    server.auth.emails.confirm(outsider?.id ?? '', 'outsider@mail.example');
+    server.auth.emails.confirm(outsider?.id ?? '', { address: 'outsider@mail.example', language: 'eng' });
     const token = server.auth.sessions.start(outsider?.id ?? '', 'token');
     server.pass(16 * MINUTE);
     const set = (headers: Record<string, string>) => post('password', { password: NEW_PASSWORD }, headers);

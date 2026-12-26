@@ -4,20 +4,20 @@ import { MailedCodes } from './codes.js';
 
 const FORMER_EMAIL_MS = FORMER_EMAIL_DAYS * 24 * 60 * 60_000;
 
-/** What a reset was asked for: the account the address leads to, or null for an address nobody has, which is
- *  treated the same up to the end. */
-export type Reset = { readonly accountId: string; readonly address: string } | null;
-
-/** An address an account is about to have, and the language to tell the one before of it. */
-export interface NextEmail {
+/** An address and the language its reader gets mails in. */
+export interface Mailbox {
   readonly address: string;
   readonly language: Language;
 }
 
+/** What a reset was asked for: the account the address leads to, or null for an address nobody has, which is
+ *  treated the same up to the end. */
+export type Reset = (Mailbox & { readonly accountId: string }) | null;
+
 /** An account that is made once its code comes back. */
 export interface SignUp {
   readonly name: string;
-  readonly email: string;
+  readonly mailbox: Mailbox;
   readonly passwordHash: string;
   readonly transport: SessionTransport;
 }
@@ -30,7 +30,7 @@ export interface SignUp {
  */
 export class AccountEmails {
   /** The code for an address an account is about to have, by the account. */
-  readonly waiting: MailedCodes<NextEmail>;
+  readonly waiting: MailedCodes<Mailbox>;
   /** The code of a reset, by the random text its asker got. So nobody can use up the tries of another, and
    *  a code told to a stranger is worth nothing without having asked for it. */
   readonly resets: MailedCodes<Reset>;
@@ -49,9 +49,9 @@ export class AccountEmails {
     this.signUps = new MailedCodes(steadyNow);
   }
 
-  of(accountId: string): string | null {
-    const sql = 'SELECT address FROM account_emails WHERE account_id = ?';
-    return this.database.get<{ address: string }>(sql, accountId)?.address ?? null;
+  of(accountId: string): Mailbox | null {
+    const sql = 'SELECT address, language FROM account_emails WHERE account_id = ?';
+    return this.database.get<Mailbox>(sql, accountId) ?? null;
   }
 
   /** The id of the account that confirmed the address, or null. */
@@ -72,7 +72,7 @@ export class AccountEmails {
   /** Stores the address its reader confirmed; the one before leads to the account for some days more. An address
    *  that still led there comes back instead: it and all that came after it lead there no more, as those may be a
    *  thief's. Earlier ones stay. False when another account has the address. */
-  confirm(accountId: string, address: string): boolean {
+  confirm(accountId: string, { address, language }: Mailbox): boolean {
     return this.database.transaction(() => {
       const holder = this.holder(address);
       if (holder !== null) return holder === accountId;
@@ -94,10 +94,12 @@ export class AccountEmails {
         );
       }
       this.database.run(
-        `INSERT INTO account_emails (account_id, address, confirmed_at) VALUES (?, ?, ?)
-         ON CONFLICT (account_id) DO UPDATE SET address = excluded.address, confirmed_at = excluded.confirmed_at`,
+        `INSERT INTO account_emails (account_id, address, language, confirmed_at) VALUES (?, ?, ?, ?)
+         ON CONFLICT (account_id) DO UPDATE SET address = excluded.address, language = excluded.language,
+           confirmed_at = excluded.confirmed_at`,
         accountId,
         address,
+        language,
         now,
       );
       this.database.checkpoint();
@@ -107,6 +109,6 @@ export class AccountEmails {
 }
 
 /** The address as its owner's game shows it: enough to know it again, not to read it. */
-export function maskedAddress(address: string | null): string | null {
-  return address === null ? null : address.replace(/^(.)[^@]*/, '$1***');
+export function maskedAddress(mailbox: Mailbox | null): string | null {
+  return mailbox === null ? null : mailbox.address.replace(/^(.)[^@]*/, '$1***');
 }

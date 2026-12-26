@@ -145,7 +145,7 @@ describe('signing up', () => {
 
   it('says at once that an address has an account, a few times to one client and without a mail', async () => {
     const { id } = await server.register('Owner');
-    server.auth.emails.confirm(id, ADDRESS);
+    server.auth.emails.confirm(id, { address: ADDRESS, language: 'eng' });
     expect(await register()).toMatchObject({ status: 409, body: { error: 'emailTaken' } });
     let asked = 0;
     while ((await register({ email: ADDRESS })).status === 409) asked += 1;

@@ -101,7 +101,7 @@ export async function startAuthServer(options: Partial<AuthOptions> = {}): Promi
       const account = auth.accounts.create({ name, terms: 1, passwordHash });
       if (account === null) throw new Error(`${name} is taken`);
       const email = `${account.id}@mail.example`;
-      auth.emails.confirm(account.id, email);
+      auth.emails.confirm(account.id, { address: email, language: 'eng' });
       return { id: account.id, token: auth.sessions.start(account.id, 'token'), email };
     },
     stop: () => server.close(),

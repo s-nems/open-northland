@@ -27,7 +27,8 @@ export function signUpRoutes(auth: Auth): readonly JsonRoute[] {
       try {
         const passwordHash = await auth.hash(body.password);
         await sendNow(auth, mailer, signUpMail(email, language, code));
-        emails.signUps.hold(registration, { name, email, passwordHash, transport }, code);
+        const mailbox = { address: email, language };
+        emails.signUps.hold(registration, { name, mailbox, passwordHash, transport }, code);
       } catch (error) {
         giveBack();
         throw error;
@@ -45,7 +46,7 @@ export function signUpRoutes(auth: Auth): readonly JsonRoute[] {
         const signUp = emails.signUps.check(body.registration, body.code);
         // Both the name and the address may have gone to somebody else since the code was sent.
         const answer = openAccount(auth, request, { ...signUp, address }, (account) => {
-          if (!emails.confirm(account.id, signUp.email)) throw accountRefused({ error: 'emailTaken' });
+          if (!emails.confirm(account.id, signUp.mailbox)) throw accountRefused({ error: 'emailTaken' });
         });
         emails.signUps.spend(body.registration);
         return answer;

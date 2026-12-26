@@ -473,7 +473,8 @@ through many addresses.
 - `email/reset` answers the same for an unknown address and sends its mail after the answer.
 - A mail that did not go out (`mailNotSent`) counts toward no limit, and the code sent before it still works.
 - `registration` and `reset` bind the code to who asked, so strangers cannot use up the owner's tries.
-- An address another took the place of gets a mail that says so, and for 7 days `email/reset` still works by it.
+- An address another took the place of gets a mail that says so, and for 7 days `email/reset` still works by it. The
+  mail is in the language that address was confirmed in, whatever the change asks for.
 - When the account gets one of those addresses again, by a reset or by `email/confirm`, the ways back by it and by all
   it had later end, and the address it leaves leads nowhere. So a thief who knows the password cannot keep the account
   by changing its address, however often.
@@ -544,8 +545,8 @@ was said under the account's name for its two weeks, but [without the name](NETW
 
 The server keeps the database and the two files beside it readable by its own user alone, whatever the directory allows.
 
-The e-mail address is stored readable, because a key to encrypt it would lie on the same server and protect only
-copies of the file. Encrypt those copies whole: they hold password hashes too.
+The e-mail address is stored with the language of its mails. It is readable, because a key to encrypt it would lie on
+the same server and protect only copies of the file. Encrypt those copies whole: they hold password hashes too.
 
 The server migrates the database at start, in one transaction. It refuses to start on a database a newer
 build migrated, so going back to an older image needs the database from before the upgrade. Copy a running
