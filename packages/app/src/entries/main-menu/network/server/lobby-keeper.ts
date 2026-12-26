@@ -1,5 +1,6 @@
 import type { NetworkConnection } from '../../../../net/connection.js';
-import type { Journey, Refusal, Stranded } from './journey.js';
+import type { Journey, Stranded } from './journey.js';
+import type { LostLink } from './link.js';
 import type { MeasuredRegions, RelayRegion } from './region-pings.js';
 import { type Door, type WayIn, wayIntoLobby, wayTo } from './way-in.js';
 
@@ -19,15 +20,6 @@ const HOME_GAIN_MS = 50;
 const AWAY_STEP_MS = 5000;
 const HOME_STEP_MS = 30_000;
 const LATELY_MS = 10 * 60_000;
-
-/** What became of the link under a lobby that stays on the screen. A new object each time that changes. */
-export interface LostLink {
-  /** Since when, by `performance.now()`. */
-  readonly at: number;
-  /** The link does not come back by itself: why, null for a reason that is no news to the player, and the door to
-   *  try before those of other regions. */
-  readonly closed: { readonly why: Refusal | null; readonly first: Door | null } | null;
-}
 
 /** The relay the lobby on the screen comes from. */
 export interface LobbySource {
