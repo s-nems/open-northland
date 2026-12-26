@@ -560,14 +560,18 @@ deletion, the operator's included. It is no part of a copy of the database, and 
 
 1. Stop the server. Put the copy in the place of `api.sqlite` and remove the old `-wal` and `-shm` files. Leave
    `deleted-accounts.txt` as it is.
-2. Before the server starts, run `player delete --from <ON_API_DB_DIR>/deleted-accounts.txt`. A copy of an older
+2. Empty the sessions. Those that ended since the copy would hold again, a thief's too; everybody signs in anew.
+   `node -e "new (require('node:sqlite').DatabaseSync)(process.argv[1]).exec('DELETE FROM sessions')" <ON_API_DB_DIR>/api.sqlite`
+3. Before the server starts, run `player delete --from <ON_API_DB_DIR>/deleted-accounts.txt`. A copy of an older
    build is refused there: start the server first, which migrates it, and run the command right after.
-3. Start the server. While accounts of the list are there again, it logs `deleted accounts are back` with
+4. Start the server. While accounts of the list are there again, it logs `deleted accounts are back` with
    their number at every start. It deletes none by itself, in case the copy is back because of wrong deletions.
 
 - The command deletes as the owner did, for good, and may run again: it passes over what is deleted already and
   over accounts made after the copy, says how many of each there were, and notes each deletion in the log.
 - The 30 days after which the stored recordings lose the name begin again with it.
+- Passwords, Google and Discord logins and addresses are those of the copy. Tell the players: whoever changed one since
+  has to do it again, and an old password that somebody else knows works until then.
 - A lost disk takes the list along. Copy it to another place too, and more often than the database, since only what
   is newer than the copy matters. It holds nothing but ids. Accounts deleted after its last copy come back unnoticed.
 
