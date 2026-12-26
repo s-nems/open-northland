@@ -65,7 +65,7 @@ describe('persisted session metadata', () => {
     };
     // Unassigned as of Unicode 17.
     const roster = ['Ania\u{1faff}', 'Bartek'].map((nick, player) => ({ player, nick }));
-    expect(parseSavedSessionMetadata(createSavedSessionMetadata(humans, roster)).roster).toEqual(roster);
+    expect(parseSavedSessionMetadata(createSavedSessionMetadata(humans, roster))?.roster).toEqual(roster);
   });
   it('rejects duplicate or unprintable player names', () => {
     const humans = {
