@@ -72,7 +72,7 @@ gets the lowest free number behind a `#` in its `welcome` (`Ania`, `Ania#2`), as
 join assigns a number, a further `welcome` announces that canonical nick before the first room
 view, as a name update, not a new connection. The relay attaches membership before publishing the view,
 so a client can answer it immediately. On a new connection a client asks for the nick its last `welcome` gave
-it, and in a [ranked room](#entering) for the one it had before.
+it.
 
 ### Official relays and accounts
 
@@ -440,13 +440,13 @@ ends it, and the whole of another one follows the pause. While the clock stands,
 with `gamePaused`: before the first tick, in a pause, in a countdown and while it waits for a player, so nobody
 can prepare an attack that lands whole on the next tick. A player may pause `RANKED_PAUSES` times (then
 `pausesSpent`), for as long as the players like, but neither before the clock runs nor while the clock waits for
-that player; either player ends a pause. One also ends when a player gives up or reports the end of the world,
+that player; either player ends a pause. One also ends when a player gives up or reports that its world is over,
 and from then on none is granted (`matchDecided`), or a loser could stop the match for good and keep the points.
 The relay says so with a `clock` whose `by` is null.
 
 **Absence.** Each player has two allowances for the whole match: `RANKED_AWAY_ALLOWANCE_MS` for being `gone`,
 `silent` or `slow`, and `RANKED_LOADING_ALLOWANCE_MS` for `loading` and `resync`. The clock [waiting](#waiting)
-for the player spends them, and the running clock gives back `ALLOWANCE_REFILL` milliseconds for each it runs,
+for the player spends them, and the running clock gives back `RANKED_ALLOWANCE_REFILL` milliseconds for each it runs,
 so no return brings a fresh one. A pause stops both. `absence` goes out when a wait begins, turns to the other
 allowance or becomes `claimable`, and again after a pause; `waiting` still names who and why, and its
 `voteAfterMs` is what is left of the allowance. Once one is spent the opponent may `claimWin` until the player
@@ -1220,7 +1220,7 @@ what that clock shows at this very sending: a wrong clock or an hour in the queu
 | `POST /v1/relay/stakes` | `{ accounts }`, one or two | `{ stakes: { [account]: { win, loss } }, standings: { [account]: { rating, games, won, lost } } }`, `stakes` null for one account |
 | `PUT /v1/relay/matches/<id>` | `{ map, speed, players: [{ account, seat, nation }], at, sentAt }` | 204 |
 | `PUT /v1/relay/matches/<id>/recording` | the gzipped recording, `application/gzip` | 204 |
-| `POST /v1/relay/matches/<id>/result` | `{ outcome, endedAt, sentAt }` | `{ state, changes: [{ account, before, after, place, placeBefore }] }` |
+| `POST /v1/relay/matches/<id>/result` | `{ outcome, endedAt, sentAt }` | `{ state, changes: [{ account, before, after, bonus, place, placeBefore }] }`, `bonus` being what of the change is for one of the season's first games |
 
 **Sync**, every second (`SYNC_BUSY_MS`) while somebody is in the relay's hall, else every 15 (`SYNC_IDLE_MS`). What happens on
 the relay, a line, a player or a room that changed, goes out at once, though no sooner than `SYNC_GAP_MS` after the last
@@ -1386,7 +1386,7 @@ Each value verified against its constant; the owning package is in brackets.
 | `RANKED_SETUP_MS` [server] | 60 s | Both clients' time to load the drawn map and send its setup. |
 | `RANKED_COUNTDOWN_MS`, `BLINK_MS` [protocol, server] | 5 s, 1 s | Before a ranked match's first tick, after each pause and after each wait for a player longer than `BLINK_MS`. |
 | `RANKED_CRAWL_BELOW_SPEED` [protocol] | 1 | A clock governed below this speed costs the ranked player it is governed for its time away. |
-| `RANKED_AWAY_ALLOWANCE_MS`, `RANKED_LOADING_ALLOWANCE_MS`, `ALLOWANCE_REFILL` [protocol, protocol, server] | 60 s, 3 min, 0.1 | A ranked player's time away and loading in the whole match, and what a running clock gives back. |
+| `RANKED_AWAY_ALLOWANCE_MS`, `RANKED_LOADING_ALLOWANCE_MS`, `RANKED_ALLOWANCE_REFILL` [protocol] | 60 s, 3 min, 0.1 | A ranked player's time away and loading in the whole match, and what a running clock gives back. |
 | `RANKED_AUTO_CLAIM_MS` [protocol] | 5 min | An offered win unanswered this long is taken. |
 | `RANKED_LOST_TOGETHER_MS` [protocol] | 10 s | Two links lost to one cause. |
 | `LONE_REPORT_MS` [server] | 15 s | One report of the end waiting for the other, and a refuted one for its sender. |
