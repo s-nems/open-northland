@@ -1,3 +1,4 @@
+import type { MapTraits } from '@open-northland/data';
 import { type MapDocuments, MetaDocument, validateMap } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { copyAsEditorMap } from '../../src/io/copy.js';
@@ -76,6 +77,15 @@ describe('a copy as an editor map', () => {
     // A map without the editor's document copies the one the editor reads off its documents.
     const { editor: _held, ...unheld } = convertedOriginal('skirmish');
     expect(copyAsEditorMap(unheld, STAMP).editor).toMatchObject({ kind: 'scenario' });
+  });
+
+  it('keeps the labels of the map it copies but not the year that map was made', () => {
+    const map = convertedOriginal('skirmish');
+    const labelled = (traits: MapTraits) =>
+      copyAsEditorMap({ ...map, meta: { ...map.meta, listing: { ...map.meta.listing, traits } } }, STAMP).meta
+        .listing.traits;
+    expect(labelled({ style: 'coop', year: 2012 })).toEqual({ style: 'coop' });
+    expect(labelled({ year: 2012 })).toBeUndefined();
   });
 
   it('saves as a map the format reads under the new id', async () => {

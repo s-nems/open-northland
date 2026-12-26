@@ -16,6 +16,7 @@ import {
   setModeOf,
   setMusic,
   setText,
+  setTrait,
   type TextChange,
   type TextEdit,
   textDocuments,
@@ -303,6 +304,10 @@ export function createTextsStage(deps: TextsStageDeps): TextsStage {
         const edit = setAuthor(model, value);
         commit(edit, null);
         if (edit.clipped) deps.toast(own.map.clipped);
+        showMap();
+      },
+      trait(label, value) {
+        commit(setTrait(model, label, value), null);
         showMap();
       },
       music(subMap, piece) {

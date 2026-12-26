@@ -21,6 +21,7 @@ import {
   setAuthor,
   setMusic,
   setText,
+  setTrait,
   type TextEdit,
 } from '../../src/texts/index.js';
 import { SUB_MAP } from '../fixtures/map.js';
@@ -180,6 +181,19 @@ describe('the bounds of a text', () => {
     const written = swap?.document === 'textRecords' ? swap.records.get('t1')?.after?.pol : undefined;
     expect(written).toHaveLength(MAX_TEXT_CHARS);
     expect(setAuthor(model, 'x'.repeat(MAX_AUTHOR_CHARS + 5)).clipped).toBe(true);
+  });
+
+  it('labels the map for the map lists and leaves no empty record behind', () => {
+    const { model, history } = opened();
+    const { listing } = model.meta;
+    commitTextEdit(model, history, setTrait(model, 'style', 'coop'));
+    commitTextEdit(model, history, setTrait(model, 'difficulty', 'hard'));
+    expect(model.meta.listing.traits).toEqual({ style: 'coop', difficulty: 'hard' });
+    expect(history.nextUndo?.name.key).toBe('texts.steps.traits');
+    commitTextEdit(model, history, setTrait(model, 'style', null));
+    commitTextEdit(model, history, setTrait(model, 'difficulty', null));
+    expect(model.meta.listing).toEqual(listing);
+    expect(() => setTrait(model, 'style', 'unheard')).toThrow();
   });
 
   it("writes and clears a sub-map's music without touching the main map's", () => {
