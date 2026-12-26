@@ -26,6 +26,8 @@ export function recentCard(context: RankingContext) {
     const sides = sidesOf(match);
     const names = node('span', 'ranking-recent__names');
     for (const player of sides.filter(({ id }) => id !== of)) {
+      // An element of its own, or a name written from right to left would take it to its other end.
+      if (names.childElementCount > 0) names.append(node('span', 'ranking-recent__dash', '–'));
       const won = of === null && player.id === match.winner;
       const name = node('bdi', won ? 'is-winner' : '', nameOf(player));
       name.title = nameOf(player);

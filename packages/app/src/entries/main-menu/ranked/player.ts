@@ -9,9 +9,9 @@ const SEAL =
 /** The player's name, or what stands for a deleted account's. */
 export const nameOf = ({ name }: Pick<RankedPlayer, 'name'>): string => name ?? messages().ranking.deleted;
 
-/** The longest name that fits a side of a duel in its full size. */
+/** About the longest name that fits a line of a duel's side in its full size. */
 const SHORT_NAME = 13;
-/** Whether a side of a duel writes the name smaller, so that the longest an account may have still fits. */
+/** Whether a side of a duel writes the name smaller. One in wide letters then still takes two lines. */
 export const isLongName = (name: string): boolean => name.length > SHORT_NAME;
 
 /** The mark of an account's name, for a place where other names stand as well. */

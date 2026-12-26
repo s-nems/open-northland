@@ -229,9 +229,8 @@
   color: var(--text-hi);
   font-weight: 700;
 }
-.ranking-recent__names > bdi ~ bdi::before {
-  content: "–";
-  margin-inline-end: calc(var(--u) * 5);
+.ranking-recent__names > .ranking-recent__dash {
+  flex: none;
   color: var(--muted);
 }
 .ranking-recent__when {
@@ -400,6 +399,10 @@
   }
   .is-ending {
     width: calc(var(--u) * 122);
+  }
+  td.is-ending {
+    line-height: 1.25;
+    white-space: normal;
   }
   .is-side:not(.is-winner) .ranking-player__name {
     color: var(--text);
@@ -841,6 +844,7 @@
     width: 0;
     padding: 0;
     visibility: hidden;
+    white-space: nowrap;
   }
 }
 @container (max-width: 27em) {
