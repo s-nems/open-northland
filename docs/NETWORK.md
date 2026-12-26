@@ -42,61 +42,62 @@ language. Only `malformed` carries text, the parser's `detail`, a developer diag
 
 ## Identity
 
-The first message on a connection is `hello { protocol, token, nick, flag?, ticket? }`. The `token` is a secret the client
-generated and stored: the identity, never shown to other clients. Browser clients keep one token per
-normalized relay origin and path, so another relay cannot impersonate them. On an [official relay](#official-relays-and-accounts)
-the token belongs to one page and to the account it comes as, so two pages of a browser are two connections and a relay which
-remembers a token never takes the player for somebody who was signed in before. It stays with the page through a reload, and
-the page holds it by a Web Lock, so a copied tab takes another. Only the token of a seat in a started game passes on: the browser
-keeps it with the relay's address, and a page goes there by it once the page that played is gone. The `ticket` proves an account where the
-relay asks for one. The `nick` is display only,
-and so is `flag`: two capital letters naming the flag the player shows beside the nick, left out for none.
-The relay checks only that shape and leaves out a `hello` flag of another, so `hello` still parses for any
-version; a client draws the codes its flag set has and nothing for others. A member keeps the flag it joined its room with, as it keeps its nick. The online players of `presence`,
-`hallChat` and `chat` lines and room members carry that `flag` beside the nick, left out likewise; a
-client that knows no flags ignores the field.
-The relay answers `welcome { protocol, nick, build?, relay?, ranked? }`, `build` being its `RELAY_BUILD` when
-set, `relay` the short name of an official relay, and `ranked` true
-while it takes [ranked rooms](#ranked-rooms), or, speaking another version,
-`error { reason: { code: "protocolUnsupported", client, relay, build? } }` and a close. `hello`, `welcome` and `error` keep their shapes across versions, so a mismatch reads the
-same on any pair; a client that predates `build` ignores it. The protocol only goes up, so the lower
-number is the older release, and the client names its own version beside the relay's `build`. A connection without `hello` within `HELLO_TIMEOUT_MS` is closed, and the host closes a socket with
-no incoming transport data, a pong included, for `SILENT_SOCKET_MS`; the token may return on a new socket.
+The first message on a connection is `hello { protocol, token, nick, flag?, ticket? }`:
+
+- `token` is a secret the client generated and stored. It is the identity and is never shown to other clients.
+- `nick` is display only.
+- `flag` is two capital letters naming the flag shown beside the nick, left out for none. The relay checks only
+  that shape and drops a flag of another, so `hello` parses for any version. A client draws the codes its flag
+  set has.
+- `ticket` proves an account to an [official relay](#official-relays-and-accounts).
+
+A member keeps the nick and the flag it joined its room with. Online players, chat lines and room members carry
+the flag beside the nick.
+
+A browser keeps one token per normalized relay origin and path, so another relay cannot impersonate it. On an
+official relay the token belongs to one page and one account. The page holds it by a Web Lock, so a copied tab
+takes another. The browser also stores the token of a seat in a started game, and a later page takes the seat back
+with it once the first page is gone.
+
+The relay answers `welcome { protocol, nick, build?, relay?, ranked? }`. `build` is its `RELAY_BUILD`, `relay` the
+short name of an official relay, and `ranked` is true while it takes [ranked rooms](#ranked-rooms). A client of
+another version gets `error { reason: { code: "protocolUnsupported", client, relay, build? } }` and a close.
+`hello`, `welcome` and `error` keep their shapes across versions, so a mismatch reads the same on any pair. The
+protocol only goes up, so the lower number is the older release.
+
+A connection without `hello` within `HELLO_TIMEOUT_MS` is closed. The host closes a socket with no incoming
+transport data, a pong included, for `SILENT_SOCKET_MS`; the token may return on a new socket.
 
 A `hello` with a token already connected replaces that connection: the older one gets
 `error { reason: { code: "replaced" } }` and is closed, and its room membership carries over. A token that
 belongs to a started room, connected or not, is put back into that room by `hello` alone, and its
-`welcome` uses the room's retained canonical nick; in the lobby a dropped connection is a leave. Any
-other `hello` whose nick another connection or a room member holds, ignoring case, compatibility forms and invisible characters,
-gets the lowest free number behind a `#` in its `welcome` (`Ania`, `Ania#2`), as a room join does. When a
-join assigns a number, a further `welcome` announces that canonical nick before the first room
-view, as a name update, not a new connection. The relay attaches membership before publishing the view,
-so a client can answer it immediately. Once nobody else holds the nick, the number goes the same way when its
-player says a line in the hall, opens a room or joins one. On a new connection a client asks for the nick its
-last `welcome` gave it.
+`welcome` uses the room's retained canonical nick; in the lobby a dropped connection is a leave.
+
+Any other `hello` whose nick another connection or a room member holds gets the lowest free number behind a `#`
+in its `welcome` (`Ania`, `Ania#2`), as a room join does. Case, compatibility forms and invisible characters make
+no difference. A further `welcome` announces every later change of the nick, such as a number that a join assigns, before
+the first room view, or the number going when the nick is free and its player says a line in the hall, opens a room
+or joins one. It is a name update, not a new connection. The relay attaches membership before publishing the view,
+so a client can answer it immediately.
 
 ### Official relays and accounts
 
-A relay with an accounts server lets nobody in without an account of that server. The player goes by the account's
-name, whatever `nick` its `hello` asks for. Every other relay takes the nick alone, and so does this one as long as the
-accounts server [has its accounts switched off](API.md#switching-accounts-on).
+A relay with an accounts server takes nobody without an account of that server, unless the server has
+[its accounts switched off](API.md#switching-accounts-on). The player goes by the account's name, whatever `nick`
+the `hello` asks for. On every other relay a nick is enough.
 
-- `hello.ticket` is an [entry ticket](#the-official-link), which the client asks the accounts server for by the address it is
-  connecting to, right before it connects. The relay checks its signature, that it was made for this relay and for entering,
-  that it has not ended and that nobody used it.
-- The relay remembers which account a token came with for as long as it is connected or in a room, a match just decided
-  included, and for `ADMISSION_KEPT_MS` after. In that time the token needs no ticket, so a lost link and a reload of the page
-  come back without the accounts server. A member of a started room always gets its place back.
-- A ticket that proves nothing does not turn away a token the relay remembers: a client sends the one it has at every
-  `hello` of a connection, used or not.
-- Everybody else hears `error` and is closed: `ticketRequired` without a ticket, `ticketInvalid`, `ticketExpired` or
-  `ticketUsed` for the one they brought, and `accountsUnreachable` from a relay that has not reached its accounts server
-  since it started, and so cannot check any. One that reached it once lets players in while the server is away.
-- Nobody stays without an account either: once the accounts server has its accounts switched on, whoever came by a nick
-  hears `ticketRequired` and is closed. So is the player of an account deleted since. A player in a room is left alone until
-  they leave it.
-- An account may be there on several connections at once. The second gets its name with a number, as for any nick
-  somebody holds. No account name may hold a `#`, so it is never the name of another account.
+- `hello.ticket` is an entry [ticket](#tickets), which the client gets from the accounts server right before it
+  connects.
+- The relay remembers the account of a token while it is connected or in a room, and for `ADMISSION_KEPT_MS` after.
+  A lost link or a reload in that time needs no new ticket. A client may therefore repeat a used ticket: a bad one
+  does not turn away a token the relay remembers. A member of a started room always gets its place back.
+- Anybody else gets `error` and is closed: `ticketRequired` without a ticket, `ticketInvalid`, `ticketExpired` or
+  `ticketUsed` for a bad one. `accountsUnreachable` comes from a relay that has not reached its accounts server
+  since it started. After that it checks tickets without the server.
+- When accounts are switched on, or an account is deleted, a connected player without an account is closed with
+  `ticketRequired`, after leaving the room if they are in one.
+- An account may be connected more than once. The second connection gets a number behind the name. No account name
+  may hold a `#`, so it is never the name of another account.
 
 ## Rooms and seats
 
@@ -104,9 +105,10 @@ accounts server [has its accounts switched off](API.md#switching-accounts-on).
 remote?, ranked? }`: `members` holds the nicks of the members connected now, `world` is the room's
 `settings.world`, `locked` whether joining asks a password, and `playedMs` the wall milliseconds since the
 room's clock first ran, null before it runs. `remote` lists the rooms of the other official relays as
-`{ relay, url, room }`, each at the address to join it at, and is left out while there are none. A room's `ranked` is about
-[ranked rooms](#ranked-rooms), and the list's own `ranked` is `welcome`'s as it stands now. A client outside a room
-also gets the list unasked, see [The hall](#the-hall).
+`{ relay, url, room }`, `url` being the address to join at, and is left out while there are none. A room's
+`ranked` describes a [ranked room](#entering), and the list's own repeats `welcome`'s as it stands now. A client
+outside a room also gets the list unasked, see [The hall](#the-hall).
+
 `createRoom { settings, seats, password? }` makes a room with the sender in it as creator; a `password`
 (one printable line of at most `MAX_ROOM_PASSWORD_LENGTH`, trimmed) locks it. `joinRoom { roomId, password? }`
 joins a room in the lobby; a started room refuses, as does a room that banned the sender's token or peer
@@ -114,8 +116,7 @@ address (`banned`). A locked room refuses a missing or wrong password with `wron
 sender's peer address has spent `JOIN_PASSWORD_BURST` such attempts, one more each
 `JOIN_PASSWORD_REFILL_MS`, refuses any `joinRoom` to a locked room with `retryTooSoon`. An open room
 ignores a password. The relay keeps only a SHA-256 digest of the password, and no view, summary or log
-line carries it. A duplicate nick within a room gets a number
-(`Ania`, `Ania#2`). Observers occupy no map seat and have no slot limit; the lobby shows each observer and
+line carries it. Observers occupy no map seat and have no slot limit; the lobby shows each observer and
 one more free observer row.
 
 `settings` is `{ name, world, seed, rules, options?, speed, kickedSeatMode?, initialSave?, mapOrigin?, catalogMap?, mapVersion? }`;
@@ -200,11 +201,11 @@ a view: a link measurement is stored and shown with the next view, and progress 
   unchanged. A running observer cannot reclaim a seat, and a reconnect keeps the observer role.
 - `setSeat { player, mode?, color?, tribe?, difficulty? }` is the creator's; a seated member may send
   `color` and `tribe` for its own seat. A `color` another seat wears is refused `colorTaken` (the
-  wearer's seat in `wearer`); a map's duplicate colours stand until changed. `mode` applies only to a vacant seat that offers it. `tribe` needs an
-  `authoredTribe` (else `seatTribeUnavailable`) and reaches the start descriptor only when it differs from
-  the authored one; a seat without it plays the roster tribe. `difficulty` needs a seat that has one (else
-  `seatDifficultyUnavailable`) and reaches the start descriptor only while the computer plays it; a
-  computer seat without one plays `hard`.
+  wearer's seat in `wearer`); a map's duplicate colours stand until changed. `mode` applies only to a vacant
+  seat that offers it. `tribe` needs an `authoredTribe` (else `seatTribeUnavailable`) and reaches the start
+  descriptor only when it differs from the authored one; a seat without it plays the roster tribe. `difficulty`
+  needs a seat that has one (else `seatDifficultyUnavailable`) and reaches the start descriptor only while the
+  computer or map AI plays it; a computer seat without one plays `hard`.
 - `moveMember { nick, player }` is the creator's: it seats that member at a claimable seat, swapping it
   with the seat's occupant, who takes the mover's seat or joins the observers; `player: null` makes the
   member an observer. Unknown nicks are refused `notMember`.
@@ -218,11 +219,10 @@ a view: a link measurement is stored and shown with the next view, and progress 
   `changeMap` replaces them. A replacement that changes nothing produces no room update. A saved room also
   fixes its seed, rules, options, seat colors, tribes and levels; claims and creator-selected vacant AI and
   idle modes stay editable.
-- `changeMap { settings, seats }` is the creator's and puts another map or save into the room
-  ([below](#changing-the-map)).
-- `setCompatibility { compatibility, mapRevision }` supplies the sender's report, or null to invalidate it.
-  `mapRevision` is that of the room view the report was made for; a report that names another than the
-  room's is ignored.
+- `changeMap { settings, seats }` is the creator's and puts [another map](#changing-the-map) or save into the
+  room.
+- `setCompatibility { compatibility, mapRevision }` supplies the sender's report for the map of that revision, or
+  null to invalidate it.
   `setReady { ready }` needs a seat; becoming ready also requires every compatibility check to pass.
 - `leaveRoom` frees the seat and identity. The last member out drops the room; a leaving creator passes
   the role to the next member. Once the clock runs, leaving applies at once the seat handover of a passed
@@ -250,24 +250,18 @@ are client reports, not server-side validation: the relay reads no content or ma
 
 ### Changing the map
 
-`changeMap { settings, seats }` carries exactly what `createRoom` does but the password, and the room goes
-on as if it had been created with them: from a map to another, to a save and back. In the lobby alone, and
-the creator's alone.
+`changeMap { settings, seats }` carries what `createRoom` does but the password, and the room goes on as if it had
+been created with them. Only the creator may send it, and only in the lobby.
 
-- The room's id, password, chat, bans, creator and members stay. Its name is the new settings'.
+- The room keeps its id, password, chat, bans, creator and members, and takes the name in the new settings.
 - A seated member keeps the seat of the same number when the new roster has it claimable. The other seated
-  members then take the lowest free claimable seats, in the order of their old ones; whoever finds none
-  observes. Observers go on observing.
-- Every member's report and readiness clear.
-- The relay drops the kept map text, the members waiting for one and the uploaded initial save. A member may
-  ask for the new map or save at once, whatever it asked for before.
-- `mapRevision` in the room view goes up by one. A report and a `map` upload name the revision they were
-  made for, and the relay ignores one of another revision without a refusal: it was on its way when the map
-  changed, and its sender reports or uploads again once the new view reaches it.
-
-A change to the same map and seats is a change like any other, since the settings do not say whether the
-map's files are the same: nobody moves, and the reports are made again. What the relay sends arrives in
-order, so a map or save that reaches a client before the view of the new revision belongs to the old one.
+  members then take the lowest free claimable seats, in the order of their old ones, and the rest observe.
+- Every member's report and readiness clear, also when the same map comes again: its files may differ.
+- The relay drops the kept map text, the members waiting for one, the uploaded initial save and the cooldowns of
+  the requests for them.
+- `mapRevision` in the room view goes up by one. A report and a `map` upload name the revision they were made for.
+  The relay ignores one of another revision without a refusal, and its sender makes it again once the new view
+  arrives. A map or save that reaches a client before that view belongs to the old revision.
 
 ### Starting
 
@@ -297,257 +291,178 @@ its load neither holds the room nor runs out its loading time.
 
 ## Ranked rooms
 
-A ranked room is a room for exactly two accounts of the game's accounts server. Its creator decides the speed and
-whether the map is drawn or picked, each player the nations to be drawn from and the maps struck from the draw,
-and the relay the seats, colours and rules; nobody else enters it. Only a relay whose host plays ranked games takes one: the host reads the settings of the ranked
-games and the tickets, gives the relay its randomness and carries the results away, and the relay itself never
-speaks to another server. What this section does not name works as in any room, the password, the chat and
-`leaveRoom` included.
+A ranked room is for exactly two accounts. Its creator decides the speed and whether the map is drawn or picked.
+Each player chooses the nations the relay may draw from and strikes maps from the draw. The relay sets the seats,
+colours and rules. What this section does not name works as in any room.
+
+The code is `packages/net-server/src/relay/ranked/`. It speaks to no other server: `RankedHost` (`host.ts`) brings
+it settings, tickets and random numbers and takes the recording and the outcome.
 
 ### Entering
 
-`createRankedRoom { name, ticket, password? }` opens one, and `joinRoom` takes `ticket` too, which only a ranked
-room reads. What is played is chosen inside: a new room draws its map and runs at the first of the `speeds`, and a
-player starts with every nation of the pool and no map struck, so a client that knows better sends `setNations`
-and `veto`.
+`createRankedRoom { name, ticket, password? }` opens a room, and `joinRoom` takes a `ticket` for one. A new room
+draws its map and runs at the first of the `speeds`. A player starts with every nation of the pool and no map
+struck.
 
-- `ticket` is a ranked ticket, which proves the sender's account and carries its standing; the one of `hello` is not
-  enough. The accounts server signs it, the relay's host checks it, and it works once. It is read last, so a refusal for another reason leaves it good. Any relay can
-  claim a name in `welcome` and list any address in `rooms.remote`, so a client asks the accounts server for a ticket
-  by the address it is connected to or about to join, and gives it to that relay alone.
-- An account sits in one ranked room of a relay at a time (`accountInRoom`), on whatever connection. The room
-  of a decided match does not count: entering another takes the account's member out of it, connected or not.
-- The member's nick in the room is the account's name, with a number when somebody else on the relay
-  holds it; a further `welcome` announces it, as after any join that changes a nick. The player keeps the name
-  outside the room.
+- The `ticket` is a ranked [ticket](#tickets), which carries the account's standing; the entry ticket of `hello` is
+  not enough. The client asks for it by the address it connects to, never by the name in `welcome`, which any relay
+  can claim, and gives it to that relay alone. The relay reads it after the other checks, so a full or locked room
+  does not spend it.
+- An account sits in one ranked room of a relay at a time (`accountInRoom`). The room of a decided match does not
+  count: entering another room takes the account out of it.
 
-`rooms` lists a ranked room with `ranked: { choice, speed, rating, account }`, the rating and account being
-its creator's, and `seats` 2; so it does one of another relay in `remote`. Until the match starts a drawn map is
-listed as `UNDRAWN_MAP_ID`.
+`rooms` lists a ranked room with `seats` 2 and `ranked: { choice, speed, rating, account }`, the last two being the
+creator's. A drawn map is listed as `UNDRAWN_MAP_ID` until the match starts.
 
-While the accounts server does not answer, `welcome` and `rooms` stop offering ranked games and nobody opens
-a ranked room, joins one or readies up in it (`rankedUnreachable`). Rooms stay open, a match under way plays
-on, and the games open again by themselves once the server is back.
+While the accounts server does not answer, `welcome` and `rooms` stop offering ranked games, and nobody opens a
+ranked room, joins one or readies up in one (`rankedUnreachable`). Open rooms stay and running matches play on.
 
 ### The ranked view
 
-The room view carries `ranked`, made for the member it goes to:
+The room view carries `ranked`, a `RankedRoomView` (`packages/net-protocol/src/ranked.ts`) made for the member it
+goes to. Until the map is picked or drawn, `settings.world` names `UNDRAWN_MAP_ID` (`?`).
 
-| Field | Meaning |
-| --- | --- |
-| `phase` | `open`, `setup`, `playing` or `decided` ([below](#phases)). |
-| `choice`, `mapId` | How the map is chosen, `{ kind: "veto" }` or `{ kind: "map", mapId }`, and the map once picked or drawn. Until then `mapId` is null and `settings.world` names the map `UNDRAWN_MAP_ID` (`?`), which no map can be called. |
-| `rulesRevision` | Goes up with everything that withdraws the readiness of both players at once: another map, speed or opponent, other settings of the ranked games, a start that failed. |
-| `mapPool`, `speeds`, `nationPool`, `vetoes` | The maps, speeds and nations to choose from, and the most maps one player may strike. The room's speed is `settings.speed`. |
-| `players` | Each player's `nick`, `inside`, `gaveUp`, `account`, `name`, `rating`, `games`, `won`, `lost`, `ready`, `pausesLeft` and `awayLeftMs` (what was left of `RANKED_AWAY_ALLOWANCE_MS`), the creator first. `inside` is false for one who left after the start; `gaveUp` is true for one who resigned or left since. |
-| `stakes` | By account, the points a win gains and a loss costs, whole numbers of which 0 stands for less than one; null until known. |
-| `setback` | Why the room last fell back to `open`, a refusal code with its values; null once somebody readies up, changes the choice, joins or leaves. |
-
-What one player keeps from the other never leaves the relay. `nations` and `struck`, the maps the player strikes,
-stand on the receiver's own entry alone, and no refusal, log line or later message names either. A change of them
-goes to its player alone too, and the other one gets a view only when a readiness went with it. Seats stay empty
-and no member holds one before the start.
+A player's `nations` and `struck` maps stand on their own view alone and never reach the opponent. No refusal, log
+line or later message names them, and a change sends the opponent a view only when a readiness went with it.
 
 ### Phases
 
-1. `open`: a player may `setNations { nations }`, at least one of the pool, and `veto { maps }`, at most `vetoes`
-   maps of the pool, an empty list for none. Each replaces the choice before and withdraws the player's own
-   readiness. The creator may `setRankedRules { choice?, speed? }`, which leaves what it does not name as it is,
-   and withdraws both unless it changes nothing. Another speed alone leaves the `mapRevision` and the reports as
-   they are.
-   `setReady { ready: true, rulesRevision }` needs an opponent and compatible reports of both, and names the view
-   the player saw: one with an earlier `rulesRevision`, or none, crossed a change on its way and is ignored.
-   While the map is undrawn a report's `map` is null and not compared; a picked map is in `settings.world` from
-   the moment it is picked, and the reports cover it. The strikes are kept under it without effect.
-   Once both are ready the relay draws the map of a room without a picked one from those nobody struck. It keeps
-   `2 * vetoes` below the size of the pool, so one is always left.
-2. `setup`: the view names the drawn map in `settings.world` under a new `mapRevision`, so both clients report
-   their compatibility again, now for this map. Each also sends `rankedSetup { mapRevision, settings, seats }`,
-   what it would create a room on this map with: `settings` are the view's own, to which it may add what
-   only the map says (`options`, `mapOrigin`, `catalogMap`, `mapVersion`), and `seats` the seats as the map
-   authors them. The relay cannot read a map: it takes the setup when both sent the same, the settings are
-   the ones it wrote, every pair of seats it may draw is claimable with a choice of nation, and every other
-   claimable seat can be `absent`. A picked map keeps its `mapRevision` and its reports.
-   The client shows of a drawn map only that it is being drawn, and names it with the start: whoever leaves
-   before that loses nothing by it.
-3. `playing`: the relay starts the game itself ([below](#the-ranked-start)).
+| Message | Sender and phase | Effect |
+| --- | --- | --- |
+| `setNations { nations }` | Either, `open` | Replaces the player's nations, at least one of the pool, and withdraws their readiness. |
+| `veto { maps }` | Either, `open` | The same for the struck maps, at most `vetoes` of them. A picked map leaves them without effect. |
+| `setRankedRules { choice?, speed? }` | The creator, `open` | Changes what it names. Any change withdraws both players' readiness; another speed alone keeps the reports. |
+| `setReady { ready, rulesRevision }` | Either, `open` | Needs an opponent and compatible reports. `rulesRevision` is that of the view the player saw; it goes up with every change that withdraws both players' readiness, and a click that crossed one is ignored. |
+| `rankedSetup { mapRevision, settings, seats }` | Both, `setup` | What the client read from the map (below). |
 
-The setup phase lasts `RANKED_SETUP_MS` at most. When it runs out, the reports do not match, the setups differ
-or one is refused, the room falls back to `open` with a `setback` both see, nobody ready, a drawn map undrawn
-again and the choices of both as they were. A player who leaves before the start leaves the room `open` for the other, who becomes its
-creator.
+1. `open`. The players choose, and a report's `map` is null while the map is undrawn. Once both are ready the
+   relay draws the map from those nobody struck. It caps `vetoes` so that one is always left.
+2. `setup`. The view names the drawn map under a new `mapRevision`, and both clients report their compatibility
+   for it; a picked map keeps its revision and reports. Each client also sends in `rankedSetup` what it would
+   create a room on this map with: the view's `settings` plus what only the map says (`options`, `mapOrigin`,
+   `catalogMap`, `mapVersion`), and the `seats` as authored. The relay cannot read a map. It takes the setup when
+   both sent the same, the settings are its own, every pair of seats it may draw is claimable with a choice of
+   nation, and every other claimable seat can be `absent`. A client shows the drawn map's name only with the
+   start, because leaving before it costs nothing.
+3. `playing`, from the [start](#the-ranked-start) on.
+4. `decided`, while the room [stays for the chat](#the-room-of-a-decided-match).
 
-The settings of the ranked games may change while a room waits. An open room follows them: the change
-withdraws readiness and the reports under a new `mapRevision`, a picked map that left the pool turns the
-choice to `veto` with the setback `mapLeftPool`, a speed no longer offered becomes the first, nations no longer
-played drop out of the players' choices, one with none left starting again with the whole pool, and so do struck
-maps that left the pool or are past a lower `vetoes`, the last sent first. While
-ranked games are closed nobody can ready up (`rankedClosed`). A room past `open` ends its start under the
-settings it began it with.
+When `RANKED_SETUP_MS` runs out, the reports or setups differ or a setup is refused, the room falls back to `open`
+with a `setback`. Nobody is ready, a drawn map is undrawn, and the choices stay. A player who leaves before the
+start leaves the room `open` to the other, who is its creator from then on.
+
+An open room follows the settings of the ranked games. A change of them withdraws both players' readiness and
+reports and drops the choices no longer offered. While ranked games are closed nobody can ready up
+(`rankedClosed`). A room past `open` starts under the settings it had.
 
 ### What a ranked room refuses
 
 `claimSeat`, `setSeat`, `moveMember`, `banMember`, `setSettings`, `changeMap`, `start`, `kick`,
 `responsiveness`, `saveOrders`, every blob but a snapshot and a `clock` that names a speed are refused with
-`rankedFixed`, whoever sends them and whenever: a save opened alone would show the whole map. A message of a
-ranked room sent to another room is refused with `notRanked`.
+`rankedFixed`, whoever sends them and whenever. Saves are among them because one opened alone would show the whole
+map. A message of a ranked room sent to another room is refused with `notRanked`.
 
-Orders and chat have budgets of each player's own there, since a match's recording keeps them and is limited.
-An order the game takes is charged its JSON against `ORDERS_AT_ONCE_BYTES`, what it takes in the recording but at
-least `LEAST_RECORDED_PART` of its JSON against the match's `MATCH_ORDER_BYTES`, and a fixed overhead against
-both; past either it is refused with `commandBudget`. The recording keeps a long list of alike rows of whole
-numbers, such as the soldiers of an army order with their places, as the differences from row to row: about 10
-bytes a soldier instead of 34, so an army of 500 under a new order every two seconds is within the budget for
-three hours. The relay goes by the shape of such a list alone. Chat past its lines or bytes is refused with
-`retryTooSoon`. The budgets belong to the token for as long as the room lasts, so a new connection or coming in
-again brings no fresh ones.
+Each player has a budget for orders (`commandBudget` past it) and one for chat (`retryTooSoon`), because the
+match's recording keeps both and is limited (`traffic.ts`). An army of 500 under a new order every two
+seconds stays within it for three hours. Reconnecting brings no fresh budget.
 
 ### The ranked start
 
-The relay takes the agreed seats and sets them up itself: the drawn seats are the players', the first of the
-drawn pair in the first ranked colour and the second in the second, whoever sits where being drawn too; each
-plays one nation drawn from its player's choice. Every other claimable seat is `absent`, and reserved seats stay
-as authored. The seed is drawn as well.
+The relay draws the pair of seats, who takes which side, one nation of each player's choice and the seed. The two
+seats wear the ranked colours, every other claimable seat is `absent`, and reserved seats stay as authored.
 
-Each player gets `rankedStart { matchId, mapId, players: [{ nick, seat, nation }] }`, the reveal, right before
-the `start` it belongs to, and again before the `start` of a return. The relay's host has heard of the match by
-then, and from the reveal on [giving up](#the-ranked-match) loses the match. The descriptor carries
-`duel: true`: the match counts the two players' seats alone, and the first verdict of either decides both. A
-boot that stalls ends the match, not the room, and hands no seat over.
+Each player gets `rankedStart { matchId, mapId, players: [{ nick, seat, nation }] }`, the reveal, right before the
+`start` it belongs to, on a return too. From the reveal on, giving up loses the match. The descriptor carries
+`duel: true`: only the two players' seats count, and the first verdict on either decides both.
 
 ### The ranked match
 
 | Message | Meaning |
 | --- | --- |
 | `countdown { ms, cause }` | The clock starts (`start`) or runs on after a pause or a player's return (`resume`) in `ms`. |
-| `absence { nick, allowanceMs, claimable, autoClaimMs }` | The match waits for `nick`, whose allowance has this much left. Once `claimable`, the opponent sends `claimWin` or `keepWaiting`, and gets the win unasked after `autoClaimMs`. |
+| `absence { nick, allowanceMs, claimable, autoClaimMs }` | The match waits for `nick`, whose allowance has this much left. |
+| `claimWin`, `keepWaiting` | The opponent's answers to an `absence` that is `claimable`. |
 | `resign` | The sender loses. |
-| `finish { ..., duel: { winner, by } }` | A duel's `finish` names the seat that won, or null for nobody, and what decided it in the world: `map`, its script or goals, or `defeat`, the end of a player. |
-| `rankedDecided { winner, reason, matchId }` | The match is over; `winner` is a nick, or null without a result. `reason` is `map`, `defeat`, `resigned`, `left`, `absent`, `aborted`, `server` or `review`. |
-| `rankedResult { matchId, state, changes? }` | What became of the points: `rated` with each player's `changes`, `pending` (the result is kept and the points follow in another one), `review` (right after a `rankedDecided` whose winner is still to be checked) or `unrated`. |
+| `finish { ..., duel: { winner, by } }` | The world reached the end: the seat that won, or null, and whether the `map` or a `defeat` decided it. |
+| `rankedDecided { winner, reason, matchId }` | The match is over; `winner` is a nick, or null without a result. |
+| `rankedResult { matchId, state, changes? }` | What became of the points: `rated` with each player's `changes`, `pending` (the points follow in another one), `review` (the match is checked first) or `unrated`. |
 
-A referee takes the place of the free clock, the kick votes and the shared result of an ordinary room. It
-judges by what the relay sees: who is connected, answers, has loaded and keeps up, and what each world
-reports. The host hears `started` before the reveal, every line of the recording as it is written, and
-`ended` once for every match it heard start, whatever ended it. A match is decided at once in the
-message or poll that decides it: every member gets `rankedDecided` (and `ended` before it when the worlds
-reached the end), no frame follows, and orders, pauses and answers are refused with `matchDecided`. A
-player who returns to a decided match gets its reveal and no `start`, since nobody rebuilds its world.
+A referee takes the place of the free clock, the kick votes and the shared result of an ordinary room. Its rules
+are in `Judge` (`judge/judge.ts`), which has no clock and knows no world. It goes by what the relay sees: who
+is connected, answers, has loaded and keeps up, and what each world reports.
 
-**The clock.** It starts `RANKED_COUNTDOWN_MS` after both worlds have loaded and runs on `RANKED_COUNTDOWN_MS`
-after a pause, each announced by `countdown`. A player the clock waits for stops the countdown; it goes on with
-what was left of it, told in another `countdown`, once that player is back, so one short silence after another
-cannot put the clock off. One that has run out is over, also for a player who drops in the same moment. A pause
-ends it, and the whole of another one follows the pause. While the clock stands, every `command` is refused
-with `gamePaused`: before the first tick, in a pause, in a countdown and while it waits for a player, so nobody
-can prepare an attack that lands whole on the next tick. A player may pause `RANKED_PAUSES` times (then
-`pausesSpent`), for as long as the players like, but neither before the clock runs nor while the clock waits for
-that player; either player ends a pause. One also ends when a player gives up or reports that its world is over,
-and from then on none is granted (`matchDecided`), or a loser could stop the match for good and keep the points.
-The relay says so with a `clock` whose `by` is null.
+Once a match is decided everybody gets `rankedDecided`, and `ended` before it when the worlds reached the end. No
+frame follows, and orders, pauses and answers are refused with `matchDecided`. A player who returns to it gets its
+reveal and no `start`.
 
-**Absence.** Each player has two allowances for the whole match: `RANKED_AWAY_ALLOWANCE_MS` for being `gone`,
-`silent` or `slow`, and `RANKED_LOADING_ALLOWANCE_MS` for `loading` and `resync`. The clock [waiting](#waiting)
-for the player spends them, and the running clock gives back `RANKED_ALLOWANCE_REFILL` milliseconds for each it runs,
-so no return brings a fresh one. A pause stops both. `absence` goes out when a wait begins, turns to the other
-allowance or becomes `claimable`, and again after a pause; `waiting` still names who and why, and its
-`voteAfterMs` is what is left of the allowance. Once one is spent the opponent may `claimWin` until the player
-is back (before that `winNotOffered`), and wins without asking after `RANKED_AUTO_CLAIM_MS` without an answer,
-counted over all absences; `keepWaiting` takes that limit away for the absence that lasts and leaves the claim
-open. A gap of over a second between two polls of the relay counts as one second.
+#### The clock
 
-**The first load.** While a client is connected and its first world has not stood yet, answering or not, that
-player is there: no `absence` goes out and nobody can claim a win over it. The load has
-`RANKED_LOADING_ALLOWANCE_MS`, which it leaves whole for later. When that runs out, or the load stands still for
-`LOADING_STALL_MS`, the match ends `aborted`, since no player chose it; but an opponent who is out of time by then
-loses. A link that breaks off the load (`gone`), or that another connection of the same token replaces, ends this
-protection: that wait and every one after it are absences like any other, before the first tick as after it, and
-what they spend stays spent. So a tab closed at the sight of the map, or left for a second one, loses like one
-closed in the game.
+The clock starts `RANKED_COUNTDOWN_MS` after both worlds have loaded. The same countdown follows a pause and the
+return of a player who was waited for longer than `BLINK_MS`. A player who drops out of a countdown stops it, and
+it goes on with what was left.
 
-The clock runs on past a player who reported the end of its own world and stays there. `waiting` does not name
-one then: it names whom the clock stands for.
+- While the clock stands every `command` is refused with `gamePaused`. Otherwise a player could prepare an attack
+  that lands whole on the next tick.
+- A player may pause `RANKED_PAUSES` times (then `pausesSpent`), for as long as the players like, and either ends a
+  pause. Nobody pauses before the clock runs or while it waits for them.
+- A pause ends when a player gives up or reports the end, and none is granted from then on. Otherwise a loser could
+  stop the match for good. The relay says so with a `clock` whose `by` is null.
 
-**The way back.** The clock waits for a player who was `gone`, `silent`, `loading` or in `resync` until that
-player's world is back in the present, as `loading`: until the client says that the world from a snapshot
-stands, and until its acknowledgements trail the clock by no more than `GOVERN_RELEASE_MS` of frames. After a
-wait of more than `BLINK_MS` in all the clock runs on with a `countdown`. Its time comes out of the returning
-player's `RANKED_LOADING_ALLOWANCE_MS` and it is no longer than what is left there, so no number of returns
-holds the match up for more than the allowances. With the opponent gone for good nobody waits: the returning
-player is back as soon as its world is loaded.
+#### Time away
 
-A player who comes back without a world, and for whom the relay wants a fresh snapshot of the opponent's, pays
-`COPY_PATIENCE_MS` for it. As long as none has come after that, also while it plays the match again from an
-older one, its time is spent from `REPLAY_ALLOWANCE_MS` first, a third allowance that is there for this alone:
-an opponent who keeps his copy back must not win by the longer way he makes of it. The relay goes on asking, and
-a late copy still takes the player to the present. `absence` counts both allowances together. An opponent who was
-there for `WORLD_OWED_MS` meanwhile and sent none goes into the recording for it (`worldWithheld`), and the
-match is a `review` if it ends there with the waiting player as the loser. A donor that falls silent for
-`SNAPSHOT_RETRY_MS` after the request is taken to be writing the copy, not to be away.
+Each player has these allowances for the whole match. The clock waiting for the player spends them. The running
+clock gives back `RANKED_ALLOWANCE_REFILL` milliseconds for each it runs, and a pause stops both.
 
-A clock [governed](#pacing) below `RANKED_CRAWL_BELOW_SPEED` for a player's computer is an absence of that player as
-well, `slow` in `waiting` and `absence`: the load behind it is only the client's word. The clock goes on at that
-speed meanwhile, since the next acknowledgement may bring a better load: `waiting` then says `crawls: true`,
-orders are taken, and the allowance is spent while the clock runs. At `RANKED_CRAWL_BELOW_SPEED` or above a slow
-computer costs its player nothing.
+| Allowance | Spent on |
+| --- | --- |
+| `RANKED_AWAY_ALLOWANCE_MS` | `gone`, `silent`, `slow` |
+| `RANKED_LOADING_ALLOWANCE_MS` | `loading`, `resync` and the countdown after the return |
+| `REPLAY_ALLOWANCE_MS` | A return that takes longer because the opponent sent no copy of its world within `COPY_PATIENCE_MS` |
 
-**What became of it.** The relay keeps a decided match for `RESULT_KEPT_MS`. Both its players get each
-`rankedResult`, wherever on the relay they are, and one who had left before the end gets `rankedDecided` too.
-Every `hello` of theirs in that time is followed by both messages of their last match, unless it returns to
-a room where another one began.
+- `waiting` names whom the clock stands for and why; its `voteAfterMs` is what is left of the allowance.
+- Once an allowance is spent the opponent may `claimWin` until the player is back (before that `winNotOffered`),
+  and wins with the reason `absent`. After `RANKED_AUTO_CLAIM_MS` without an answer, counted over all absences, the
+  win comes unasked. `keepWaiting` lifts that limit for the present absence.
+- The first load is no absence and leaves the loading allowance whole. While a client is connected and builds its
+  first world, answering or not, nobody can claim a win over it. A link that breaks ends this for good, so closing
+  the tab at the sight of the map costs the same as closing it in the game.
+- A returning player is waited for as `loading` until its world stands and trails the clock by no more than
+  `GOVERN_RELEASE_MS` of frames. The allowance pays for all of it, so no number of returns holds the match up for
+  longer.
+- A clock [governed](#pacing) below `RANKED_CRAWL_BELOW_SPEED` spends the slow player's time away, because the load
+  behind it is only the client's word. The clock goes on meanwhile and takes orders, and `waiting` says
+  `crawls: true`.
 
-**Giving up.** `resign` and leaving the room lose from `rankedStart` on, also while a world loads and in the
-countdown, where the match is over at tick 0. While the opponent is away it is open who left whom: the
-match waits for that allowance alone, the leaver wins when it runs out, and loses when the opponent is back
-before. The leaver is out of the room and may open or join another ranked one at once; the returning player sees
-`gaveUp` true, for an opponent who resigned and stays in the room as well.
+#### How a match ends
 
-**Without a result** end only what no player chose and what only the operator can judge: `aborted` for a match
-that never came about, by the first load or by two fresh worlds on different ticks (`worldTickMismatch`),
-`server`, a `review` without a winner, and `absent` as follows.
+| What happens | Outcome |
+| --- | --- |
+| A player resigns or leaves the room while the opponent is there, before the first tick too | That player loses: `resigned` or `left`. |
+| The same while the opponent is away | The match waits for the opponent's allowance alone. The leaver wins when it runs out and loses when the opponent is back first. |
+| Both are away | Whose allowance runs out first loses. Nobody wins (`absent`) when both links were lost within `RANKED_LOST_TOGETHER_MS`. |
+| A first load outlasts its allowance or stands still for `LOADING_STALL_MS` | `aborted`, unless the opponent is out of time by then and loses. |
+| The two fresh worlds stand on different ticks | `aborted`. |
+| Both players report the end | As reported: `map` or `defeat`. When the reports differ, the winner both name, else nobody (`review`). |
+| One player reports the end | The report stands after `LONE_REPORT_MS` in which the clock ran and the other world had reached that tick, and at once when the other player gives up. An absent opponent has its whole allowance first. |
+| Either world acknowledges a tick past the reported end | The report is refuted. If the reporter's own world goes on, so does the match; if not, `review` after another `LONE_REPORT_MS`. |
+| A diverged player spends its allowance waiting for the opponent's snapshot, which counts only while the opponent is there | `review`. The waiting player wins if the opponent had `WORLD_OWED_MS` to send it. |
+| A player never goes on from the opponent's snapshot | `review` without a winner once its allowance is spent: the snapshot may not have fitted. |
+| The room is dropped or the relay stops | `server`, or `absent` when both players had dropped out. |
 
-**Both away.** Whose allowance runs out first loses. When both links were lost within `RANKED_LOST_TOGETHER_MS` of
-each other and neither has answered since, nobody wins (`absent`). Both hold before the first tick as well.
+The relay marks an outcome for a [re-run](API.md#re-runs) when it cannot vouch for it: the worlds differed, a
+player was handed a snapshot or lost while the opponent kept one back, a report was refuted or contradicted, or a
+lone one names its sender the winner or nobody. The recording holds the evidence (`RecordedEvidence` in
+`packages/net-protocol/src/recording/format.ts`).
 
-**The end in the world.** A duel's client reports `finish` with the winner's seat and what decided it, which
-becomes the match's `reason`, and its world stays there. Two equal reports decide the match. Two that differ but
-name the same winner decide it for that one, any others make it a `review` without a winner. A lone report:
-
-- stands after `LONE_REPORT_MS`, counted only while the clock runs and the other world has reached that tick,
-  and at once when the other player gives up;
-- ends a pause, and leaves the countdown and the other player's absence as they are: an absent opponent has its
-  whole allowance, and loses when it is spent, at once if the reporter named itself and is there, else by the
-  report;
-- is refuted when either world acknowledges a later tick. A reporter whose own world goes on has taken it back:
-  the report is dropped and the match goes on. One that stays at its tick makes the match a `review` without a
-  winner after another `LONE_REPORT_MS`. An honest world stops at the end, so the relay cannot tell a false
-  report from false acknowledgements after a true one. A refuted reporter who gives up loses.
-
-**Copies of a world.** While a diverged player waits for the other one's snapshot (`resync`), its time runs only
-while the other one is there to send it. Past its allowance the match is a `review`: with the waiting player as
-the winner when the other one had `WORLD_OWED_MS` to send this copy, else without one, as every earlier copy
-came and the worlds kept differing. When the copy does come, what it took beyond `COPY_PATIENCE_MS` moves to
-`REPLAY_ALLOWANCE_MS`, so false digests cannot use up the time a player needs for a return of its own. A player
-who got a copy the other one sent, after a divergence or for a return, and never acknowledges a tick past it
-spends `RANKED_LOADING_ALLOWANCE_MS` too and ends the match as a `review` without a winner, since a copy may not
-fit; its silence at an end the other one reports counts for nothing.
-
-**Review.** An outcome is marked for a re-run from the recording when the worlds ever differed, when the relay
-handed a player a snapshot, when a report was refuted or the two differed, and when nobody confirmed a lone
-report that names its own sender the winner or nobody. For the re-run the recording holds, by seat and with the
-tick each is about: both digests of every divergence and which one the relay measured by (`divergence`), each
-copy handed over and whether its receiver went on from it (`copy`), every report (`report`), and what the relay
-holds against a player (`fault`): a refuted or a withheld report, a world not sent, a copy not used. A world is
-never held to be missing that the relay took.
-
-A dropped room or a stopping relay ends an undecided match without a result: `server`, or `absent` when both had
-dropped out.
+The relay keeps a decided match for `RESULT_KEPT_MS`. Both players get each `rankedResult` wherever on the relay
+they are, and `rankedDecided` too if they had left before the end. A new connection of theirs hears both again,
+unless it returns to a later match.
 
 ### The room of a decided match
 
 It stays for the two players' chat until both have left, `DECIDED_ROOM_MS` at most, and then ends with
-`error { reason: { code: "matchRoomClosed" } }` and `left`. It never goes back to `open`, the hall does not list it
-and nobody joins it. A player who left it stays in its view with `inside` false. No message says when it closes.
+`error { reason: { code: "matchRoomClosed" } }` and `left`. The hall does not list it and nobody joins it. A player
+who left stays in its view with `inside` false.
 
 ## The clock and tick frames
 
@@ -587,8 +502,8 @@ tick its own sim had reached when the person issued it. The relay:
   included;
 - reserves recovery space: retained frames plus pending gestures, with a conservative frame-overhead
   charge, may use `MAX_COMMAND_HISTORY_BYTES` of the `MAX_HISTORY_BYTES` history store, so empty ticks and
-  seat handovers keep flowing while a snapshot refresh frees capacity. In a ranked room the two players have
-  equal shares of it, so one who fills its own takes no room for orders from the other.
+  seat handovers keep flowing while a snapshot refresh frees capacity. In a ranked room each player has half of
+  it, so neither can take the room for orders from the other.
 
 Input over a budget is refused whole with `commandBudget`, never postponed to a later tick; admitted
 gestures keep their application tick. The relay reads nothing else. Every client validates the payload
@@ -711,8 +626,8 @@ The clock holds, emitting no frames, while any seated player is:
   not make its sender silent; on a large message to the client, its answer to the control ping after each
   fragment ([security boundary](#public-relay-security-boundary)) keeps it heard;
 - `loading`: it has not said where its world stands, before the start or after a return, and is still
-  heard; a loader that went silent is waited for as `silent`. In a ranked match also until that world is
-  [back in the present](#the-ranked-match);
+  heard; a loader that went silent is waited for as `silent`. In a ranked match also until that world has
+  [caught up](#time-away);
 - `resync`: it is out of sync and the relay owes it a snapshot; after a return only once it has asked;
 - `slow`: it has been slow for `SLOW_WAIT_AFTER_MS` on end and has not caught up since ([Pacing](#pacing)).
 
@@ -1047,8 +962,8 @@ and the public roster, never a token) is the save format's contract in [`DATA-FO
 
 The relay keeps the room's newest snapshot and every frame since it, or before the first snapshot every
 frame from the first one, within `MAX_HISTORY_BYTES` of UTF-8 frame JSON and `MAX_HISTORY_AGE_MS` of wall
-time since the oldest retained frame. In a ranked room that time stands with the clock, or a player who sends no
-snapshot could end the match by it. When the age limit is reached or the next frame would exceed the
+time since the oldest retained frame. In a ranked room that time stands while the clock does, so a player who
+sends no snapshot cannot end the match by it. When the age limit is reached or the next frame would exceed the
 byte limit, the relay ends the room: connected members get `error` with `historyBytes` or `historyAge`,
 then `left`; every member, disconnected ones included, loses its room association; the snapshot and
 history are released. Connections stay usable and other rooms go on. The relay never silently discards a
@@ -1056,22 +971,22 @@ frame needed to replay from its advertised snapshot.
 
 Snapshot refresh:
 
-- The relay asks for one every `SNAPSHOT_REFRESH_MS`, or once history reaches half its byte or age budget or
-  one player's orders half of that player's share:
-  `snapshotRequest` goes to the eligible client in sync, not silent and not itself restoring one with the
-  lowest round trip, which answers with a `snapshot` blob at its current tick. While any seated player remains only seated players
-  donate, observer uploads are refused and observers are not retried; with none, observers keep the cache.
+- The relay asks for one every `SNAPSHOT_REFRESH_MS`, or once history reaches half its byte or age budget or, in a
+  ranked room, one player's orders half of their share. `snapshotRequest` goes to the client with the lowest round
+  trip that is in sync, not silent and not itself restoring one, which answers with a `snapshot` blob at its
+  current tick. While any seated player remains only seated players donate, observer uploads are refused and observers are not
+  retried; with none, observers keep the cache.
 - An unanswered request is repeated every `SNAPSHOT_RETRY_MS` to the next eligible donor, at once when the
   asked donor drops or diverges; one request is outstanding however many members wait. A donor that goes
   silent keeps the request until the retry: its export runs on the thread that answers pings. One whose
   upload is still arriving keeps it past the retry, up to `SNAPSHOT_UPLOAD_MAX_MS` from the request, and
   meanwhile is not judged for lag ([Pacing](#pacing)): its acknowledgements wait behind the upload.
-- A snapshot takes the frames it covers off both budgets. The relay still keeps those that the furthest
-  behind of the players' own worlds has not acknowledged, up to `MAX_RETURN_BYTES`, so a player whose link
-  dropped goes on with its world and is not given another client's. With no frame since the snapshot, a
-  same-tick upload also satisfies a paused refresh. An older upload leaves the cache unchanged.
-- In a ranked room a snapshot counts only from a player asked for one since the last was taken, and at no
-  earlier tick than that player had acknowledged when first asked; the relay drops any other without an answer.
+- A snapshot takes the frames it covers off both budgets. Up to `MAX_RETURN_BYTES` the relay still keeps those
+  that some player has not acknowledged, so a player whose link dropped goes on with its own world. With no frame
+  since the snapshot, a same-tick upload also satisfies a paused refresh. An older upload leaves the cache
+  unchanged.
+- A ranked room takes a snapshot only from a player it asked, at no earlier tick than that player had acknowledged
+  when asked. It drops any other without an answer.
 - When the cached snapshot's donor is found out of sync, the cache is held back, since a drop forgets held
   digests and that tick may never have been judged. Reconnects then wait for a replacement while a client
   in sync can send one; with none left, returning clients take the held copy and diverged ones keep
@@ -1083,35 +998,34 @@ A client told `desync` drops its world and waits. When the fresh snapshot arrive
 `blob { type: "snapshot" }` and every frame after its tick; the client restores, replays them and
 acknowledges from the snapshot's tick on, catching up as any lagging member does. A diverged member is
 served only a snapshot later than its discarded world generation, so a repeated resync cannot make that
-world's in-flight acknowledgements or uploads current again. A snapshot newer than the cache is later than
-every generation there is, and goes to all who wait. A diverged client that drops leaves the
+world's in-flight acknowledgements or uploads current again. A diverged client that drops leaves the
 queue; on its return it asks with `loaded { tick: null }` and takes the cache, or the next snapshot when
 none is cached or the cache is held back. Nothing is sent to it before it asks.
 
 A returning token gets `room`, `chatHistory`, its pending `desync` notice if any,
 `start { session, snapshotTick }`, `clock` while the game runs, and `ended` once the match has a result.
-`snapshotTick` is the cached snapshot's tick. With nothing cached the relay still holds every frame from the
-first; then it is the game's first tick when replaying them would take more than `RETURN_SNAPSHOT_MAX_TICKS` and a
-donor can send a fresh snapshot, else null. The client answers `loaded`, and must answer `{ tick: null }` when its
-world is out of sync:
+`snapshotTick` is the cached snapshot's tick. With nothing cached the relay still holds every frame, and
+`snapshotTick` is null, or the game's first tick when a fresh snapshot can be had and saves the client a replay of
+more than `RETURN_SNAPSHOT_MAX_TICKS`. The client answers `loaded`, and must answer `{ tick: null }` when its world
+is out of sync:
 
 - `{ tick, world }`, the tick its world still stands at and that world's generation: the relay sends the
   frames after it, or the cached snapshot and the frames after that when the frames before the cache are
-  gone. The generation must be the room's first one or the tick of a snapshot the relay sent this member, no
-  later than `tick`; any other is refused `worldOutOfSync`;
+  gone. The generation must be the room's first one or the tick of a snapshot the relay sent this member; any
+  other is refused `worldOutOfSync`;
 - `{ tick: null }`, holding no world while `snapshotTick` names one: the relay sends the cached snapshot and
-  the frames after it. A replay of more than `RETURN_SNAPSHOT_MAX_TICKS`, from the cache or from the first
-  frame, would take the client long and the room a governed clock meanwhile, so the relay asks a donor for a
-  fresh snapshot through the one outstanding request, and the clock holds for the client as `loading` until
-  it arrives. With no eligible donor, or none whose upload even began to arrive within `SNAPSHOT_RETRY_MS`,
-  the client takes the cache; with nothing cached it is refused `noSnapshot`, builds its world from the
-  descriptor and answers `loaded` again;
+  the frames after it. When that would mean a replay of more than `RETURN_SNAPSHOT_MAX_TICKS`, the relay asks a
+  donor for a fresh snapshot instead, and the clock holds for the client as `loading` until it arrives. With no
+  eligible donor, or no upload arriving within `SNAPSHOT_RETRY_MS`, the client takes the cache. With nothing cached
+  it is refused `noSnapshot`, builds its world from the descriptor and answers `loaded` again;
 - `{ tick, world: 0 }`, a world freshly built from the descriptor, when `snapshotTick` was null.
 
 A snapshot blob always replaces the client's world, and the frames that follow are applied through the
 same transport. Once the restored world stands, and is on screen where there is one, the client says so with
-`loaded { tick, world }`. Only a [ranked](#the-ranked-match) clock waits for that; any other room runs on as soon as
-the snapshot is sent. An accepted `loaded` is answered with `ended` once the match has a result, then with
+`loaded { tick, world }`. Only a [ranked](#time-away) clock waits for that; any other room runs on as soon as the
+snapshot is sent.
+
+An accepted `loaded` is answered with `ended` once the match has a result, then with
 `waiting` for the current waited set and one `kickVote` per open vote. A token whose seat was taken while
 its link was down gets its `kicked` and `left` after `welcome` ([Kick votes](#kick-votes)); one whose room
 ended meanwhile gets `welcome` alone. So the client answers every `welcome` while it holds a started room
@@ -1142,144 +1056,133 @@ it. It refuses a signal before the start (`gameNotStarted`) and from a member wi
 
 ## The hall
 
-A client outside a room is in the hall: the room list, who is there, and the chat. The official relays share one: each
-shows the rooms, the players and the chat of all of them, as the accounts server [passes them on](#the-official-link).
-While that server is away each shows its own. The list
-leaves out the room of a decided ranked match, where nobody plays and nobody can come in.
+A client outside a room is in the hall: the room list, who is there, and the chat. The official relays share one
+hall, which the accounts server [carries between them](#sync). While that server is away each shows its own. The
+list leaves out the room of a decided ranked match, which nobody can join.
+
 Each time a client arrives there (after `welcome` unless its token was put back into a room, and after
 leaving a room) it gets, within `HALL_ARRIVAL_MS`, what changed since it last heard the hall on this
-connection: `rooms` and `presence` when they differ (`rooms` also whenever a game is running, for its clock), and `hallChatHistory`, whole the first time
-(`replaces: true`) and later with only the lines said since (`replaces: false`, sent when there are any),
-whole again when some it missed are no longer kept.
-Then, at most once per `HALL_REFRESH_MS`, it gets `rooms` and `presence` again when either changed. A running clock's advance alone is no
-change; the client counts `playedMs` on from when the list arrived. A member of a room gets none of these.
+connection: `rooms` and `presence` when they differ (`rooms` also whenever a game is running, for its clock), and
+`hallChatHistory`, whole the first time (`replaces: true`) and later with only the lines said since
+(`replaces: false`, sent when there are any), whole again when some it missed are no longer kept.
+Then, at most once per `HALL_REFRESH_MS`, it gets `rooms` and `presence` again when either changed. A running
+clock's advance alone is no change; the client counts `playedMs` on from when the list arrived. A member of a room
+gets none of these.
 
-`presence { online: [{ nick, relay?, flag?, room, roomName? }], recent?: [{ nick, at }] }` names everybody who is there, with
-the short name of the other official `relay` they are on, the id of the room they are in or null, and that room's
-`roomName` when the list leaves it out.
+`presence { online: [{ nick, relay?, flag?, room, roomName? }], recent?: [{ nick, at }] }` names everybody who is
+there. `relay` is the short name of the other official relay they are on, `room` the id of their room or null, and
+`roomName` its name when the list leaves the room out.
 
-- An account is one entry under its name, however many connections and relays it is on: as this relay itself knows it,
-  else as the others say, and with each in a room if it is in one. Anybody else is an entry under the last `welcome` nick; the same nick on
-  two relays may be two people.
-- Whoever leaves an official relay stays in the list, in no room, for `COMING_BACK_MS`: a move to another relay or a lost
-  link takes about that long to be heard of.
-- `recent` lists those seen within `SEEN_KEPT_MS` who are nowhere now, once each, newest first, `at` being when a relay last
-  saw them, in Unix epoch milliseconds. Only an identity online for `SEEN_AFTER_MS`, across connections that replaced
-  one another, is remembered. The list is left out while it is, to the minute, the one this connection heard last.
-- `online` carries at most `MAX_ONLINE_PLAYERS`, those of this relay first, and `recent` the last `MAX_RECENT_PLAYERS`.
+- An account is one entry, however many connections and relays it is on. Without an account the entry is the last
+  `welcome` nick, and the same nick on two relays is two entries.
+- Somebody who leaves an official relay stays online for `COMING_BACK_MS`, about the time it takes to hear of them
+  on another one.
+- `recent` lists those seen within `SEEN_KEPT_MS` who are nowhere now, newest first, `at` being when a relay last
+  saw them, in Unix epoch milliseconds. Only an identity online for `SEEN_AFTER_MS`, across connections that
+  replaced one another, is remembered. The list is left out while the client has it already.
+- `online` carries at most `MAX_ONLINE_PLAYERS`, those of this relay first, and `recent` at most
+  `MAX_RECENT_PLAYERS`.
 
-`hallChat { text }` from a client in the hall is broadcast to the hall as `hallChat { from, flag?, text, at, relay? }`,
-`from` being the sender's last `welcome` nick, or null ([below](#names-in-the-hall)); the text follows the room chat's rules. The official relays
-share one chat: a line said on another of them carries that relay's short name, such as `eu`, in `relay`, and
-a line said here has none. A connection may say
-`HALL_CHAT_BURST` lines at once and one more every `HALL_CHAT_REFILL_MS`, an allowance its peer address
-shares with its other connections (the proxy's `X-Forwarded-For`, else the socket's peer); past that it is
-refused with `retryTooSoon`. The relay keeps the newest `MAX_HALL_CHAT_LINES` lines of the last `HALL_CHAT_KEPT_MS`, and
-`hallChatHistory { lines: [{ from, flag?, text, at, relay? }], replaces }` replays them oldest first. Lines of
-another relay that arrive late, after a restart or an outage, go to where their times belong, and everybody in
-the hall gets the whole chat again. With `RELAY_HALL_FILE` set the
-chat, the other relays' lines included, and the seen times survive a restart ([Relay image](BUILDING.md#relay-image)).
+`hallChat { text }` from a client in the hall is broadcast to the hall as
+`hallChat { from, flag?, text, at, relay? }`. `from` is the sender's last `welcome` nick, or null for a
+[deleted account](#names-in-the-hall), and `relay` the other official relay the line was said on. The text follows
+the room chat's rules. A connection may say `HALL_CHAT_BURST` lines at once and one more every
+`HALL_CHAT_REFILL_MS`, an allowance its peer address shares with its other connections (the proxy's
+`X-Forwarded-For`, else the socket's peer); past that it is refused with `retryTooSoon`.
+
+The relay keeps the newest `MAX_HALL_CHAT_LINES` lines of the last `HALL_CHAT_KEPT_MS`, and
+`hallChatHistory { lines, replaces }` replays them oldest first. Lines of another relay that arrive late take their
+place by time, and everybody in the hall gets the whole chat again. With `RELAY_HALL_FILE` set the chat and the
+seen times survive a restart ([Relay image](BUILDING.md#relay-image)).
 
 ### Names in the hall
 
-In the hall of an official relay everybody goes by the name of the account they came with, or by that name with a
-number while it is taken. The lines said and the visits made under either belong to the account:
+On an official relay what a player says and is seen as under their account's name, numbered or not, belongs to the
+account:
 
 - After a renaming they show the new name, and a player connected under the old one gets a `welcome` with the new.
-- After a deletion the lines stay with `from: null`, without a flag, and a client words that as a deleted player. The
-  account leaves `recent`, and neither its name nor its id stays in the hall's file. A player who is still there goes on
-  under the nick alone and needs another account to come again.
+- After a deletion the lines stay with `from: null` and without a flag, and a client words that as a deleted
+  player. The account leaves `recent`, and neither its name nor its id stays in the hall's file.
+- A line said without an account, while accounts were switched off, stays as it was said.
 
-A line of a player without an account stays as it was said: one from a time when the accounts were switched off.
-The relay asks for the names of its hall's accounts every 15 seconds or so and with its first
-[sync](#the-official-link), so one that was away learns of a change at once. For this the hall's file holds the ids of those accounts and a SHA-256 digest of each speaker's token.
+The relay asks for the names of its hall's accounts with its first [sync](#sync) and about every 15 seconds. For
+this the hall's file holds the ids of those accounts and a SHA-256 digest of each speaker's token.
 
 ## The official link
 
-A relay that plays ranked games speaks to the accounts server over HTTP: it says what it plays and hears the
-settings of the day, the other official relays' rooms, players and hall lines, and what each match did to the points.
-`packages/net-protocol/src/official/` holds the bodies, their parsers and the limits; both sides parse
-strictly and leave out fields they do not know, so the side that sends a new field may be deployed first. Where each
-needs a new one of the other, ranked games are closed and the lobbies apart until both are.
-[Ranked games](BUILDING.md#ranked-games) sets up the relay, [the API server](API.md#official-relays) the other end.
+An official relay speaks HTTP to the accounts server. It tells what is played on it and hears the settings of the
+ranked games, the lobbies of the other official relays and what each match did to the points.
+[Ranked games](BUILDING.md#ranked-games) sets up the relay and [Official relays](API.md#official-relays) the
+server.
 
-**Who speaks.** Every request carries `x-relay` (the relay's id), `x-time` (Unix epoch ms), `x-sha256` (of the
-body, in lower-case hex) and `x-signature`: the relay's Ed25519 signature, in base64url, over the lines method,
-path, `x-time`, `x-sha256` and `x-relay` joined by line feeds (`officialSignedText`). The path is the route
-as listed here, without what a proxy puts before it. The server checks the signature before it reads the body, then
-the body against its hash. It lists each relay's public key, the raw 32 bytes in base64url. A request older or
-newer than `OFFICIAL_CLOCK_TOLERANCE_MS` is refused. One that comes twice within that time, or long after its relay
-gave it up, does no lasting harm: a route of a match answers a repeated request as the first, and what an old sync
-says of rooms and players stands only until the relay's next one.
-
-**Times.** Every answer carries the server's own `x-time`, a refusal too, so the relay learns how far its clock
-is off and stamps `x-time` by the server's. The times in bodies stay on the relay's clock and come with `sentAt`,
-what that clock shows at this very sending: a wrong clock or an hour in the queue moves no match.
+`packages/net-protocol/src/official/` holds the routes, bodies, parsers and limits. Both sides parse strictly and
+drop fields they do not know, so the side that sends a new field may be deployed first. When each side needs a new
+field of the other, ranked games are closed and the halls apart until both are deployed.
 
 | Route | Body | Answer |
 | --- | --- | --- |
-| `POST /v1/relay/sync` | `{ rooms, players, playersHeard, chat, accounts, cursor, live }` | `{ settings, season, ticketKey, unheard, rooms, players, playersHeard, chat, names, run, cursor }` |
-| `POST /v1/relay/stakes` | `{ accounts }`, one or two | `{ stakes: { [account]: { win, loss } }, standings: { [account]: { rating, games, won, lost } } }`, `stakes` null for one account |
-| `PUT /v1/relay/matches/<id>` | `{ map, speed, players: [{ account, seat, nation }], at, sentAt }` | 204 |
-| `PUT /v1/relay/matches/<id>/recording` | the gzipped recording, `application/gzip` | 204 |
-| `POST /v1/relay/matches/<id>/result` | `{ outcome, endedAt, sentAt }` | `{ state, changes: [{ account, before, after, bonus, place, placeBefore }] }`, `bonus` being what of the change is for one of the season's first games |
+| `POST /v1/relay/sync` | `OfficialSyncRequest` | `OfficialSyncAnswer` |
+| `POST /v1/relay/stakes` | `{ accounts }`, one or two | How each stands in the season, and what a match of the two moves |
+| `PUT /v1/relay/matches/<id>` | `OfficialMatchStart` | 204 |
+| `PUT /v1/relay/matches/<id>/recording` | The gzipped recording | 204 |
+| `POST /v1/relay/matches/<id>/result` | `OfficialMatchResult` | `rated` with both changes, `review` or `unrated` |
 
-**Sync**, every second (`SYNC_BUSY_MS`) while somebody is in the relay's hall, else every 15 (`SYNC_IDLE_MS`). What happens on
-the relay, a line, a player or a room that changed, goes out at once, though no sooner than `SYNC_GAP_MS` after the last
-exchange. So it is in the other halls after about a second.
+- Every request carries `x-relay`, `x-time`, `x-sha256` of the body and `x-signature`, the relay's Ed25519
+  signature of `officialSignedText`. The signed path is the route as listed here, without what a proxy puts before
+  it. The server checks the signature before it reads the body.
+- A request more than `OFFICIAL_CLOCK_TOLERANCE_MS` off the server's clock is refused. Within that time one may be
+  replayed, so no route may take lasting harm from a request that comes twice or late.
+- Every answer carries the server's `x-time`, and the relay stamps its requests by it. Times in the bodies of a
+  match stay on the relay's clock and come with `sentAt`, what that clock shows at this sending, so neither a
+  wrong clock nor an hour in the queue moves a match.
+- A refusal is `{ error: <code> }`. `OFFICIAL_REFUSALS` lists every code with what the relay does about it: send
+  the same again `later`, send the match's `start` first, or `never` send it again. An answer without a known code
+  is a proxy's and worth trying later.
 
-- `rooms` are the rooms the relay's hall lists. Of more than `MAX_OFFICIAL_ROOMS` those go first that nobody can come into:
-  running games and full ranked rooms. The answer brings the rooms of the relays heard of in the last 45 seconds, each with
-  its `relay` and the `url` to join it at, their clocks moved on to now.
-- `players` are `{ revision, online: [{ nick, account?, flag?, room, roomName? }], recent: [{ nick, account?, at }] }`, in a
-  request the relay's own and in an answer those of the other relays, each online one with its `relay`. The `revision`
-  names what they are. `playersHeard` is, in both directions, the revision of the other end's players that the sender has,
-  null for none; while that is what they are, `players` is null. So a relay brings its players again to a server that
-  has started anew, or took an older sync after a newer one. The relays tell a person by the `account`, which no client
-  hears of. The server gives each account the name it has today and leaves out those it does not know or that are deleted.
-- `chat` are the lines said in the relay's own hall that no answered sync brought yet. A line has an `id` of its relay's
-  choice, which it keeps for good, and the `account` whose name it was said under, if the speaker proved one. The
-  server skips lines it has, so an unanswered sync is simply sent again. A line whose speaker proves the account
-  only later comes again with it, and goes to the other relays once more.
-- The times of `chat` and `recent` are moved to the server's clock on the way out, and to the relay's own on the way in.
-  The server takes none for later than now.
-- Of more rooms or online players than an answer takes, each relay has its share.
-- `accounts` are the accounts [named in the relay's hall](#names-in-the-hall), every 15 seconds and with the first sync to a
-  new `run`, else none. `names` answers `{ account, name }` for each the
-  server knows, `name` null for a deleted one. The lines in an answer have the names of today already.
-- `cursor` is the last answer's, or null for every line the server keeps. The answer brings the other relays'
-  lines that came after it, each with its `relay`. A relay skips the lines it has, but for a new name.
-- The server keeps all this in memory alone. `run` names this run of it, and to one it has not met a relay
-  brings all lines of its own that it still has, so no restart takes a line from the other relays.
-  `unheard` names the relays that this run has yet to hear, in its first 45 seconds: what a relay knew of their rooms and
-  players stands until then.
-- A relay that gets no answer for 45 seconds shows its own rooms and players alone, until the next answer.
-- `settings` and `season` are null while there is no season or no settings file. `ticketKey` checks the
-  tickets; null says that the server has no accounts, and a nick is enough.
-- `live` names every started match the relay still plays or has the result of to deliver.
+### Sync
 
-**Stakes.** A player's points in a room come from its ticket first and are the server's word afterwards. The relay asks when
-the second player comes in, and again for every room before its start when a sync names another
-season, when the server answers after a silence and when it has told what a match of either player came to. A ticket holds across a season's start.
+A relay syncs every `SYNC_BUSY_MS` while somebody is in its hall, else every `SYNC_IDLE_MS`. News of its own, such
+as a line or a new room, goes out at once, though no sooner than `SYNC_GAP_MS` after the last exchange.
 
-**Matches.** The start goes out once the players have their seats, the recording and the result once the match is over, in
-any order: a result does not wait for a recording that several tries did not get through. A match belongs to the relay
-that started it. `outcome` is the judge's `{ winner, reason, tick, review, recorded }`, `tick` being 0 when the
-clock never ran; the answer's `state` is `rated` with both changes, `review` while the points wait for a re-run, or
-`unrated`. A match missing from its relay's `live` for 5 minutes
-ends without a result (`server`), so a dead relay blocks neither its players nor the end of a season. A relay that
-was only cut off still delivers the result afterwards, and it counts. Two starts are refused for good and leave the
-match unrated: `playerBarred`, of an account banned or deleted before the match began, and `matchTooOld`, more than
-30 days (`OFFICIAL_MATCH_KEPT_MS`) after it.
+- The server keeps the lobbies in memory alone. `run` names this run of it, and a relay that meets a new one sends
+  all lines of its own again. `unheard` names the relays a new run has yet to hear: what a relay knew of their
+  rooms and players stands until then.
+- Each hall line has an `id` its relay chose, and the server skips those it has. So a relay sends an unanswered
+  sync again as it was. A line whose speaker proves the account only later is sent once more with it. `cursor` is
+  the last answer's, and the answer brings the other relays' lines since.
+- `players` is null while the other end has them already: `playersHeard` is, in both directions, the `revision` of
+  the other end's players that the sender holds.
+- The relays tell a person by the `account`, which no client hears of. The server gives each account the name it
+  has today and leaves out deleted players.
+- The times of lines and visits travel on the server's clock.
+- `settings` is null without a season or a settings file. `ticketKey` checks the [tickets](#tickets), and null says
+  that the server has its accounts switched off.
+- `live` names every match the relay plays or has a result of to deliver. The server ends one that is missing for
+  5 minutes without a result (`server`), so a dead relay blocks neither its players nor the end of a season. A
+  relay that was only cut off still delivers the result, and it counts.
 
-**Tickets** are `<payload>.<signature>`, both base64url, the signature being the server's over the payload's text. The
-payload is JSON: `{ v, for: "entry", account, name, relay, exp, nonce }` for coming to a relay, and
-`{ v, for: "ranked", ..., rating, games, won, lost }` for a ranked room. A relay takes one made for it and for that use,
-not past `exp` on the server's clock, whose `nonce` it has not seen.
+After 45 seconds without an answer the relay shows its own rooms and players alone and takes no new ranked match.
+The server forgets a silent relay's lobby after the same time.
 
-**Refusals** are `{ error: <code> }`. `OFFICIAL_REFUSALS` lists every code with what the relay does: send the same
-again `later`, send the match's `start` first (`matchUnknown`), or `never` send it again. An answer without a
-known code is a proxy's and worth trying later. What cannot be delivered waits on the relay's disk.
+### Matches
+
+The relay sends the start once the players have their seats, and the recording and the result once the match is
+over. A result does not wait for a recording that several tries did not get through. What cannot be delivered waits
+on the relay's disk. A match belongs to the relay that started it.
+
+A start refused for good leaves the match unrated. The server takes none of an account banned or deleted before the
+match began (`playerBarred`), and none more than `OFFICIAL_MATCH_KEPT_MS` after it (`matchTooOld`).
+
+The points a room shows come from the tickets first. The relay asks for `stakes` when the second player comes in,
+and again when a new season starts, when the server answers after a silence and when a match of either player was
+rated.
+
+### Tickets
+
+A ticket is `<payload>.<signature>`, both base64url, signed by the server over the payload's text. The payload
+(`packages/net-protocol/src/official/ticket.ts`) names its use, `entry` for coming to a relay or `ranked` for a
+ranked room, and the one relay that may take it. It is good once, for `TICKET_LIFETIME_MS`. The client gets one
+[from the accounts server](API.md#ranked-routes-of-a-signed-in-player).
 
 ## Refusal codes
 
@@ -1295,13 +1198,13 @@ closes or the room ends). `RelayReason` holds each code's values.
 | `setNations`, `setRankedRules`, `veto`, `rankedSetup` | `notRanked`, `gameStarted`, `rankedPhase`; `nationUnavailable`; `creatorOnly`, `mapNotInPool`, `speedUnavailable`; `tooManyVetoes` |
 | `setReady` in a ranked room | `gameStarted`, `rankedPhase`, `opponentRequired`, `rankedUnreachable`, `rankedClosed`, `incompatible` |
 | `resign`, `claimWin`, `keepWaiting` | `notRanked`, `gameNotStarted`, `matchDecided`, `winNotOffered` |
-| what a ranked room [refuses](#what-a-ranked-room-refuses) | `rankedFixed` |
+| a message a ranked room [does not take](#what-a-ranked-room-refuses) | `rankedFixed` |
 | `clock`, `command`, `finish` in a ranked match | `gameNotStarted`, `gamePaused`, `pausesSpent`, `matchDecided`; `gamePaused`, `matchDecided`; `winnerMissing`, `noSeat` |
 | a ranked room's `setback` | `mapLeftPool`, `setupTimedOut`, `setupRefused`, `setupDiffers`, `incompatible`, `leftBeforeStart` |
 | `hallChat` | `alreadyInRoom`, `retryTooSoon` |
 | `leaveRoom` | `notInRoom` |
 | `claimSeat` | `noSeat`, `seatNotClaimable`, `seatTaken`; `gameStarted` for a seat after the start |
-| `setSeat` | `gameStarted`, `creatorOnly`, `savedSeatsFixed`, `noSeat`, `seatTribeUnavailable`, `seatDifficultyUnavailable`, `seatTaken` (a mode for a taken seat), `seatModeUnavailable` |
+| `setSeat` | `gameStarted`, `creatorOnly`, `savedSeatsFixed`, `noSeat`, `seatTribeUnavailable`, `seatDifficultyUnavailable`, `colorTaken`, `seatTaken` (a mode for a taken seat), `seatModeUnavailable` |
 | `moveMember` | `gameStarted`, `creatorOnly`, `notMember`, `noSeat`, `seatNotClaimable` |
 | `banMember` | `gameStarted`, `creatorOnly`, `notMember`, `banSelf` |
 | `setSettings` | `gameStarted`, `creatorOnly`, `savedRulesFixed`; a field only `changeMap` replaces is `malformed` |
@@ -1341,10 +1244,10 @@ Each value verified against its constant; the owning package is in brackets.
 | `MAX_SAVE_ORDERS_BYTES` [protocol] | 16 MiB | A `saveOrders` reply as UTF-8 JSON. |
 | `TRANSFER_REQUEST_COOLDOWN_MS` [protocol] | 2 s | Time between one member's answered `requestMap`, and between its answered `requestInitialSave`. |
 | `MAX_PENDING_COMMANDS_PER_MEMBER`, `MAX_PENDING_COMMAND_BYTES` [server] | 128, 2 MiB | Accepted future gestures per member, paused rooms included. |
-| `MAX_COMMAND_HISTORY_BYTES` [server] | 12 MiB | Retained frames plus pending input at admission, with overhead; in a ranked room each player's orders an equal share. |
-| `MAX_RETURN_BYTES` [server] | 6 MiB | Frames from before the snapshot, kept for players' own worlds. |
-| `ORDERS_AT_ONCE_BYTES`, `ORDER_BYTES_PER_SECOND` [server] | 2 MiB, 64 KiB | Orders of one ranked player at once, and what comes back. |
-| `MATCH_ORDER_BYTES`, `MATCH_ORDER_BYTES_PER_SECOND`, `LEAST_RECORDED_PART` [server] | 24 MiB, 512 B, 1/4 | The same over the whole match, by what the recording takes; the part of its JSON an order counts for at least. |
+| `MAX_COMMAND_HISTORY_BYTES` [server] | 12 MiB | Retained frames plus pending input at admission, with overhead; half of it for each player of a ranked room. |
+| `MAX_RETURN_BYTES` [server] | 6 MiB | Frames from before the snapshot, kept for returning players. |
+| `ORDERS_AT_ONCE_BYTES`, `ORDER_BYTES_PER_SECOND` [server] | 2 MiB, 64 KiB | Orders of one ranked player, as sent. |
+| `MATCH_ORDER_BYTES`, `MATCH_ORDER_BYTES_PER_SECOND`, `LEAST_RECORDED_PART` [server] | 24 MiB, 512 B, 1/4 | The same over the match, as recorded; the least part of its JSON an order counts for. |
 | `CHAT_LINES_AT_ONCE`, `CHAT_LINE_REFILL_MS`, `CHAT_BYTES_AT_ONCE`, `CHAT_BYTES_PER_SECOND` [server] | 10, 2 s, 8 KiB, 128 B | Chat of one ranked player. |
 | `MAX_HISTORY_BYTES`, `MAX_HISTORY_AGE_MS` [server] | 16 MiB, 10 min | Retained replay history; a refresh is asked at half of either. |
 | `EMPTY_ROOM_TTL_MS` [server] | 10 min | A started room with nobody connected and no retained frame. |
@@ -1361,14 +1264,14 @@ Each value verified against its constant; the owning package is in brackets.
 | `GOVERNED_SPEED_STEP`, `GOVERNED_RISE_STEPS` [server] | 0.05, 2 | Governed speed rounding and rise. |
 | `MAX_REPORTED_TICK_MS`, `MAX_REPORTED_BUFFERED`, `MAX_LOADING_PROGRESS` [protocol] | 60 s, 345600, 100 | `load` values (an hour of ticks at `MAX_SPEED`) and `loading` percent. |
 | `SNAPSHOT_REFRESH_MS`, `SNAPSHOT_RETRY_MS`, `SNAPSHOT_UPLOAD_MAX_MS` [server] | 5 min, 10 s, 60 s | Snapshot refresh cadence, retry, and the longest an arriving upload keeps the request. |
-| `RETURN_SNAPSHOT_MAX_TICKS` [server] | 120 | Most a client returning without a world replays when a fresh snapshot can be had (10 s at speed 1). |
+| `RETURN_SNAPSHOT_MAX_TICKS` [server] | 120 | Ticks a returning client replays rather than wait for a fresh snapshot (10 s at speed 1). |
 | `DISPUTE_WINDOW_TICKS`, `DISPUTE_RING_BYTES` [client] | 960, 24 MiB | Digest inputs a client keeps for a dispute. |
 | `MAX_QUEUED_COMMANDS` [client] | 100 | Local command outbox. |
 | `LINK_QUIET_MS`, `LINK_REPLACE_MS`, `TRANSFER_REPLACE_MS` [client] | 4 s, 8 s, 5 min | Quiet link; socket replacement; replacement while awaiting a transfer. |
-| `MAP_DELIVERY_PATIENCE_MINUTES` [app] | 5 | A lobby member's wait for the room's map after its first ask. The re-ask at half of it lets a map at `MAX_BLOB_BYTES` arrive at about 2.4 Mbit/s. |
+| `MAP_DELIVERY_PATIENCE_MINUTES` [app] | 5 | A lobby member's wait for the room's map after its first ask. |
 | `MAP_ASK_LAPSE_MS` [server] | 30 s | The creator's time to start sending an asked-for copy before the next request asks again. |
 | `MAX_CACHED_MAPS` [app] | 4 | Verified custom maps in browser storage, each a transfer text of at most `MAX_BLOB_BYTES` (about 170.7 MiB together). |
-| `MAX_MAP_DOCUMENT_BYTES`, `MAX_MAP_ASSET_BYTES`, `MAX_MAP_ASSETS` [data] | 128 MiB, 24 MiB, 512 | A map's documents, its files but films and their count; with `MAX_BLOB_BYTES` of films, the headers and the JSON's keys, 192,949,260 bytes of inflated map envelope. A deposit with 24 MiB of files holds Start back about 28 s at 10 Mbit/s (measured wire size). |
+| `MAX_MAP_DOCUMENT_BYTES`, `MAX_MAP_ASSET_BYTES`, `MAX_MAP_ASSETS` [data] | 128 MiB, 24 MiB, 512 | A map's documents, its files but films, and their count. With the films a map envelope inflates to 192,949,260 bytes at most. |
 | `MAX_HELD_TICKS` [app] | 10 min at `MAX_SPEED` | Ticks the worker holds for a stopped display. |
 | `MESSAGES_PER_SECOND`, `MESSAGE_BURST`, `BYTES_PER_SECOND`, `BYTE_BURST` [server] | 256, 512, 1 MiB, two blob messages | Traffic per connection. |
 | `RECOVERY_BURST` [server] | 4, one more every 2 s | `loaded`, `saveOrders`, `requestInitialSave`, `requestMap` per connection. |
@@ -1382,28 +1285,27 @@ Each value verified against its constant; the owning package is in brackets.
 | `MAX_SIGNAL_NODE`, `SIGNAL_BURST`, `SIGNAL_REFILL_MS` [protocol] | 65535, 3, 1.5 s | A signal's node coordinates; signals per member. |
 | `MAX_ROOM_PASSWORD_LENGTH` [protocol] | 32 | Characters of a room password. |
 | `JOIN_PASSWORD_BURST`, `JOIN_PASSWORD_REFILL_MS` [server] | 5, 5 s | Wrong or missing room passwords per peer address. |
-| `MAX_ONLINE_PLAYERS`, `MAX_RECENT_PLAYERS`, `SEEN_KEPT_MS`, `SEEN_AFTER_MS` [protocol, protocol, server, server] | 500, 100, 7 days, 15 s | Players of each `presence` list; how long a nick stays recent; how long a connection stays to be remembered. |
-| `COMING_BACK_MS` [server] | 5 s | How long a player gone from an official relay stays among those online. |
+| `MAX_ONLINE_PLAYERS`, `MAX_RECENT_PLAYERS`, `SEEN_KEPT_MS`, `SEEN_AFTER_MS` [protocol, protocol, server, server] | 500, 100, 7 days, 15 s | Players in each `presence` list; how long one stays recent; the shortest visit remembered. |
+| `COMING_BACK_MS` [server] | 5 s | How long a player gone from an official relay stays online. |
 | `RANKED_PLAYERS`, `RANKED_PAUSES` [protocol] | 2, 3 | Accounts of a ranked room; pauses each may call in a match. |
-| `RANKED_SETUP_MS` [server] | 60 s | Both clients' time to load the drawn map and send its setup. |
-| `RANKED_COUNTDOWN_MS`, `BLINK_MS` [protocol, server] | 5 s, 1 s | Before a ranked match's first tick, after each pause and after each wait for a player longer than `BLINK_MS`. |
-| `RANKED_CRAWL_BELOW_SPEED` [protocol] | 1 | A clock governed below this speed costs the ranked player it is governed for its time away. |
-| `RANKED_AWAY_ALLOWANCE_MS`, `RANKED_LOADING_ALLOWANCE_MS`, `RANKED_ALLOWANCE_REFILL` [protocol] | 60 s, 3 min, 0.1 | A ranked player's time away and loading in the whole match, and what a running clock gives back. |
+| `RANKED_SETUP_MS` [server] | 60 s | Time for both clients' `rankedSetup`. |
+| `RANKED_COUNTDOWN_MS`, `BLINK_MS` [protocol, server] | 5 s, 1 s | Countdown of a ranked clock; the longest wait for a player that needs none. |
+| `RANKED_CRAWL_BELOW_SPEED` [protocol] | 1 | Governed speed below which a slow ranked player spends time away. |
+| `RANKED_AWAY_ALLOWANCE_MS`, `RANKED_LOADING_ALLOWANCE_MS`, `RANKED_ALLOWANCE_REFILL` [protocol] | 60 s, 3 min, 0.1 | A ranked player's time [away and loading](#time-away) in a match; ms given back per ms the clock runs. |
 | `RANKED_AUTO_CLAIM_MS` [protocol] | 5 min | An offered win unanswered this long is taken. |
-| `RANKED_LOST_TOGETHER_MS` [protocol] | 10 s | Two links lost to one cause. |
-| `LONE_REPORT_MS` [server] | 15 s | One report of the end waiting for the other, and a refuted one for its sender. |
+| `RANKED_LOST_TOGETHER_MS` [protocol] | 10 s | Between two links lost to one cause. |
+| `LONE_REPORT_MS` [server] | 15 s | How long one report of the end waits for the other. |
 | `WORLD_OWED_MS` [server] | 60 s | A present opponent's time to send a copy of its world. |
-| `COPY_PATIENCE_MS`, `REPLAY_ALLOWANCE_MS` [server] | 10 s, 5 min | What a copy of the opponent's world may take at the waiting player's cost; that player's time for a longer way back in the whole match, given back like the other two. |
-| `DECIDED_ROOM_MS`, `RESULT_KEPT_MS` [server] | 5 min, 10 min | The room of a decided match; a decided match kept for its players. |
+| `COPY_PATIENCE_MS`, `REPLAY_ALLOWANCE_MS` [server] | 10 s, 5 min | What such a copy may take at the waiting player's cost; that player's allowance beyond it. |
+| `DECIDED_ROOM_MS`, `RESULT_KEPT_MS` [server] | 5 min, 10 min | How long the room of a decided match stays; how long its result is told. |
 | `MAX_TICKET_LENGTH`, `MAX_RANKED_ID_LENGTH` [protocol] | 2048, 64 | Characters of a ticket; of an account or match id. |
 | `MAX_RANKED_MAPS`, `MAX_RANKED_NATIONS`, `MAX_RANKED_SPEEDS` [protocol] | 64, 32, 8 | Maps of a ranked pool, nations of a ranked choice, speeds to choose from. |
-| `MAX_REMOTE_ROOMS`, `MAX_RELAY_ID_LENGTH`, `MAX_RELAY_URL_LENGTH` [protocol] | 200, 16, 200 | `rooms.remote`: entries, characters of a relay's name and of its address. |
-| `MAX_OFFICIAL_ROOMS`, `MAX_OFFICIAL_MEMBERS`, `MAX_SYNC_CHAT_LINES`, `MAX_HALL_ACCOUNTS`, `MAX_LIVE_MATCHES` [protocol] | 100, 64, 50, 1000, 1000 | Rooms, members of each, hall lines, accounts of the hall and matches one sync names. |
-| `MAX_OFFICIAL_RELAYS` [protocol] | 16 | Relays of one accounts server. |
-| `SYNC_BUSY_MS`, `SYNC_IDLE_MS`, `SYNC_GAP_MS` [server] | 1 s, 15 s, 250 ms | Pace of the sync with somebody in the hall and without; the least time from one to the next that brings news. |
-| `MAX_OFFICIAL_REQUEST_BYTES`, `MAX_OFFICIAL_ANSWER_BYTES`, `MAX_OFFICIAL_RECORDING_BYTES` [protocol] | 2 MiB, 4 MiB, 64 MiB | Bodies of the official link, above the largest sync; a recording as sent, compressed. |
-| `OFFICIAL_CLOCK_TOLERANCE_MS`, `TICKET_LIFETIME_MS` [protocol] | 60 s, 2 min | How far a relay's request may be off the server's clock; how long a ticket lasts. |
-| `ADMISSION_KEPT_MS` [server] | 10 min | How long a token gone from an official relay comes back without a ticket. |
+| `MAX_OFFICIAL_RELAYS`, `MAX_REMOTE_ROOMS`, `MAX_RELAY_ID_LENGTH`, `MAX_RELAY_URL_LENGTH` [protocol] | 16, 200, 16, 200 | Relays of one accounts server; entries of `rooms.remote`; characters of a relay's name and address. |
+| `MAX_OFFICIAL_ROOMS`, `MAX_OFFICIAL_MEMBERS`, `MAX_SYNC_CHAT_LINES`, `MAX_HALL_ACCOUNTS`, `MAX_LIVE_MATCHES` [protocol] | 100, 64, 50, 1000, 1000 | One sync: rooms, members of each, hall lines, accounts to name, matches. |
+| `SYNC_BUSY_MS`, `SYNC_IDLE_MS`, `SYNC_GAP_MS` [server] | 1 s, 15 s, 250 ms | Pace of the [sync](#sync) with somebody in the hall, without, and with news. |
+| `MAX_OFFICIAL_REQUEST_BYTES`, `MAX_OFFICIAL_ANSWER_BYTES`, `MAX_OFFICIAL_RECORDING_BYTES` [protocol] | 2 MiB, 4 MiB, 64 MiB | Bodies of the official link; a recording compressed. |
+| `OFFICIAL_CLOCK_TOLERANCE_MS`, `TICKET_LIFETIME_MS`, `OFFICIAL_MATCH_KEPT_MS` [protocol] | 60 s, 2 min, 30 days | A relay's request off the server's clock; a ticket; a match the server still takes. |
+| `ADMISSION_KEPT_MS` [server] | 10 min | How long a token gone from an official relay needs no new ticket. |
 | `HALL_REFRESH_MS`, `HALL_ARRIVAL_MS` [server] | 1 s, 100 ms | The hall's update cadence; how often arrivals in the hall are served. |
 | `MAX_ROOM_ID_LENGTH`, `MAX_WORLD_ID_LENGTH`, `MAX_COMMAND_KIND_LENGTH`, `MAX_REASON_LENGTH` [protocol] | 32, 128, 64, 200 | Characters; the last bounds `malformed`'s `detail`. |
 | `MAX_CLIENT_VERSION_LENGTH`, `MAX_RELAY_BUILD_LENGTH` [protocol] | 128, 128 | Printable characters of a report's `client` and of `welcome`'s `build`. |
@@ -1414,19 +1316,13 @@ Each value verified against its constant; the owning package is in brackets.
 `start` names through a port the host supplies, runs it over `RelayTransport`, acknowledges every tick,
 answers pings and snapshot requests, and asks a diverged world's host to restore. It runs the sim behind
 the relay's clock by the room's [response reserve](#order-responsiveness), scaling the time it feeds the
-driver without skipping ticks, so a late frame lands inside the buffer. Small buffer errors adjust
-the pace by ten percent per tick, with a one-frame deadband above the target; refilling bottoms out at
-75% of the running speed. Beyond three excess frames the catch-up acceleration grows faster, so a
-snapshot replay can still drain promptly. These are client pacing choices, not simulation rules.
-Catch-up is capped at 192 ticks/s
-at the effective governed speed, leaving room for commands and pongs within `MESSAGES_PER_SECOND`; every
-applied tick still sends its digest. A wait for a frame keeps at most one tick of owed time, so after a
+driver without skipping ticks, so a late frame lands inside the buffer (`src/pacing/pacer.ts`). Catch-up is capped
+at 192 ticks/s at the effective governed speed, leaving room for commands and pongs within `MESSAGES_PER_SECOND`;
+every applied tick still sends its digest. A wait for a frame keeps at most one tick of owed time, so after a
 hold the pacer refills the buffer and a burst of late frames runs one tick per display frame rather than
 five. A `snapshotRequest` is skipped while the world stands behind the newest snapshot tick the client has
-seen the relay cache. The client keeps the room's chat as the relay logs it: `chatHistory` replaces it on
-every entry and return, and each `chat` appends to it, up to `MAX_CHAT_HISTORY_LINES`; the hall's chat
-likewise, from `hallChatHistory` (replacing or appending, as it says) and `hallChat`, up to
-`MAX_HALL_CHAT_LINES`.
+seen the relay cache. The client keeps the chat of its room and of the hall as the relay logs them, up to
+`MAX_CHAT_HISTORY_LINES` and `MAX_HALL_CHAT_LINES`.
 
 The command outbox sends a gesture only while fewer than `MAX_COMMANDS_PER_TICK` of the client's own are
 in flight (sent and not yet applied or refused) and their JSON bytes with its own stay within
@@ -1438,14 +1334,10 @@ one and one issued with no world are refused locally with `rejected { of: "comma
 again, also when the return is served a snapshot or a desync rebuilds the world, since the restored world
 is the same game further on. Leaving the room drops the outbox.
 
-What a [ranked room](#ranked-rooms) said is folded into one `ranked` state: the room's view split into the
-player and the opponent, the running countdown and absences as moments on the reading thread's own clock,
-a countdown the clock still owes after an absence stopped it, the reveal, the verdict and the result. The last three outlive the room and the link, until the next reveal.
-A `frame` with a tick no earlier than the last `clock` named, while `waiting` holds nobody the clock stands for, is
-proof that the clock runs: it ends the countdown and the absences, whatever message is missing. A world in a
-worker passes the first frame after any other message on to the runtime for that, without its commands.
-A ranked client sends a surrender as `resign` and never as a command, and its world stays at the tick that
-decided the duel.
+What a [ranked room](#ranked-rooms) said is folded into one `RankedSession` (`src/ranked/session.ts`), whose
+reveal, verdict and result outlive the room until the next reveal. No message says that a countdown is over: a
+`frame` the clock ran after the last `clock` ends the countdown and the absences. A ranked client sends a surrender
+as `resign`, never as a command, and its world stays at the tick that decided the duel.
 
 When a socket is replaced or another world adopted, the commands in flight stay counted but unmeasured for
 click-to-apply: the relay keeps what the old socket delivered and lands it first, while some may be lost
@@ -1471,12 +1363,11 @@ later still, under a delay raised on the lost socket, takes a newer command's st
   link dropped without a close would otherwise hold the room until the kick vote.
 - While the client awaits a large message the bound is `TRANSFER_REPLACE_MS`, within which a full
   `MAX_BLOB_BYTES` blob (about 45 MB as base64) arrives at 1.2 Mbit/s. It awaits a map or initial save it
-  requested, each until that blob or a refusal of every request for it arrives (a `retryTooSoon` answers
-  only the repeat; after `initialSaveMissing` the creator's upload still comes), and a snapshot after
-  `desync`, after `loaded { tick: null }`, or after a `loaded` whose tick stands behind `start`'s
-  `snapshotTick`, there until a frame shows that the relay replays from that tick. The host hands the socket the client's `awaitsTransfer`; a socket without it keeps a
-  quiet link open. Each new socket forgets what the old one awaited and is served again from its own
-  `start`.
+  requested until the blob or a final refusal arrives. It awaits a snapshot after `desync`, after
+  `loaded { tick: null }`, and after a `loaded` behind `start`'s `snapshotTick`, until a frame shows that the
+  relay replays from there. The host hands the socket the client's
+  `awaitsTransfer`; a socket without it keeps a quiet link open. Each new socket forgets what the old one awaited
+  and is served again from its own `start`.
 - A large message nobody asked for counts as silence, so a link slower than its size over
   `LINK_REPLACE_MS` loses it to a replacement; the room's state is served again either way.
 
@@ -1496,10 +1387,9 @@ display's world rebuilds whole when it draws again.
 
 Beside the WebSocket upgrade the relay serves one plain HTTP path, `GET /healthz`, answering
 `{ ok, protocol, build, url, rooms, clients, uptimeSeconds }`: the version it speaks, the build it came
-from, the `RELAY_PUBLIC_URL` it was given, and how busy it is. Any web page may read it: the game measures
-its ping there, and the error of a proxy in front of a relay that is down counts as no answer. `GET` or
-`HEAD` of any other path is a 404, any other method a 405. The image, its environment and its sizing are in
-[Development: Relay image](DEVELOPMENT.md#relay-image).
+from, the `RELAY_PUBLIC_URL` it was given, and how busy it is. Any web page may read it, because the game measures
+its ping there. `GET` or `HEAD` of any other path is a 404, any other method a 405. The image, its environment and
+its sizing are in [Development: Relay image](DEVELOPMENT.md#relay-image).
 
 ## Match termination
 
@@ -1558,8 +1448,8 @@ case is designed around: the desktop build is the primary target.
 
 ## Public relay security boundary
 
-The relay accepts anonymous players. A client-generated token is a bearer secret for reconnecting, not an
-account or a ban-resistant identity. The official client generates 24 random bytes; the relay never
+A relay without an accounts server accepts anonymous players. A client-generated token is a bearer secret for
+reconnecting, not an account or a ban-resistant identity. The official client generates 24 random bytes; the relay never
 publishes tokens in room views or logs. Protect tokens in transit with WSS. Room ids and nicknames are
 public. Anyone can enter an open lobby; a locked one asks its password, and wrong guesses are bounded
 per peer address. A ban bars the token and the peer address, so a player who changes both still gets
@@ -1598,8 +1488,8 @@ A public deployment needs an updated Node/container base, TLS, edge connection/u
 explicit process memory/CPU and log limits. Bind the relay only to the proxy's private network or
 loopback, block direct public access to its port, run it without root, and give it no host mounts,
 secrets or Docker socket. The image already runs as `node` and needs no writable game data; use a
-read-only filesystem and drop capabilities. An official relay writes one volume, with the key it signs its
-[ranked results](BUILDING.md#ranked-games) with. The host takes the last `X-Forwarded-For` entry as the peer
+read-only filesystem and drop capabilities. An official relay writes one volume, which holds its
+[signing key](BUILDING.md#ranked-games). The host takes the last `X-Forwarded-For` entry as the peer
 address, so the proxy must overwrite the header: a client that reaches the relay directly can forge it and
 escape the hall chat and password allowances and a room's address ban, leaving only the token ban.
 Connection and upgrade limits per address belong at the proxy with a correctly configured trusted-proxy

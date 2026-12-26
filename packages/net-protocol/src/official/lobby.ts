@@ -3,7 +3,7 @@ import type { OfficialVisit } from './bodies.js';
 
 /** What both ends of the link do alike with the lobby of a relay. */
 
-/** `rooms`, or `most` of them: those nobody can come into go first. */
+/** `rooms`, or `most` of them: those nobody can come into are left out first. */
 export function fittingRooms<Room>(
   rooms: readonly Room[],
   most: number,
