@@ -2,7 +2,7 @@ import type { DesktopServerRequest } from '@open-northland/platform/desktop-acco
 
 const METHODS: readonly DesktopServerRequest['method'][] = ['GET', 'POST', 'DELETE'];
 /** Only the parts of the server that know who asks. */
-const PATH = /^\/v1\/(?:auth|ranked)(?:\/[\w-]+)+(?:\?[\w.~%&=+-]*)?$/;
+const PATH = /^\/v1\/(?:auth|ranked)(?:\/[\w-]+)+(?:\?[\w.*~%&=+-]*)?$/;
 const MAX_PATH = 2048;
 /** What the server reads at most of one request. */
 const MAX_BODY = 16 * 1024;

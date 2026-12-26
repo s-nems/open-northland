@@ -21,3 +21,9 @@ it('takes requests to the parts of the server that know who asks, and nothing el
   ];
   for (const request of refused) expect(parseServerRequest(request)).toBeNull();
 });
+
+it('takes whatever a player types into a search, as the page writes it', () => {
+  const typed = Array.from({ length: 0x7f - 0x20 }, (_, n) => String.fromCharCode(0x20 + n)).join('');
+  const request = { method: 'GET', path: `/v1/ranked/ladder?${new URLSearchParams({ q: `${typed}ł北` })}` };
+  expect(parseServerRequest(request)).toEqual(request);
+});
