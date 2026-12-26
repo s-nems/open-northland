@@ -10,11 +10,6 @@ export const enRanking = {
   },
   region: 'Region',
   wholeWorld: 'Whole world',
-  regions: {
-    eu: 'Europe',
-    na: 'America',
-    ap: 'Asia',
-  },
   search: 'Search for a player',
   inTable: 'Show in the table',
   ownProfile: 'My profile',

@@ -5,6 +5,7 @@ import { formatSimClock } from '../../../../hud/summary/model.js';
 import { node } from '../../dom.js';
 import { paintMapThumb } from '../../map-select/card.js';
 import { mapPreviewUrl, mapPreviewViews } from '../../map-select/model.js';
+import { regionName } from '../../network/server/regions.js';
 import { mapTitle, type RankingContext, type RankingPage } from '../context.js';
 import { formatLength, formatMoment, formatPoints, formatShare } from '../format.js';
 import { failureNotice, waiting } from '../notice.js';
@@ -13,9 +14,6 @@ import { isLongName, nameOf, playerLabel } from '../player.js';
 import { bonusOf, changeOf } from './change.js';
 import { reportDialog } from './report-dialog.js';
 import { endingSentence, sidesOf } from './words.js';
-
-const isRelayRegion = (relay: string): relay is keyof ReturnType<typeof messages>['network']['regions'] =>
-  Object.hasOwn(messages().network.regions, relay);
 
 /** Whom the viewer may report: the players of the match but themselves and a deleted account. */
 function reportable({ players }: RankedMatch, viewer: string | null): readonly RankedMatchPlayer[] {
@@ -41,8 +39,7 @@ export function matchPage(context: RankingContext, id: string, known?: RankedMat
     fact(copy.columns.length, formatLength(match));
     fact(copy.match.clock, match.tick === null ? null : formatSimClock(match.tick));
     fact(copy.match.speed, `×${match.speed}`);
-    const { regions } = messages().network;
-    fact(copy.match.server, isRelayRegion(match.relay) ? regions[match.relay] : match.relay);
+    fact(copy.match.server, regionName(match.relay));
     return list;
   };
   /** One of the two, as the room before the match showed them. */

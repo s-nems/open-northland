@@ -89,7 +89,7 @@ describe('the season table', () => {
       shows((query) => ladder(query.has('region') ? [] : rows)),
     );
     await vi.waitFor(() => expect(abroad.text('td.is-place')).toHaveLength(5));
-    pick(abroad, copy.regions.ap);
+    pick(abroad, messages().network.regions.ap);
     await vi.waitFor(() => expect(titles(abroad)).toEqual([copy.empty.nobodyHere]));
     expect(abroad.asked.at(-1)).toBe('ladder?region=ap');
   });

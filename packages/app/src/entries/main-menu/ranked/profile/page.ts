@@ -1,6 +1,7 @@
 import type { RankedProfileAnswer, RankedSeason, RankedStanding } from '@open-northland/data';
 import { messages } from '@open-northland/i18n';
 import { node } from '../../dom.js';
+import { regionName } from '../../network/server/regions.js';
 import type { RankingContext, RankingPage } from '../context.js';
 import { formatPoints, formatRecord } from '../format.js';
 import { matchList } from '../matches/list.js';
@@ -96,7 +97,7 @@ export function profilePage(context: RankingContext, account: string, season?: n
     const { player, region, standing, history } = profile;
     name = nameOf(player);
     heading.replaceChildren(accountLabel(player, viewer));
-    if (region !== null) heading.append(node('span', 'network-menu__muted', copy.regions[region]));
+    if (region !== null) heading.append(node('span', 'network-menu__muted', regionName(region)));
     const others = otherSeasons(profile, running);
     const cards = [numbers(profile), ...(others.length > 0 ? [seasonsCard(others)] : [])];
     const main: HTMLElement[] = [];

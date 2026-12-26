@@ -10,11 +10,6 @@ export const ruRanking = {
   },
   region: 'Регион',
   wholeWorld: 'Весь мир',
-  regions: {
-    eu: 'Европа',
-    na: 'Америка',
-    ap: 'Азия',
-  },
   search: 'Найти игрока',
   inTable: 'Показать в таблице',
   ownProfile: 'Мой профиль',

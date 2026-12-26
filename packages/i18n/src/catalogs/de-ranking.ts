@@ -10,11 +10,6 @@ export const deRanking = {
   },
   region: 'Region',
   wholeWorld: 'Ganze Welt',
-  regions: {
-    eu: 'Europa',
-    na: 'Amerika',
-    ap: 'Asien',
-  },
   search: 'Spieler suchen',
   inTable: 'In der Tabelle',
   ownProfile: 'Mein Profil',

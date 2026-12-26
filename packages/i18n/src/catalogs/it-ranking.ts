@@ -10,11 +10,6 @@ export const itRanking = {
   },
   region: 'Regione',
   wholeWorld: 'Tutto il mondo',
-  regions: {
-    eu: 'Europa',
-    na: 'America',
-    ap: 'Asia',
-  },
   search: 'Cerca un giocatore',
   inTable: 'Mostra in tabella',
   ownProfile: 'Il mio profilo',

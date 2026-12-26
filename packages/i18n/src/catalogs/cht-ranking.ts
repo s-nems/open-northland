@@ -10,11 +10,6 @@ export const chtRanking = {
   },
   region: '地區',
   wholeWorld: '全世界',
-  regions: {
-    eu: '歐洲',
-    na: '美洲',
-    ap: '亞洲',
-  },
   search: '搜尋玩家',
   inTable: '在排名中顯示',
   ownProfile: '我的資料',

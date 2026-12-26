@@ -10,11 +10,6 @@ export const chsRanking = {
   },
   region: '地区',
   wholeWorld: '全世界',
-  regions: {
-    eu: '欧洲',
-    na: '美洲',
-    ap: '亚洲',
-  },
   search: '搜索玩家',
   inTable: '在排名中显示',
   ownProfile: '我的资料',

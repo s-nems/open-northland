@@ -1,10 +1,11 @@
 import type { ApiResult } from '@open-northland/client-shell/api/client';
 import type { RankedLadderAnswer, RankedMatch, RankedRegion, RankedSeason } from '@open-northland/data';
-import { RANKED_REGIONS } from '@open-northland/data';
+import { ACCOUNT_NAME_LENGTH, RANKED_REGIONS } from '@open-northland/data';
 import { countText, messages } from '@open-northland/i18n';
 import { dropdownControl } from '@open-northland/ui/parts/dropdown';
 import { quietTextField } from '@open-northland/ui/parts/text-field';
 import { node } from '../../dom.js';
+import { regionName } from '../../network/server/regions.js';
 import type { RankingContext, RankingPage } from '../context.js';
 import { matchList } from '../matches/list.js';
 import { recentCard } from '../matches/recent.js';
@@ -17,8 +18,6 @@ const VIEWS: readonly View[] = ['table', 'matches'];
 const EVERYWHERE = 'all';
 /** A pause in typing this long asks the server. */
 const SEARCH_PAUSE_MS = 250;
-/** As long as an account name gets. */
-const MAX_SEARCH = 20;
 
 /** The first page: the table of a season or its matches, and beside them the season and the reader's place. */
 export function tablePage(context: RankingContext): RankingPage {
@@ -78,7 +77,7 @@ export function tablePage(context: RankingContext): RankingPage {
     className: 'main-menu__dropdown',
     entries: [
       { id: EVERYWHERE, label: copy.wholeWorld },
-      ...RANKED_REGIONS.map((id) => ({ id, label: copy.regions[id] })),
+      ...RANKED_REGIONS.map((id) => ({ id, label: regionName(id) })),
     ],
     active: EVERYWHERE,
     onPick(id) {
@@ -88,7 +87,7 @@ export function tablePage(context: RankingContext): RankingPage {
   });
   const search = quietTextField(node('input'));
   search.type = 'search';
-  search.maxLength = MAX_SEARCH;
+  search.maxLength = ACCOUNT_NAME_LENGTH.maxUnits;
   search.placeholder = copy.search;
   search.setAttribute('aria-label', copy.search);
   let typing: ReturnType<typeof setTimeout> | undefined;
