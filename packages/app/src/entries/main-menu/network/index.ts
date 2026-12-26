@@ -16,10 +16,8 @@ import { takeRoomReturn } from '../../../net/room-return.js';
 import { type StartedGame, startedGames } from '../../../net/started-game.js';
 import { goBy, pageIdentity, relayIdentity, rememberFlag, rememberNick } from '../../relay/identity.js';
 import { accountButton, requireAccount } from '../account/index.js';
-import { menuConfirm } from '../confirm.js';
 import { node } from '../dom.js';
 import { initialLobbyOptions, lobbyRules } from '../lobby/model.js';
-import { initialMapSelectMemory } from '../map-select/model.js';
 import type { MenuScreen } from '../model.js';
 import type { MenuSound } from '../music.js';
 import { openProfile, type RankingWindow, rankingButton } from '../ranked/index.js';
@@ -29,10 +27,10 @@ import { connectionBar } from './connection-bar.js';
 import { createRoomCard } from './create-card.js';
 import { networkEntry } from './entry/index.js';
 import { type EntryTicket, entryTicketFor } from './entry/ticket.js';
-import { roomGamePick } from './game-pick.js';
 import { networkHall } from './hall/index.js';
 import { type HallRoom, isOwnLine, type OwnNames } from './hall/model.js';
-import { roomMapChange } from './map-change.js';
+import { hostMap } from './host-map.js';
+import { leaveQuestion } from './leave-question.js';
 import { overtakenRefusal, relayAddress, validNetworkNick } from './model.js';
 import { screenNotice } from './notice.js';
 import { prepareOpeningGame } from './opening-game.js';
@@ -145,11 +143,6 @@ export function networkScreen(
   let leaving: (() => void) | null = null;
   /** What the player reads once they are in a lobby, or back at the entry. */
   let greeting = '';
-  /** The question on the screen whether to leave the room, and how far that was when it was asked. */
-  let question: { readonly at: string | undefined; readonly gone: AbortController } | null = null;
-  /** The maps and saves the host picks from, open over its room. */
-  let picker: ReturnType<typeof roomGamePick> | null = null;
-  const pickerMemory = initialMapSelectMemory('all');
   let unsubscribe: () => void = () => undefined;
   let disposed = false;
   let handedOff = false;
@@ -177,9 +170,8 @@ export function networkScreen(
     return room !== null;
   });
   const resetRoom = (): void => {
-    dropQuestion();
-    closePicker();
-    mapChange.observe(null);
+    question.drop();
+    mapPick.observe(null);
     closeProfile();
     room?.dispose();
     room = null;
@@ -287,53 +279,24 @@ export function networkScreen(
   browser.append(entry.element, bar.element, columns);
   element.append(head, notice.element, browser, roomHost);
 
-  /** The lobby this player hosts over a live link, where alone the map can change. */
-  const hostedLobby = (): RoomView | null => {
-    const current = connection;
-    const view = current?.connected ? current.client.room : null;
-    const hosted = view?.state === 'lobby' && view.creator === current?.client.nick;
-    return hosted && view.ranked === undefined ? view : null;
-  };
-  const mapNotChanged = (reason: string): void => notice.tell(formatMessage(copy.mapNotChanged, { reason }));
-  const mapChange = roomMapChange({
+  const mapPick = hostMap({
+    screen: element,
+    covered: roomHost,
+    connection: () => connection,
+    room: () => room,
+    notice,
     params,
-    hosted: hostedLobby,
-    takeRules: () => room?.handOverRules() ?? null,
     send(game, settings, seats) {
       assets?.prepare(game.initial, game.handle);
       connection?.client.changeMap(settings, seats);
     },
-    onBusy: (under) => room?.showMapChange(under),
-    onFailed: (error) => mapNotChanged(errorText(error)),
   });
-  function openPicker(): void {
-    const view = hostedLobby();
-    if (view === null || picker !== null) return;
-    const { world, initialSave } = view.settings;
-    picker = roomGamePick({
-      memory: pickerMemory,
-      mapId: world.kind === 'map' ? world.mapId : null,
-      fromSave: initialSave !== undefined,
-      onChoose(game) {
-        closePicker();
-        notice.tell('');
-        void mapChange.to(game);
-      },
-      onBack: closePicker,
-    });
-    roomHost.hidden = true;
-    element.append(picker.element);
-    picker.open();
-    element.scrollTop = 0;
-  }
-  function closePicker(): void {
-    if (picker === null) return;
-    picker.dispose();
-    picker = null;
-    roomHost.hidden = false;
-    // Hiding the focused control drops focus to <body>, where Esc would read as menu navigation.
-    room?.focusMapChange();
-  }
+  const question = leaveQuestion({
+    anchor: element,
+    room: () => room,
+    view: () => connection?.client.room ?? null,
+    leave: leaveRoom,
+  });
 
   /** What the screen says of ranked play and the regions, as the relay and the accounts server last had it. */
   function showRanked(): void {
@@ -624,41 +587,13 @@ export function networkScreen(
     if (handedOff) return;
     generation++;
     mapRequest?.cancel();
-    mapChange.observe(null);
+    mapPick.observe(null);
     if (connection?.connected) connection.client.leaveRoom();
     else dropConnection(copy.left);
   }
 
-  /** How far the room is, by which leaving it costs more or less. */
-  function stage(): string | undefined {
-    const view = connection?.client.room;
-    return view?.ranked?.phase ?? view?.state;
-  }
-  /** An answer to it would be about a room that is gone or a match that has begun. */
-  function dropQuestion(): void {
-    question?.gone.abort();
-    question = null;
-  }
-  /** Leaves the room, asking first where that costs more than the place in it. */
-  async function askToLeave(always: boolean): Promise<void> {
-    const asked = room;
-    if (asked === null) return;
-    const at = stage();
-    const prompt =
-      asked.leavePrompt() ??
-      (always
-        ? { title: copy.leaveTitle, message: copy.leavePrompt, confirm: copy.confirmLeave, cancel: copy.stay }
-        : null);
-    if (prompt !== null) {
-      const gone = new AbortController();
-      question = { at, gone };
-      if (!(await menuConfirm(element, prompt, gone.signal))) return;
-    }
-    if (room === asked && stage() === at) leaveRoom();
-  }
-
   function launchGame(): void {
-    dropQuestion();
+    question.drop();
     const current = connection;
     const request = mapRequest;
     if (current === null || assets === null || request === null || busy) return;
@@ -686,7 +621,7 @@ export function networkScreen(
         assets,
         (search) => {
           handedOff = true;
-          dropQuestion();
+          question.drop();
           launch(search);
         },
         () => !disposed && generation === mine && connection === current,
@@ -707,7 +642,7 @@ export function networkScreen(
 
   /** Mounts the room screen afresh, a started room's with its way back into the game. */
   function showRoom(current: NetworkConnection, view: RoomView): void {
-    dropQuestion();
+    question.drop();
     room?.dispose();
     hall.closePassword();
     leftNotice = null;
@@ -739,7 +674,7 @@ export function networkScreen(
       peaceMinutes: play.peaceMinutes,
       news: play.news,
       openProfile: showProfile,
-      onLeave: () => void askToLeave(false),
+      onLeave: () => void question.ask(false),
       onReturn: enteredStartedRoom ? launchGame : null,
       onRetryCompatibility: () => assets?.retry(),
       onAttention: () => sound.cue('chat'),
@@ -759,7 +694,7 @@ export function networkScreen(
       mapPreview: (world) => (world.kind === 'map' ? mapItemOf(world.mapId) : null),
       regionLine,
       onLeave: leaveRoom,
-      onChangeMap: openPicker,
+      onChangeMap: mapPick.pick,
       rejoin: enteredStartedRoom ? launchGame : null,
       onRetryCompatibility: () => assets?.retry(),
       worldTitle: (world) => maps.title(world, assets?.verifiedMap()),
@@ -814,13 +749,12 @@ export function networkScreen(
           enteredStartedRoom = message.room.state !== 'lobby';
           showRoom(current, message.room);
         } else {
-          if (question !== null && question.at !== stage()) dropQuestion();
+          question.observe();
           const changed = message.room.mapRevision !== shownRevision;
           assets?.observe(message.room);
           room.update(message.room, current.connected);
           // After the room, which drops the edits of the map before instead of sending them on.
-          mapChange.observe(message.room);
-          if (hostedLobby() === null) closePicker();
+          mapPick.observe(message.room);
           // A guest may be elsewhere, waiting for the game: it has to get ready again.
           if (changed && rankedRoom === null && message.room.creator !== current.client.nick)
             sound.cue('chat');
@@ -857,8 +791,7 @@ export function networkScreen(
         break;
       case 'rejected': {
         if (message.of === 'changeMap') {
-          mapChange.refused();
-          mapNotChanged(relayReasonText(message.reason));
+          mapPick.refused(relayReasonText(message.reason));
           break;
         }
         const { room: refusedIn } = current.client;
@@ -904,7 +837,7 @@ export function networkScreen(
       lost ??= { at: atMs, closed: null };
     if (state === 'reconnecting') {
       // The room may be anywhere by the time the link is back.
-      dropQuestion();
+      question.drop();
       giveUpAsking();
       if (room !== null || here() === null) notice.tell(copy.reconnecting);
     }
@@ -1050,14 +983,11 @@ export function networkScreen(
     if (room === null) hall.rooms.focus();
   }
   const onEscape = (): boolean => {
-    if (picker !== null) {
-      if (!picker.stepBack()) closePicker();
-      return true;
-    }
+    if (mapPick.stepBack()) return true;
     if (room === null) return entry.stepBack();
     if (room.closePalette()) return true;
     // A stray Esc must not give the seat up; the Leave button stays one click.
-    void askToLeave(true);
+    void question.ask(true);
     return true;
   };
   // Nobody stays in the hall of an official relay after signing out, nor goes on to one. On the way it is mostly
@@ -1101,7 +1031,7 @@ export function networkScreen(
     dispose(): void {
       disposed = true;
       generation++;
-      dropQuestion();
+      question.drop();
       journey?.giveUp();
       keeper.dispose();
       keepOnlinePlace(null);
@@ -1109,7 +1039,7 @@ export function networkScreen(
       play.dispose();
       mapRequest?.cancel();
       unsubscribe();
-      picker?.dispose();
+      mapPick.dispose();
       create.dispose();
       hall.dispose();
       regions.dispose();

@@ -9,7 +9,7 @@ import { seatCivilization } from './room/model.js';
  *  it the host would rather play the map it has. */
 export const MAP_PREPARATION_LIMIT_MS = 60_000;
 
-interface MapChangeOptions {
+export interface MapChangeOptions {
   readonly params: URLSearchParams;
   /** The lobby this player hosts over a live link, null while there is none to change. */
   readonly hosted: () => RoomView | null;
