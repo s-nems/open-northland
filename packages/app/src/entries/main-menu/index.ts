@@ -204,7 +204,7 @@ export async function renderMainMenu(canvas: HTMLCanvasElement, params: URLSearc
       // A player whose page reloaded on a multiplayer server goes back there.
       const reloaded = reloadedPlace();
       show(reloaded === null ? deepLink.screen : 'multiplayer');
-      if (params.get('menu') === 'ranking') openRanking();
+      if (reloaded === null && params.get('menu') === 'ranking') openRanking();
       return;
     }
     const mapId = editorReturn.mapId;
