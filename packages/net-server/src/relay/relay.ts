@@ -6,15 +6,11 @@ import {
   type ClosingCode,
   type ClosingReason,
   clientMessageKind,
-  fittingRooms,
   type HallChatLine,
   MAX_CLIENT_MESSAGE_BYTES,
-  MAX_OFFICIAL_MEMBERS,
-  MAX_OFFICIAL_ROOMS,
   MAX_REASON_LENGTH,
   type OfficialChatLine,
   type OfficialName,
-  type OfficialPlayer,
   type OfficialPlayers,
   type OfficialStakesAnswer,
   type PlayerFlag,
@@ -22,20 +18,18 @@ import {
   parseClientMessage,
   parseRelayBuild,
   type RankedStanding,
-  type RecentPlayer,
   type RelayReason,
   type RemoteChatLine,
   type RoomSummary,
-  roomLater,
   type ServerMessage,
   TICK_MS,
   type TicketAccount,
-  withFlag,
 } from '@open-northland/net-protocol';
 import { Entrance } from './entrance.js';
 import { saveOrdersRequestId } from './game/save-orders.js';
+import { HallBoard, HallHeard } from './hall/board.js';
 import { HALL_CHAT_BURST, HALL_CHAT_REFILL_MS, Hall, shown, type Visitor } from './hall/hall.js';
-import { EMPTY_LOBBY, Presence, type RemoteLobby } from './hall/presence.js';
+import type { RemoteLobby } from './hall/presence.js';
 import type { HallRecord } from './hall/record.js';
 import { createMember, type Member, type Refusal } from './member.js';
 import { sameNick, uniqueNick } from './nick.js';
@@ -48,6 +42,8 @@ import { RoomGate } from './room/gate.js';
 import { retireRoomMembers } from './room/retirement.js';
 import { type Farewell, Room } from './room/room.js';
 import { LatencyProbe } from './timing/input-delay.js';
+
+export { HALL_ARRIVAL_MS, HALL_REFRESH_MS } from './hall/board.js';
 
 export interface Connection {
   /** The peer's network address, which shares one hall chat allowance and one room password allowance
@@ -84,16 +80,11 @@ export interface RelayOptions {
 
 /** A room with nobody connected is kept this long for reconnects, then dropped. */
 const EMPTY_ROOM_TTL_MS = 10 * 60 * 1000;
-const MS_PER_MINUTE = 60_000;
 export const DEFAULT_MAX_ROOMS = 64;
 /** A connection that has not introduced itself by then is closed, so an idle socket holds nothing. */
 export const HELLO_TIMEOUT_MS = 10_000;
 /** How often the relay logs a census of its clients and rooms while it holds any. */
 const STATUS_LOG_INTERVAL_MS = 5 * 60 * 1000;
-/** How often clients outside a room hear what changed in the room list and among who is online. */
-export const HALL_REFRESH_MS = 1000;
-/** Players arriving in the hall are served together at most this often, whatever brings them there. */
-export const HALL_ARRIVAL_MS = 100;
 /** A connection shorter than this leaves no trace in the hall's recent players. */
 export const SEEN_AFTER_MS = 15_000;
 /** A poll this much later than the last leaves a frame due at speed 1 unsent past its time: the
@@ -117,14 +108,7 @@ class Client {
   /** The account it proved; null on a relay where a nick is enough. */
   account: TicketAccount | null = null;
   flag: PlayerFlag | undefined;
-  /** The client heard the whole hall since it last arrived outside a room. */
-  hallSynced = false;
-  /** What it last heard of the room list, of who is online and who was, and how many hall lines (`Hall.said`);
-   *  a client keeps all of it across its visits to rooms, so a return replays only what changed. */
-  hallRoomsKey = '';
-  hallOnlineKey = '';
-  hallRecentKey = '';
-  hallHeard: number | null = null;
+  readonly hallHeard = new HallHeard();
   room: Room | null = null;
   member: Member | null = null;
   /** A message from this connection is still arriving. */
@@ -183,10 +167,7 @@ export class Relay {
   private readonly hostStatus: () => Readonly<Record<string, unknown>>;
   private readonly hall: Hall;
   private readonly hallSaid: (line: OfficialChatLine) => void;
-  private readonly presence: Presence;
-  /** What the host last heard of the other official relays, and when. */
-  private remote: RemoteLobby = EMPTY_LOBBY;
-  private remoteAt = 0;
+  private readonly hallBoard: HallBoard;
   private readonly entrance: Entrance;
   private readonly rankedDesk: RankedDesk;
   private readonly rankedResults = new RankedResults((token, message) => {
@@ -196,8 +177,6 @@ export class Relay {
    *  forgotten once its allowance is full again. */
   private readonly chatAllowances = new Map<string, Allowance>();
   private readonly passwordAllowances = new Map<string, Allowance>();
-  private nextHallAt: number;
-  private nextHallArrivalAt: number;
   private lastAdvanceAt: number;
   private nextStatusAt: number;
   /** Since the last `status` line: connections that closed without introducing themselves, those the
@@ -222,7 +201,6 @@ export class Relay {
     this.official = options.ranked == null ? {} : { relay: options.ranked.relay };
     this.hostStatus = options.hostStatus ?? (() => ({}));
     this.hall = new Hall(options.hall ?? null, options.hallChanged ?? (() => undefined));
-    this.presence = new Presence(options.ranked != null);
     this.hallSaid = options.hallSaid ?? (() => undefined);
     this.entrance = new Entrance(
       options.ranked ?? null,
@@ -233,9 +211,15 @@ export class Relay {
         ({ ranked }) => ranked !== null && !ranked.decided && ranked.memberOf(account) !== null,
       ),
     );
+    this.hallBoard = new HallBoard(
+      this.clients,
+      this.rooms,
+      this.rankedDesk,
+      this.wallClock,
+      this.hall,
+      options.ranked != null,
+    );
     this.lastAdvanceAt = this.now();
-    this.nextHallAt = this.lastAdvanceAt;
-    this.nextHallArrivalAt = this.lastAdvanceAt;
     this.nextStatusAt = this.lastAdvanceAt + STATUS_LOG_INTERVAL_MS;
   }
 
@@ -278,30 +262,18 @@ export class Relay {
 
   /** Whether anybody is outside a room, where the hall is on their screen. */
   get hallOccupied(): boolean {
-    return [...this.clients].some((client) => client.token !== null && client.room === null);
+    return this.hallBoard.occupied;
   }
 
   /** What the other official relays show of this one: the rooms its hall lists and its players. */
   ownLobby(): { readonly rooms: readonly RoomSummary[]; readonly players: OfficialPlayers } {
-    const listed = this.listedRooms(this.now());
-    const rooms = fittingRooms(listed, MAX_OFFICIAL_ROOMS, (room) => room);
-    return {
-      rooms: rooms.map((room) => ({ ...room, members: room.members.slice(0, MAX_OFFICIAL_MEMBERS) })),
-      players: this.hall.players(this.onlinePlayers(rooms), this.wallClock()),
-    };
-  }
-
-  /** The rooms the hall lists: not one whose ranked match is decided, where nobody plays and nobody can come in. */
-  private listedRooms(now: number): RoomSummary[] {
-    const listed = [...this.rooms.values()].filter((room) => room.ranked?.decided !== true);
-    return listed.map((room) => room.summary(now));
+    return this.hallBoard.ownLobby(this.now());
   }
 
   /** The rooms and players of the other official relays, all of them; the hall hears of a change as of its
    *  own. */
   showRemoteLobby(lobby: RemoteLobby): void {
-    this.remote = lobby;
-    this.remoteAt = this.now();
+    this.hallBoard.showRemote(lobby, this.now());
   }
 
   /** Lines said in the halls of the other official relays, oldest first; those already heard change nothing. */
@@ -339,7 +311,7 @@ export class Relay {
 
   /** The next poll greets everybody as an arrival, with the whole chat. */
   private replayHall(): void {
-    for (const client of this.clients) client.hallSynced = false;
+    for (const client of this.clients) client.hallHeard.synced = false;
   }
 
   /** The kept lines said in the hall here, oldest first. */
@@ -493,7 +465,9 @@ export class Relay {
     this.rankedResults.forgetOld(now);
     this.pollClients(now);
     this.expireEmptyRooms(now);
-    this.guarded('hall fault', {}, () => this.pollHall(now));
+    this.guarded('hall fault', {}, () => {
+      if (this.hallBoard.poll(now)) this.forgetAllowances(now);
+    });
     if (now >= this.nextStatusAt) {
       this.nextStatusAt = now + STATUS_LOG_INTERVAL_MS;
       this.logStatus(now);
@@ -589,58 +563,6 @@ export class Relay {
     }
   }
 
-  /** Clients outside a room hear the hall: what changed since they last heard it on arriving there,
-   *  then each change to the room list or to who is online at most once per `HALL_REFRESH_MS`, and
-   *  each chat line at once. */
-  private pollHall(now: number): void {
-    const listeners: Client[] = [];
-    let arriving = false;
-    for (const client of this.clients) {
-      if (client.token === null || client.room !== null) continue;
-      listeners.push(client);
-      if (!client.hallSynced) arriving = true;
-    }
-    const refresh = now >= this.nextHallAt && listeners.length > 0;
-    const arrive = arriving && now >= this.nextHallArrivalAt;
-    if (!refresh && !arrive) return;
-    if (refresh) {
-      this.nextHallAt = now + HALL_REFRESH_MS;
-      this.forgetAllowances(now);
-    }
-    if (arrive) this.nextHallArrivalAt = now + HALL_ARRIVAL_MS;
-    const rooms = this.roomsMessage(now);
-    const players = this.hall.players(this.onlinePlayers(rooms.rooms), this.wallClock());
-    const presence = this.presence.message(players, this.remote, now);
-    const { recent, ...withoutRecent } = presence;
-    const { remote = [] } = rooms;
-    const roomsKey = JSON.stringify([
-      rooms.rooms.map(roomListing),
-      rooms.ranked,
-      remote.map((entry) => ({ ...entry, room: roomListing(entry.room) })),
-    ]);
-    const onlineKey = JSON.stringify(presence.online);
-    const recentKey = JSON.stringify(recent.map(visitListing));
-    for (const client of listeners) {
-      if (client.hallSynced ? !refresh : !arrive) continue;
-      // An arrival also hears running clocks afresh: a pause or a speed change shows only in `playedMs`.
-      const clocks =
-        !client.hallSynced &&
-        [...rooms.rooms, ...remote.map(({ room }) => room)].some(({ playedMs }) => playedMs !== null);
-      if (client.hallRoomsKey !== roomsKey || clocks) client.connection.send(rooms);
-      const knowsRecent = client.hallRecentKey === recentKey;
-      if (client.hallOnlineKey !== onlineKey || !knowsRecent)
-        client.connection.send(knowsRecent ? withoutRecent : presence);
-      client.hallRoomsKey = roomsKey;
-      client.hallOnlineKey = onlineKey;
-      client.hallRecentKey = recentKey;
-      if (client.hallSynced) continue;
-      const history = this.hall.history(this.wallClock(), client.hallHeard);
-      if (history.replaces || history.lines.length > 0) client.connection.send(history);
-      client.hallHeard = this.hall.said;
-      client.hallSynced = true;
-    }
-  }
-
   /** Drop the allowances of each address with no connection left once they are whole again: a new
    *  connection from there could not have done more anyway. */
   private forgetAllowances(now: number): void {
@@ -658,23 +580,10 @@ export class Relay {
   private sayInHall(lines: readonly HallChatLine[]): void {
     const messages = lines.map((line): ServerMessage => ({ kind: 'hallChat', ...line }));
     for (const client of this.clients) {
-      if (client.token === null || client.room !== null || !client.hallSynced) continue;
+      if (client.token === null || client.room !== null || !client.hallHeard.synced) continue;
       for (const message of messages) client.connection.send(message);
-      client.hallHeard = this.hall.said;
+      client.hallHeard.said = this.hall.said;
     }
-  }
-
-  private roomsMessage(now: number): Extract<ServerMessage, { kind: 'rooms' }> {
-    const remote = this.remote.rooms.map((entry) => ({
-      ...entry,
-      room: roomLater(entry.room, now - this.remoteAt),
-    }));
-    return {
-      kind: 'rooms',
-      rooms: this.listedRooms(now),
-      ...this.offersRanked(),
-      ...(remote.length === 0 ? {} : { remote }),
-    };
   }
 
   /** The nicks `except` may not take: other introduced connections' and every room member's, a
@@ -685,23 +594,6 @@ export class Relay {
       if (client !== except && client.token !== null) nicks.push(client.nick);
     for (const room of this.rooms.values()) nicks.push(...room.nicks());
     return nicks;
-  }
-
-  /** Every introduced connection, by its account's name or else its nick, and the room it is in; `listed` are the
-   *  rooms told of beside. */
-  private onlinePlayers(listed: readonly RoomSummary[]): OfficialPlayer[] {
-    const known = new Set(listed.map(({ id }) => id));
-    const online: OfficialPlayer[] = [];
-    for (const { token, nick, account, flag, room } of this.clients) {
-      if (token === null) continue;
-      online.push({
-        ...(account === null ? { nick } : { nick: account.name, account: account.account }),
-        ...withFlag(flag),
-        room: room?.id ?? null,
-        ...(room === null || known.has(room.id) ? {} : { roomName: room.name }),
-      });
-    }
-    return online;
   }
 
   private expireEmptyRooms(now: number): void {
@@ -793,10 +685,6 @@ export class Relay {
     });
   }
 
-  private offersRanked(): { readonly ranked?: true } {
-    return this.rankedDesk.open ? { ranked: true } : {};
-  }
-
   private welcome(client: Client): void {
     client.connection.send({
       kind: 'welcome',
@@ -804,7 +692,7 @@ export class Relay {
       nick: client.nick,
       ...this.build,
       ...this.official,
-      ...this.offersRanked(),
+      ...(this.rankedDesk.open ? { ranked: true } : {}),
     });
   }
 
@@ -813,7 +701,7 @@ export class Relay {
       case 'hello':
         return { code: 'alreadyIntroduced' };
       case 'listRooms':
-        client.connection.send(this.roomsMessage(this.now()));
+        client.connection.send(this.hallBoard.roomsMessage(this.now()));
         return null;
       case 'hallChat': {
         if (client.room !== null) return { code: 'alreadyInRoom' };
@@ -1039,7 +927,7 @@ export class Relay {
   private enter(client: Client, room: Room, member: Member): void {
     client.room = room;
     client.member = member;
-    client.hallSynced = false;
+    client.hallHeard.synced = false;
     const standing = room.ranked?.standingOf(member) ?? null;
     if (standing !== null) {
       this.entrance.admit(member.token, standing);
@@ -1141,15 +1029,4 @@ function sharedAllowance(byAddress: Map<string, Allowance>, address: string, own
   if (shared !== undefined) return shared;
   byAddress.set(address, own);
   return own;
-}
-
-/** A room summary as a change to the list: a running clock's advance is no change. */
-function roomListing(summary: RoomSummary): unknown {
-  return { ...summary, playedMs: summary.playedMs !== null };
-}
-
-/** A visit as a change to the list. The times of another relay's visits move a little whenever the relays correct
- *  their clocks by the accounts server's, and a player reads them in minutes. */
-function visitListing({ nick, at }: RecentPlayer): unknown {
-  return [nick, Math.round(at / MS_PER_MINUTE)];
 }

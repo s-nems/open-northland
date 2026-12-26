@@ -1,0 +1,189 @@
+import {
+  fittingRooms,
+  MAX_OFFICIAL_MEMBERS,
+  MAX_OFFICIAL_ROOMS,
+  type OfficialPlayer,
+  type OfficialPlayers,
+  type PlayerFlag,
+  type RecentPlayer,
+  type RoomSummary,
+  roomLater,
+  type ServerMessage,
+  type TicketAccount,
+  withFlag,
+} from '@open-northland/net-protocol';
+import type { RankedDesk } from '../ranked/desk.js';
+import type { Room } from '../room/room.js';
+import type { Hall } from './hall.js';
+import { EMPTY_LOBBY, Presence, type RemoteLobby } from './presence.js';
+
+/** How often clients outside a room hear what changed in the room list and among who is online. */
+export const HALL_REFRESH_MS = 1000;
+/** Players arriving in the hall are served together at most this often, whatever brings them there. */
+export const HALL_ARRIVAL_MS = 100;
+const MS_PER_MINUTE = 60_000;
+
+/** What a client last heard of the hall. It keeps all of it across its visits to rooms, so a return replays
+ *  only what changed. */
+export class HallHeard {
+  /** It heard the whole hall since it last arrived outside a room. */
+  synced = false;
+  roomsKey = '';
+  onlineKey = '';
+  recentKey = '';
+  /** How many lines of the chat (`Hall.said`). */
+  said: number | null = null;
+}
+
+/** A connection as the hall sees it. */
+export interface HallClient {
+  readonly connection: { send(message: ServerMessage): void };
+  /** Null until it introduced itself: the hall is not for it yet. */
+  readonly token: string | null;
+  readonly nick: string;
+  readonly account: TicketAccount | null;
+  readonly flag: PlayerFlag | undefined;
+  readonly room: Room | null;
+  readonly hallHeard: HallHeard;
+}
+
+/** What the relay tells the clients outside its rooms: the rooms and players here and on the other official
+ *  relays, and the chat. */
+export class HallBoard {
+  private readonly presence: Presence;
+  /** What the host last heard of the other official relays, and when. */
+  private remote: RemoteLobby = EMPTY_LOBBY;
+  private remoteAt = 0;
+  private nextRefreshAt = 0;
+  private nextArrivalAt = 0;
+
+  /** `clients` and `rooms` are the relay's own, as they are at any moment; `official` as in `Presence`. */
+  constructor(
+    private readonly clients: Iterable<HallClient>,
+    private readonly rooms: ReadonlyMap<string, Room>,
+    private readonly rankedDesk: Pick<RankedDesk, 'open'>,
+    private readonly wallClock: () => number,
+    private readonly hall: Hall,
+    official: boolean,
+  ) {
+    this.presence = new Presence(official);
+  }
+
+  /** Whether anybody is outside a room, where the hall is on their screen. */
+  get occupied(): boolean {
+    return [...this.clients].some((client) => client.token !== null && client.room === null);
+  }
+
+  /** What the other official relays show of this one: the rooms its hall lists and its players. */
+  ownLobby(now: number): { readonly rooms: readonly RoomSummary[]; readonly players: OfficialPlayers } {
+    const rooms = fittingRooms(this.listedRooms(now), MAX_OFFICIAL_ROOMS, (room) => room);
+    return {
+      rooms: rooms.map((room) => ({ ...room, members: room.members.slice(0, MAX_OFFICIAL_MEMBERS) })),
+      players: this.hall.players(this.onlinePlayers(rooms), this.wallClock()),
+    };
+  }
+
+  /** The rooms and players of the other official relays, all of them; the hall hears of a change as of its
+   *  own. */
+  showRemote(lobby: RemoteLobby, now: number): void {
+    this.remote = lobby;
+    this.remoteAt = now;
+  }
+
+  roomsMessage(now: number): Extract<ServerMessage, { kind: 'rooms' }> {
+    const remote = this.remote.rooms.map((entry) => ({
+      ...entry,
+      room: roomLater(entry.room, now - this.remoteAt),
+    }));
+    return {
+      kind: 'rooms',
+      rooms: this.listedRooms(now),
+      ...(this.rankedDesk.open ? { ranked: true } : {}),
+      ...(remote.length === 0 ? {} : { remote }),
+    };
+  }
+
+  /** Clients outside a room hear the hall: what changed since they last heard it on arriving there,
+   *  then each change to the room list or to who is online at most once per `HALL_REFRESH_MS`. Returns
+   *  whether such a refresh was due. */
+  poll(now: number): boolean {
+    const listeners: HallClient[] = [];
+    let arriving = false;
+    for (const client of this.clients) {
+      if (client.token === null || client.room !== null) continue;
+      listeners.push(client);
+      if (!client.hallHeard.synced) arriving = true;
+    }
+    const refresh = now >= this.nextRefreshAt && listeners.length > 0;
+    const arrive = arriving && now >= this.nextArrivalAt;
+    if (!refresh && !arrive) return false;
+    if (refresh) this.nextRefreshAt = now + HALL_REFRESH_MS;
+    if (arrive) this.nextArrivalAt = now + HALL_ARRIVAL_MS;
+    const rooms = this.roomsMessage(now);
+    const players = this.hall.players(this.onlinePlayers(rooms.rooms), this.wallClock());
+    const presence = this.presence.message(players, this.remote, now);
+    const { recent, ...withoutRecent } = presence;
+    const { remote = [] } = rooms;
+    const roomsKey = JSON.stringify([
+      rooms.rooms.map(roomListing),
+      rooms.ranked,
+      remote.map((entry) => ({ ...entry, room: roomListing(entry.room) })),
+    ]);
+    const onlineKey = JSON.stringify(presence.online);
+    const recentKey = JSON.stringify(recent.map(visitListing));
+    for (const { connection, hallHeard: heard } of listeners) {
+      if (heard.synced ? !refresh : !arrive) continue;
+      // An arrival also hears running clocks afresh: a pause or a speed change shows only in `playedMs`.
+      const clocks =
+        !heard.synced &&
+        [...rooms.rooms, ...remote.map(({ room }) => room)].some(({ playedMs }) => playedMs !== null);
+      if (heard.roomsKey !== roomsKey || clocks) connection.send(rooms);
+      const knowsRecent = heard.recentKey === recentKey;
+      if (heard.onlineKey !== onlineKey || !knowsRecent)
+        connection.send(knowsRecent ? withoutRecent : presence);
+      heard.roomsKey = roomsKey;
+      heard.onlineKey = onlineKey;
+      heard.recentKey = recentKey;
+      if (heard.synced) continue;
+      const history = this.hall.history(this.wallClock(), heard.said);
+      if (history.replaces || history.lines.length > 0) connection.send(history);
+      heard.said = this.hall.said;
+      heard.synced = true;
+    }
+    return refresh;
+  }
+
+  /** The rooms the hall lists: not one whose ranked match is decided, where nobody plays and nobody can come in. */
+  private listedRooms(now: number): RoomSummary[] {
+    const listed = [...this.rooms.values()].filter((room) => room.ranked?.decided !== true);
+    return listed.map((room) => room.summary(now));
+  }
+
+  /** Every introduced connection, by its account's name or else its nick, and the room it is in; `listed` are the
+   *  rooms told of beside. */
+  private onlinePlayers(listed: readonly RoomSummary[]): OfficialPlayer[] {
+    const known = new Set(listed.map(({ id }) => id));
+    const online: OfficialPlayer[] = [];
+    for (const { token, nick, account, flag, room } of this.clients) {
+      if (token === null) continue;
+      online.push({
+        ...(account === null ? { nick } : { nick: account.name, account: account.account }),
+        ...withFlag(flag),
+        room: room?.id ?? null,
+        ...(room === null || known.has(room.id) ? {} : { roomName: room.name }),
+      });
+    }
+    return online;
+  }
+}
+
+/** A room summary as a change to the list: a running clock's advance is no change. */
+function roomListing(summary: RoomSummary): unknown {
+  return { ...summary, playedMs: summary.playedMs !== null };
+}
+
+/** A visit as a change to the list. The times of another relay's visits move a little whenever the relays correct
+ *  their clocks by the accounts server's, and a player reads them in minutes. */
+function visitListing({ nick, at }: RecentPlayer): unknown {
+  return [nick, Math.round(at / MS_PER_MINUTE)];
+}
