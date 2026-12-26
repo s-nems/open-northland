@@ -62,7 +62,7 @@ export type AccountAnswer = z.infer<typeof AccountAnswer>;
 export const SignedInAnswer = AccountAnswer.extend({ token: z.string().optional() });
 export type SignedInAnswer = z.infer<typeof SignedInAnswer>;
 
-/** No account exists yet. The same whether or not the address belongs to one. */
+/** The code is mailed; no account exists yet. */
 export const RegistrationAnswer = z.object({
   /** Sent back with the code of the mail. */
   registration: z.string(),

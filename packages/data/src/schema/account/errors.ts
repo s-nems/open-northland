@@ -75,7 +75,7 @@ export const AccountError = z.discriminatedUnion('error', [
   code('emailInvalid'),
   /** A password needs a confirmed address first, or it could not be reset. */
   code('emailNeeded'),
-  /** Another account confirmed the address; said only to who proved that it is theirs. */
+  /** Another account confirmed the address. */
   code('emailTaken'),
   code('mailNotSent'),
   /** Not the code of the mail. */
