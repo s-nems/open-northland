@@ -37,7 +37,6 @@ beforeEach(() => {
       return entry === undefined ? new Response(null, { status: 404 }) : Response.json(entry);
     }),
   );
-  HTMLElement.prototype.scrollIntoView = vi.fn();
 });
 afterEach(() => {
   for (const dispose of disposals.splice(0)) dispose();
