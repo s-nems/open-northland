@@ -30,9 +30,8 @@ export function signInRoutes(auth: Auth): readonly JsonRoute[] {
       const giveBack = auth.limits.signIn(address, email ?? (name && accountNameKey(name)));
       const byName = name === null ? null : auth.accounts.byName(name);
       const account = email === null ? byName : auth.accounts.byEmail(email);
-      const right = await auth.verify(body.password, account?.passwordHash ?? null);
+      const right = await auth.verify(body.password, account?.passwordHash ?? null, giveBack);
       if (!right || account === null) throw accountRefused({ error: 'wrongCredentials' });
-      giveBack();
       // The hash took a while and the password may have changed since.
       const current = auth.accounts.byId(account.id);
       if (current === null || current.passwordHash !== account.passwordHash) {

@@ -154,8 +154,8 @@ describe('signing in', () => {
     const { id } = await server.register('Snems');
     const replacement = await server.auth.hash('two oxen, one cart');
     const { verify } = server.auth;
-    server.auth.verify = async (password, hash) => {
-      const right = await verify.call(server.auth, password, hash);
+    server.auth.verify = async (...asked) => {
+      const right = await verify.call(server.auth, ...asked);
       server.auth.accounts.resetPassword(id, replacement);
       return right;
     };
@@ -181,10 +181,10 @@ describe('signing in', () => {
       begun = resolve;
     });
     const { verify } = server.auth;
-    server.auth.verify = async (password, hash) => {
+    server.auth.verify = async (...asked) => {
       begun();
       await new Promise((resolve) => setTimeout(resolve, 20));
-      return verify.call(server.auth, password, hash);
+      return verify.call(server.auth, ...asked);
     };
     const signingIn = signIn(server, 'Snems', PASSWORD);
     await hashing;

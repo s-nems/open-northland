@@ -6,6 +6,7 @@ import {
   type SignedInAnswer,
 } from '@open-northland/data';
 import type { Database } from '../db/database.js';
+import type { GiveBack } from '../http/client-limits.js';
 import type { JsonRoute } from '../http/json-routes.js';
 import { refused } from '../http/refusal.js';
 import type { Log } from '../log.js';
@@ -203,10 +204,9 @@ export class Auth {
       return account;
     }
     const giveBack = this.limits.confirmation(account.id);
-    if (!(await this.verify(password ?? '', account.passwordHash))) {
+    if (!(await this.verify(password ?? '', account.passwordHash, giveBack))) {
       throw accountRefused({ error: 'wrongPassword' });
     }
-    giveBack();
     // The hash took a while: the session may have ended or the password changed since.
     if (!this.sessions.has(account.id, session.id)) throw refused({ error: 'signedOut' });
     const current = this.accounts.byId(account.id);
@@ -216,9 +216,16 @@ export class Auth {
     return current;
   }
 
-  /** Whether the password is right; without a hash to compare with it takes as long and is not. */
-  verify(password: string, hash: string | null): Promise<boolean> {
-    return orBusy(this.hasher.verify(password, hash));
+  /** Whether the password is right; without a hash to compare with it takes as long and is not. Only a wrong
+   *  one costs the try `giveBack` stands for, not a server too busy to look. */
+  async verify(password: string, hash: string | null, giveBack: GiveBack): Promise<boolean> {
+    let wrong = false;
+    try {
+      wrong = !(await orBusy(this.hasher.verify(password, hash)));
+      return !wrong;
+    } finally {
+      if (!wrong) giveBack();
+    }
   }
 
   hash(password: string): Promise<string> {

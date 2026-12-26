@@ -1,5 +1,6 @@
 import { AccountAnswer, SessionsAnswer, SignedInAnswer } from '@open-northland/data';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { HashingBusyError, PasswordHasher } from '../../src/auth/passwords.js';
 import { type AuthServer, bearer, cookieOf, PASSWORD, startAuthServer } from '../support/auth-fixture.js';
 
 const DAY = 86_400_000;
@@ -67,6 +68,21 @@ describe('an account of somebody signed in', () => {
     };
     expect((await post('password', { current: PASSWORD, password: NEW_PASSWORD })).status).toBe(401);
     expect(await signedIn(await login(PASSWORD))).toBe(true);
+  });
+
+  it('counts no password the server was too busy to look at', async () => {
+    const hasher = new PasswordHasher({ cost: { N: 16, r: 1, p: 1 } });
+    const busy = vi.spyOn(hasher, 'verify').mockRejectedValue(new HashingBusyError());
+    const loaded = await startAuthServer({ hasher });
+    try {
+      const { token } = await loaded.register('Snems');
+      const erase = () => loaded.call('POST', '/v1/auth/delete', { password: PASSWORD }, bearer(token));
+      for (let n = 0; n < 20; n++) expect((await erase()).body).toMatchObject({ error: 'busy' });
+      busy.mockRestore();
+      expect((await erase()).status).toBe(204);
+    } finally {
+      await loaded.close();
+    }
   });
 
   it('stops guessing the password with a stolen session', async () => {
