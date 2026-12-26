@@ -111,7 +111,7 @@ export function createResultWindow(
       content.offsetHeight +
       content.scrollHeight -
       flexible.element.offsetHeight;
-    flexible.fit({ width: content.clientWidth, height: height - 2 * SCREEN_MARGIN - others });
+    flexible.fit({ width: flexible.element.clientWidth, height: height - 2 * SCREEN_MARGIN - others });
   };
   const resize = new ResizeObserver(() => {
     void plane.setUiScale(hud.currentScale());

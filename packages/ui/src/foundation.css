@@ -10748,12 +10748,16 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
   text-align: end;
   text-wrap: balance;
 }
+/* The scroll cuts off what stands out of it, so it reaches out into the window's margin for the chart's long
+   labels. */
 .on-hud .on-result__content {
   display: flex;
   flex: 0 1 auto;
   flex-direction: column;
   gap: 12px;
   min-height: 0;
+  margin-left: -12px;
+  padding-left: 12px;
   overflow: hidden auto;
 }
 .on-hud .on-result__content > * {
