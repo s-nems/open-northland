@@ -26,9 +26,12 @@ export interface MapDetailsCard {
   hide(): void;
 }
 
-/** Fills a row or room thumb with the map's default preview, or leaves it empty. */
-export function paintMapThumb(thumb: HTMLElement, item: MapSelectItem): void {
-  const view = defaultMapPreview(item);
+/** Fills a row or room thumb with the map's default preview, or the one named, or leaves it empty. */
+export function paintMapThumb(
+  thumb: HTMLElement,
+  item: MapSelectItem,
+  view: MapPreviewView | null = defaultMapPreview(item),
+): void {
   if (view === null) {
     thumb.replaceChildren();
     return;
