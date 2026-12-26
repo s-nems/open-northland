@@ -264,6 +264,7 @@ export function renderNetworkGame(
         showResultAlone();
         return;
       }
+      if (client.tick !== null) view?.keepMatch(client.tick);
       dismissPlaque();
     }
     if (exit(event.message)) return;

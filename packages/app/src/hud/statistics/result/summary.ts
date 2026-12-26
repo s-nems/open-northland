@@ -78,34 +78,53 @@ interface MatchRead {
   readonly stats: Promise<readonly SeatStatistics[]>;
 }
 
-/** The post-match summary: every player's line over the game and one table of their figures, read each time
- *  the result window opens. While others still play, a seat's own line alone, and nothing for a viewer
- *  without one, except a local spectator, who sees every seat's. */
-export function resultSummarySource(deps: ResultSummaryDeps): MatchSummarySource {
-  /** Of a match that ended for good, whose world may be gone when the window opens again. */
-  let last: MatchRead | null = null;
-  const read = (seats: readonly number[], matchOver: boolean): MatchRead => {
-    if (last !== null) return last;
-    const tick = deps.tick();
-    const reader = { seat: deps.viewerSeat(), matchOver };
+/** The post-match summary: every player's line over the game and one table of their figures. While others
+ *  still play, a seat's own line alone, and nothing for a viewer without one, except a local spectator, who
+ *  sees every seat's. */
+export interface ResultSummary {
+  /** Reads the figures each time the result window opens, unless they are kept. */
+  readonly source: MatchSummarySource;
+  /** Reads the figures of a match that ended for good, at `tick` of its world, for every window to come: the
+   *  world may be gone by then. */
+  keep(tick: number): void;
+}
+
+export function createResultSummary(deps: ResultSummaryDeps): ResultSummary {
+  let kept: MatchRead | null = null;
+  const matchOver = (): boolean => deps.observer === true || deps.matchOver();
+  const shownSeats = (over: boolean): readonly number[] => {
+    const viewer = deps.viewerSeat();
+    return deps.seats().filter((seat) => over || seat === viewer);
+  };
+  const read = (seats: readonly number[], over: boolean, tick: number): MatchRead => {
+    const reader = { seat: deps.viewerSeat(), matchOver: over };
     const stats = Promise.all(
       seats.map((seat) => readSeatStatistics(deps.host, reader, seat, null, tick)),
     ).then((all) => all.filter((entry): entry is SeatStatistics => entry !== null));
-    const now = { tick, stats };
-    if (deps.ended?.() === true) {
-      last = now;
-      stats.catch(() => {
-        last = null;
-      });
-    }
-    return now;
+    return { tick, stats };
   };
-  return ({ shown, surface }) => {
-    const over = deps.observer === true || deps.matchOver();
-    const viewer = deps.viewerSeat();
-    const seats = deps.seats().filter((seat) => over || seat === viewer);
-    if (seats.length === 0) return null;
-    return createResultSummary(deps, seats.length, read(seats, over), !over, shown, surface);
+  return {
+    source({ shown, surface }) {
+      const over = matchOver();
+      const seats = shownSeats(over);
+      if (seats.length === 0) return null;
+      return mountResultSummary(
+        deps,
+        seats.length,
+        kept ?? read(seats, over, deps.tick()),
+        !over,
+        shown,
+        surface,
+      );
+    },
+    keep(tick) {
+      const over = matchOver();
+      const now = read(shownSeats(over), over, tick);
+      kept = now;
+      now.stats.catch(() => {
+        kept = null;
+      });
+    },
   };
 }
 
@@ -123,11 +142,12 @@ export function noStatistics(mapName: () => string | null, why: string): MatchSu
     actions: [],
     withRanking: false,
     fit: () => undefined,
+    refresh: () => undefined,
     dispose: () => undefined,
   };
 }
 
-function createResultSummary(
+function mountResultSummary(
   deps: ResultSummaryDeps,
   seatCount: number,
   { tick: nowTick, stats: reading }: MatchRead,
@@ -269,12 +289,34 @@ function createResultSummary(
     if (data !== null) next.update(data);
   };
 
+  /** What was read, by the outcomes as they are known now. */
+  const load = (stats: readonly SeatStatistics[]): Loaded => {
+    const seats = stats.map((entry): ResultSeat => {
+      const outcome = deps.outcome(entry.seat);
+      return {
+        stats: entry,
+        outcome,
+        endTick: defeatEndTick(outcome, deps.defeats.tickOf(entry.seat), entry.history),
+      };
+    });
+    const dashes = lineDashes(stats.map((entry) => ({ own: entry.seat === viewer })));
+    const dashOf = new Map(stats.map((entry, index) => [entry.seat, dashes[index] ?? '']));
+    const lines = resultRows(seats, deps.ranking(), nowTick, deps.livePopulation).map((row) => ({
+      row,
+      name: deps.seatName(row.seat),
+      colour: deps.seatColour(row.seat),
+      dash: dashOf.get(row.seat) ?? '',
+      own: row.seat === viewer,
+      plays: row.outcome === 'undecided' && deps.ended?.() !== true,
+      watched: deps.watching?.() === true,
+      hidden: hidden.has(row.seat),
+    }));
+    return { seats, lines };
+  };
+
   const redraw = (): void => {
     if (loaded === null) return;
-    loaded = {
-      seats: loaded.seats,
-      lines: loaded.lines.map((line) => ({ ...line, hidden: hidden.has(line.row.seat) })),
-    };
+    loaded = load(loaded.seats.map(({ stats }) => stats));
     table.update(loaded.lines);
     const data = chartData();
     if (data !== null) chart?.update(data);
@@ -284,34 +326,14 @@ function createResultSummary(
   void reading.then(
     (stats) => {
       if (disposed) return;
-      const resultSeats: ResultSeat[] = stats.map((entry) => {
-        const outcome = deps.outcome(entry.seat);
-        return {
-          stats: entry,
-          outcome,
-          endTick: defeatEndTick(outcome, deps.defeats.tickOf(entry.seat), entry.history),
-        };
-      });
-      const dashes = lineDashes(stats.map((entry) => ({ own: entry.seat === viewer })));
-      const dashOf = new Map(stats.map((entry, index) => [entry.seat, dashes[index] ?? '']));
-      const lines = resultRows(resultSeats, deps.ranking(), nowTick, deps.livePopulation).map((row) => ({
-        row,
-        name: deps.seatName(row.seat),
-        colour: deps.seatColour(row.seat),
-        dash: dashOf.get(row.seat) ?? '',
-        own: row.seat === viewer,
-        plays: row.outcome === 'undecided' && deps.ended?.() !== true,
-        watched: deps.watching?.() === true,
-        hidden: false,
-      }));
-      loaded = { seats: resultSeats, lines };
+      loaded = load(stats);
       charted = mergedTicks(stats.map((entry) => metricSamples(entry, metric))).length >= CHART_MIN_SAMPLES;
       if (!charted) write(status, copy.tooShort);
       setHidden(status, charted);
       for (const node of [bar, chartSlot, picture]) setHidden(node, !charted);
       snapshot.disabled = !charted;
       setHidden(table.element, false);
-      table.update(lines);
+      table.update(loaded.lines);
       relayout();
       if (charted) remakeChart();
     },
@@ -384,6 +406,9 @@ function createResultSummary(
     fit(next) {
       box = next;
       relayout();
+    },
+    refresh() {
+      if (loaded?.seats.some(({ stats, outcome }) => outcome !== deps.outcome(stats.seat))) redraw();
     },
     dispose() {
       disposed = true;

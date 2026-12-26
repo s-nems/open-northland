@@ -104,6 +104,7 @@ it('replaces the canvas before a resync assembles another WebGL renderer', async
 const WORLD_ID = 1;
 const RELAY_URL = 'ws://relay.test/';
 const RESTORED_TICK = 40;
+const PLAYED_TICK = 5000;
 
 /** A relayed game whose world is assembled and presented behind the loading card. */
 function presentedGame(ranked?: RankedSession, roomGone = false) {
@@ -115,6 +116,7 @@ function presentedGame(ranked?: RankedSession, roomGone = false) {
     session: GameSession;
     clockState: unknown;
     waitingFor: readonly unknown[];
+    tick: number | null;
   } = {
     nick: 'Ania',
     room: roomGone ? null : { ...CASUAL_ROOM, ...(ranked === undefined ? {} : { ranked: ranked.room }) },
@@ -123,6 +125,7 @@ function presentedGame(ranked?: RankedSession, roomGone = false) {
     session,
     clockState: null,
     waitingFor: [],
+    tick: PLAYED_TICK,
   };
   let listener: ((event: unknown) => void) | undefined;
   let port: NetWorldPort | undefined;
@@ -142,6 +145,7 @@ function presentedGame(ranked?: RankedSession, roomGone = false) {
     view: null,
     returnToMenu: null,
   };
+  const keepMatch = vi.fn();
   const worker = { dispose: vi.fn(), driver: {}, host: {}, offThreadTickCost: vi.fn() };
   mocks.assemble.mockResolvedValue({
     session,
@@ -162,7 +166,7 @@ function presentedGame(ranked?: RankedSession, roomGone = false) {
       if (presented.linking) await new Promise(() => undefined);
       await runtime.untilStart(presented.shown);
       progress.started = true;
-      return { destroy: vi.fn(), viewState: () => presented.view, presentation: () => null };
+      return { destroy: vi.fn(), viewState: () => presented.view, presentation: () => null, keepMatch };
     },
   );
   const worldShown = vi.fn();
@@ -221,6 +225,7 @@ function presentedGame(ranked?: RankedSession, roomGone = false) {
     start,
     progress,
     worldShown,
+    keepMatch,
     presented,
     worker,
     open: () => port?.open(session, null, vi.fn()),
@@ -408,6 +413,17 @@ describe('a ranked match over', () => {
     // The chat, which nobody hears any more, says why.
     const hud = mocks.mountHud.mock.results.at(-1)?.value;
     expect(hud.link.mock.calls.map(([report]: [{ state: string }]) => report.state)).toEqual(['closed']);
+  });
+
+  it('keeps its replay and statistics as the relay ends it, with no frame drawn since', async () => {
+    const game = presentedGame(rankedSession());
+    await game.start();
+    const end = { kind: 'rankedDecided', winner: 'Ania', reason: 'left' } as const;
+    game.relay({ ...end, matchId: 'm0' });
+    expect(game.keepMatch).not.toHaveBeenCalled();
+    game.client.ranked = decided;
+    game.relay({ ...end, matchId: 'm1' });
+    expect(game.keepMatch).toHaveBeenCalledExactlyOnceWith(PLAYED_TICK);
   });
 
   it('leads back to the hall of its relay', async () => {

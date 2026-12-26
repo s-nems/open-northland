@@ -14,11 +14,15 @@ import * as debugMounts from '../../../src/view/runtime/debug-mounts.js';
 import * as frameLoop from '../../../src/view/runtime/frame-loop.js';
 import * as presentation from '../../../src/view/runtime/game-presentation.js';
 import { type GameViewDeps, startGameView } from '../../../src/view/runtime/game-view.js';
+import * as recording from '../../../src/view/runtime/save-load/recording.js';
 import * as buttons from '../../../src/view/script/buttons.js';
 import * as notices from '../../../src/view/script/notices.js';
 import * as questions from '../../../src/view/script/questions.js';
 import * as unitControls from '../../../src/view/unit-controls/index.js';
+import { rankedSession } from '../../hud/ranked/session.js';
 import { campaignFixture } from '../../support/campaign.js';
+
+const DECIDED = { matchId: 'm1', winner: null, reason: 'review' } as const;
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -197,6 +201,29 @@ it('keeps a restored world that is already over until its view stands', async ()
   mountMinimap();
   const view = await mount;
   await vi.waitFor(() => expect(swapEntry).toHaveBeenCalledOnce(), { interval: 1 });
+  view.destroy();
+});
+
+it('keeps the replay and both seats’ statistics of a ranked match with no frame drawn', async () => {
+  vi.spyOn(minimap, 'mountMinimap').mockResolvedValue(standIn as never);
+  const save = vi.fn(async () => ({ kind: 'saved' as const }));
+  vi.spyOn(recording, 'createSessionRecording').mockReturnValue({
+    available: true,
+    save,
+    last: () => null,
+    onLeave: async () => undefined,
+  });
+  const mounted = standInMount({
+    ranked: { ...standIn, session: () => rankedSession({ decided: DECIDED }) } as never,
+    sharedClock: true,
+    matchParticipants: [0, 1],
+  });
+  const figures = vi.spyOn(mounted.host, 'playerLedger');
+  const view = await startGameView(mounted);
+  expect(save).not.toHaveBeenCalled();
+  view.keepMatch(0);
+  expect(save).toHaveBeenCalledOnce();
+  expect(figures.mock.calls.map(([seat]) => seat)).toEqual([0, 1]);
   view.destroy();
 });
 
