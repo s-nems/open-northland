@@ -54,7 +54,7 @@ function choices<Value extends string>(
 }
 
 /** The report of one of `players` of a match, over a finished game or the match's page. What was written in
- *  it stays while it is put away. `sent` runs once the server took it. */
+ *  it stays while it is put away. `sent` runs once the server took it and the dialog is gone. */
 export function reportDialog(
   api: Pick<RankedApi, 'report'>,
   match: string,
@@ -117,8 +117,8 @@ export function reportDialog(
     status.textContent = '';
     void api.report(match, { player, reason, note: note.value.trim() }).then((answer) => {
       if (answer.ok) {
-        sent();
         close();
+        sent();
         return;
       }
       send.disabled = false;

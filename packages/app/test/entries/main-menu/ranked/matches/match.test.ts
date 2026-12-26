@@ -134,5 +134,6 @@ describe('a match page', () => {
     await vi.waitFor(() => expect(view.text('.ranking-sent')).toEqual([copy.report.sent]));
     expect(bodies.at(-1)).toEqual({ player: accountId(2), reason: 'abuse', note: '' });
     expect(view.button(copy.report.open).disabled).toBe(true);
+    expect(document.activeElement?.textContent).toBe(copy.report.sent);
   });
 });

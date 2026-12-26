@@ -94,9 +94,12 @@ export function matchPage(context: RankingContext, id: string, known?: RankedMat
     open.type = 'button';
     const status = node('p', 'ranking-sent');
     status.setAttribute('role', 'status');
+    status.tabIndex = -1;
     const { open: show, close } = reportDialog(context.api, match.id, players, () => {
       open.disabled = true;
       status.textContent = copy.report.sent;
+      // The button that held the keyboard can not be pressed again.
+      status.focus();
     });
     closeReport = close;
     open.addEventListener('click', show);
