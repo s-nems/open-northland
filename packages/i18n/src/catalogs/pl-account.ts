@@ -134,7 +134,7 @@ export const plAccount = {
     wrongCode: 'Zły kod. Sprawdź go i spróbuj ponownie.',
     codeEnded: 'Ten kod już nie działa. Poproś o nowy.',
     emailInvalid: 'To nie jest adres e-mail.',
-    emailTaken: 'Ten adres e-mail należy już do innego konta.',
+    emailTaken: 'Na ten adres jest już konto.',
     emailNeeded: 'Najpierw dodaj do konta adres e-mail.',
     mailNotSent: 'Nie udało się wysłać e-maila. Spróbuj później.',
     rateLimited: 'Za dużo prób. Spróbuj ponownie {when}.',

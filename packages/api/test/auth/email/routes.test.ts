@@ -19,20 +19,24 @@ const NEW_PASSWORD = 'two oxen, one cart';
 
 describe('the address of an account', () => {
   let server: AuthServer;
+  /** Those with a code. */
   let mails: Mail[];
+  /** Those without one. */
+  let notices: Mail[];
   let sending: () => Promise<void>;
   let logged: string[];
   let id: string;
   let mine: Record<string, string>;
   beforeEach(async () => {
     mails = [];
+    notices = [];
     logged = [];
     sending = async () => undefined;
     server = await startAuthServer({
       mailer: {
         send: async (mail) => {
           await sending();
-          mails.push(mail);
+          (codeOf(mail) === '' ? notices : mails).push(mail);
         },
       },
       log: (event, fields) => logged.push(JSON.stringify([event, fields])),
@@ -194,27 +198,62 @@ describe('the address of an account', () => {
     expect(sent).toBeLessThan(20);
   });
 
-  it('belongs to one account, which only who reads its mail is told', async () => {
-    await have(ADDRESS);
+  it('belongs to one account, whoever else asks for it or has a code for it on the way', async () => {
     const olaf = bearer((await server.register('Olaf')).token);
-    expect((await set(ADDRESS, olaf)).body).toMatchObject({ account: { nextEmail: 's***@mail.example' } });
-    expect(await confirm(code(), olaf)).toMatchObject({ status: 409, body: { error: 'emailTaken' } });
+    await set(ADDRESS, olaf);
+    const late = code();
+    await have(ADDRESS);
+    const taken = { status: 409, body: { error: 'emailTaken' } };
+    expect(await confirm(late, olaf)).toMatchObject(taken);
+    const before = mails.length;
+    expect(await set(ADDRESS, olaf)).toMatchObject(taken);
+    expect(mails).toHaveLength(before);
     expect(server.auth.accounts.byEmail(ADDRESS)?.id).toBe(id);
   });
 
-  it('resets nothing any more once another took its place or the account is gone', async () => {
+  it('tells the one before of a change, which leads back to the account for a week', async () => {
     await have(ADDRESS);
-    const asked = await askReset(ADDRESS);
-    const sent = code();
-    await have('other@mail.example');
-    expect((await reset(asked, sent)).body).toEqual({ error: 'codeEnded' });
+    await server.auth.outbox.idle();
+    expect(notices).toMatchObject([{ to: FIRST, text: expect.stringContaining('Snems') }]);
+    expect(notices[0]?.text).not.toContain('snems@');
+    server.pass(6 * DAY);
+    expect((await reset(await askReset(FIRST), code())).status).toBe(200);
+    // The account has it again, and the other one leads nowhere.
+    expect(stored()).toEqual([{ id, address: FIRST }]);
+    const before = mails.length;
     await askReset(ADDRESS);
-    expect(mails).toHaveLength(3);
+    expect(mails).toHaveLength(before);
+  });
 
-    const last = await askReset('other@mail.example');
+  it('leads back past everything a thief did after it, and for no longer than a week', async () => {
+    for (const next of [ADDRESS, 'thief@mail.example', 'another@mail.example']) {
+      await have(next);
+      server.pass(MINUTE);
+    }
+    // The thief comes back by an address of theirs first.
+    expect((await reset(await askReset('thief@mail.example'), code())).status).toBe(200);
+    expect((await reset(await askReset(ADDRESS), code())).status).toBe(200);
+    expect(stored()).toEqual([{ id, address: ADDRESS }]);
+    const before = mails.length;
+    for (const lost of ['thief@mail.example', 'another@mail.example']) await askReset(lost);
+    expect(mails).toHaveLength(before);
+
+    server.pass(7 * DAY);
+    await askReset(FIRST);
+    expect(mails).toHaveLength(before);
+  });
+
+  it('resets nothing any more once somebody else has it or the account is gone', async () => {
+    await have(ADDRESS);
+    const olaf = await server.register('Olaf');
+    server.auth.emails.confirm(olaf.id, FIRST);
+    expect((await reset(await askReset(FIRST), code())).body).toMatchObject({ account: { name: 'Olaf' } });
+
+    const last = await askReset(ADDRESS);
     await post('delete', { password: PASSWORD }, mine);
     expect((await reset(last, code())).body).toEqual({ error: 'codeEnded' });
-    expect(stored()).toEqual([]);
+    expect(stored()).toEqual([{ id: olaf.id, address: FIRST }]);
+    expect(server.database.all('SELECT * FROM former_emails WHERE account_id = ?', id)).toEqual([]);
   });
 
   it('keeps the code that arrived when another could not be sent', async () => {
@@ -289,19 +328,20 @@ describe('the address of an account', () => {
         await written('email', { email: 'other@mail.example', password: PASSWORD }),
         await written('email/reset', { email: ADDRESS }),
       ];
-      const known = await written('register', { ...signUp, email: ADDRESS });
       for (const mail of withCode) {
         expect(codeOf(mail)).toHaveLength(6);
         expect(mail.html).toContain(codeOf(mail));
       }
-      for (const { text, html } of [...withCode, known]) expect(text + html).not.toMatch(/https?:|href|\{\{/);
-      for (const { text, html } of [known, ...withCode.slice(-1)]) {
-        expect([text, html]).toEqual([expect.stringContaining('Snems'), expect.stringContaining('Snems')]);
-      }
-      texts.push(...[...withCode, known].map(({ text }) => text.split('\n')[0] ?? ''));
+      for (const { text, html } of withCode) expect(text + html).not.toMatch(/https?:|href|\{\{/);
+      const reset = withCode.at(-1);
+      expect(reset).toMatchObject({
+        text: expect.stringContaining('Snems'),
+        html: expect.stringContaining('Snems'),
+      });
+      texts.push(...withCode.map(({ text }) => text.split('\n')[0] ?? ''));
     }
     // A language this server does not know gets the English ones.
-    expect(new Set(texts).size).toBe(4 * LANGUAGES.length);
-    expect(texts.at(-4)).toBe('Type this code in Open Northland to create your account:');
+    expect(new Set(texts).size).toBe(3 * LANGUAGES.length);
+    expect(texts.at(-3)).toBe('Type this code in Open Northland to create your account:');
   });
 });

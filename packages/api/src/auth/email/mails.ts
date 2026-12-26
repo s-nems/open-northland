@@ -1,4 +1,4 @@
-import { type Language, MAILED_CODE_MINUTES } from '@open-northland/data';
+import { FORMER_EMAIL_DAYS, type Language, MAILED_CODE_MINUTES } from '@open-northland/data';
 import { mailOf } from '../../mail/letter.js';
 import type { Mail } from '../../mail/mailer.js';
 
@@ -20,13 +20,14 @@ interface MailTexts {
   readonly validity: string;
   readonly unasked: string;
   readonly footer: string;
-  /** To an address that has an account, when somebody signs up with it; `{{name}}` is the account's. */
-  readonly known: {
+  /** To the address an account had until now; `{{name}}` is the account's. */
+  readonly moved: {
     readonly subject: string;
     readonly text: string;
-    /** How to sign in to it, in the words of the game's window. */
-    readonly way: string;
-    readonly unasked: string;
+    /** For an owner who did not do it. `{{days}}` is how long it works. */
+    readonly wayBack: string;
+    /** For one who did. */
+    readonly own: string;
   };
 }
 
@@ -45,11 +46,12 @@ const TEXTS: Readonly<Record<Language, MailTexts>> = {
     validity: 'The code works for {{minutes}} minutes.',
     unasked: 'If you did not ask for it, ignore this message and give the code to nobody.',
     footer: 'Automatic message, no need to reply.',
-    known: {
-      subject: 'You already have an Open Northland account',
-      text: 'Somebody, probably you, tried to create an Open Northland account with this address. It already belongs to the account {{name}}.',
-      way: 'Sign in as you always do, for example with this address and your password. If you do not remember the password, choose “Forgot your password?” in the sign-in window.',
-      unasked: 'If it was not you, ignore this message. Nothing about your account has changed.',
+    moved: {
+      subject: 'Your Open Northland account has a new address',
+      text: 'The account {{name}} now has another e-mail address.',
+      wayBack:
+        'If it was not you, choose “Forgot your password?” in the game and enter the address this message came to. It works for {{days}} more days.',
+      own: 'If you made the change, there is nothing to do.',
     },
   },
   pol: {
@@ -66,11 +68,12 @@ const TEXTS: Readonly<Record<Language, MailTexts>> = {
     validity: 'Kod działa przez {{minutes}} minut.',
     unasked: 'Jeśli to nie Ty o niego prosisz, zignoruj tę wiadomość i nikomu nie podawaj kodu.',
     footer: 'Wiadomość automatyczna, nie trzeba na nią odpowiadać.',
-    known: {
-      subject: 'Masz już konto w Open Northland',
-      text: 'Ktoś, pewnie Ty, próbował założyć konto w Open Northland na ten adres. Należy on już do konta {{name}}.',
-      way: 'Zaloguj się tak jak zwykle, na przykład tym adresem i hasłem. Jeśli nie pamiętasz hasła, wybierz „Nie pamiętasz hasła?” w oknie logowania.',
-      unasked: 'Jeśli to nie Ty, zignoruj tę wiadomość. Na Twoim koncie nic się nie zmieniło.',
+    moved: {
+      subject: 'Twoje konto Open Northland ma nowy adres',
+      text: 'Konto {{name}} ma teraz inny adres e-mail.',
+      wayBack:
+        'Jeśli to nie Ty go zmieniasz, wybierz w grze „Nie pamiętasz hasła?” i podaj adres, na który przyszła ta wiadomość. Zadziała to jeszcze przez {{days}} dni.',
+      own: 'Jeśli to Ty, nie musisz nic robić.',
     },
   },
   ger: {
@@ -90,12 +93,12 @@ const TEXTS: Readonly<Record<Language, MailTexts>> = {
     validity: 'Der Code gilt {{minutes}} Minuten.',
     unasked: 'Falls du ihn nicht angefordert hast, ignoriere diese Nachricht und gib den Code niemandem.',
     footer: 'Automatische Nachricht, eine Antwort ist nicht nötig.',
-    known: {
-      subject: 'Du hast schon ein Konto bei Open Northland',
-      text: 'Jemand, vermutlich du, wollte mit dieser Adresse ein Konto bei Open Northland erstellen. Sie gehört schon zum Konto {{name}}.',
-      way: 'Melde dich an wie sonst, zum Beispiel mit dieser Adresse und deinem Passwort. Wenn du das Passwort nicht mehr weißt, wähle im Anmeldefenster „Passwort vergessen?“.',
-      unasked:
-        'Falls du es nicht warst, ignoriere diese Nachricht. An deinem Konto hat sich nichts geändert.',
+    moved: {
+      subject: 'Dein Konto bei Open Northland hat eine neue Adresse',
+      text: 'Das Konto {{name}} hat jetzt eine andere E-Mail-Adresse.',
+      wayBack:
+        'Falls du das nicht warst, wähle im Spiel „Passwort vergessen?“ und gib die Adresse ein, an die diese Nachricht ging. Das geht noch {{days}} Tage lang.',
+      own: 'Falls du es warst, musst du nichts tun.',
     },
   },
   rus: {
@@ -115,12 +118,12 @@ const TEXTS: Readonly<Record<Language, MailTexts>> = {
     validity: 'Код действует {{minutes}} минут.',
     unasked: 'Если вы его не запрашивали, не обращайте внимания на это письмо и никому не сообщайте код.',
     footer: 'Автоматическое письмо, отвечать на него не нужно.',
-    known: {
-      subject: 'У вас уже есть аккаунт в Open Northland',
-      text: 'Кто-то, скорее всего вы, пытался создать аккаунт в Open Northland с этим адресом. Он уже принадлежит аккаунту {{name}}.',
-      way: 'Войдите как обычно, например с этим адресом и своим паролем. Если вы не помните пароль, нажмите «Забыли пароль?» в окне входа.',
-      unasked:
-        'Если это были не вы, не обращайте внимания на это письмо. С вашим аккаунтом ничего не произошло.',
+    moved: {
+      subject: 'У вашего аккаунта Open Northland новый адрес',
+      text: 'У аккаунта {{name}} теперь другой адрес почты.',
+      wayBack:
+        'Если это сделали не вы, выберите в игре «Забыли пароль?» и укажите адрес, на который пришло это письмо. Это сработает ещё в течение {{days}} дней.',
+      own: 'Если это сделали вы, ничего делать не нужно.',
     },
   },
   ita: {
@@ -140,11 +143,12 @@ const TEXTS: Readonly<Record<Language, MailTexts>> = {
     validity: 'Il codice vale {{minutes}} minuti.',
     unasked: 'Se non lo hai richiesto, ignora questo messaggio e non dare il codice a nessuno.',
     footer: 'Messaggio automatico, non serve rispondere.',
-    known: {
-      subject: 'Hai già un account di Open Northland',
-      text: "Qualcuno, probabilmente tu, ha provato a creare un account di Open Northland con questo indirizzo. Appartiene già all'account {{name}}.",
-      way: 'Accedi come al solito, per esempio con questo indirizzo e la tua password. Se non ricordi la password, scegli «Password dimenticata?» nella finestra di accesso.',
-      unasked: 'Se non sei stato tu, ignora questo messaggio. Nel tuo account non è cambiato nulla.',
+    moved: {
+      subject: 'Il tuo account di Open Northland ha un nuovo indirizzo',
+      text: "L'account {{name}} ha ora un altro indirizzo e-mail.",
+      wayBack:
+        "Se non sei stato tu, scegli «Password dimenticata?» nel gioco e inserisci l'indirizzo a cui è arrivato questo messaggio. Funziona ancora per {{days}} giorni.",
+      own: 'Se sei stato tu, non devi fare nulla.',
     },
   },
   chs: {
@@ -161,11 +165,12 @@ const TEXTS: Readonly<Record<Language, MailTexts>> = {
     validity: '验证码在 {{minutes}} 分钟内有效。',
     unasked: '如果这不是您本人的操作，请忽略此邮件，不要将验证码告诉任何人。',
     footer: '此邮件由系统自动发送，无需回复。',
-    known: {
-      subject: '您已有 Open Northland 账号',
-      text: '有人（可能是您本人）尝试用此邮箱地址创建 Open Northland 账号。该地址已属于账号 {{name}}。',
-      way: '请像平时一样登录，例如使用此邮箱地址和您的密码。如果忘记了密码，请在登录窗口中选择“忘记密码？”。',
-      unasked: '如果这不是您本人的操作，请忽略此邮件。您的账号没有任何变化。',
+    moved: {
+      subject: '您的 Open Northland 账号更换了邮箱地址',
+      text: '账号 {{name}} 现在使用另一个邮箱地址。',
+      wayBack:
+        '如果这不是您本人的操作，请在游戏中选择“忘记密码？”，并输入收到此邮件的地址。此方法在 {{days}} 天内有效。',
+      own: '如果是您本人的操作，无需处理。',
     },
   },
   cht: {
@@ -182,11 +187,12 @@ const TEXTS: Readonly<Record<Language, MailTexts>> = {
     validity: '驗證碼在 {{minutes}} 分鐘內有效。',
     unasked: '如果這不是您本人的操作，請忽略此郵件，不要將驗證碼告訴任何人。',
     footer: '此郵件由系統自動寄出，無需回覆。',
-    known: {
-      subject: '您已有 Open Northland 帳號',
-      text: '有人（可能是您本人）嘗試用此電子郵件地址建立 Open Northland 帳號。該地址已屬於帳號 {{name}}。',
-      way: '請像平常一樣登入，例如使用此地址和您的密碼。如果忘記了密碼，請在登入視窗中選擇「忘記密碼？」。',
-      unasked: '如果這不是您本人的操作，請忽略此郵件。您的帳號沒有任何變化。',
+    moved: {
+      subject: '您的 Open Northland 帳號更換了電子郵件地址',
+      text: '帳號 {{name}} 現在使用另一個電子郵件地址。',
+      wayBack:
+        '如果這不是您本人的操作，請在遊戲中選擇「忘記密碼？」，並輸入收到此郵件的地址。此方法在 {{days}} 天內有效。',
+      own: '如果是您本人的操作，無需處理。',
     },
   },
 };
@@ -196,21 +202,6 @@ export function signUpMail(to: string, language: Language, code: string): Mail {
   return codeMail(to, language, TEXTS[language].signUp, code);
 }
 
-/** To the owner of an account, in place of the code somebody asked for to make another. */
-export function addressKnownMail(to: string, language: Language, name: string): Mail {
-  const { known, footer } = TEXTS[language];
-  const { subject, text, way, unasked } = known;
-  return mailOf({
-    to,
-    language,
-    subject,
-    heading: subject,
-    body: [{ text, name }, { text: way }],
-    unasked,
-    footer,
-  });
-}
-
 export function confirmMail(to: string, language: Language, code: string): Mail {
   return codeMail(to, language, TEXTS[language].confirm, code);
 }
@@ -218,6 +209,23 @@ export function confirmMail(to: string, language: Language, code: string): Mail 
 /** Names the account, for a player who forgot that too. */
 export function resetMail(to: string, language: Language, code: string, name: string): Mail {
   return codeMail(to, language, TEXTS[language].reset, code, name);
+}
+
+/** To the address an account had, once another took its place: the one place where its owner hears of a thief. */
+export function movedMail(to: string, language: Language, name: string): Mail {
+  const { moved, footer } = TEXTS[language];
+  return mailOf({
+    to,
+    language,
+    subject: moved.subject,
+    heading: moved.subject,
+    body: [
+      { text: moved.text, name },
+      { text: moved.wayBack.replace('{{days}}', String(FORMER_EMAIL_DAYS)) },
+    ],
+    unasked: moved.own,
+    footer,
+  });
 }
 
 function codeMail(to: string, language: Language, words: CodeWords, digits: string, name = ''): Mail {

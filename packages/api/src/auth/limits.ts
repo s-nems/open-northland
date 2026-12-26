@@ -73,7 +73,8 @@ export class AuthLimits {
     return this.limits.spend([{ budget: CONFIRMATIONS, key: accountId }]);
   }
 
-  /** The code of a new account or address, sent to `email` for a client at `address`. */
+  /** The code of a new account or address, sent to `email` for a client at `address`, or the word that the
+   *  address is taken. */
   newAddressMail(address: string, email: string): GiveBack {
     return this.mail(address, email, [ALL_NEW_ADDRESSES]);
   }

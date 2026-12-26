@@ -153,6 +153,7 @@ export class AccountStore {
       this.database.run('DELETE FROM sessions WHERE account_id = ?', id);
       this.database.run('DELETE FROM outside_logins WHERE account_id = ?', id);
       this.database.run('DELETE FROM account_emails WHERE account_id = ?', id);
+      this.database.run('DELETE FROM former_emails WHERE account_id = ?', id);
       this.database.run('DELETE FROM name_history WHERE account_id = ?', id);
       const erased = this.database.run(
         `UPDATE accounts SET name = NULL, name_key = NULL, renamed_at = NULL, password_hash = NULL,

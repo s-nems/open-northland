@@ -138,7 +138,7 @@ export const itAccount = {
     wrongCode: 'Codice errato. Controllalo e riprova.',
     codeEnded: 'Questo codice non vale più. Chiedine uno nuovo.',
     emailInvalid: 'Questo non è un indirizzo e-mail.',
-    emailTaken: 'Un altro account ha già questo indirizzo e-mail.',
+    emailTaken: 'Esiste già un account con questo indirizzo.',
     emailNeeded: "Prima aggiungi un indirizzo e-mail all'account.",
     mailNotSent: "Non è stato possibile inviare l'e-mail. Riprova più tardi.",
     rateLimited: 'Troppi tentativi. Riprova {when}.',

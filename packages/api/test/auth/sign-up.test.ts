@@ -143,45 +143,26 @@ describe('signing up', () => {
     expect(count()).toBe(0);
   });
 
-  it('answers the same for an address with an account, whose owner alone is told', async () => {
+  it('says at once that an address has an account, a few times to one client and without a mail', async () => {
     const { id } = await server.register('Owner');
     server.auth.emails.confirm(id, ADDRESS);
-    const seen = new Set<string>();
-    for (const [n, email] of [ADDRESS, 'nobody@mail.example'].entries()) {
-      const client = { 'x-forwarded-for': `203.0.113.${n}` };
-      const kinds: unknown[] = [];
-      let registration = '';
-      for (let ask = 0; ask < 5; ask++) {
-        const answer = await register({ email }, client);
-        kinds.push([answer.status, Object.keys(answer.body as object), answer.headers.get('retry-after')]);
-        if (answer.status === 200) ({ registration } = RegistrationAnswer.parse(answer.body));
-      }
-      for (let guess = 0; guess < 6; guess++) kinds.push((await confirm(registration, '')).body);
-      seen.add(JSON.stringify(kinds));
-    }
-    expect([...seen]).toHaveLength(1);
-    expect([...seen][0]).toMatch(/200.*429.*wrongCode.*codeEnded/);
-
-    const [told, asked] = [ADDRESS, 'nobody@mail.example'].map((to) => mailed.find((mail) => mail.to === to));
-    expect([codeOf(told), told?.text]).toEqual(['', expect.stringContaining('Owner')]);
-    // The name is what a stranger chose, so the mail to them does not carry it.
-    expect([codeOf(asked), asked?.text]).toEqual([
-      expect.stringMatching(/^\d{6}$/),
-      expect.not.stringContaining('Snems'),
-    ]);
-    expect(mailed.filter(({ to }) => to === ADDRESS)).toHaveLength(
-      mailed.filter(({ to }) => to === 'nobody@mail.example').length,
-    );
+    expect(await register()).toMatchObject({ status: 409, body: { error: 'emailTaken' } });
+    let asked = 0;
+    while ((await register({ email: ADDRESS })).status === 409) asked += 1;
+    expect(asked).toBeLessThan(20);
+    expect(mailed).toEqual([]);
   });
 
-  it('says that a mail did not go out, for an address with an account too', async () => {
-    const { email } = await server.register('Owner');
+  it('never mails the name a stranger typed', async () => {
+    await begin();
+    expect(mailed.map(({ text, html }) => (text + html).includes('Snems'))).toEqual([false]);
+  });
+
+  it('says that a mail did not go out', async () => {
     sending = async () => {
       throw new Error('mail.example answered 500');
     };
-    for (const to of [email, ADDRESS]) {
-      expect(await register({ email: to })).toMatchObject({ status: 503, body: { error: 'mailNotSent' } });
-    }
+    expect(await register()).toMatchObject({ status: 503, body: { error: 'mailNotSent' } });
     // Nor does it use up what may be sent to the address.
     for (let n = 0; n < 9; n++) await register();
     sending = async () => undefined;

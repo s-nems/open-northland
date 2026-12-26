@@ -3,6 +3,8 @@ import { z } from 'zod';
 /** A code the server mails, and how long it works. */
 export const MAILED_CODE_DIGITS = 6;
 export const MAILED_CODE_MINUTES = 15;
+/** How long a new password may still be asked for by the address an account had before. */
+export const FORMER_EMAIL_DAYS = 7;
 
 /** The longest address mail can be sent to. */
 export const MAX_EMAIL_ADDRESS = 254;

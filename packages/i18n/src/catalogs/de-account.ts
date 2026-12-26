@@ -139,7 +139,7 @@ export const deAccount = {
     wrongCode: 'Falscher Code. Prüfe ihn und versuche es noch einmal.',
     codeEnded: 'Dieser Code gilt nicht mehr. Fordere einen neuen an.',
     emailInvalid: 'Das ist keine E-Mail-Adresse.',
-    emailTaken: 'Diese E-Mail-Adresse gehört schon zu einem anderen Konto.',
+    emailTaken: 'Zu dieser Adresse gibt es schon ein Konto.',
     emailNeeded: 'Füge dem Konto zuerst eine E-Mail-Adresse hinzu.',
     mailNotSent: 'Die E-Mail konnte nicht gesendet werden. Versuche es später noch einmal.',
     rateLimited: 'Zu viele Versuche. Versuche es {when} noch einmal.',

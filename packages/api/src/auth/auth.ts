@@ -124,7 +124,7 @@ export class Auth {
       name: account.name,
       createdAt: new Date(account.createdAt).toISOString(),
       email: maskedAddress(this.emails.of(account.id)),
-      nextEmail: maskedAddress(this.emails.waiting.subject(account.id)),
+      nextEmail: maskedAddress(this.emails.waiting.subject(account.id)?.address ?? null),
       logins: [
         ...(account.passwordHash === null ? [] : (['password'] as const)),
         ...this.outsideLogins.of(account.id),

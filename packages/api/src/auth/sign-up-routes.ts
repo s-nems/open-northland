@@ -2,7 +2,7 @@ import { RegisterConfirmRequest, RegisterRequest, type RegistrationAnswer } from
 import { bodyRoute, type JsonRoute, OK } from '../http/json-routes.js';
 import type { Auth } from './auth.js';
 import { newMailedCode } from './email/codes.js';
-import { addressKnownMail, signUpMail } from './email/mails.js';
+import { signUpMail } from './email/mails.js';
 import { offeredMailer, sendNow, usableAddress } from './email/sending.js';
 import { newAccountName, openAccount } from './open-account.js';
 import { accountRefused, refuseBadPassword } from './refusals.js';
@@ -19,19 +19,15 @@ export function signUpRoutes(auth: Auth): readonly JsonRoute[] {
       const email = usableAddress(body.email);
       refuseBadPassword(body.password, name);
       const giveBack = auth.limits.newAddressMail(address, email);
+      // Counted like a mail, so nobody asks about one address after another.
+      if (emails.holder(email) !== null) throw accountRefused({ error: 'emailTaken' });
       const { language, transport } = body;
       const registration = newToken();
       const code = newMailedCode();
       try {
         const passwordHash = await auth.hash(body.password);
-        const known = auth.accounts.byEmail(email);
-        // One mail goes out either way and is waited for alike, so neither the answer nor its time tells
-        // whether there is an account.
-        const mail =
-          known === null ? signUpMail(email, language, code) : addressKnownMail(email, language, known.name);
-        await sendNow(auth, mailer, mail);
-        const signUp = known === null ? { name, email, passwordHash, transport } : null;
-        emails.signUps.hold(registration, signUp, code);
+        await sendNow(auth, mailer, signUpMail(email, language, code));
+        emails.signUps.hold(registration, { name, email, passwordHash, transport }, code);
       } catch (error) {
         giveBack();
         throw error;
@@ -47,7 +43,6 @@ export function signUpRoutes(auth: Auth): readonly JsonRoute[] {
       ({ request, body, address }) => {
         auth.limits.otherSignIn(address);
         const signUp = emails.signUps.check(body.registration, body.code);
-        if (signUp === null) throw accountRefused({ error: 'codeEnded' });
         // Both the name and the address may have gone to somebody else since the code was sent.
         const answer = openAccount(auth, request, { ...signUp, address }, (account) => {
           if (!emails.confirm(account.id, signUp.email)) throw accountRefused({ error: 'emailTaken' });

@@ -133,7 +133,7 @@ export const chtAccount = {
     wrongCode: '驗證碼錯誤。請檢查後重試。',
     codeEnded: '這個驗證碼已失效，請重新取得。',
     emailInvalid: '這不是有效的電子郵件地址。',
-    emailTaken: '另一個帳號已使用這個電子郵件地址。',
+    emailTaken: '這個電子郵件地址已有帳號。',
     emailNeeded: '請先為帳號加入電子郵件地址。',
     mailNotSent: '郵件寄送失敗，請稍後重試。',
     rateLimited: '嘗試次數過多，請{when}再試。',

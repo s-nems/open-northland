@@ -12,7 +12,7 @@ import type { Auth } from '../auth.js';
 import { accountRefused, refuseBadPassword } from '../refusals.js';
 import { newToken } from '../secrets.js';
 import { newMailedCode } from './codes.js';
-import { confirmMail, resetMail } from './mails.js';
+import { confirmMail, movedMail, resetMail } from './mails.js';
 import { offeredMailer, sendNow, usableAddress } from './sending.js';
 
 /** Changing the address of an account, and the new password it leads to. */
@@ -30,6 +30,7 @@ export function emailRoutes(auth: Auth): readonly JsonRoute[] {
         emails.waiting.spend(account.id);
       } else {
         const giveBack = auth.limits.newAddressMail(address, email);
+        if (emails.holder(email) !== null) throw accountRefused({ error: 'emailTaken' });
         const code = newMailedCode();
         try {
           await sendNow(auth, mailer, confirmMail(email, body.language, code));
@@ -39,18 +40,22 @@ export function emailRoutes(auth: Auth): readonly JsonRoute[] {
         }
         // The session may have ended while the mail went out, by a reset that takes such wishes back.
         if (!auth.sessions.has(account.id, session.id)) throw refused({ error: 'signedOut' });
-        emails.waiting.hold(account.id, email, code);
+        emails.waiting.hold(account.id, { address: email, language: body.language }, code);
       }
       const answer: AccountAnswer = { account: auth.view(account) };
       return { status: OK, body: answer };
     }),
 
     bodyRoute('POST', /^\/v1\/auth\/email\/confirm$/, ConfirmEmailRequest, ({ request, body }) => {
+      const mailer = offeredMailer(auth);
       const account = auth.accounts.byId(auth.requireSession(request).accountId);
       if (account === null) throw refused({ error: 'signedOut' });
-      const email = emails.waiting.check(account.id, body.code);
+      const { address, language } = emails.waiting.check(account.id, body.code);
       emails.waiting.spend(account.id);
-      if (!emails.confirm(account.id, email)) throw accountRefused({ error: 'emailTaken' });
+      const before = emails.of(account.id);
+      if (!emails.confirm(account.id, address)) throw accountRefused({ error: 'emailTaken' });
+      if (before !== null && before !== address)
+        auth.outbox.post(mailer, movedMail(before, language, account.name));
       const answer: AccountAnswer = { account: auth.view(account) };
       return { status: OK, body: answer };
     }),
@@ -59,7 +64,8 @@ export function emailRoutes(auth: Auth): readonly JsonRoute[] {
       const mailer = offeredMailer(auth);
       const email = usableAddress(body.email);
       auth.limits.resetMail(address, email);
-      const account = auth.accounts.byEmail(email);
+      const holder = emails.resettable(email);
+      const account = holder === null ? null : auth.accounts.byId(holder);
       const reset = newToken();
       const code = newMailedCode();
       emails.resets.hold(reset, account && { accountId: account.id, address: email }, code);
@@ -87,9 +93,11 @@ export function emailRoutes(auth: Auth): readonly JsonRoute[] {
         refuseBadPassword(body.password, account.name);
         const passwordHash = await auth.hash(body.password);
         const signedIn = auth.database.transaction(() => {
-          // The code works once, and not for an address the account no longer has.
-          if (!emails.resets.spend(body.reset) || emails.holder(reset.address) !== account.id) return null;
+          // The code works once, and not for an address that no longer leads to the account.
+          if (!emails.resets.spend(body.reset) || emails.resettable(reset.address) !== account.id)
+            return null;
           if (!auth.accounts.resetPassword(account.id, passwordHash)) return null;
+          emails.restore(account.id, reset.address);
           emails.waiting.spend(account.id);
           auth.sessions.endOthers(account.id, null);
           auth.outsideLogins.removeAll(account.id);

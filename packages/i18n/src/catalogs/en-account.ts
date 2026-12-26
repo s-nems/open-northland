@@ -137,7 +137,7 @@ export const enAccount = {
     wrongCode: 'Wrong code. Check it and try again.',
     codeEnded: 'This code no longer works. Ask for a new one.',
     emailInvalid: 'This is not an e-mail address.',
-    emailTaken: 'Another account has this e-mail address.',
+    emailTaken: 'There is already an account with this address.',
     emailNeeded: 'Add an e-mail address to the account first.',
     mailNotSent: 'The e-mail could not be sent. Try again later.',
     rateLimited: 'Too many attempts. Try again {when}.',

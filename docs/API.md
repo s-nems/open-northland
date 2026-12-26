@@ -359,7 +359,7 @@ in is so again when the accounts are back. Until then an account is deleted by [
 | Route | Body | Answer |
 | --- | --- | --- |
 | `GET /v1/auth/features` | | `{ accounts, google, discord, email, terms }`: whether there are accounts, the ways in this server offers and the version of the terms in force |
-| `POST /v1/auth/register` | `{ name, email, password, terms, language?, transport? }` | `{ registration }`, whether or not anybody has the address; sends a code to it and makes no account yet |
+| `POST /v1/auth/register` | `{ name, email, password, terms, language?, transport? }` | `{ registration }`; sends a code to the address and makes no account yet |
 | `POST /v1/auth/register/confirm` | `{ registration, code }` | `{ account, token? }`: makes the account and signs it in |
 | `POST /v1/auth/login` | `{ login, password, transport? }` | `{ account, token? }`; `login` is the name or the address |
 | `POST /v1/auth/logout` | | 204, signed in or not |
@@ -460,8 +460,9 @@ removed; a login of a service the server no longer offers does not count as one.
 ### Codes by e-mail
 
 A code comes back from the address before anything is done with it: an account is made, an address is stored or a
-password replaced. One address belongs to one account, and only who proved that it is theirs is told that
-another has it. It signs in in place of the name.
+password replaced. One address belongs to one account and signs in in place of the name. Who asks for a code to an
+address another account has gets `emailTaken` at once and no mail; it counts as a mail asked for, so nobody can go
+through many addresses.
 
 - A code has 6 digits, lives 15 minutes and takes 5 tries. It is kept in memory, hashed under a key of that
   run, so a restart ends it: in the database six digits could be guessed back from their hash. At most 10,000 wait
@@ -469,12 +470,13 @@ another has it. It signs in in place of the name.
 - Until `register/confirm` there is no account, and the name is free for everybody. Both the name and the address
   are looked up again there, so it may answer `nameTaken` or `emailTaken`. To send the code again or to another
   address the game calls `register` again; an older `registration` keeps its own code until that ends.
-- `register` answers the same for an address with an account. Its owner gets a mail that says so, names the account
-  and tells how to set a new password, and no code. One mail goes out in either case, and the answer waits for it.
 - `email/reset` answers the same for an unknown address and sends its mail after the answer.
 - A mail that did not go out (`mailNotSent`) counts toward no limit, and the code sent before it still works.
 - `registration` and `reset` bind the code to who asked, so strangers cannot use up the owner's tries.
-- A reset keeps the address: who reads its mail has just shown it.
+- An address another took the place of gets a mail that says so, and for 7 days `email/reset` still works by it. The
+  account then has that address again, and the ways back by those it had later end. So a thief who knows the password
+  cannot keep the account by changing its address, however often.
+- A reset by the present address keeps it: who reads its mail has just shown it.
 - Mails are plain text and HTML in the game's languages and look, with what the code is for and no link. They load
   nothing from a server: the logo is sent along. They never carry the name a stranger typed.
 - Without `API_MAIL_KEY` or `API_MAIL_TO_LOG`, `features` answers `email: false`: nobody can sign up with a

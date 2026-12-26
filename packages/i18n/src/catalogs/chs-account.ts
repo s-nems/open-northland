@@ -132,7 +132,7 @@ export const chsAccount = {
     wrongCode: '验证码错误。请检查后重试。',
     codeEnded: '这个验证码已失效，请重新获取。',
     emailInvalid: '这不是有效的电子邮箱。',
-    emailTaken: '另一个账号已使用这个电子邮箱。',
+    emailTaken: '这个电子邮箱已有账号。',
     emailNeeded: '请先为账号添加电子邮箱。',
     mailNotSent: '邮件发送失败，请稍后重试。',
     rateLimited: '尝试次数过多，请{when}再试。',
