@@ -106,6 +106,22 @@ export function createClickHits(deps: ClickHitDeps): ClickHits {
     return { ref: flag.ref, covered: settler !== null && drawnInFront(settler, flag) };
   };
 
+  /** What stands under the point, no unit or plot there. A faded house gives way to whatever is behind it,
+   *  a vehicle included. */
+  const standingAt = (wx: number, wy: number): number | null => {
+    const { owned, signposts } = deps.targets;
+    const buildings = owned('building');
+    const building = topTargetAt(buildings, wx, wy);
+    if (building?.faded === true)
+      return pickTopAt([...buildings, ...owned('palisade'), ...owned('vehicle'), ...signposts()], wx, wy);
+    return (
+      building?.ref ??
+      pickTopAt(owned('palisade'), wx, wy) ??
+      pickTopAt(owned('vehicle'), wx, wy) ??
+      pickTopAt(signposts(), wx, wy)
+    );
+  };
+
   return {
     doorMarkerAt,
     settlerProxyAt,
@@ -114,12 +130,6 @@ export function createClickHits(deps: ClickHitDeps): ClickHits {
       deps.targets.hasFlagAt(wx, wy) ||
       deps.targets.hasOwnedAt(wx, wy) ||
       deps.targets.hasSignpostAt(wx, wy),
-    selectionAt: (wx, wy) =>
-      doorMarkerAt(wx, wy)?.ref ??
-      unitOrPlotAt(wx, wy) ??
-      pickTopAt(deps.targets.owned('building'), wx, wy) ??
-      pickTopAt(deps.targets.owned('palisade'), wx, wy) ??
-      pickTopAt(deps.targets.owned('vehicle'), wx, wy) ??
-      pickTopAt(deps.targets.signposts(), wx, wy),
+    selectionAt: (wx, wy) => doorMarkerAt(wx, wy)?.ref ?? unitOrPlotAt(wx, wy) ?? standingAt(wx, wy),
   };
 }

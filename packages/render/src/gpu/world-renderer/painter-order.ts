@@ -26,6 +26,9 @@ export interface WorldSceneLayers {
   readonly sprites: Container;
   /** The marks of units a standing sprite hides, over the sprites and under every marker layer. */
   readonly occlusionGhosts: Container;
+  /** In the see-through view, the outlines of the houses and vehicles that are picked, hovered or
+   *  selected: over the faded sprites that would cover them. */
+  readonly raisedOutlines: Container;
   /** Over the sprites: an order's acknowledgement or a refused goal must not hide behind the rock or tree
    *  it marks. */
   readonly orderMarkers: Container;
@@ -72,6 +75,7 @@ export function mountPainterOrder(world: Container, layers: WorldSceneLayers): v
     layers.bones,
     layers.sprites,
     layers.occlusionGhosts,
+    layers.raisedOutlines,
     layers.orderMarkers,
     layers.constructionSigns,
     layers.bubbles,

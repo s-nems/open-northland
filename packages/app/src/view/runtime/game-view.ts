@@ -743,6 +743,8 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     let toggleHud: (() => void) | null = null;
     let revealOn = false;
     let hudHidden = false;
+    // A screenshot with the chrome hidden wants every occluder at its full opacity.
+    const seeThrough = (): boolean => revealOn && !hudHidden;
     // The DOM plane the redesigned HUD regions mount on; it scales with the Pixi parts.
     const hudDom = mountHudDomRoot(uiscale);
     cleanup.push(() => hudDom.dispose());
@@ -1363,6 +1365,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       ...(host.missions !== undefined ? { missions: host.missions } : {}),
       centerOn: jumps.toWorld,
       drawnItems: () => renderer.drawnItems(),
+      seeThrough,
       resourceVisible: (tileX, tileY) => {
         const fog = localSeat.fogView();
         return fog === null || fogTileVisible(fog, tileX, tileY);
@@ -1527,6 +1530,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       geometryOf: models.buildingGeometry,
       clientToScreen: jumps.clientToScreen,
       ...drawn,
+      seeThrough,
       clientToTile: (x, y) => toolPanel.clientToTile(x, y),
       claimPointer: (x, y) => controls.claimsPointer(x, y),
       goodLabel: models.goodLabel,
@@ -1579,6 +1583,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       modelVersion: () => viewer.version() + answers.versions.unitPanel(),
       pixelHitOf: (ref, wx, wy) => renderer.entityPixelHit(ref, wx, wy),
       settlerProxyAt: controls.settlerProxyAt,
+      seeThrough,
       pointer: pointerAt,
       suppressed: (clientX, clientY) =>
         hudHidden ||
@@ -1749,8 +1754,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       ...(mapPing === undefined ? {} : { mapPings: mapPing.live }),
       rallyColourOf: (player) => pingColour(deps.playerColourOf?.(player) ?? player),
       worldHover,
-      // A screenshot with the chrome hidden wants every occluder at its full opacity.
-      fadeOccluders: () => revealOn && !hudHidden,
+      fadeOccluders: seeThrough,
       geometryDebug: debugMounts.geometryDebug,
       models,
       canPlaceAt,

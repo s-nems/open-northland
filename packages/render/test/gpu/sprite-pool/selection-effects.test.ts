@@ -94,6 +94,36 @@ it("traces a site's finished body alone, as a ring with its inside clear", () =>
   textures.clear();
 });
 
+it('leaves an open door and a rotor out of a raised outline, which has no body over it to hide them', () => {
+  const textures = new TextureCache();
+  const effects = new SelectionEffects(textures);
+  const pe = createPooled('building', undefined);
+  if (pe.paletted) throw new Error('Expected a plain building');
+  const layer = {
+    source: Texture.WHITE.source,
+    frame: { x: 0, y: 0, width: 1, height: 1, offsetX: 0, offsetY: 0 },
+    scale: 1,
+  };
+  for (const slot of [layer, { ...layer, boundsExempt: true, openDoor: true as const }]) {
+    const sprite = new SelectionSprite(Texture.WHITE);
+    pe.sprites.push(sprite);
+    pe.pickExempt.push(false);
+    pe.slotLayers.push(slot);
+    pe.container.addChild(sprite);
+  }
+  const lay = (raised: boolean): void =>
+    effects.update(pe, 'outline', 1, 0, undefined, undefined, undefined, undefined, undefined, raised);
+  lay(false);
+  expect(pe.container.children[0]?.children).toHaveLength(4);
+  lay(true);
+  // One quad per pass, over the body alone.
+  expect(effects.raised.children[0]?.children).toHaveLength(2);
+  effects.clear(pe);
+  effects.raised.destroy();
+  pe.container.destroy({ children: true });
+  textures.clear();
+});
+
 useHeadlessShaderContext();
 
 /** An outline colour other than the default ivory, as a flagged pick draws. */

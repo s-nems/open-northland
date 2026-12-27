@@ -292,6 +292,107 @@ describe('unit-controls targets over the renderer frame', () => {
       expect(targets.pointHits(x, y)).toEqual(pointHitsOfLists(targets, x, y, snapshot, fullScene));
   });
 
+  it('reads a right click through the faded houses: the rearmost one, and an enemy unit before a house', () => {
+    const AT = { x: 100, y: 200 };
+    /** A row nearer the viewer, whose sprites still cover the point. */
+    const NEARER = 10;
+    const OWN_HOUSE = 90_040;
+    snapshot = {
+      ...snapshot,
+      entities: [
+        ...snapshot.entities,
+        { id: OWN_HOUSE, components: { Building: {}, Owner: { player: HUMAN_PLAYER } } },
+      ],
+    };
+    const ownHouse = { ...firstDrawn('building', ENEMY_PLAYER), ...AT, ref: OWN_HOUSE };
+    const enemyHouse = { ...firstDrawn('building', ENEMY_PLAYER), ...AT, y: AT.y + NEARER };
+    const enemyUnit = { ...firstDrawn('settler', ENEMY_PLAYER), ...AT };
+    const hitsOver = (drawn: readonly DrawItem[], on: boolean) =>
+      createUnitTargets({
+        snapshot: () => snapshot,
+        viewer: fixedViewerSeat(HUMAN_PLAYER),
+        hostileToward: () => true,
+        animalCannotBeAttacked: () => false,
+        drawnItems: () => drawn,
+        boundsOf: undefined,
+        pixelHitOf: undefined,
+        seeThrough: () => on,
+      }).pointHits(AT.x, AT.y);
+
+    expect(hitsOver([ownHouse, enemyHouse], false)).toMatchObject({ enemy: enemyHouse.ref });
+    expect(hitsOver([ownHouse, enemyHouse], true)).toMatchObject({
+      ownBuilding: ownHouse.ref,
+      building: ownHouse.ref,
+      enemy: null,
+    });
+    expect(hitsOver([enemyUnit, enemyHouse], false)).toMatchObject({ enemy: enemyHouse.ref });
+    expect(hitsOver([enemyUnit, enemyHouse], true)).toMatchObject({ enemy: enemyUnit.ref });
+  });
+
+  it('leaves walls to the plain rule in the see-through view, and drops only those before a house', () => {
+    const AT = { x: 100, y: 200 };
+    const [OWN_WALL, OWN_SITE, ENEMY_WALL, OWN_HOUSE, ENEMY_HOUSE, OWN_CART] = [
+      90_050, 90_051, 90_052, 90_053, 90_054, 90_055,
+    ];
+    const own = { Owner: { player: HUMAN_PLAYER } };
+    const foe = { Owner: { player: ENEMY_PLAYER } };
+    snapshot = {
+      ...snapshot,
+      entities: [
+        ...snapshot.entities,
+        { id: OWN_WALL, components: { Palisade: {}, ...own } },
+        { id: OWN_SITE, components: { Palisade: {}, UnderConstruction: {}, ...own } },
+        { id: ENEMY_WALL, components: { Palisade: {}, ...foe } },
+        { id: OWN_HOUSE, components: { Building: {}, ...own } },
+        { id: ENEMY_HOUSE, components: { Building: {}, ...foe } },
+        { id: OWN_CART, components: { Vehicle: {}, ...own } },
+      ],
+    };
+    /** `row` counts rows towards the viewer; every sprite still covers the point. */
+    const drawn = (kind: 'palisade' | 'building' | 'vehicle', ref: number, row: number): DrawItem => ({
+      kind,
+      ref,
+      x: AT.x,
+      y: AT.y + row,
+      depth: row,
+    });
+    const hitsOver = (items: readonly DrawItem[], on: boolean) =>
+      createUnitTargets({
+        snapshot: () => snapshot,
+        viewer: fixedViewerSeat(HUMAN_PLAYER),
+        hostileToward: (player) => player === ENEMY_PLAYER,
+        animalCannotBeAttacked: () => false,
+        drawnItems: () => items,
+        boundsOf: undefined,
+        pixelHitOf: undefined,
+        seeThrough: () => on,
+      }).pointHits(AT.x, AT.y);
+
+    const walls = [
+      drawn('palisade', OWN_SITE, 0),
+      drawn('palisade', ENEMY_WALL, 1),
+      drawn('palisade', OWN_WALL, 2),
+    ];
+    expect(hitsOver(walls, true)).toMatchObject({ site: OWN_SITE, enemy: ENEMY_WALL });
+    expect(hitsOver(walls, true)).toEqual(hitsOver(walls, false));
+
+    const behindHouse = [...walls, drawn('building', OWN_HOUSE, 3)];
+    expect(hitsOver(behindHouse, true)).toMatchObject({
+      site: OWN_SITE,
+      enemy: ENEMY_WALL,
+      ownBuilding: null,
+    });
+    const beforeHouse = [drawn('building', OWN_HOUSE, -1), ...walls];
+    expect(hitsOver(beforeHouse, true)).toMatchObject({ site: null, enemy: null, ownBuilding: OWN_HOUSE });
+
+    const hiddenCart = [drawn('vehicle', OWN_CART, 0), drawn('building', ENEMY_HOUSE, 1)];
+    expect(hitsOver(hiddenCart, false)).toMatchObject({ ownVehicle: OWN_CART, enemy: ENEMY_HOUSE });
+    expect(hitsOver(hiddenCart, true)).toMatchObject({ ownVehicle: OWN_CART, enemy: null });
+    // A cart standing before the enemy house hides nothing, so the attack stays.
+    const cartBefore = [drawn('vehicle', OWN_CART, 2), drawn('building', ENEMY_HOUSE, 1)];
+    expect(hitsOver(cartBefore, true)).toMatchObject({ enemy: ENEMY_HOUSE });
+  });
+
   it('tells the frontmost chest and goods heap and the nearest resource under a point apart', () => {
     snapshot = { ...snapshot, entities: [...snapshot.entities, retained] };
     const [chest, heap] = [90_031, 90_032];

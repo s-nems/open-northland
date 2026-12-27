@@ -58,6 +58,7 @@ function harness(
     | 'askAttachTradeHouse'
     | 'tradeShipPinAnswer'
     | 'cue'
+    | 'seeThrough'
   > = {},
 ) {
   const issued: Command[] = [];
@@ -148,6 +149,23 @@ describe('an armed pick aims as its press orders', () => {
     expect(h.aim()).toMatchObject({ kind: 'building', building: HOUSE, fits: true });
     h.pickMode.arm({ kind: 'vehicle', settler: SOLDIER });
     expect(h.aim()).toEqual({ kind: 'board', fits: true });
+  });
+
+  it('aims again under a still pointer once the see-through view fades the house in front', () => {
+    const BEHIND = 61;
+    let faded = false;
+    const front = {
+      ...drawnHere(HOUSE, 'building'),
+      y: AT + 1,
+      get faded() {
+        return faded;
+      },
+    };
+    const h = harness({ vehicles: [drawnHere(BEHIND, 'building'), front] }, {}, { seeThrough: () => faded });
+    h.pickMode.arm({ kind: 'workplace', units: [SOLDIER] });
+    expect(h.aim()).toMatchObject({ building: HOUSE });
+    faded = true;
+    expect(h.aim()).toMatchObject({ building: BEHIND });
   });
 
   it('refuses a trade stop and a seat once every answer turned them down', () => {

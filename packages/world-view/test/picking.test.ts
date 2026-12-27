@@ -9,6 +9,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import {
   clientToTile,
+  type Pickable,
   pickDoorBadgeRow,
   pickGarrisonFlag,
   pickInRect,
@@ -127,6 +128,32 @@ describe('pickTopAt', () => {
     expect(pickTopAt([t], 60, 60)).toBe(7); // on the graphic
     expect(pickTopAt([t], 140, 60)).toBeNull(); // inside the box but on transparent pixels
     expect(pickTopAt([t], 200, 60)).toBeNull(); // outside the box: pixelHit is never consulted
+  });
+});
+
+describe('pickTopAt through the houses the see-through view fades', () => {
+  // Every target holds the point; the larger y stands in front.
+  const at = (ref: number, y: number, kind: NonNullable<Pickable['kind']>): Pickable => ({
+    ref,
+    x: 0,
+    y,
+    kind,
+    box: { minX: -50, minY: -50, maxX: 50, maxY: 50 },
+    ...(kind === 'building' ? { faded: true } : {}),
+  });
+  const FRONT_HOUSE = at(1, 30, 'building');
+  const REAR_HOUSE = at(2, 10, 'building');
+
+  it.each([
+    ['the rearmost house', [FRONT_HOUSE, REAR_HOUSE], 2],
+    ['a wall behind the houses', [FRONT_HOUSE, REAR_HOUSE, at(3, 5, 'palisade')], 3],
+    ['the front one of two walls behind them', [REAR_HOUSE, at(3, 5, 'palisade'), at(4, 8, 'palisade')], 4],
+    ['the house behind a wall', [REAR_HOUSE, at(3, 20, 'palisade')], 2],
+    ['a vehicle before either house', [FRONT_HOUSE, REAR_HOUSE, at(3, 20, 'vehicle')], 3],
+    ['the front one of two walls with no house there', [at(3, 5, 'palisade'), at(4, 8, 'palisade')], 4],
+  ] as const)('takes %s', (_name, targets, taken) => {
+    expect(pickTopAt(targets, 0, 0)).toBe(taken);
+    expect(pickTopAt([...targets].reverse(), 0, 0)).toBe(taken);
   });
 });
 

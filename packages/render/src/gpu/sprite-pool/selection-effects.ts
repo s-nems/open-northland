@@ -61,9 +61,11 @@ function hideStamp(stamp: OutlineSprite | SelectionGraphics): void {
   stamp.bodyTexture = Texture.EMPTY;
 }
 
-/** Outline quads sit behind the complete body, so overlapping layers leave no internal outlines.
- * They use the world batch and the existing atlas alpha, without filters or per-entity render targets. */
+/** Outline quads sit behind the complete body, so overlapping layers leave no internal outlines; a raised
+ * outline has no body over it and leaves out the layers drawn within one, a door or a rotor. They use the world batch and the existing atlas alpha, without filters or per-entity render targets. */
 export class SelectionEffects {
+  /** The raised outlines, drawn over every sprite. */
+  readonly raised = new Container();
   private readonly outlines = new Map<PooledEntity, Container<OutlineSprite | SelectionGraphics>>();
   private readonly outlineInputs = new Map<PooledEntity, OutlineInputs>();
   private readonly transform = new Matrix();
@@ -86,6 +88,9 @@ export class SelectionEffects {
     /** {@link PooledEntity.bindSerial} when the body's sprites stand where the camera last placed them;
      *  absent lays the outline again whatever it was laid from. */
     bodySerial?: number,
+    /** Draw the outline over the whole world as a ring round the body, not behind the body, for one that
+     *  draws faded or under a faded house. */
+    raised = false,
   ): void {
     // Nothing selected and nothing left to clear: every drawn entity asks each frame, so skip the
     // two map lookups below.
@@ -110,13 +115,20 @@ export class SelectionEffects {
     const wide = markLift !== undefined;
     let outline = this.outlines.get(pe);
     let inputs = this.outlineInputs.get(pe);
+    if (outline !== undefined && (outline.parent === this.raised) !== raised) {
+      this.clearOutline(pe);
+      outline = undefined;
+    }
     if (outline === undefined || inputs === undefined) {
       outline = new Container<OutlineSprite | SelectionGraphics>();
       this.outlines.set(pe, outline);
-      pe.container.addChildAt(outline, 0);
+      if (raised) this.raised.addChild(outline);
+      else pe.container.addChildAt(outline, 0);
       inputs = { zoom: Number.NaN, colour: Number.NaN, wide, bodySerial: Number.NaN };
       this.outlineInputs.set(pe, inputs);
-    } else if (
+    }
+    if (raised) outline.position.copyFrom(pe.container.position);
+    if (
       bodySerial === inputs.bodySerial &&
       zoom === inputs.zoom &&
       outlineColour === inputs.colour &&
@@ -138,8 +150,10 @@ export class SelectionEffects {
         if (body === undefined || !body.visible || (!pe.paletted && pe.pickExempt[i])) continue;
         if (target ? !isOutlineOnly(pe, i) : body.alpha === 0) continue;
         if ('glow' in body && body.glow === true) continue;
-        // The finished body draws at zero alpha, so its outline is a ring with the inside clear.
-        const quad = outlineQuadAt(outline, count++, target);
+        if (raised && !target && !pe.paletted && pe.slotLayers[i]?.boundsExempt === true) continue;
+        // The finished body draws at zero alpha and a raised outline over its body, so either is a ring
+        // with the inside clear.
+        const quad = outlineQuadAt(outline, count++, target || raised);
         if (quad.tint !== colour) quad.tint = colour;
         quad.alpha = target ? 1 : body.alpha;
         let texture: Texture;

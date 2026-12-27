@@ -21,6 +21,8 @@ export interface AdminEntityPickerDeps {
   /** Exact bounds and solid-texel test of an entity, the map's static layer included. */
   readonly boundsOf: (ref: number) => EntityBounds | undefined;
   readonly pixelHitOf: (ref: number, wx: number, wy: number) => boolean | undefined;
+  /** Whether the see-through view is on, whose houses a pick goes through. */
+  readonly seeThrough: () => boolean;
 }
 
 /** The fallback hit box of each drawn kind the eraser takes; a delivery flag draws as a `stockpile` too,
@@ -70,6 +72,7 @@ export function createAdminEntityPicker(
         y: item.y,
         box: deps.boundsOf(item.ref),
         ...(erasableBox !== null ? { kind: erasableBox } : {}),
+        ...(item.kind === 'building' && deps.seeThrough() ? { faded: true } : {}),
         ...(item.kind === 'building' || erasableBox !== null
           ? { pixelHit: (wx: number, wy: number) => deps.pixelHitOf(item.ref, wx, wy) }
           : {}),

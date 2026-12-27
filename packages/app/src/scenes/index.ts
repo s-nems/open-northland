@@ -119,6 +119,7 @@ import { woodGatherersScene } from './gathering/wood-gatherers.js';
 import { audioMixScene } from './interface/audio-mix.js';
 import { groupPanelArmyScene, groupPanelScene, groupSelectionScene } from './interface/group-panel.js';
 import { netPanelScene } from './interface/net-panel.js';
+import { seeThroughScene } from './interface/see-through.js';
 import { alliedVisionScene } from './missions/allied-vision.js';
 import { buttonsScene } from './missions/buttons.js';
 import { cameraFixScene } from './missions/camera-fix.js';
@@ -307,6 +308,7 @@ export const SCENES: readonly SceneDefinition[] = [
   armyPassageScene,
   audioMixScene,
   netPanelScene,
+  seeThroughScene,
   amuletsScene,
   potionSipsScene,
   barracksScene,

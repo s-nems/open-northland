@@ -312,6 +312,22 @@ describe('SpritePool - a unit a standing sprite hides shows as an occlusion ghos
     sheet.source.destroy();
   });
 
+  it("lifts a hovered house's outline over the faded sprites and puts it back when the toggle lifts", () => {
+    const layer = new Container();
+    const pool = new SpritePool(layer, new TextureCache(), undefined);
+    const still = { ...frame(snapshotOf([house(2, 3, 0)])), hovered: 2 };
+    const outlines = (): number => pool.raisedOutlines.children.length;
+    pool.reconcile(still);
+    expect(outlines()).toBe(0);
+    // The same tick, as on a paused game.
+    pool.reconcile({ ...still, fadeOccluders: true });
+    expect(outlines()).toBe(1);
+    expect(pool.raisedOutlines.children[0]?.position.x).toBe(pool.anchorOf(2)?.x);
+    pool.reconcile(still);
+    expect(outlines()).toBe(0);
+    pool.destroy();
+  });
+
   it('fades every occluder with no unit on screen, and undoes them when the toggle lifts', () => {
     const layer = new Container();
     const pool = new SpritePool(layer, new TextureCache(), undefined);

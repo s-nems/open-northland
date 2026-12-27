@@ -62,13 +62,15 @@ const SITE_OUTLINE_ALPHA = 0.22;
  * Append a vehicle yard site's vehicle, rising from the bottom with its build progress like a stage
  * without a time sheet; false when `item` is no such site. It stands in for the yard house's own stages,
  * so their stage shadows do not draw either. The whole vehicle also stands translucent behind its built
- * part, so the site shows what is being built from its first tick (our choice).
+ * part, so the site shows what is being built from its first tick (our choice). A cart's outline traces
+ * the whole cart; a paletted ship binds no outline-only layer, and its outline follows what draws.
  */
 export function pushVehicleYardSiteLayers(out: LayerBuffer, sheet: SpriteSheet, item: DrawItem): boolean {
   const draw = vehicleYardSiteDraw(sheet, item);
   if (draw === null) return false;
   const resolved = layeredLayerFor(sheet, 'vehicle', draw);
   if (resolved === null) return false;
+  if (draw.indexed !== true) out.push({ ...resolved, alpha: 0, outlineOnly: true, boundsExempt: true });
   out.push({ ...resolved, alpha: SITE_OUTLINE_ALPHA });
   out.push({ ...resolved, reveal: clamp01((item.builtPct ?? 0) / 100) });
   return true;

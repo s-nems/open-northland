@@ -387,6 +387,11 @@ export const enContent = {
       summary:
         'A red scout walks past blue builders, who keep building and leave him be, into a computer village with no soldier. Two villagers take up bows as hunters and shoot at him until he runs, then go back to their work.',
     },
+    'see-through': {
+      title: 'Behind the houses',
+      summary:
+        'Tall Frankish houses hide a handcart being built, a well and a standing handcart. The see-through view (Tab) lets you hover, select and give a carrier orders on what stands behind them.',
+    },
     'cow-raid': {
       title: 'Cow raid',
       summary:

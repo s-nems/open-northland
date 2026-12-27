@@ -198,6 +198,8 @@ export interface PickModeDeps extends Omit<BuildingPicksDeps, 'targets' | 'order
   /** Bumped when an attach rule's answer lands anew, which re-lights the picks under one snapshot. */
   readonly answersVersion?: () => number;
   readonly targets: UnitTargets;
+  /** Whether the see-through view is on, which changes what a still pointer aims at; absent, it never is. */
+  readonly seeThrough?: (() => boolean) | undefined;
   readonly mapSize: { readonly width: number; readonly height: number };
   readonly toWorld: (clientX: number, clientY: number) => { x: number; y: number };
   /** The half-cell node a click on the world view names. */
@@ -606,11 +608,12 @@ export function createPickModeController(deps: PickModeDeps): PickModeController
     () => pickVersion + (deps.answersVersion?.() ?? 0),
   );
 
-  /** The last aim, kept while the point, the snapshot and the verdicts hold still. */
+  /** The last aim, kept while the point, the view, the snapshot and the verdicts hold still. */
   const aim: {
     marks: readonly TargetMark[] | null;
     byId: ReadonlyMap<number, TargetMark>;
     snapshot: WorldSnapshot | null;
+    through: boolean;
     x: number;
     y: number;
     target: number | null;
@@ -619,6 +622,7 @@ export function createPickModeController(deps: PickModeDeps): PickModeController
     marks: null,
     byId: new Map(),
     snapshot: null,
+    through: false,
     x: Number.NaN,
     y: Number.NaN,
     target: null,
@@ -638,7 +642,15 @@ export function createPickModeController(deps: PickModeDeps): PickModeController
     const kind = mode.kind === 'vehicle' || mode.kind === 'trade-ship' ? 'vehicle' : buildingPickOf(mode);
     if (kind === null) return null;
     const w = deps.toWorld(clientX, clientY);
-    if (aim.marks === marks && aim.snapshot === snapshot && aim.x === w.x && aim.y === w.y) return aim;
+    const through = deps.seeThrough?.() === true;
+    if (
+      aim.marks === marks &&
+      aim.snapshot === snapshot &&
+      aim.through === through &&
+      aim.x === w.x &&
+      aim.y === w.y
+    )
+      return aim;
     aim.target =
       mode.kind === 'trade-ship'
         ? ownShipAt(w)
@@ -648,6 +660,7 @@ export function createPickModeController(deps: PickModeDeps): PickModeController
     if (aim.marks !== marks) aim.byId = new Map(marks.map((mark) => [mark.id, mark]));
     aim.marks = marks;
     aim.snapshot = snapshot;
+    aim.through = through;
     aim.x = w.x;
     aim.y = w.y;
     aim.mark = aim.target === null ? null : (aim.byId.get(aim.target) ?? null);

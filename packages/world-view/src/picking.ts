@@ -45,6 +45,8 @@ export interface Pickable {
    * one is ground; settlers keep the generous box.
    */
   readonly pixelHit?: ((wx: number, wy: number) => boolean | undefined) | undefined;
+  /** A house the see-through view fades: a press goes through it to what stands behind. */
+  readonly faded?: boolean;
 }
 
 /**
@@ -207,15 +209,35 @@ export function drawnInFront(a: Pick<Pickable, 'y' | 'ref'>, b: Pick<Pickable, '
   return a.y > b.y || (a.y === b.y && a.ref > b.ref);
 }
 
-/** The frontmost target under a world-px point, or `null` if none, so a click resolves to what a human
- *  sees on top. */
-export function topTargetAt(targets: readonly Pickable[], wx: number, wy: number): Pickable | null {
-  let best: Pickable | null = null;
-  for (const t of targets) {
-    if (!hitsTarget(t, wx, wy)) continue;
-    if (best === null || drawnInFront(t, best)) best = t;
-  }
+type Hit = Pick<Pickable, 'ref' | 'y' | 'kind' | 'faded'>;
+
+function frontmost<T extends Hit>(hits: readonly T[]): T | null {
+  let best: T | null = null;
+  for (const hit of hits) if (best === null || drawnInFront(hit, best)) best = hit;
   return best;
+}
+
+/** A wall or a post fades in the see-through view as a house does. */
+const fadesToo = (hit: Hit): boolean => hit.kind === 'palisade' || hit.kind === 'signpost';
+
+/**
+ * Which of the targets under one point a press takes: the frontmost, as a human sees it. Through
+ * {@link Pickable.faded} houses it takes the frontmost unit, else what stands behind the rearmost house,
+ * else that house; a wall or a post in front of the house is passed through with it.
+ */
+export function takenOf<T extends Hit>(hits: readonly T[]): T | null {
+  let rearmost: T | null = null;
+  for (const hit of hits)
+    if (hit.faded === true && (rearmost === null || drawnInFront(rearmost, hit))) rearmost = hit;
+  if (rearmost === null) return frontmost(hits);
+  const house = rearmost;
+  const past = hits.filter((hit) => hit.faded !== true && (!fadesToo(hit) || drawnInFront(house, hit)));
+  return frontmost(past.filter((hit) => !fadesToo(hit))) ?? frontmost(past) ?? house;
+}
+
+/** The target a press at a world-px point takes, or `null` if none is there. */
+export function topTargetAt(targets: readonly Pickable[], wx: number, wy: number): Pickable | null {
+  return takenOf(targets.filter((target) => hitsTarget(target, wx, wy)));
 }
 
 export function pickTopAt(targets: readonly Pickable[], wx: number, wy: number): number | null {

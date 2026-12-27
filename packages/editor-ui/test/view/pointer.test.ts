@@ -4,6 +4,7 @@ import { rankedUnitAt } from '../../src/view/pointer.js';
 
 const HOUSE = 1;
 const PERSON = 2;
+const POST = 3;
 /** A house whose picture box spans a wide square round its feet. */
 const BOX = { minX: -100, maxX: 100, minY: -150, maxY: 20 };
 /** The house's feet stand lower on the screen than a person standing behind it. */
@@ -31,6 +32,12 @@ describe('the unit a click on the editor map takes', () => {
 
   it('of a pick of houses alone is the house a person behind it overlaps', () => {
     expect(rankedUnitAt([house(true), person], PERSON_AT.x, PERSON_AT.y - 1, 'building')?.ref).toBe(HOUSE);
+  });
+
+  it('is the signpost behind a house the see-through view fades', () => {
+    const post: Pickable = { ref: POST, x: 0, y: 0, kind: 'signpost' };
+    expect(rankedUnitAt([house(true), post], 0, 0)?.ref).toBe(HOUSE);
+    expect(rankedUnitAt([{ ...house(true), faded: true }, post], 0, 0)?.ref).toBe(POST);
   });
 
   it('is the house on a solid texel of its picture', () => {

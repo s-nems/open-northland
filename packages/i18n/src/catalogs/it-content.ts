@@ -391,6 +391,11 @@ export const itContent = {
       summary:
         "Un esploratore rosso passa accanto a costruttori blu, che continuano a costruire e lo lasciano stare, ed entra in un villaggio del computer senza soldati. Due abitanti prendono l'arco come cacciatori e gli tirano finché non fugge, poi tornano al lavoro.",
     },
+    'see-through': {
+      title: 'Dietro le case',
+      summary:
+        'Alte case franche nascondono un carretto in costruzione, un pozzo e un carretto finito. La trasparenza (Tab) permette di indicare e selezionare ciò che sta dietro e di assegnarvi un trasportatore.',
+    },
     'cow-raid': {
       title: 'Incursione tra le mucche',
       summary:
