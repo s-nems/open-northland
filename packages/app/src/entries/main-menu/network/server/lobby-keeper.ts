@@ -98,13 +98,17 @@ export function lobbyKeeper({ regions, source, setOut, goOnWith, giveUp }: Lobby
     goOnWith(arrival.connection);
     return null;
   }
-  async function goAway(mine: Errand, from: RelayRegion, first: Door | null): Promise<void> {
+  async function goAway(mine: Errand, from: RelayRegion, closed: LostLink['closed']): Promise<void> {
+    const first = closed?.first ?? null;
     awayPace.setOut();
     // A region that dropped the player is no home for a while either.
     homePace.setOut();
     // Its last ping would still make it the nearest, to go home to or to make a room in.
     void regions.again(from.url);
-    const way = wayIntoLobby(regions, () => first, first === null ? [from.url] : []);
+    // A link that is down tries its own relay itself. One that closed does not, and by the second trip the relay may
+    // have restarted.
+    const without = closed === null || (first === null && mine.failed === null) ? [from.url] : [];
+    const way = wayIntoLobby(regions, () => first, without);
     const stranded = await go(mine, way);
     if (stranded === null) return;
     mine.failed = { stranded, first };
@@ -138,22 +142,24 @@ export function lobbyKeeper({ regions, source, setOut, goOnWith, giveUp }: Lobby
       return;
     }
     if (lost === null) return;
-    const first = lost.closed?.first ?? null;
+    const { at, closed } = lost;
+    const first = closed?.first ?? null;
     // The relay may be back and want a ticket only after the others were tried.
     if (mine.failed !== null && (first === null || first === mine.failed.first)) {
       const { stranded } = mine.failed;
-      const until = lost.at + OUTAGE_PATIENCE_MS;
-      if (stranded.noTicket && performance.now() < until) {
-        if (due(Math.min(awayPace.next(), until))) void goAway(mine, now.region, first);
+      const until = at + OUTAGE_PATIENCE_MS;
+      const again = stranded.noTicket || (closed !== null && stranded.why === null);
+      if (again && performance.now() < until) {
+        if (due(Math.min(awayPace.next(), until))) void goAway(mine, now.region, closed);
         return;
       }
-      if (lost.closed === null && !stranded.stale && !due(until)) return;
+      if (closed === null && !stranded.stale && !due(until)) return;
       drop();
       giveUp(stranded);
       return;
     }
-    const since = lost.closed === null ? lost.at + LINK_PATIENCE_MS : lost.at;
-    if (due(Math.max(since, awayPace.next()))) void goAway(mine, now.region, first);
+    const since = closed === null ? at + LINK_PATIENCE_MS : at;
+    if (due(Math.max(since, awayPace.next()))) void goAway(mine, now.region, closed);
   }
   const stopPings = regions.subscribe(look);
 

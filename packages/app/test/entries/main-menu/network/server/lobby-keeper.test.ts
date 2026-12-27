@@ -44,6 +44,11 @@ const inAmerica = (one: RoomSummary): RemoteRoom => ({ relay: 'na', url: `${NA}/
 const inEurope = (one: RoomSummary): RemoteRoom => ({ relay: 'eu', url: `${EU}/`, room: one });
 const CHAT: readonly HallChatLine[] = [{ from: 'Bjorn', text: 'who plays?', at: 1 }];
 
+/** How the relay at `url` meets each connection. */
+type Host = (relay: Fake, url: string) => void;
+const letsIn: Host = (relay, url) => void relay.letIn({ relay: url === EU ? 'eu' : 'na' });
+const isAway: Host = (relay) => relay.link({ state: 'reconnecting' });
+
 beforeEach(() => {
   vi.useFakeTimers();
   vi.stubGlobal('fetch', async () => {
@@ -111,6 +116,22 @@ const letIntoAmerica = (america: Fake) =>
   });
 
 describe('when the region of the lobby falls away', () => {
+  /** In Europe's lobby, where every connection after that one is met by `host`. */
+  async function inEurope(host: Host) {
+    const europe = fakeConnection(EU);
+    const urls: string[] = [];
+    const made = await inLobby([europe], {
+      connect: (url) => {
+        urls.push(url);
+        if (urls.length === 1) return europe.connection;
+        const relay = fakeConnection(url);
+        setTimeout(() => host(relay, url));
+        return relay.connection;
+      },
+    });
+    return { ...made, europe, urls: () => urls };
+  }
+
   it('goes on in the nearest other one, under the hands of a player who types a line', async () => {
     const [europe, america] = [fakeConnection(EU), fakeConnection(NA)];
     const { screen, urls, entryTicket, chatField, rowOf, atEntry, text } = await inLobby([europe, america]);
@@ -227,14 +248,27 @@ describe('when the region of the lobby falls away', () => {
     screen.dispose();
   });
 
-  it('takes the player to the entry with the reason only when no region is left', async () => {
-    const [europe, america] = [fakeConnection(EU), fakeConnection(NA)];
-    const { screen, atEntry, text, chatField } = await inLobby([europe, america]);
+  it('tries again while no region answers, and is back in the one that restarted', async () => {
+    let host = isAway;
+    const { screen, europe, urls, atEntry, text } = await inEurope((relay, url) => host(relay, url));
+    europe.link({ state: 'closed', reason: 'serverRestart' });
+    await vi.advanceTimersByTimeAsync(MOMENT_MS);
+    expect([atEntry(), urls()]).toEqual([false, [EU, NA]]);
+    host = letsIn;
+    await vi.advanceTimersByTimeAsync(FEW_SECONDS_MS);
+    expect([atEntry(), urls()]).toEqual([false, [EU, NA, EU]]);
+    expect(text()).toContain(formatMessage(network.connected, { nick: NICK }));
+    expect(text()).not.toContain(networkRelay.reasons.serverRestart);
+    screen.dispose();
+  });
+
+  it('takes the player to the entry with the reason only when no region was there for a while', async () => {
+    const { screen, europe, atEntry, text, chatField } = await inEurope(isAway);
     chatField().value = 'I am';
     europe.link({ state: 'closed', reason: 'serverRestart' });
-    await settle();
-    america.link({ state: 'reconnecting' });
-    await settle();
+    await vi.advanceTimersByTimeAsync(FEW_SECONDS_MS);
+    expect(atEntry()).toBe(false);
+    await vi.advanceTimersByTimeAsync(HALF_MINUTE_MS);
     expect(atEntry()).toBe(true);
     expect(text()).toContain(networkRelay.reasons.serverRestart);
     expect(button(screen.element, network.entry.enter).disabled).toBe(false);
@@ -343,13 +377,10 @@ describe('when the region of the lobby falls away', () => {
   });
 
   it('says once why the room and every region with it are gone', async () => {
-    const [europe, america] = [fakeConnection(EU), fakeConnection(NA)];
-    const { screen, atEntry, text } = await inLobby([europe, america]);
+    const { screen, europe, atEntry, text } = await inEurope(isAway);
     europe.relay({ kind: 'room', room: room('lobby') });
     europe.link({ state: 'closed', reason: 'serverRestart' });
-    await settle();
-    america.link({ state: 'reconnecting' });
-    await settle();
+    await vi.advanceTimersByTimeAsync(HALF_MINUTE_MS);
     expect(atEntry()).toBe(true);
     expect(text().split(networkRelay.reasons.serverRestart)).toHaveLength(2);
     screen.dispose();
@@ -459,9 +490,6 @@ describe('what the trips cost', () => {
   const FEW_A_MINUTE = 10;
   const A_WHILE_MS = 2 * MOMENT_MS;
 
-  /** How the relay at `url` meets each connection. */
-  type Host = (relay: Fake, url: string) => void;
-  const letsIn: Host = (relay, url) => void relay.letIn({ relay: url === EU ? 'eu' : 'na' });
   const dropsAfter =
     (report: Parameters<Fake['link']>[0]): Host =>
     (relay, url) => {
