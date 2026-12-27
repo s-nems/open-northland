@@ -7,6 +7,7 @@ import { openMapModel } from '@open-northland/editor/model';
 import { commitScriptEdit, ruleStep } from '@open-northland/editor/rules';
 import { groundTable } from '@open-northland/map-format';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { finishFakeFrame } from '../../../app/test/support/fake-frames.js';
 import { CONTENT_NAMES, openedFixture, SUB_MAP } from '../../../editor/test/fixtures/map.js';
 import { PEOPLE } from '../../../editor/test/fixtures/people.js';
 import { rulesScript } from '../../../editor/test/fixtures/rules.js';
@@ -24,6 +25,7 @@ import { FIXTURE_EDITOR_CHECKS, fixtureProblems } from '../support/map-check.js'
 const opened: { problems: MapProblems; detach(): void }[] = [];
 
 afterEach(() => {
+  if (vi.isFakeTimers()) finishFakeFrame();
   vi.useRealTimers();
   for (const { problems, detach } of opened.splice(0)) {
     detach();
