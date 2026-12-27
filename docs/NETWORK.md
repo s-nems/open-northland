@@ -1148,8 +1148,9 @@ halls apart until both are deployed.
   match stay on the relay's clock and come with `sentAt`, what that clock shows at this sending, so neither a
   wrong clock nor an hour in the queue moves a match.
 - A refusal is `{ error: <code> }`. `OFFICIAL_REFUSALS` lists every code with what the relay does about it: send
-  the same again `later`, send the match's `start` first, or `never` send it again. An answer without a known code
-  is a proxy's and worth trying later.
+  the same again `later`, send the match's `start` first, or `never` send it again.
+- A request is taken by its own status alone, 204 for a `PUT` and 200 for a `POST`. Any other answer without a known
+  code, a page with status 200 too, is a proxy's and worth trying later.
 
 ### Sync
 

@@ -21,6 +21,9 @@ export interface ApiPatience {
 /** The server may be an ocean away and its connection new; a slow link takes minutes over a recording. */
 const PATIENCE: ApiPatience = { answerMs: 10_000, uploadMs: 5 * 60_000 };
 const JSON_TYPE = 'application/json';
+/** The one answer that says the server took a request. Any other may be a proxy's, a page of status 200 too. */
+const TAKEN = { POST: 200, PUT: 204 } as const;
+type Method = keyof typeof TAKEN;
 const MAX_REASON_LENGTH = 200;
 
 /** What to do about a request that failed: send it again later, tell the server of the match first, or
@@ -83,12 +86,7 @@ export class RankedApi {
   }
 
   /** Send `body` as JSON and read the answer with `parse`. */
-  ask<T>(
-    method: 'POST' | 'PUT',
-    path: string,
-    body: object,
-    parse: (body: unknown) => T,
-  ): Promise<ApiAnswer<T>> {
+  ask<T>(method: Method, path: string, body: object, parse: (body: unknown) => T): Promise<ApiAnswer<T>> {
     const bytes = Buffer.from(JSON.stringify(body));
     const content: Content = {
       type: JSON_TYPE,
@@ -100,7 +98,7 @@ export class RankedApi {
       const sentAt = this.wallClock();
       const response = await this.send(method, path, content, signal);
       this.learnClock(response.headers.get(OFFICIAL_HEADERS.time), sentAt);
-      return parse(await answerOf(response));
+      return parse(await answerOf(method, response));
     });
   }
 
@@ -116,7 +114,7 @@ export class RankedApi {
         body: () => Readable.toWeb(createReadStream(file, { signal })) as ReadableStream,
       };
       // An upload may take minutes, so its answer's time tells nothing of the clocks.
-      await answerOf(await this.send('PUT', path, content, signal));
+      await answerOf('PUT', await this.send('PUT', path, content, signal));
       return null;
     });
   }
@@ -152,7 +150,7 @@ export class RankedApi {
   }
 
   private send(
-    method: string,
+    method: Method,
     path: string,
     { type, sha256, bytes, body }: Content,
     signal: AbortSignal,
@@ -189,10 +187,10 @@ export class RankedApi {
   }
 }
 
-/** The body of an answer that is no refusal, as JSON. */
-async function answerOf(response: Response): Promise<unknown> {
+/** The body of the server's answer to a request it took, as JSON. */
+async function answerOf(method: Method, response: Response): Promise<unknown> {
   const answer = jsonOf(await readCapped(response, MAX_OFFICIAL_ANSWER_BYTES));
-  if (response.ok) return answer;
+  if (response.status === TAKEN[method]) return answer;
   const code = officialRefusalOf(answer);
   throw code === null
     ? new Refused('later', `the server answered ${response.status}`)

@@ -22,6 +22,7 @@ import { RANKED_SETTINGS } from './ranked-host.js';
 
 const LOOPBACK = '127.0.0.1';
 const OK = 200;
+const NO_CONTENT = 204;
 const REFUSED = 400;
 const JSON_TYPE = { 'content-type': 'application/json' };
 
@@ -167,7 +168,8 @@ export class AccountsServer {
       const stakes = accounts.length === 1 ? null : of({ win: 12, loss: 9 });
       return { status: OK, body: JSON.stringify({ stakes, standings: of(this.standing) }) };
     }
-    return { status: OK, body: request.path.endsWith('/result') ? JSON.stringify(this.result) : '' };
+    if (request.method === 'PUT') return { status: NO_CONTENT, body: '' };
+    return { status: OK, body: JSON.stringify(this.result) };
   }
 
   private refusalOf(

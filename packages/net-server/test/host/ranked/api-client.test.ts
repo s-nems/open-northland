@@ -97,6 +97,18 @@ describe('requests to the accounts server', () => {
     expect(await post()).toMatchObject({ ok: false, remedy });
   });
 
+  it('count as taken by the server’s own answer alone, not by a page some proxy gives', async () => {
+    const file = join(dir, 'recording.gz');
+    writeFileSync(file, 'a game');
+    const start = () => api.ask('PUT', OFFICIAL_ROUTES.match('m1'), {}, () => null);
+    const upload = () => api.upload(OFFICIAL_ROUTES.recording('m1'), file);
+    for (const put of [start, upload]) expect(await put()).toEqual({ ok: true, body: null });
+    server.canned = () => ({ status: 200, body: '<html>Back soon</html>' });
+    for (const put of [start, upload]) expect(await put()).toMatchObject({ ok: false, remedy: 'later' });
+    server.canned = () => ({ status: 202, body: '{"some":"body"}' });
+    expect(await post()).toMatchObject({ ok: false, remedy: 'later' });
+  });
+
   it('follow no redirect', async () => {
     const elsewhere = await new AccountsServer().up();
     try {
