@@ -454,9 +454,7 @@ all accounts ever deleted. It is no part of a copy of the database, so copy it t
    server first, which migrates it, and run the command right after.
 4. Start the server. `deleted accounts are back` in the log means that step 3 is missing. The server deletes none by
    itself, in case the copy is back because of wrong deletions.
-5. Delete the recordings in `ON_API_RECORDINGS_DIR` that came after the copy. The database does not know their matches, so
-   nothing else ever deletes them.
-6. Tell the players that passwords, logins and addresses are those of the copy. An old password that somebody else
+5. Tell the players that passwords, logins and addresses are those of the copy. An old password that somebody else
    knows works again.
 
 ## Ranked play
@@ -593,6 +591,8 @@ name and chat line, readable by the server's user alone. No route gives it out.
 - 30 days after an account is deleted its name, flag and chat lines are taken out, at night and only once the match is
   decided. Nothing else changes a stored recording. One that does not read is deleted (`recording dropped`). After
   `recording not changed` the disk was to blame, and the server tries again the next night.
+- A recording that no match names, such as one that came after the copy a database was put back from, is deleted in the
+  night after it is 30 days old. While the database knows no recording at all, none is.
 - Copies you made elsewhere are yours to clean.
 
 ### Re-runs

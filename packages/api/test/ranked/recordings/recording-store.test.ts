@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
@@ -64,5 +64,21 @@ describe('the store of recordings', () => {
     slow.push(null);
     await first;
     expect(kept()).toEqual({ sha256: SHA256, bytes: BYTES.length });
+  });
+
+  it('leaves an old file whose match gets its recording now', async () => {
+    const store = await storeWith();
+    const other = world.start('other', world.join('Cid'), world.join('Dora')) ?? expect.fail('no match');
+    await store.take(other, Readable.from([BYTES]), SHA256);
+    await writeFile(join(dir, 'm.jsonl.gz'), 'of a lost database');
+    const slow = new Readable({ read: () => undefined });
+    const upload = store.take(match, slow, SHA256);
+    await store.dropStrays(Number.POSITIVE_INFINITY);
+    expect(await readdir(dir)).toEqual(['.tmp', 'm.jsonl.gz', 'other.jsonl.gz']);
+    slow.push(BYTES);
+    slow.push(null);
+    await upload;
+    await store.dropStrays(Number.POSITIVE_INFINITY);
+    expect(await readFile(join(dir, 'm.jsonl.gz'))).toEqual(BYTES);
   });
 });

@@ -7,7 +7,7 @@ import type { RecordingStore } from './recording-store.js';
 
 const DAY_MS = 86_400_000;
 /** How long the recordings keep what a deleted account said, for the operator to look into a report. */
-const WORDS_KEPT_MS = 30 * DAY_MS;
+export const WORDS_KEPT_MS = 30 * DAY_MS;
 
 /** How the codes of zlib's errors begin. */
 const GZIP_ERROR = 'Z_';

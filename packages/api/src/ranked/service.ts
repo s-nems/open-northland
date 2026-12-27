@@ -15,6 +15,7 @@ import type { Ranked } from './ranked.js';
 import { rankedReads } from './reads.js';
 import { ForgottenNames } from './recordings/forgotten-names.js';
 import { RecordingStore } from './recordings/recording-store.js';
+import { StrayRecordings } from './recordings/stray-recordings.js';
 import { reportRoute } from './reports/route.js';
 import { Reruns } from './rerun/reruns.js';
 import { RERUN_LIMITS, RerunProcess, type RerunRunner } from './rerun/runner.js';
@@ -123,6 +124,7 @@ export class RankedService {
       [
         // First, so that no backlog of checks keeps a name past its time.
         new ForgottenNames({ ranked, recordings: this.recordings, log }),
+        new StrayRecordings(ranked, this.recordings),
         ...(this.reruns === null ? [] : [this.reruns]),
       ],
       ranked.now,

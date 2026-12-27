@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { createWriteStream } from 'node:fs';
-import { type FileHandle, mkdir, open, rename, rm, statfs } from 'node:fs/promises';
+import { type FileHandle, mkdir, open, readdir, rename, rm, stat, statfs } from 'node:fs/promises';
 import { join } from 'node:path';
 import { type Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -21,6 +21,8 @@ const SILENCE_MS = 30_000;
 const OWNER_ONLY = 0o600;
 const OWNER_ONLY_DIR = 0o700;
 const TEMPORARY_DIR = '.tmp';
+/** Of a match id and this a recording's file name is made. */
+const EXTENSION = '.jsonl.gz';
 /** Disk full, over a quota. */
 const NO_ROOM = ['ENOSPC', 'EDQUOT'];
 
@@ -44,7 +46,7 @@ export interface RecordingStoreOptions {
 /**
  * The relays' recordings, one gzip file a match, as they came: they are the evidence a match is judged by.
  * Only the words of a deleted account are taken out later. The database knows which are whole, so a file it
- * does not name is never served and never deleted.
+ * does not name is never served, and `StrayRecordings` has it deleted.
  */
 export class RecordingStore {
   private readonly writing = new Set<string>();
@@ -155,6 +157,24 @@ export class RecordingStore {
     }
   }
 
+  /** Deletes the recordings written before `cutoff` that no match names. */
+  async dropStrays(cutoff: number): Promise<void> {
+    const { dir, matches, log } = this.options;
+    // An empty database is more likely a wrong one than one that forgot every recording.
+    if (matches.recordingTotals().count === 0) return;
+    for (const name of await readdir(dir)) {
+      if (!name.endsWith(EXTENSION)) continue;
+      const id = name.slice(0, -EXTENSION.length);
+      const written = await writtenAt(join(dir, name));
+      if (written === null || written >= cutoff) continue;
+      if (this.writing.has(id) || matches.byId(id)?.recording != null) continue;
+      // Held like an upload, so that one of the same match waits until the old file is gone.
+      this.writing.add(id);
+      log('recording dropped: no match names it', { match: id });
+      await this.drop(id).finally(() => this.writing.delete(id));
+    }
+  }
+
   /** The bytes left on the disk before uploads are refused. */
   async room(): Promise<number> {
     const { dir, diskReserveBytes = DISK_RESERVE_BYTES } = this.options;
@@ -209,5 +229,15 @@ export function recordingPath(dir: string, { id, recording }: Match): string | n
 
 /** A match id is URL-safe text from a relay's signed request, so it is a safe name too. */
 function fileOf(id: string): string {
-  return `${id}.jsonl.gz`;
+  return `${id}${EXTENSION}`;
+}
+
+/** Null for a file that is gone. */
+async function writtenAt(path: string): Promise<number | null> {
+  try {
+    return (await stat(path)).mtimeMs;
+  } catch (error) {
+    if (!isMissing(error)) throw error;
+    return null;
+  }
 }

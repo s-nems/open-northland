@@ -85,10 +85,14 @@ describe('running matches again', () => {
     await expect.poll(() => runner.running === 0 || runner.ran.length > ran).toBe(true);
     if (runner.running === 0) await server.service.quiet.idle();
   };
-  /** The server's regular look, once it took up what there is. */
+  /** The server's regular look, until a run goes on or there is nothing left to do. */
   const sweep = async () => {
     await server.service.sweep();
-    if (runner.running === 0) await server.service.quiet.idle();
+    let idle = false;
+    void server.service.quiet.idle().then(() => {
+      idle = true;
+    });
+    await expect.poll(() => idle || runner.running > 0).toBe(true);
   };
   beforeEach(async () => {
     world = rankedWorld();
