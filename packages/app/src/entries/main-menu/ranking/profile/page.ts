@@ -1,7 +1,7 @@
 import type { RankedProfileAnswer, RankedSeason, RankedStanding } from '@open-northland/data';
 import { messages } from '@open-northland/i18n';
 import { node } from '../../dom.js';
-import { regionName } from '../../network/server/regions.js';
+import { regionName } from '../../region-name.js';
 import type { RankingContext, RankingPage } from '../context.js';
 import { formatPoints, formatRecord } from '../format.js';
 import { matchList } from '../matches/list.js';

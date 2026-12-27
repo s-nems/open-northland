@@ -1,8 +1,8 @@
 import { messages } from '@open-northland/i18n';
 import { node } from '../dom.js';
+import { regionName } from '../region-name.js';
 import { regionMark } from './server/region-mark.js';
 import type { RegionPings, RelayRegion } from './server/region-pings.js';
-import { regionName } from './server/regions.js';
 
 let groups = 0;
 

@@ -12,8 +12,8 @@ import type {
 } from '@open-northland/data';
 import type { ApiRequest } from '@open-northland/platform/api-request';
 import { vi } from 'vitest';
-import type { RankingPlace } from '../../../../src/entries/main-menu/ranked/context.js';
-import { openRankingWindow } from '../../../../src/entries/main-menu/ranked/window.js';
+import type { RankingPlace } from '../../../../src/entries/main-menu/ranking/context.js';
+import { openRankingWindow } from '../../../../src/entries/main-menu/ranking/window.js';
 
 /** A ranking window over a server the test plays. */
 

@@ -4,7 +4,7 @@ import type { RankedMatch } from '@open-northland/data';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { TICKS_PER_SECOND } from '@open-northland/sim';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { endingSentence, endingShort } from '../../../../../src/entries/main-menu/ranked/matches/words.js';
+import { endingSentence, endingShort } from '../../../../../src/entries/main-menu/ranking/matches/words.js';
 import { accountId, MATCH, OGAR, openWindow } from '../server.js';
 
 const copy = messages().ranking;

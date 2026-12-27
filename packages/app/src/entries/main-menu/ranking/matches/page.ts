@@ -6,7 +6,7 @@ import { formatSimClock } from '../../../../hud/summary/model.js';
 import { node, textButton } from '../../dom.js';
 import { paintMapThumb } from '../../map-select/card.js';
 import { mapPreviewUrl, mapPreviewViews } from '../../map-select/model.js';
-import { regionName } from '../../network/server/regions.js';
+import { regionName } from '../../region-name.js';
 import { mapTitle, type RankingContext, type RankingPage } from '../context.js';
 import { formatLength, formatMoment, formatPoints, formatShare } from '../format.js';
 import { failureNotice, waiting } from '../notice.js';

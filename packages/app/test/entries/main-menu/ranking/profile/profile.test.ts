@@ -6,7 +6,7 @@ import {
   nearestPoint,
   ratingPoints,
   ratingScale,
-} from '../../../../../src/entries/main-menu/ranked/profile/chart-model.js';
+} from '../../../../../src/entries/main-menu/ranking/profile/chart-model.js';
 import { accountId, OGAR, openWindow, PAST, PROFILE, player, SEASON } from '../server.js';
 
 afterEach(() => document.body.replaceChildren());

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { countText, messages } from '@open-northland/i18n';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { pageSpans } from '../../../../src/entries/main-menu/ranked/paged-rows.js';
+import { pageSpans } from '../../../../src/entries/main-menu/ranking/paged-rows.js';
 import {
   accountId,
   ladder,

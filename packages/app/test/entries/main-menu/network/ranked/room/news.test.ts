@@ -10,7 +10,7 @@ import {
   type RoomNews,
   roomNews,
 } from '../../../../../../src/entries/main-menu/network/ranked/room/news.js';
-import { accountId, MATCH, PAST, PROFILE, SEASON } from '../../../ranked/server.js';
+import { accountId, MATCH, PAST, PROFILE, SEASON } from '../../../ranking/server.js';
 
 const ASTRID = accountId(2);
 const OGAR = accountId(1);

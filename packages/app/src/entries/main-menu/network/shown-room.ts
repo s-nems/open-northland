@@ -2,7 +2,8 @@ import type { MapSelectItem } from '@open-northland/content/map-source/listing';
 import { formatMessage, messages } from '@open-northland/i18n';
 import type { RoomView } from '@open-northland/net-protocol';
 import { node } from '../dom.js';
-import { openProfile, type RankingWindow } from '../ranked/index.js';
+import { openProfile, type RankingWindow } from '../ranking/index.js';
+import { regionName } from '../region-name.js';
 import { hostMap } from './host-map.js';
 import { leaveQuestion } from './leave-question.js';
 import type { ScreenNotice } from './notice.js';
@@ -11,7 +12,6 @@ import type { RankedPlay } from './ranked/play.js';
 import { mountRankedRoom } from './ranked/room/index.js';
 import { mountNetworkRoom } from './room/index.js';
 import type { HostedRoom, RoomScreen } from './room/types.js';
-import { regionName } from './server/regions.js';
 import type { RelayVisit } from './visit.js';
 
 interface ShownRoomDeps {

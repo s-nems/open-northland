@@ -23,7 +23,7 @@ import type { NetworkScreenServices } from '../../../../src/entries/main-menu/ne
 import * as roomReturn from '../../../../src/net/room-return.js';
 import * as worldNames from '../../../../src/view/runtime/save-load/world-names.js';
 import { OGAR, ok, playerOver, refuse } from '../account/support.js';
-import { SEASON } from '../ranked/server.js';
+import { SEASON } from '../ranking/server.js';
 import { duel, NICK, rankedPlayer, rankedSummary, room, roomSummary } from './rooms.js';
 import {
   assetsWith,

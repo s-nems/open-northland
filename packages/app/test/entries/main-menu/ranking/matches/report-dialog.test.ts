@@ -2,7 +2,7 @@
 
 import { messages } from '@open-northland/i18n';
 import { afterEach, expect, it, vi } from 'vitest';
-import { reportDialog } from '../../../../../src/entries/main-menu/ranked/matches/report-dialog.js';
+import { reportDialog } from '../../../../../src/entries/main-menu/ranking/matches/report-dialog.js';
 import { accountId, MATCH } from '../server.js';
 
 afterEach(() => document.body.replaceChildren());

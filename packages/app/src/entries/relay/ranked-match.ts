@@ -5,7 +5,7 @@ import { diag } from '@open-northland/platform/log';
 import type { RankedResultDeps } from '../../hud/dom/ranked/result.js';
 import type { NetworkConnection } from '../../net/connection.js';
 import type { RankedMatchSource } from '../../view/net/ranked/index.js';
-import type { ReportDialog } from '../main-menu/ranked/matches/report-dialog.js';
+import type { ReportDialog } from '../main-menu/ranking/matches/report-dialog.js';
 import { replaySearch } from '../main-menu/saves/replay-play.js';
 import { clockStandsFor, waitsForWorldOf } from './net-panel-feed.js';
 import { rankedCheck } from './ranked-check.js';
@@ -41,7 +41,7 @@ export function rankedResultActions(connection: NetworkConnection): RankedResult
     speed: client.room?.settings.speed ?? null,
     season: () => season,
     report(match, player, sent) {
-      void import('../main-menu/ranked/matches/report-dialog.js').then(
+      void import('../main-menu/ranking/matches/report-dialog.js').then(
         ({ reportDialog }) => {
           if (closed) return;
           if (reporting?.match !== match)

@@ -6,7 +6,7 @@ import { countText, messages } from '@open-northland/i18n';
 import { dropdownControl } from '@open-northland/ui/parts/dropdown';
 import { quietTextField } from '@open-northland/ui/parts/text-field';
 import { node } from '../../dom.js';
-import { regionName } from '../../network/server/regions.js';
+import { regionName } from '../../region-name.js';
 import type { RankingContext, RankingPage } from '../context.js';
 import { matchList } from '../matches/list.js';
 import { recentCard } from '../matches/recent.js';

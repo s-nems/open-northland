@@ -5,7 +5,7 @@ import { MAX_NICK_LENGTH } from '@open-northland/net-protocol';
 import { quietTextField } from '@open-northland/ui/parts/text-field';
 import { linkButton } from '../../account/form.js';
 import { node } from '../../dom.js';
-import { formatPoints } from '../../ranked/format.js';
+import { formatPoints } from '../../ranking/format.js';
 import { flagPicker } from '../flags/picker.js';
 import { relayAddress } from '../model.js';
 import { button, field } from '../parts.js';

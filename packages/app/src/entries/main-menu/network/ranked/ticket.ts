@@ -4,7 +4,7 @@ import { RankedApi } from '@open-northland/client-shell/api/ranked';
 import type { RankedRegion, RankedTicketError } from '@open-northland/data';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { problemOf } from '../../account/problems.js';
-import { regionName } from '../server/regions.js';
+import { regionName } from '../../region-name.js';
 
 export type RankedTicketResult =
   | { readonly ok: true; readonly ticket: string }

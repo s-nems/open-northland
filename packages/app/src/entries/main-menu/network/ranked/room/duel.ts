@@ -4,8 +4,8 @@ import type { RankedPhase, RankedPlayerView, RankedStake } from '@open-northland
 import { bonusOfNext, type RankedResultRow } from '../../../../../hud/ranked/model.js';
 import { isolated, signedPoints } from '../../../../../hud/ranked/words.js';
 import { node, textButton } from '../../../dom.js';
-import { formatChange, formatPoints, formatRecord, formatShare } from '../../../ranked/format.js';
-import { isLongName, playerLabel, verifiedMark } from '../../../ranked/player.js';
+import { formatChange, formatPoints, formatRecord, formatShare } from '../../../ranking/format.js';
+import { isLongName, playerLabel, verifiedMark } from '../../../ranking/player.js';
 import { stakeTexts } from './model.js';
 
 export interface DuelSide {
