@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { RankedSettingsFile } from '@open-northland/data';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { Desk } from '../../src/admin/commands.js';
+import type { Desk } from '../../src/admin/desk.js';
 import { openServedDatabase } from '../../src/admin/open.js';
 import { changesMade } from '../../src/admin/operator-log.js';
 import { runCommand } from '../../src/admin/run.js';

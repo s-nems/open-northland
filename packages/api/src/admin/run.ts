@@ -1,5 +1,6 @@
 import { parseArgs } from 'node:util';
-import { COMMANDS, type Command, type Desk, OPTIONS } from './commands.js';
+import { COMMANDS, type Command, OPTIONS } from './commands.js';
+import type { Desk } from './desk.js';
 import { recordChange } from './operator-log.js';
 
 /** The longest reason or operator name worth keeping. */
