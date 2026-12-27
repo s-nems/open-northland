@@ -1,5 +1,5 @@
 import { ClientLimits, type GiveBack } from '../http/client-limits.js';
-import type { Budget, Claim } from '../http/rate-limiter.js';
+import type { Budget } from '../http/rate-limiter.js';
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
@@ -17,7 +17,8 @@ const CONFIRMATIONS: Budget = { name: 'confirmations', amount: 10, windowMs: 15 
 /** Questions how a sign-in through another service goes, asked every other second by a waiting page. They
  *  do not count as writes, or two players behind one address would use those up. */
 export const ATTEMPT_POLLS: Budget = { name: 'attempt-polls', amount: 1200, windowMs: 10 * MINUTE_MS };
-/** Codes one client has sent, wherever to. */
+/** Codes one client has sent, wherever to. The server has no limit for all of them together: on a day many
+ *  players come it would turn them away, and the mail provider has its own. */
 const CLIENT_MAILS: readonly Budget[] = [
   { name: 'client-mails-hour', amount: 10, windowMs: HOUR_MS },
   { name: 'client-mails-day', amount: 30, windowMs: DAY_MS },
@@ -30,14 +31,6 @@ const ADDRESS_MAILS: readonly Budget[] = [
 /** One code to an address each client may still ask for once strangers spent the budget above, so nobody
  *  keeps its owner from a reset. */
 const OWN_MAIL: Budget = { name: 'own-mail', amount: 1, windowMs: DAY_MS };
-/** Codes of the whole server. Resend's free plan sends 100 mails a day and 3,000 a month. A flood gets almost
- *  twice a budget through on its first day, 98 codes in all, and 50 on each day after. Resets count apart, so
- *  that a flood of sign-ups leaves the owner of an account a way back. */
-const ALL_NEW_ADDRESSES: Claim = {
-  budget: { name: 'all-new-addresses', amount: 40, windowMs: DAY_MS },
-  key: '',
-};
-const ALL_RESETS: Claim = { budget: { name: 'all-resets', amount: 10, windowMs: DAY_MS }, key: '' };
 
 /** The limits of the account routes, held in memory only. */
 export class AuthLimits {
@@ -78,15 +71,5 @@ export class AuthLimits {
       [...always, ...ADDRESS_MAILS.map((budget) => ({ budget, key: email }))],
       [...always, ...this.limits.perClient(OWN_MAIL, address, `:${email}`)],
     );
-  }
-
-  /** Counts the code of a new account or address, before its mail; null when the server has sent too many. */
-  newAddressGoes(): GiveBack | null {
-    return this.limits.trySpend([ALL_NEW_ADDRESSES]);
-  }
-
-  /** Counts the code of a reset, before its mail; null when the server has sent too many. */
-  resetGoes(): GiveBack | null {
-    return this.limits.trySpend([ALL_RESETS]);
   }
 }

@@ -156,25 +156,16 @@ describe('signing up', () => {
     expect(mailed).toEqual([]);
   });
 
-  it('spends none of the mails of the day on addresses that have an account', async () => {
-    const taken: string[] = [];
-    for (let n = 0; n < 60; n++) taken.push((await server.register(`Player ${n}`)).email);
-    for (const [n, email] of taken.entries()) {
-      const answer = await register({ email }, { 'x-forwarded-for': `198.51.${n % 10}.1` });
-      expect(errorOf(answer)).toBe('emailTaken');
+  it('mails everybody who comes on one day, while one client gets only so many', async () => {
+    const signUp = (n: number, client: string) =>
+      register({ name: `Player ${n}`, email: `n${n}@mail.example` }, { 'x-forwarded-for': client });
+    const PLAYERS = 150;
+    for (let n = 0; n < PLAYERS; n++) {
+      expect((await signUp(n, `198.51.100.${n}`)).status).toBe(200);
     }
-    expect((await register()).status).toBe(200);
-  });
-
-  it('blames no player for the mails others used up, and tells the operator', async () => {
-    while (server.auth.limits.newAddressGoes() !== null);
-    for (let n = 0; n < 9; n++) {
-      expect(await register()).toMatchObject({ status: 503, body: { error: 'mailNotSent' } });
-    }
-    expect(mailed).toEqual([]);
-    expect(logged).toContainEqual(['mail not sent', { error: 'too many mails in a day' }]);
-    server.pass(60 * MINUTE);
-    expect((await register()).status).toBe(200);
+    let ofOne = 0;
+    while ((await signUp(PLAYERS + ofOne, '203.0.113.1')).status === 200) ofOne += 1;
+    expect(ofOne).toBe(10);
   });
 
   it('never mails the name a stranger typed', async () => {

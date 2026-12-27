@@ -345,36 +345,6 @@ describe('the address of an account', () => {
     expect((await confirm(arrived)).status).toBe(200);
   });
 
-  it('leaves the owner of an account a way back while strangers sign up in masses', async () => {
-    await have(ADDRESS);
-    const signUp = (n: number) =>
-      post(
-        'register',
-        { name: `Player ${n}`, email: `n${n}@mail.example`, password: PASSWORD, terms: 1 },
-        { 'x-forwarded-for': `198.51.${n % 20}.1` },
-      );
-    let made = 0;
-    while ((await signUp(made)).status === 200) made += 1;
-    expect(made).toBeLessThan(50);
-    const before = mails.length;
-    await askReset(ADDRESS, { 'x-forwarded-for': '203.0.113.9' });
-    expect(mails).toHaveLength(before + 1);
-  });
-
-  it('hears that no mail goes out once the server has sent enough for the day, and the operator why', async () => {
-    await have(ADDRESS);
-    while (server.auth.limits.resetGoes() !== null);
-    const before = mails.length;
-    // More often than one client may ask for a mail: what did not go out counts for nothing.
-    for (let n = 0; n < 5; n++)
-      expect(await post('email/reset', { email: ADDRESS })).toMatchObject({
-        status: 503,
-        body: { error: 'mailNotSent' },
-      });
-    expect(mails).toHaveLength(before);
-    expect(logged.join('\n')).toContain('too many mails in a day');
-  });
-
   it('tells its owner when the mail did not go out, and logs neither the address nor the code', async () => {
     await have(ADDRESS);
     sending = async () => {

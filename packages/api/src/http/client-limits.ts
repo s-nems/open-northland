@@ -40,9 +40,4 @@ export class ClientLimits {
     if (otherWait === null) return () => this.limiter.giveBack(others);
     throw refused({ error: 'rateLimited', retryAfterSeconds: Math.min(wait, otherWait) });
   }
-
-  /** Spends the claims if they are all free; null when one is used up. */
-  trySpend(claims: readonly Claim[]): GiveBack | null {
-    return this.limiter.take(claims) === null ? () => this.limiter.giveBack(claims) : null;
-  }
 }

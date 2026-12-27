@@ -26,7 +26,7 @@ export function countNewAddress(auth: Auth, address: string, email: string): Giv
   const giveBack = auth.limits.mail(address, email);
   // Counted like a mail, so nobody asks about one address after another.
   if (auth.emails.holder(email) !== null) throw accountRefused({ error: 'emailTaken' });
-  return countToday(auth, giveBack, auth.limits.newAddressGoes());
+  return giveBack;
 }
 
 /** Counts the code a client at `address` has sent to `email` for a new password, and finds the account it is
@@ -41,22 +41,7 @@ export function countReset(
   const account = holder === null ? null : auth.accounts.byId(holder);
   // Counted as well, as above.
   if (account === null) throw accountRefused({ error: 'emailUnknown' });
-  return { account, giveBack: countToday(auth, giveBack, auth.limits.resetGoes()) };
-}
-
-/** Joins what one code cost its asker and the whole server. Refuses the request when the server has sent its
- *  codes of the day (`today` is null): that is no doing of whoever asks, so they hear only that the mail did
- *  not go out, and the operator reads why. */
-function countToday(auth: Auth, giveBack: GiveBack, today: GiveBack | null): GiveBack {
-  if (today === null) {
-    giveBack();
-    auth.log('mail not sent', { error: 'too many mails in a day' });
-    throw accountRefused({ error: 'mailNotSent' });
-  }
-  return () => {
-    giveBack();
-    today();
-  };
+  return { account, giveBack };
 }
 
 /** Sends a mail its asker waits for and may hear about; refuses the request when it did not go. */

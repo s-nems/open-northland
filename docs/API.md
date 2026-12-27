@@ -411,13 +411,13 @@ as for [bug reports](#bug-reports), an IPv6 /56 at three times the amount.
 | Wrong passwords of somebody signed in | 10 in 15 minutes |
 | Mails one client asks for | 10 an hour, 30 a day |
 | Mails to one address | 3 an hour, 8 a day, then 1 a day per client |
-| Mailed codes of the whole server | 40 a day for new accounts and addresses, 10 a day for resets, then `mailNotSent` |
 | Ranked reads of one client | 1200 in 10 minutes |
 | Tickets of one account | 60 in 10 minutes |
 | Reports of one account about players | 10 an hour, 30 a day |
 
-The limit of the whole server keeps it within the 100 mails a day of Resend's free plan. With a larger plan raise it in
-`packages/api/src/auth/limits.ts`. The log says `mail not sent` when it is spent.
+There is no limit of mails for the whole server, but the plan at Resend has one: the free one sends 100 a day, resets
+included, and no paid one counts by the day. Past it players read that the mail did not go out, and the log says
+`mail not sent` with `daily_quota_exceeded` or `monthly_quota_exceeded`.
 
 ### Stored accounts
 
