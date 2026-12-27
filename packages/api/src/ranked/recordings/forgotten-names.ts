@@ -1,9 +1,9 @@
 import { codeOf, errorMessage, type Log } from '../../log.js';
-import type { ForgettableRecording } from '../matches.js';
 import type { QuietWorker } from '../quiet-work.js';
 import type { Ranked } from '../ranked.js';
 import { RecordingLines, UnreadableRecordingError } from './recording-lines.js';
 import type { RecordingStore } from './recording-store.js';
+import type { ForgettableRecording } from './recording-table.js';
 
 const DAY_MS = 86_400_000;
 /** How long the recordings keep what a deleted account said, for the operator to look into a report. */
@@ -34,7 +34,7 @@ export class ForgottenNames implements QuietWorker {
     }
     const { ranked } = this.options;
     const cutoff = ranked.now() - WORDS_KEPT_MS;
-    const due = ranked.matches.recordingToForget(cutoff, this.failed);
+    const due = ranked.recordings.nextToForget(cutoff, this.failed);
     return due === null ? null : () => this.forget(due, cutoff);
   }
 
@@ -49,7 +49,7 @@ export class ForgottenNames implements QuietWorker {
         await recordings.drop(id);
         return;
       }
-      ranked.matches.recordingForgot(id, written, cutoff);
+      ranked.recordings.forgot(id, written, cutoff);
       log('recording forgot deleted accounts', { match: id });
     } catch (error) {
       if (!isUnreadable(error)) {

@@ -1,5 +1,6 @@
 import type { RankedEnding, RankedMatchState } from '@open-northland/data';
 import type { Database } from '../db/database.js';
+import type { Recording } from './recordings/recording-table.js';
 import { type CountedMatch, type RatingChange, rateSeason } from './season-table.js';
 import type { Seasons } from './seasons.js';
 
@@ -67,16 +68,6 @@ export function counts({ weight }: Pick<Match, 'weight'>): boolean {
 /** Whether `verdict` is the one the match was settled by. */
 export function confirms(verdict: Verdict, { winner }: Pick<Match, 'winner'>): boolean {
   return verdict.state === 'settled' && verdict.winner === winner;
-}
-
-export interface Recording {
-  readonly sha256: string;
-  readonly bytes: number;
-}
-
-export interface ForgettableRecording {
-  readonly id: string;
-  readonly gone: ReadonlySet<string>;
 }
 
 export interface MatchPlayer extends MatchSeat {
@@ -205,64 +196,6 @@ export class Matches {
       }
       return this.byId(match.id);
     });
-  }
-
-  /** Notes the recording stored for the match. The first one stays. */
-  attachRecording(id: string, { sha256, bytes }: Recording): Match | null {
-    const sql =
-      'UPDATE matches SET recording_sha256 = ?, recording_bytes = ? WHERE id = ? AND recording_sha256 IS NULL';
-    this.database.run(sql, sha256, bytes, id);
-    return this.byId(id);
-  }
-
-  /** Forgets the match's recording, whose file is gone. */
-  forgetRecording(id: string): void {
-    this.database.run('UPDATE matches SET recording_sha256 = NULL, recording_bytes = NULL WHERE id = ?', id);
-  }
-
-  /** The match that ended first of those whose recording nobody needs to decide it. */
-  oldestSpareRecording(): string | null {
-    const sql = `SELECT id FROM matches WHERE recording_sha256 IS NOT NULL AND state NOT IN ('running', 'review')
-       ORDER BY ended_at, id LIMIT 1`;
-    return this.database.get<{ id: string }>(sql)?.id ?? null;
-  }
-
-  /** A decided match whose recording still holds the words of an account deleted by `cutoff`, with the
-   *  accounts that is so of; null when there is none. Those in `except` are passed over. */
-  recordingToForget(cutoff: number, except: ReadonlySet<string>): ForgettableRecording | null {
-    const rows = this.database.all<{ id: string }>(
-      `SELECT matches.id AS id FROM matches JOIN match_players ON match_id = matches.id JOIN accounts ON accounts.id = account_id
-       WHERE recording_sha256 IS NOT NULL AND state NOT IN ('running', 'review')
-         AND deleted_at > recording_forgot_to AND deleted_at <= ? ORDER BY matches.id`,
-      cutoff,
-    );
-    const id = rows.find((row) => !except.has(row.id))?.id;
-    if (id === undefined) return null;
-    const gone = this.database.all<{ account: string }>(
-      `SELECT account_id AS account FROM match_players JOIN accounts ON accounts.id = account_id
-       WHERE match_id = ? AND deleted_at <= ?`,
-      id,
-      cutoff,
-    );
-    return { id, gone: new Set(gone.map(({ account }) => account)) };
-  }
-
-  /** Notes that the recording was written anew without the accounts deleted by `cutoff`. */
-  recordingForgot(id: string, { sha256, bytes }: Recording, cutoff: number): void {
-    this.database.run(
-      `UPDATE matches SET recording_sha256 = ?, recording_bytes = ?, recording_forgot_to = ?
-       WHERE id = ? AND recording_sha256 IS NOT NULL`,
-      sha256,
-      bytes,
-      cutoff,
-      id,
-    );
-  }
-
-  recordingTotals(): { readonly count: number; readonly bytes: number } {
-    const sql = `SELECT count(*) AS count, coalesce(sum(recording_bytes), 0) AS bytes
-       FROM matches WHERE recording_sha256 IS NOT NULL`;
-    return this.database.get<{ count: number; bytes: number }>(sql) ?? { count: 0, bytes: 0 };
   }
 
   /** Ends the match by `verdict` if `voice` still may, and rates its season anew when points move.

@@ -9,7 +9,8 @@ import { MAX_OFFICIAL_RECORDING_BYTES } from '@open-northland/net-protocol';
 import { BodyTooLargeError } from '../../http/body.js';
 import { codeOf, errorMessage, type Log } from '../../log.js';
 import { isMissing } from '../../store.js';
-import type { Match, Matches, Recording } from '../matches.js';
+import type { Match } from '../matches.js';
+import type { Recording, RecordingTable } from './recording-table.js';
 
 const GIB = 1024 * 1024 * 1024;
 /** Left free on the disk, which other parts of the server may write to as well. */
@@ -37,7 +38,7 @@ export interface RecordingStoreOptions {
   readonly dir: string;
   /** Past this many bytes the oldest recordings nobody needs any more go; null keeps all. */
   readonly maxBytes: number | null;
-  readonly matches: Matches;
+  readonly table: RecordingTable;
   readonly log: Log;
   readonly diskReserveBytes?: number;
   readonly silenceMs?: number;
@@ -63,7 +64,7 @@ export class RecordingStore {
 
   /** Streams an upload of `sha256` to its place and notes it on the match. A match that has one keeps it. */
   async take(match: Match, upload: Readable, sha256: string): Promise<void> {
-    const { dir, matches, diskReserveBytes = DISK_RESERVE_BYTES } = this.options;
+    const { dir, table, diskReserveBytes = DISK_RESERVE_BYTES } = this.options;
     if (this.writing.size >= MOST_AT_ONCE || this.writing.has(match.id)) throw new RecordingBusyError();
     this.writing.add(match.id);
     const temporary = join(dir, TEMPORARY_DIR, fileOf(match.id));
@@ -72,9 +73,9 @@ export class RecordingStore {
       if (bavail * bsize < diskReserveBytes) throw new DiskFullError();
       const recording = await this.receive(upload, temporary);
       if (recording.sha256 !== sha256) throw new DamagedUploadError();
-      if (matches.byId(match.id)?.recording !== null) return;
+      if (table.of(match.id) !== null) return;
       await rename(temporary, join(dir, fileOf(match.id)));
-      matches.attachRecording(match.id, recording);
+      table.attach(match.id, recording);
     } catch (error) {
       throw NO_ROOM.includes(codeOf(error)) ? new DiskFullError() : error;
     } finally {
@@ -119,7 +120,7 @@ export class RecordingStore {
         createWriteStream(temporary, { mode: OWNER_ONLY, flush: true }),
       );
       // Dropped meanwhile to keep the limit: it must not come back.
-      if (this.options.matches.byId(match.id)?.recording == null) return null;
+      if (this.options.table.of(match.id) === null) return null;
       await rename(temporary, join(this.options.dir, fileOf(match.id)));
       return recording();
     } finally {
@@ -130,10 +131,10 @@ export class RecordingStore {
 
   /** Deletes the oldest recordings of decided matches while all together pass the operator's limit. */
   async prune(): Promise<void> {
-    const { maxBytes, matches, log } = this.options;
+    const { maxBytes, table, log } = this.options;
     if (maxBytes === null) return;
-    while (matches.recordingTotals().bytes > maxBytes) {
-      const id = matches.oldestSpareRecording();
+    while (table.totals().bytes > maxBytes) {
+      const id = table.oldestSpare();
       if (id === null) {
         if (!this.overLimit) log('recordings over their limit', { maxBytes });
         this.overLimit = true;
@@ -147,9 +148,9 @@ export class RecordingStore {
 
   /** Deletes the recording of the match for good. */
   async drop(id: string): Promise<void> {
-    const { dir, matches, log } = this.options;
+    const { dir, table, log } = this.options;
     // Forgotten first: a stop in between leaves a file too many, never a promise of one that is gone.
-    matches.forgetRecording(id);
+    table.detach(id);
     try {
       await rm(join(dir, fileOf(id)), { force: true });
     } catch (error) {
@@ -159,15 +160,15 @@ export class RecordingStore {
 
   /** Deletes the recordings written before `cutoff` that no match names. */
   async dropStrays(cutoff: number): Promise<void> {
-    const { dir, matches, log } = this.options;
+    const { dir, table, log } = this.options;
     // An empty database is more likely a wrong one than one that forgot every recording.
-    if (matches.recordingTotals().count === 0) return;
+    if (table.totals().count === 0) return;
     for (const name of await readdir(dir)) {
       if (!name.endsWith(EXTENSION)) continue;
       const id = name.slice(0, -EXTENSION.length);
       const written = await writtenAt(join(dir, name));
       if (written === null || written >= cutoff) continue;
-      if (this.writing.has(id) || matches.byId(id)?.recording != null) continue;
+      if (this.writing.has(id) || table.of(id) !== null) continue;
       // Held like an upload, so that one of the same match waits until the old file is gone.
       this.writing.add(id);
       log('recording dropped: no match names it', { match: id });

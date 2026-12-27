@@ -4,6 +4,7 @@ import type { Budget } from '../http/rate-limiter.js';
 import { Ladder } from './ladder.js';
 import { Matches } from './matches.js';
 import { RankedPlayers } from './players.js';
+import { RecordingTable } from './recordings/recording-table.js';
 import { MatchReports } from './reports/match-reports.js';
 import { RerunTable } from './rerun/rerun-table.js';
 import { type Season, Seasons } from './seasons.js';
@@ -31,6 +32,7 @@ export class Ranked {
   readonly settings: RankedOptions['settings'];
   readonly seasons: Seasons;
   readonly matches: Matches;
+  readonly recordings: RecordingTable;
   readonly players: RankedPlayers;
   readonly ladder: Ladder;
   readonly reports: MatchReports;
@@ -42,6 +44,7 @@ export class Ranked {
     this.settings = settings;
     this.seasons = new Seasons(database, now);
     this.matches = new Matches(database, this.seasons, now);
+    this.recordings = new RecordingTable(database);
     this.players = new RankedPlayers(database, this.seasons, now);
     this.ladder = new Ladder(database);
     this.reports = new MatchReports(database, now);

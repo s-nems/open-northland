@@ -21,12 +21,12 @@ describe('the store of recordings', () => {
   let world: RankedWorld;
   let match: Match;
   const storeWith = async (options: Partial<RecordingStoreOptions> = {}): Promise<RecordingStore> => {
-    const { matches } = world.ranked;
-    const store = new RecordingStore({ dir, matches, maxBytes: null, log: () => undefined, ...options });
+    const { recordings: table } = world.ranked;
+    const store = new RecordingStore({ dir, table, maxBytes: null, log: () => undefined, ...options });
     await store.open();
     return store;
   };
-  const kept = () => world.ranked.matches.byId(match.id)?.recording;
+  const kept = () => world.ranked.recordings.of(match.id);
   beforeEach(async () => {
     dir = await mkdtemp(join(tmpdir(), 'on-api-recordings-'));
     world = rankedWorld();

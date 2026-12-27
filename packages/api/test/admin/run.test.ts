@@ -52,7 +52,7 @@ describe('operator commands', () => {
     await expect(run('match', 'rerun', 'm')).rejects.toThrow(/still runs/);
     world.end('m', { state: 'review', winner: ann, ending: 'map' });
     await expect(run('match', 'rerun', 'm')).rejects.toThrow(/no recording/);
-    world.ranked.matches.attachRecording('m', { sha256: 'hash', bytes: 10 });
+    world.ranked.recordings.attach('m', { sha256: 'hash', bytes: 10 });
     await run('match', 'rerun', 'm');
     expect(world.ranked.reruns.nextWaiting()).toBe('m');
     expect(await run('match', 'show', 'm')).toMatch(/re-run +asked for/);
@@ -239,7 +239,7 @@ describe('operator commands', () => {
     world.play('m', ann, bea, 1);
     world.ranked.reports.add({ match: 'm', by: ann, player: bea, reason: 'cheating', note: '' });
     expect(await run('match', 'show', 'm')).toMatch(/^recording +-$/m);
-    world.ranked.matches.attachRecording('m', { sha256: 'hash', bytes: 10 });
+    world.ranked.recordings.attach('m', { sha256: 'hash', bytes: 10 });
     expect(await run('match', 'show', 'm')).toMatch(
       /^recording +\/recordings\/m\.jsonl\.gz\n +10 bytes, hash$/m,
     );

@@ -198,11 +198,4 @@ describe('Matches', () => {
     expect(() => world.end('m', won(cid))).toThrow(/did not play/);
     expect(world.ranked.matches.runningOf(ann)?.id).toBe('m');
   });
-
-  it('keeps the first recording of a match', () => {
-    world.start('m', ann, bea);
-    const { matches } = world.ranked;
-    matches.attachRecording('m', { sha256: 'first', bytes: 10 });
-    expect(matches.attachRecording('m', { sha256: 'second', bytes: 20 })?.recording?.sha256).toBe('first');
-  });
 });

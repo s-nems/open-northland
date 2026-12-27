@@ -110,7 +110,7 @@ export class RankedService {
     this.recordings = new RecordingStore({
       dir: options.recordingsDir,
       maxBytes: options.maxRecordingsBytes,
-      matches: ranked.matches,
+      table: ranked.recordings,
       log,
     });
     this.exchange = new RelayExchange(
@@ -192,7 +192,7 @@ export class RankedService {
       review: ranked.matches.count({ state: 'review' }),
       forOperator:
         this.reruns === null ? ranked.matches.count({ state: 'review' }) : ranked.reruns.leftToOperator(),
-      recordings: { ...ranked.matches.recordingTotals(), maxBytes, full: this.diskFull },
+      recordings: { ...ranked.recordings.totals(), maxBytes, full: this.diskFull },
     };
   }
 
