@@ -30,7 +30,7 @@ function link(page: string, answers: readonly Response[], setting: Setting = {})
   const left = [...bases];
   const api = browserLink({
     page,
-    storage,
+    storage: () => storage,
     base: async () => (left.length > 1 ? left.shift() : left[0]) ?? API,
     foreign: () => foreign,
     async fetch(_url, init) {

@@ -1,10 +1,12 @@
 import type { AwaitedCode, Kept, KnownAccount } from './account.js';
 
 type Raw = Readonly<Record<string, unknown>>;
+export type KeptStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
-/** `pick` takes what is kept out of a value, so nothing else gets into the storage or back out of it. */
-function kept<Value extends object>(
-  storage: () => Storage,
+/** A value in the browser's storage, null where there is none or the browser denies it. `pick` takes what is kept out
+ *  of a value, so nothing else gets into the storage or back out of it. */
+export function kept<Value extends object>(
+  storage: () => KeptStorage,
   key: string,
   pick: (raw: Raw) => Value | null,
 ): Kept<Value> {

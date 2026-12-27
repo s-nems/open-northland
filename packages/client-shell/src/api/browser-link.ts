@@ -10,6 +10,7 @@ import {
 } from '@open-northland/platform/api-address';
 import { readSessionToken } from '@open-northland/platform/session-token';
 import { type ApiLink, type ApiReply, type ApiRequest, ForeignServerError } from './client.js';
+import { type KeptStorage, kept } from './kept.js';
 
 /** Longer than a server takes that has a queue of passwords to check. */
 const REQUEST_TIMEOUT_MS = 20_000;
@@ -41,16 +42,8 @@ export interface BrowserLinkEnv {
   readonly base: () => Promise<string>;
   /** The server among those `base` chooses from that must not learn who the player is, or null. */
   readonly foreign: () => string | null;
-  readonly storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null;
-}
-
-/** The page's own storage; null where the browser denies it. */
-function tabStorage(): Storage | null {
-  try {
-    return window.sessionStorage;
-  } catch {
-    return null;
-  }
+  /** Of the tab. Throws where the browser denies it. */
+  readonly storage: () => KeptStorage;
 }
 
 const browserEnv = (): BrowserLinkEnv => ({
@@ -61,7 +54,7 @@ const browserEnv = (): BrowserLinkEnv => ({
   page: window.location.href,
   base: () => fastestApi(),
   foreign: () => foreignApi(),
-  storage: tabStorage(),
+  storage: () => window.sessionStorage,
 });
 
 interface HeldToken {
@@ -70,35 +63,20 @@ interface HeldToken {
   readonly token: string;
 }
 
-function parseHeld(text: string | null): HeldToken | null {
-  try {
-    const raw: unknown = JSON.parse(text ?? 'null');
-    if (typeof raw !== 'object' || raw === null) return null;
-    const { server, token } = raw as Record<string, unknown>;
-    return typeof server === 'string' && typeof token === 'string' ? { server, token } : null;
-  } catch {
-    return null;
-  }
-}
-
 /** Straight from the page. The session is a cookie no script can read, or, where that does not reach the
  *  server, a token held for as long as the tab is open. */
 export function browserLink(env: BrowserLinkEnv = browserEnv()): ApiLink {
-  /** Stands in for the storage a browser denies. */
+  const stored = kept<HeldToken>(env.storage, TOKEN_KEY, ({ server, token }) =>
+    typeof server === 'string' && typeof token === 'string' ? { server, token } : null,
+  );
+  /** Stands in for a storage that is full or denied. */
   let held: HeldToken | null = null;
   /** The token for the server at `base`. The tab may hold one of another server, which stays there. */
-  const readToken = (base: string): string | null => {
-    const kept = [parseHeld(env.storage?.getItem(TOKEN_KEY) ?? null), held];
-    return kept.find((one) => one !== null && sameApi(one.server, base))?.token ?? null;
-  };
+  const readToken = (base: string): string | null =>
+    [stored.read(), held].find((one) => one !== null && sameApi(one.server, base))?.token ?? null;
   const keepToken = (next: HeldToken | null): void => {
     held = next;
-    try {
-      if (next === null) env.storage?.removeItem(TOKEN_KEY);
-      else env.storage?.setItem(TOKEN_KEY, JSON.stringify(next));
-    } catch {
-      // A full storage: the token lasts as long as the page.
-    }
+    stored.write(next);
   };
 
   /** The server's address for a request that says who the player is. */
