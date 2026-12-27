@@ -168,9 +168,9 @@ describe('the matches of a season', () => {
   });
 
   it('name both players of one nobody has won under neither title, and the map where there is no picture', async () => {
-    const running = { ...MATCH, state: 'running', winner: null, ending: null, endedAt: null };
-    const view = openView((path, query) =>
-      path === 'matches' ? matchesOf(running as never) : shows()(path, query),
+    const running = { ...MATCH, state: 'running', winner: null, ending: null, endedAt: null } as const;
+    const view = openView((path, ...asked) =>
+      path === 'matches' ? matchesOf(running) : shows()(path, ...asked),
     );
     await vi.waitFor(() => expect(names(view)).toHaveLength(ROWS.length));
     view.button(copy.tabs.matches).click();
