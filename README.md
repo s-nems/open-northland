@@ -22,9 +22,10 @@ You can play-test it from: [game.opennorthland.org](https://game.opennorthland.o
 
 ## Status
 
-Open Northland is in alpha. The current build has a playable settlement economy, building,
-gathering, production, progression, combat, fog, population systems, and a basic computer player.
-It can load decoded maps and render terrain, buildings, settlers, effects, and the HUD.
+Open Northland is in development, and the next release is 1.0.0. The current build has a playable
+settlement economy, building, gathering, production, progression, combat, fog, population systems,
+and a basic computer player. It can load decoded maps and render terrain, buildings, settlers,
+effects, and the HUD.
 
 ## Requirements
 

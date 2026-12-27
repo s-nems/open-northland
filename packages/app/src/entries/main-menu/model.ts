@@ -23,7 +23,7 @@ export interface MountedScreen {
   readonly escape?: () => boolean;
 }
 
-export const VERSION_LINE = `alpha ${GAME_VERSION} · AGPL-3.0`;
+export const VERSION_LINE = `${GAME_VERSION} · AGPL-3.0`;
 
 export type MainNavItem =
   | {

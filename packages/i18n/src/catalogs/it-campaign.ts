@@ -10,8 +10,7 @@ export const itCampaign = {
   tribeTitle:
     'Il popolo con cui giochi questa missione: i suoi coloni e i suoi edifici. La campagna è stata pensata per quello con la stella.',
   skip: 'Salta missione',
-  confirm:
-    'Sbloccare la missione successiva?\nÈ una funzione di aiuto della versione alpha di Open Northland.',
+  confirm: 'Sbloccare la missione successiva?',
   cancel: 'Annulla',
   unlock: 'Sblocca missione',
   reset: 'Azzera progressi della campagna',

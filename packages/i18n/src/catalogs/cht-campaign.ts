@@ -9,7 +9,7 @@ export const chtCampaign = {
   nation: '民族',
   tribeTitle: '你在本任務中扮演的民族，包括其居民與建築。本戰役是為標有星號的民族所設計。',
   skip: '跳過任務',
-  confirm: '要解鎖下一個任務嗎？\n這是 Open Northland alpha 版的輔助功能。',
+  confirm: '要解鎖下一個任務嗎？',
   cancel: '取消',
   unlock: '解鎖任務',
   reset: '重設戰役進度',

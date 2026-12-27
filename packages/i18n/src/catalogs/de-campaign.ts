@@ -10,7 +10,7 @@ export const deCampaign = {
   tribeTitle:
     'Die Nation, mit der du diese Mission spielst: ihre Siedler und Gebäude. Die Kampagne wurde für die mit einem Stern markierte Nation entworfen.',
   skip: 'Mission überspringen',
-  confirm: 'Nächste Mission freischalten?\nDas ist eine Hilfsfunktion der Alpha-Version von Open Northland.',
+  confirm: 'Nächste Mission freischalten?',
   cancel: 'Abbrechen',
   unlock: 'Mission freischalten',
   reset: 'Kampagnenfortschritt zurücksetzen',

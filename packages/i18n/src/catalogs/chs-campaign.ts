@@ -9,7 +9,7 @@ export const chsCampaign = {
   nation: '民族',
   tribeTitle: '你在本任务中扮演的民族，决定你的居民和建筑。本战役按标有星号的民族设计。',
   skip: '跳过任务',
-  confirm: '解锁下一个任务？\n这是 Open Northland Alpha 版的辅助功能。',
+  confirm: '解锁下一个任务？',
   cancel: '取消',
   unlock: '解锁任务',
   reset: '重置战役进度',

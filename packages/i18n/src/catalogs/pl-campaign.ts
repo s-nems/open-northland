@@ -10,7 +10,7 @@ export const plCampaign = {
   tribeTitle:
     'Nacja, którą grasz w tej misji: jej osadnicy i budynki. Kampanię zaprojektowano pod nację oznaczoną gwiazdką.',
   skip: 'Przewiń misję',
-  confirm: 'Odblokować kolejną misję?\nTo funkcja pomocnicza wersji alpha Open Northland.',
+  confirm: 'Odblokować kolejną misję?',
   cancel: 'Anuluj',
   unlock: 'Odblokuj misję',
   reset: 'Zresetuj postęp kampanii',
