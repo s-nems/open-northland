@@ -205,7 +205,8 @@ export function mountRankedMatch(deps: RankedMatchDeps): RankedMatch {
           ...exitQuestion(rankedExit(session(), source.slowNick())),
         };
       },
-      go() {
+      go(closeMenu) {
+        closeMenu();
         // Given up while the opponent is away, the match is still open: a second time leaves the room.
         if (decided() || resigned) {
           deps.toMenu();

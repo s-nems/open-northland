@@ -63,7 +63,8 @@ export interface WayOut {
   readonly label: () => string;
   /** What leaving now comes to; null when it costs nothing. */
   readonly ask: () => SystemConfirmCopy | null;
-  readonly go: () => void;
+  /** The menu stays, and holds the match still, until `closeMenu` or the end of the view. */
+  readonly go: (closeMenu: () => void) => void;
 }
 
 /** Owns the menu's pause and keyboard across its root and its settings, save and load pages. */
@@ -205,33 +206,27 @@ export function createSystemMenu(deps: SystemMenuDeps): SystemMenu {
     return entry;
   };
   const rules = rulesPanel === null || deps.rules === undefined ? null : rulesEntry(rulesPanel, deps.rules);
-  /** Asked again when the cost moved while the question stood, so nobody agrees to another one. */
-  const takeWayOut = async ({ ask, go }: WayOut): Promise<void> => {
-    for (let question = ask(); question !== null; ) {
+  const wayOut: WayOut = deps.wayOut ?? {
+    label: () => text.leaveGame,
+    ask: () => ({
+      title: text.leaveGame,
+      message: copy.quitConfirm,
+      cancel: text.cancel,
+      confirm: copy.quitConfirmYes,
+    }),
+    go: () => deps.onQuit(),
+  };
+  /** Asks again when the cost moved while the question stood, so nobody agrees to another one. */
+  const leave = async (): Promise<void> => {
+    for (let question = wayOut.ask(); question !== null; ) {
       if (!(await confirm.open(question)) || scope.signal.aborted) return;
-      const now = ask();
+      const now = wayOut.ask();
       if (now?.message === question.message) break;
       question = now;
     }
-    hide();
-    go();
+    wayOut.go(hide);
   };
-  const quit = button(text.leaveGame, GLYPH.exit, () => {
-    if (deps.wayOut !== undefined) {
-      void takeWayOut(deps.wayOut);
-      return;
-    }
-    void confirm
-      .open({
-        title: text.leaveGame,
-        message: copy.quitConfirm,
-        cancel: text.cancel,
-        confirm: copy.quitConfirmYes,
-      })
-      .then((confirmed) => {
-        if (confirmed && !scope.signal.aborted) deps.onQuit();
-      });
-  });
+  const quit = button(text.leaveGame, GLYPH.exit, () => void leave());
   quit.classList.add('on-system-menu__quit');
   const giveUp = deps.surrender;
   const surrender =
@@ -321,7 +316,7 @@ export function createSystemMenu(deps: SystemMenuDeps): SystemMenu {
     deps.setCameraSuspended(true);
     if (surrender !== null) surrender.hidden = giveUp?.available() !== true;
     const quitName = quit.querySelector('span');
-    if (deps.wayOut !== undefined && quitName !== null) quitName.textContent = deps.wayOut.label();
+    if (quitName !== null) quitName.textContent = wayOut.label();
     returnFocus = null;
     showMenu();
   };

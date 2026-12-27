@@ -102,11 +102,11 @@ describe('a ranked match in the running game', () => {
   it('resigns on the way out, and leaves without a question once the match is decided', () => {
     const { at, ranked, source, heard } = match();
     expect(ranked.wayOut.ask()?.message).toContain('16');
-    ranked.wayOut.go();
+    ranked.wayOut.go(() => undefined);
     expect([source.resign, heard.toMenu].map((run) => vi.mocked(run).mock.calls.length)).toEqual([1, 0]);
     at.session = rankedSession({ decided: { matchId: 'm1', winner: 'Bjorn', reason: 'resigned' } });
     expect(ranked.wayOut.ask()).toBeNull();
-    ranked.wayOut.go();
+    ranked.wayOut.go(() => undefined);
     expect(heard.toMenu).toHaveBeenCalled();
   });
 

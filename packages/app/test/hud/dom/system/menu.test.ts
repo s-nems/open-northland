@@ -208,7 +208,8 @@ describe('system menu navigation', () => {
     if (question === null) throw new Error('Missing confirmation');
     button(messages().hud.quitConfirmYes, question).click();
     await Promise.resolve();
-    expect(onQuit).toHaveBeenCalledOnce();
+    // Held until the way out takes the view down.
+    expect([onQuit.mock.calls.length, menu.isOpen()]).toEqual([1, true]);
   });
 
   it('restarts a sub-mission only after its confirmation, and offers no restart without a replay', async () => {
@@ -275,7 +276,7 @@ describe('system menu navigation', () => {
 
   it('leaves by the session’s own way out, asking again when its cost moved under the question', async () => {
     let cost: string | null = 'free';
-    const go = vi.fn();
+    const go = vi.fn((closeMenu: () => void) => closeMenu());
     const ask = () =>
       cost === null ? null : { title: 'Leave?', message: cost, cancel: 'Stay', confirm: 'Go' };
     const { menu, onQuit } = mount({ wayOut: { label: () => 'Give up', ask, go } });
