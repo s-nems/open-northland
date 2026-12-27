@@ -65,6 +65,41 @@ it('asks the relay for one room however often Create is pressed, and for another
   screen.dispose();
 });
 
+it('takes a room back that is cancelled, before the relay is asked and after', async () => {
+  offerForest();
+  const fake = fakeConnection();
+  const leaveRoom = vi.fn();
+  Object.assign(fake.client, { leaveRoom });
+  const screen = await connectedScreen(fake, vi.fn());
+  const cancel = (dialog: HTMLElement): void => button(dialog, network.cancel).click();
+
+  const early = newRoom(screen.element);
+  early.submit.click();
+  cancel(early.dialog);
+  await settle();
+  expect(fake.client.createRoom).not.toHaveBeenCalled();
+
+  const late = newRoom(screen.element);
+  late.submit.click();
+  await vi.waitFor(() => expect(fake.client.createRoom).toHaveBeenCalledOnce());
+  cancel(late.dialog);
+  expect(button(screen.element, network.newRoom).disabled).toBe(true);
+  fake.relay({ kind: 'room', room: room('lobby') });
+  expect(leaveRoom).toHaveBeenCalledOnce();
+  expect(screen.element.querySelector('.network-room')).toBeNull();
+  fake.relay({ kind: 'left' });
+  expect(button(screen.element, network.newRoom).disabled).toBe(false);
+
+  const refused = newRoom(screen.element);
+  refused.submit.click();
+  await vi.waitFor(() => expect(fake.client.createRoom).toHaveBeenCalledTimes(2));
+  cancel(refused.dialog);
+  fake.relay({ kind: 'rejected', of: 'createRoom', reason: { code: 'relayFull', rooms: 64 } });
+  expect(screen.element.querySelector('.network-notice')?.textContent).toBe('');
+  expect(button(screen.element, network.newRoom).disabled).toBe(false);
+  screen.dispose();
+});
+
 it('makes a ranked room with the ticket of this relay, and says a refused one without asking the relay', async () => {
   const fake = fakeConnection(EU);
   const ticket = vi

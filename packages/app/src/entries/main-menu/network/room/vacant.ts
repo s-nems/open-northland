@@ -10,14 +10,22 @@ const VACANT_ORDER: readonly VacantSeatMode[] = ['map-ai', 'computer', 'idle', '
 /** The choice of the set-everyone menu that names it and sets nothing. */
 const UNSET = '';
 
-/** Who may play `seat` while nobody sits in it, each computer with how hard it plays. */
-function choicesOf(seat: RoomSeatView): readonly VacantChoice[] {
+const isResumed = (room: RoomView): boolean => room.settings.initialSave !== undefined;
+
+/** Who may play `seat` while nobody sits in it, each computer with how hard it plays, which a save has settled. */
+function choicesOf(room: RoomView, seat: RoomSeatView): readonly VacantChoice[] {
+  const levels = isResumed(room)
+    ? COMPUTER_DIFFICULTIES.filter((level) => level === seat.difficulty)
+    : COMPUTER_DIFFICULTIES;
   return VACANT_ORDER.filter((mode) => seat.offers.includes(mode)).flatMap((mode): readonly VacantChoice[] =>
     seat.difficulty !== undefined && (mode === 'computer' || mode === 'map-ai')
-      ? COMPUTER_DIFFICULTIES.map((difficulty) => ({ mode, difficulty }))
+      ? levels.map((difficulty) => ({ mode, difficulty }))
       : [{ mode }],
   );
 }
+/** What the relay is asked for: the level only where it is still to be chosen, for it refuses one for a save. */
+const changeTo = (room: RoomView, { mode, difficulty }: VacantChoice): VacantChoice =>
+  isResumed(room) || difficulty === undefined ? { mode } : { mode, difficulty };
 
 /** Who plays the vacant `seat` now; null for one a person sits in. */
 export function vacantNow({ mode, difficulty }: RoomSeatView): VacantChoice | null {
@@ -37,6 +45,7 @@ const entriesOf = (choices: readonly VacantChoice[], resumed: boolean): readonly
 
 /** The host's choice of who plays the seat `player` while nobody sits in it. */
 export function vacantControl({ client, copy }: Pick<NetworkRoomDeps, 'client' | 'copy'>, player: number) {
+  let shown: RoomView | null = null;
   let choices: readonly VacantChoice[] = [];
   const dropdown = dropdownControl<string>({
     label: copy.seatMode,
@@ -45,7 +54,7 @@ export function vacantControl({ client, copy }: Pick<NetworkRoomDeps, 'client' |
     active: '',
     onPick: (id) => {
       const choice = choices.find((each) => vacantId(each) === id);
-      if (choice !== undefined) client.setSeat(player, choice);
+      if (choice !== undefined && shown !== null) client.setSeat(player, changeTo(shown, choice));
     },
   });
   dropdown.root.classList.add('main-menu__lobby-control');
@@ -54,18 +63,20 @@ export function vacantControl({ client, copy }: Pick<NetworkRoomDeps, 'client' |
     update(room: RoomView, seat: RoomSeatView, disabled: boolean): void {
       const now = vacantNow(seat);
       if (now === null) return;
-      choices = choicesOf(seat);
-      dropdown.setEntries(entriesOf(choices, room.settings.initialSave !== undefined));
+      shown = room;
+      choices = choicesOf(room, seat);
+      dropdown.setEntries(entriesOf(choices, isResumed(room)));
       dropdown.setActive(vacantId(now));
       dropdown.setDisabled(disabled);
     },
     /** Whether there is anything to choose. */
-    offers: (seat: RoomSeatView): boolean => choicesOf(seat).length > 1,
+    offers: (room: RoomView, seat: RoomSeatView): boolean => choicesOf(room, seat).length > 1,
   };
 }
 
 /** The host's menu that sets every free seat at once. */
 export function everyVacantControl({ client, copy }: Pick<NetworkRoomDeps, 'client' | 'copy'>) {
+  let shown: RoomView | null = null;
   let free: readonly RoomSeatView[] = [];
   const dropdown = dropdownControl<string>({
     label: copy.setFree,
@@ -73,10 +84,12 @@ export function everyVacantControl({ client, copy }: Pick<NetworkRoomDeps, 'clie
     entries: [],
     active: UNSET,
     onPick: (id) => {
+      if (shown === null) return;
       for (const seat of free) {
-        const choice = choicesOf(seat).find((each) => vacantId(each) === id);
+        const choice = choicesOf(shown, seat).find((each) => vacantId(each) === id);
         const now = vacantNow(seat);
-        if (choice !== undefined && now !== null && vacantId(now) !== id) client.setSeat(seat.player, choice);
+        if (choice !== undefined && now !== null && vacantId(now) !== id)
+          client.setSeat(seat.player, changeTo(shown, choice));
       }
       dropdown.setActive(UNSET);
     },
@@ -84,14 +97,19 @@ export function everyVacantControl({ client, copy }: Pick<NetworkRoomDeps, 'clie
   dropdown.root.classList.add('main-menu__lobby-everyone', 'is-end');
   return {
     root: dropdown.root,
-    update(room: RoomView, shown: boolean): void {
-      free = room.seats.filter((seat) => seat.claimable && seat.nick === null && choicesOf(seat).length > 1);
-      dropdown.root.hidden = !shown || free.length < 2;
+    update(room: RoomView, offered: boolean): void {
+      shown = room;
+      free = room.seats.filter(
+        (seat) => seat.claimable && seat.nick === null && choicesOf(room, seat).length > 1,
+      );
+      dropdown.root.hidden = !offered || free.length < 2;
       if (dropdown.root.hidden) return;
-      const choices = new Map(free.flatMap(choicesOf).map((choice) => [vacantId(choice), choice]));
+      const choices = new Map(
+        free.flatMap((seat) => choicesOf(room, seat)).map((choice) => [vacantId(choice), choice]),
+      );
       dropdown.setEntries([
         { id: UNSET, label: copy.setFree, disabled: true },
-        ...entriesOf([...choices.values()], room.settings.initialSave !== undefined),
+        ...entriesOf([...choices.values()], isResumed(room)),
       ]);
       dropdown.setActive(UNSET);
     },

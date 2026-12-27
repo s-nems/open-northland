@@ -49,7 +49,5 @@ export function actionBar(root: HTMLElement, act: Readonly<Record<BarAction, () 
       if (held !== undefined && (held.hidden || held.disabled)) focus();
     },
     focus,
-    /** Whether the keyboard was on the bar. */
-    holds: (element: Element | null): boolean => root.contains(element),
   };
 }

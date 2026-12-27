@@ -4,6 +4,7 @@ import { node, textButton } from '../../dom.js';
 import { nickWithFlag } from '../flags/catalog.js';
 import { ICON } from '../icons.js';
 import { type OnlineRow, onlineRows } from './model.js';
+import { place } from './place.js';
 import type { HallDeps } from './types.js';
 
 /** With more players online than this the ones seen before fold away. A design value. */
@@ -25,6 +26,8 @@ export function hallPeople({
   fold.type = 'button';
   const recentList = node('ul', 'is-recent');
   element.append(online, onlineList, fold, recentList);
+  /** The online list by what each line says: one that says the same stays, with the keyboard and a press on it. */
+  let lines: ReadonlyMap<string, HTMLElement> = new Map();
   let unfolded = false;
   let ago: { readonly time: HTMLElement; readonly at: number }[] = [];
   fold.addEventListener('click', () => {
@@ -60,7 +63,15 @@ export function hallPeople({
     const rows = onlineRows(now.online, now.rooms, now.remoteRooms, names);
     online.textContent = `${copy.onlinePlayers} ${rows.length}`;
     const known = names.account !== null && official().here !== null;
-    onlineList.replaceChildren(...rows.map((row) => line(row, known)));
+    const next = new Map<string, HTMLElement>();
+    for (const row of rows) {
+      let key = JSON.stringify([row, known]);
+      // Two players on different relays may go by one nick.
+      while (next.has(key)) key += ' ';
+      next.set(key, lines.get(key) ?? line(row, known));
+    }
+    lines = next;
+    place(onlineList, [...next.values()]);
     const { recent } = now;
     const folds = rows.length > FEW_ONLINE;
     const shown = recent.length > 0 && (!folds || unfolded);
@@ -102,6 +113,7 @@ export function hallPeople({
     wait(): void {
       ago = [];
       online.textContent = copy.onlinePlayers;
+      lines = new Map();
       onlineList.replaceChildren();
       recentList.replaceChildren();
       fold.hidden = true;

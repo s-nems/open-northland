@@ -12,6 +12,7 @@ import { type PingQuality, type RegionPing, regionMark, steadyQuality } from '..
 import type { RelayRegion } from '../server/region-pings.js';
 import { formatPlayed, type HallRoom, hallRooms, officialRooms, waitsForRival } from './model.js';
 import { type PasswordDialog, passwordDialog } from './password-dialog.js';
+import { place } from './place.js';
 import type { HallClient, HallDeps } from './types.js';
 
 /** Cards that stand in for the rooms until the relay has told of them. */
@@ -19,7 +20,7 @@ const SKELETON_CARDS = 3;
 
 type CardsDeps = Pick<
   HallDeps,
-  'client' | 'official' | 'worldTitle' | 'mapItem' | 'play' | 'join' | 'create' | 'pings'
+  'client' | 'official' | 'worldTitle' | 'mapItem' | 'play' | 'join' | 'takeBack' | 'create' | 'pings'
 >;
 
 /** The lobby's games: a card for each room to join, and a line for each that runs. */
@@ -82,6 +83,7 @@ export function hallCards(deps: CardsDeps) {
       send: (now, password) => join(now, password),
       closed: () => {
         asking = null;
+        deps.takeBack();
       },
     });
     asking.enable(enabled);
@@ -267,8 +269,9 @@ export function hallCards(deps: CardsDeps) {
     noneHint.hidden = here === null;
     showParts(rooms.open.length === 0, rooms.running.length > 0);
     tick();
-    // The room whose password was to be typed is gone or runs by now.
-    if (asking !== null && !rooms.open.some(({ room }) => room.id === asking?.roomId)) asking.close();
+    // The room whose password was to be typed is gone or runs by now. One already asked for ends by the answer.
+    if (enabled && asking !== null && !rooms.open.some(({ room }) => room.id === asking?.roomId))
+      asking.close();
     const holds = held === undefined ? null : shown.get(held[0])?.press;
     if (holds !== document.activeElement) holds?.focus();
   }
@@ -334,15 +337,4 @@ interface RoomElement {
   readonly mark: ReturnType<typeof regionMark> | null;
   readonly press: HTMLButtonElement | null;
   readonly clock: HTMLElement | null;
-}
-
-/** Makes `children` the content of `list`, moving none that already stands where it should. */
-function place(list: HTMLElement, children: readonly HTMLElement[]): void {
-  const wanted = new Set<Element>(children);
-  for (const child of [...list.children]) if (!wanted.has(child)) child.remove();
-  let at = list.firstElementChild;
-  for (const child of children) {
-    if (child === at) at = at.nextElementSibling;
-    else list.insertBefore(child, at);
-  }
 }

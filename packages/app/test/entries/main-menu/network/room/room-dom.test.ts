@@ -464,6 +464,32 @@ describe('room guidance and chat', () => {
     );
   });
 
+  it('lets the host of a room from a save choose who plays an empty seat, at the level of the save', () => {
+    const { room, client } = mount();
+    const view = lobby();
+    const [open] = view.seats;
+    if (open === undefined) throw new Error('lobby fixture lost its seat');
+    const initialSave = { fingerprint: 'd'.repeat(64), tick: 20 };
+    room.update(
+      {
+        ...view,
+        settings: { ...view.settings, initialSave },
+        seats: [{ ...open, nick: null, mode: 'idle', offers: ['computer', 'idle'], difficulty: 'hard' }],
+      },
+      true,
+    );
+    const { vacantComputer, difficulty } = messages().mainMenu.lobby;
+    const choices = [
+      ...room.element.querySelectorAll<HTMLElement>('.main-menu__lobby-control [role="option"]'),
+    ];
+    const computers = choices.filter(({ textContent }) => textContent?.includes(vacantComputer));
+    expect(computers.map(({ textContent }) => textContent)).toEqual([
+      `${vacantComputer} · ${difficulty.hard}`,
+    ]);
+    computers[0]?.click();
+    expect(client.setSeat).toHaveBeenCalledExactlyOnceWith(0, { mode: 'computer' });
+  });
+
   it('keeps departed seats idle when hosting an existing room with AI takeover', () => {
     const { room, client } = mount();
     const view = lobby();

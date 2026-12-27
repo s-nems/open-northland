@@ -28,6 +28,8 @@ export interface HallDeps {
   readonly mapItem: (mapId: string) => MapSelectItem | null;
   readonly play: Pick<RankedPlay, 'status' | 'config' | 'own' | 'placeOf'>;
   readonly join: (row: HallRoom, password?: string) => void;
+  /** The player closed what they were asked before a room; gives up a room asked for by then. */
+  readonly takeBack: () => void;
   /** Opens the dialog of a new room. */
   readonly create: (ranked: boolean) => void;
   readonly openProfile: (by: { readonly account: string } | { readonly name: string }) => void;

@@ -373,6 +373,58 @@ it('gives whoever comes into a room a free seat, but not in a room from a save, 
   screen.dispose();
 });
 
+it('sits a player down on the next seat when another took the first one, and says nothing of it', async () => {
+  const fake = fakeConnection();
+  const screen = await connectedScreen(fake, vi.fn());
+  const claimSeat = vi.fn();
+  Object.assign(fake.client, { claimSeat });
+  const open = room('lobby');
+  const [seat] = open.seats;
+  if (seat === undefined) throw new Error('no seat');
+  const taken = (...nicks: readonly (string | null)[]): RoomView => ({
+    ...open,
+    seats: nicks.map((nick, player) => ({ ...seat, player, nick, ready: false })),
+    members: open.members.map((member) => ({ ...member, seat: null })),
+  });
+  const refuse = (): void =>
+    fake.relay({ kind: 'rejected', of: 'claimSeat', reason: { code: 'seatTaken', nick: 'Bjorn' } } as never);
+  const says = () => screen.element.querySelector('.network-room__say')?.textContent;
+  fake.relay({ kind: 'rooms', rooms: [roomSummary('r1')] });
+  button(screen.element, network.join).click();
+  fake.relay({ kind: 'room', room: taken(null, null) });
+  fake.relay({ kind: 'room', room: taken('Bjorn', null) });
+  const before = says();
+  refuse();
+  expect(claimSeat.mock.calls).toEqual([[0], [1]]);
+  fake.relay({ kind: 'room', room: taken('Bjorn', 'Emil') });
+  refuse();
+  expect(claimSeat).toHaveBeenCalledTimes(2);
+  expect(says()).toBe(before);
+  // A seat pressed by the player is one they are told of, until the room is another.
+  refuse();
+  expect(says()).not.toBe(before);
+  fake.relay({ kind: 'room', room: taken('Bjorn', null) });
+  expect(says()).toBe(before);
+  screen.dispose();
+});
+
+it('keeps the address of an own server while the lobby comes and goes behind it', async () => {
+  const fake = fakeConnection(EU);
+  const { screen } = lobby([fake]);
+  await reached(fake);
+  await fake.letIn({ relay: 'eu' });
+  button(screen.element, network.entry.ownServer).click();
+  const field = document.querySelector<HTMLInputElement>('.network-server .network-input');
+  if (field === null) throw new Error('no field of the address');
+  field.value = 'wss://ho';
+  fake.link({ state: 'reconnecting' });
+  expect(field.disabled).toBe(false);
+  fake.link({ state: 'ok' });
+  await fake.letIn({ relay: 'eu' });
+  expect([field.isConnected, field.value]).toEqual([true, 'wss://ho']);
+  screen.dispose();
+});
+
 it('tells the peace of the settings as they are by now to a player who waits in a ranked room', async () => {
   vi.useFakeTimers();
   const settings = { ...POOL };

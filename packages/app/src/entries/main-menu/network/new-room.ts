@@ -30,6 +30,7 @@ interface NewRoomDeps {
   readonly offersRanked: () => boolean;
   /** Whether the room may be made in another region: not on a server of one's own. */
   readonly offersRegions: () => boolean;
+  /** Runs after every way out of it, by which the player takes back a room asked for. */
   readonly closed: () => void;
 }
 
@@ -50,7 +51,19 @@ export function newRoomDialog({
   const copy = messages().network;
   const words = messages().networkRanked.create;
   const group = `network-kind-${++groups}`;
-  const dialog = menuDialog({ anchor, title: copy.newRoom, className: 'network-new-room', closed });
+  /** Changes as the dialog closes: what was asked for before is none of its business any more. */
+  let turn = 0;
+  let busy = false;
+  const dialog = menuDialog({
+    anchor,
+    title: copy.newRoom,
+    className: 'network-new-room',
+    closed() {
+      turn++;
+      busy = false;
+      closed();
+    },
+  });
   const form = node('form');
 
   const inputs = new Map<Kind, HTMLInputElement>();
@@ -106,7 +119,6 @@ export function newRoomDialog({
 
   let disposed = false;
   let enabled = true;
-  let busy = false;
   const chosen = (): Kind =>
     inputs.get('ranked')?.checked === true && offersRanked() ? 'ranked' : 'ordinary';
   function paint(): void {
@@ -137,6 +149,7 @@ export function newRoomDialog({
       password.focus();
       return;
     }
+    const mine = turn;
     busy = true;
     paint();
     tell(now === 'ranked' ? messages().networkRanked.entering.account : copy.preparing);
@@ -148,10 +161,12 @@ export function newRoomDialog({
         ...(secret === '' ? {} : { password: secret }),
       });
     } catch (error) {
-      if (!disposed) failed(error);
+      if (turn === mine) failed(error);
     } finally {
-      busy = false;
-      if (!disposed) paint();
+      if (turn === mine) {
+        busy = false;
+        paint();
+      }
     }
   }
   form.addEventListener('submit', (event) => {

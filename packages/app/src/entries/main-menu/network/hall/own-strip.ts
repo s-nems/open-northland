@@ -35,6 +35,8 @@ export function ownStrip({ play, create, openProfile, rival, flagOf, enter }: Ow
   end.append(waits, go);
   element.append(facts, status, end);
   let enabled = false;
+  /** What the facts say, which stay as they are while it is the same. */
+  let told = '';
 
   /** A figure over what it is. */
   const figure = (value: string, name: string, className = ''): HTMLElement => {
@@ -61,6 +63,9 @@ export function ownStrip({ play, create, openProfile, rival, flagOf, enter }: Ow
     }
     const season = config?.season ?? null;
     const standing = own?.standing ?? null;
+    const telling = JSON.stringify([season, own]);
+    if (telling === told) return;
+    told = telling;
     const about =
       season === null
         ? []

@@ -27,7 +27,7 @@ export interface LobbySource {
   /** Null while its link is up. */
   readonly lost: LostLink | null;
   /** A room there waits for the password the player is about to type. */
-  readonly asksPassword: boolean;
+  readonly asks: boolean;
 }
 
 export interface LobbyKeeperDeps {
@@ -137,7 +137,7 @@ export function lobbyKeeper({ regions, source, inBackground, goOnWith, giveUp }:
     const mine = errand;
     if (mine === null || mine.journey !== null) return;
     if (home !== null) {
-      if (now.asksPassword) mine.idleSince = performance.now();
+      if (now.asks) mine.idleSince = performance.now();
       if (due(Math.max(mine.idleSince + HOME_AFTER_MS, homePace.next()))) void goHome(mine, home);
       return;
     }

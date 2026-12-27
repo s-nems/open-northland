@@ -80,10 +80,22 @@ export function networkHall(deps: HallDeps) {
   element.append(split, offline);
 
   let state: HallState | null = null;
+  let today = new Date().getDate();
   const timer = setInterval(() => {
     cards.tick();
     people.tick();
+    const now = new Date().getDate();
+    if (now === today) return;
+    // The days over the lines are told from today.
+    today = now;
+    if (state === 'on') showChat();
   }, TICK_MS);
+  /** The relay's whole chat, as it replays it to a player arriving outside a room. */
+  const showChat = (): void => {
+    const client = deps.client();
+    if (client !== null) chat.show(client.hallChat);
+  };
+  const focus = (): void => (state === 'offline' ? retry : element).focus();
   /** The relay sent its rooms. Whereabouts name them, so they follow the list. */
   const showRooms = (): void => {
     cards.show();
@@ -108,9 +120,10 @@ export function networkHall(deps: HallDeps) {
         people.wait();
         chat.show([]);
       }
-      if (next === 'offline') retry.focus();
-      else if (held && document.activeElement !== activeElement) element.focus();
+      if (held && document.activeElement !== activeElement) focus();
     },
+    /** Puts the keyboard on the one thing to press where no server is there, else on the lobby. */
+    focus,
     showRooms,
     /** What the lobby says of its rooms and regions, or of ranked games, changed. */
     repaint(): void {
@@ -118,11 +131,7 @@ export function networkHall(deps: HallDeps) {
       own.update();
     },
     showPresence: people.show,
-    /** The relay's whole chat, as it replays it to a player arriving outside a room. */
-    showChat(): void {
-      const client = deps.client();
-      if (client !== null) chat.show(client.hallChat);
-    },
+    showChat,
     observeChat: (line: HallChatLine): void => chat.add(line, isOwnLine(line, deps.self())),
     enable(on: boolean): void {
       chat.enable(on);

@@ -31,7 +31,6 @@ export function roomPermissions(room: RoomView, nick: string, connected: boolean
     interactive,
     canRejoin: inProgress && connected && self !== undefined,
     creator,
-    canSetupSeats: creator && room.settings.initialSave === undefined,
     self,
     ready,
     awaited,

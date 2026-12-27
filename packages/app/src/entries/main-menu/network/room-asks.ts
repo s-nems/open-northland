@@ -106,12 +106,16 @@ export function roomAsks(deps: RoomAsksDeps) {
   }
   /** Asks for a room on this relay or on the one of `away`. */
   async function askOn(away: Away | null, ask: () => void): Promise<void> {
+    const send = (): void => {
+      wait.asks();
+      ask();
+    };
     if (away !== null) {
-      await moveTo(away, ask);
+      await moveTo(away, send);
       return;
     }
     hold(null);
-    ask();
+    send();
   }
   /** Moves to the relay of `away` and does `ask` there; true once in its lobby. On failure the player stays here,
    *  offered to go `again`. */

@@ -46,6 +46,7 @@ function hallWith(
     mapItem: () => null,
     play: { status: () => (own ? 'notHere' : 'open'), config: null, own: null, placeOf: () => null },
     join,
+    takeBack: vi.fn(),
     create,
     openProfile,
     retry: vi.fn(),
@@ -166,7 +167,7 @@ describe('the games of every region', () => {
   });
 
   it('list the players of every region once, each with what they do, and lead to their profiles', () => {
-    const { hall, openProfile } = hallWith({
+    const { hall, client, openProfile } = hallWith({
       rooms: [roomSummary('Here')],
       remoteRooms: [overThere(roomSummary('There')), overThere(roomSummary('Game', { state: 'running' }))],
       online: [
@@ -182,7 +183,14 @@ describe('the games of every region', () => {
       `Emil${network.playing}`,
       `Quinn${network.inRoom}`,
     ]);
-    people[2]?.querySelector('button')?.click();
+    const quinn = people[2]?.querySelector('button');
+    quinn?.focus();
+    // Another player's news leaves the line, and the keyboard on it, alone.
+    client.online = client.online.filter(({ nick }) => nick !== 'Emil');
+    hall.showPresence();
+    expect(document.querySelectorAll('.network-people li')).toHaveLength(2);
+    expect(document.activeElement).toBe(quinn);
+    quinn?.click();
     expect(openProfile).toHaveBeenCalledExactlyOnceWith({ name: 'Quinn' });
     hall.dispose();
   });

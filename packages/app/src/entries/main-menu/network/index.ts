@@ -2,7 +2,7 @@ import './network.css';
 import { errorText } from '@open-northland/client-shell/diag/error-text';
 import { patchStoredSettings, readStoredSettings } from '@open-northland/client-shell/settings/store';
 import { formatMessage, messages } from '@open-northland/i18n';
-import type { RoomView } from '@open-northland/net-protocol';
+import type { RoomView, ServerMessage } from '@open-northland/net-protocol';
 import type { LaunchEntry } from '../../../launch.js';
 import type { ConnectionEvent, NetworkConnection, TimedLinkReport } from '../../../net/connection.js';
 import { rememberFlag } from '../../../net/identity.js';
@@ -39,6 +39,13 @@ import { shownRoom } from './shown-room.js';
 import { type RelayVisit, relayVisit } from './visit.js';
 import { playerWait } from './wait.js';
 
+/** What a player asks for to get into a room. */
+const ROOM_ASKS: ReadonlySet<Extract<ServerMessage, { kind: 'rejected' }>['of']> = new Set([
+  'createRoom',
+  'createRankedRoom',
+  'joinRoom',
+]);
+
 export function networkScreen(
   open: (screen: MenuScreen) => void,
   launch: LaunchEntry,
@@ -64,6 +71,8 @@ export function networkScreen(
   let server: ServerDialog | null = null;
   /** The dialog is open for the server a link named, which is none of the official ones known by then. */
   let offersLinked = false;
+  /** The connection is being made by the dialog, which has the player's word on it until they are in. */
+  let dials = false;
   let tab: NetworkTab = params.get('menu') === RANKING_LINK ? 'ranking' : 'games';
   /** On the screen while its tab is chosen. */
   let ranking: RankingView | null = null;
@@ -75,6 +84,12 @@ export function networkScreen(
   /** Asks for the room the player came to this relay for, once they are out of the room of a finished match that it
    *  put them back into. */
   let leaving: (() => void) | null = null;
+  /** The player took back the room this relay was asked for, whose answer is still to come. */
+  let takenBack = false;
+  /** The seat asked for on the way into the room, which somebody else may have got first. */
+  let arrivalSeat: number | null = null;
+  /** What the relay refused last, for the room as it was then. */
+  let refused = '';
   /** What the player reads once they are in a lobby, or back at the way in. */
   let greeting = '';
   let disposed = false;
@@ -92,6 +107,7 @@ export function networkScreen(
   const closeConnection = (): void => {
     wait.giveUp();
     leaving = null;
+    takenBack = false;
     visit?.release();
     visit?.connection.dispose();
     visit = null;
@@ -103,8 +119,9 @@ export function networkScreen(
     keepOnlinePlace(null);
     closeDialogs();
     room.close();
+    dials = false;
     if (ownServer !== null) openServer(ownServer);
-    notice.tell(`${greeting} ${text}`.trim(), card);
+    notice.tell(card === null ? `${greeting} ${text}`.trim() : greeting, card);
     greeting = '';
     repaint();
     if (server === null) focusView();
@@ -143,6 +160,7 @@ export function networkScreen(
     },
     pings: regions,
     join: (target, password) => void asks.join(target, password),
+    takeBack,
     create: openNewRoom,
     openProfile: showProfile,
     retry: () => goOn(),
@@ -231,13 +249,22 @@ export function networkScreen(
     pings: regions,
     offersRanked: () => play.status() === 'open',
     offersRegions: () => here() !== null,
-    closed() {
-      notice.settle();
-      if (!disposed) repaint();
-    },
+    closed: takeBack,
   });
   element.append(outside, room.element);
 
+  /** Gives up the room the player asked for, if they did, and stays in the lobby. */
+  function takeBack(): void {
+    if (disposed) return;
+    if (wait.busy && room.screen === null) {
+      takenBack = wait.asked;
+      if (leaving !== null) leaving = () => undefined;
+      travels.giveUp();
+      wait.giveUp();
+    }
+    notice.settle();
+    repaint();
+  }
   function openNewRoom(ranked: boolean): void {
     notice.settle();
     newRoom.open(ranked);
@@ -258,6 +285,7 @@ export function networkScreen(
         if (server !== mine) return;
         server = null;
         offersLinked = false;
+        dials = false;
         notice.settle();
         // Closed by the player, who gives the server up unless they are on it.
         if (ownServer !== null && visit?.link.entered !== true) {
@@ -274,6 +302,7 @@ export function networkScreen(
     const mine = server;
     server = null;
     offersLinked = false;
+    dials = false;
     mine?.close();
   }
   function closeDialogs(): void {
@@ -351,7 +380,7 @@ export function networkScreen(
     hall.element.hidden = tab === 'ranking' || !inLobby;
     showRanking(tab === 'ranking' && !inRoom);
     ranking?.refresh();
-    server?.hold(underWay);
+    server?.hold(dials && underWay);
     notice.place(noticeSlot(inLobby, entered));
     head.showTab(tab);
     head.player.update(
@@ -373,7 +402,7 @@ export function networkScreen(
       });
     play.show(!inRoom);
     // The lobby of the official relays is there without this one too.
-    const usable = entered && !wait.busy && (connected || official);
+    const usable = entered && !wait.busy && !takenBack && (connected || official);
     newRoom.enable(usable);
     hall.enable(usable);
     if (!inRoom) {
@@ -383,7 +412,7 @@ export function networkScreen(
     keeper.look();
   }
   function focusView(): void {
-    if (entry.element.hidden) hall.element.focus();
+    if (entry.element.hidden) hall.focus();
     else entry.focus();
   }
   const keeper = lobbyKeeper({
@@ -394,7 +423,7 @@ export function networkScreen(
       return {
         region,
         lost: visit.link.lost,
-        asksPassword: hall.asksPassword || newRoom.isOpen,
+        asks: hall.asksPassword || newRoom.isOpen || server !== null,
       };
     },
     inBackground: (way) => travels.inBackground(way, knownByAccount()),
@@ -467,10 +496,12 @@ export function networkScreen(
       .catch(failed);
   }
 
-  /** Whoever comes into a room comes to play. */
-  function sitDown({ client }: RelayVisit, view: RoomView): void {
-    const seat = seatOnArrival(view, client.nick);
-    if (seat !== null) client.claimSeat(seat);
+  /** Whoever comes into a room comes to play. After a refusal it is the next free seat, if there is another. */
+  function sitDown({ client }: RelayVisit, view: RoomView | null): void {
+    const before = arrivalSeat;
+    const seat = view === null ? null : seatOnArrival(view, client.nick);
+    arrivalSeat = seat === before ? null : seat;
+    if (arrivalSeat !== null) client.claimSeat(arrivalSeat);
   }
 
   function showRoom(current: RelayVisit, view: RoomView): void {
@@ -522,10 +553,27 @@ export function networkScreen(
         break;
       case 'room': {
         if (leaving !== null) break;
+        if (takenBack) {
+          leaving = () => {
+            takenBack = false;
+            repaint();
+          };
+          current.client.leaveRoom();
+          break;
+        }
         const arrives = wait.busy && room.screen === null;
         wait.answered();
+        // The room is another than the one the refusal was about.
+        if (refused !== '') notice.untell(refused);
+        refused = '';
         showRoom(current, message.room);
-        if (arrives) sitDown(current, message.room);
+        if (arrives) {
+          arrivalSeat = null;
+          sitDown(current, message.room);
+        } else if (
+          message.room.members.some(({ nick, seat }) => nick === current.client.nick && seat !== null)
+        )
+          arrivalSeat = null;
         break;
       }
       case 'left':
@@ -556,7 +604,16 @@ export function networkScreen(
           room.mapRefused(relayReasonText(message.reason));
           break;
         }
+        if (takenBack && ROOM_ASKS.has(message.of)) {
+          takenBack = false;
+          repaint();
+          break;
+        }
         const { room: refusedIn } = current.client;
+        if (message.of === 'claimSeat' && arrivalSeat !== null) {
+          sitDown(current, refusedIn);
+          break;
+        }
         if (refusedIn !== null && refusedIn.ranked === undefined && overtakenRefusal(refusedIn, message))
           break;
         room.screen?.rejected(message.of);
@@ -571,7 +628,10 @@ export function networkScreen(
         // A refusal the hall's password field shows stays there, beside what the player retypes.
         if (message.of === 'joinRoom' && hall.joinRefused(message.reason, refusal)) notice.tell('');
         else if (message.of === 'joinRoom' && message.reason.code === 'noRoom') notice.tell(copy.roomGone);
-        else notice.tell(refusal);
+        else {
+          notice.tell(refusal);
+          refused = refusal;
+        }
         // With the way back into that room, where the page that played there is gone.
         if (message.reason.code === 'accountInRoom') void asks.offerMatch(refusal, region?.id);
         break;
@@ -614,6 +674,7 @@ export function networkScreen(
   function giveUpAsking(): void {
     if (wait.moving !== null) return;
     wait.giveUp();
+    takenBack = false;
     visit?.mapRequest.cancel();
   }
   /** The link will not reopen, and a room it led to is gone or out of reach. */
@@ -668,6 +729,7 @@ export function networkScreen(
     travels.giveUp();
     closeConnection();
     ownServer = url;
+    dials = server !== null;
     patchStoredSettings({ netCustomRelayUrl: url });
     notice.tell('');
     try {
@@ -718,7 +780,7 @@ export function networkScreen(
   /** The relay let the player in, or does again after a lost link. */
   function letIn({ link }: RelayVisit): void {
     link.letIn();
-    closeServer();
+    if (dials) closeServer();
     play.relayChanged();
     repaint();
   }
@@ -780,7 +842,8 @@ export function networkScreen(
   });
   return {
     element,
-    escape: (): boolean => room.stepBack() || head.player.close() || entry.stepBack(),
+    escape: (): boolean =>
+      room.stepBack() || head.player.close() || (!entry.element.hidden && entry.stepBack()),
     dispose(): void {
       disposed = true;
       wait.giveUp();

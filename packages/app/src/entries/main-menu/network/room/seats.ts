@@ -182,7 +182,7 @@ export function roomSeats(deps: NetworkRoomDeps) {
         paintPalette(room, seat, lookLocked);
         tribe?.update(seat.tribe ?? civilization ?? 0, lookLocked);
         const now = vacantNow(seat);
-        const chooses = now !== null && permissions.canSetupSeats && vacant.offers(seat);
+        const chooses = now !== null && permissions.creator && vacant.offers(room, seat);
         vacant.root.hidden = !chooses;
         if (chooses) vacant.update(room, seat, false);
         state.hidden = chooses;
@@ -284,7 +284,7 @@ export function roomSeats(deps: NetworkRoomDeps) {
       repaint();
       const hidden = new Set(slotsOf(room)?.flatMap((slot) => (slot.hidden ? [slot.player] : [])));
       arrange(room, hidden);
-      everyVacant.update(room, roomPermissions(room, client.nick, connected).canSetupSeats);
+      everyVacant.update(room, roomPermissions(room, client.nick, connected).creator);
     },
     dispose(): void {
       for (const row of rows.values()) row.dispose();

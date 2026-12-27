@@ -91,7 +91,6 @@ describe('network room permissions', () => {
     expect(roomPermissions(view, 'Ania', true)).toMatchObject({
       canStart: true,
       creator: true,
-      canSetupSeats: true,
     });
     expect(roomPermissions(view, 'Bartek', true)).toMatchObject({
       canStart: false,
@@ -132,7 +131,7 @@ describe('network room permissions', () => {
     }
   });
 
-  it('disables commands after disconnect or start and preserves saved-state seat setup', () => {
+  it('disables commands after disconnect or start, and starts from a save everybody has', () => {
     expect(roomPermissions(room(), 'Ania', false)).toMatchObject({
       interactive: false,
       canStart: false,
@@ -144,7 +143,7 @@ describe('network room permissions', () => {
       ...room(),
       settings: { ...room().settings, initialSave: { fingerprint: 'd'.repeat(64), tick: 20 } },
     };
-    expect(roomPermissions(saved, 'Ania', true)).toMatchObject({ creator: true, canSetupSeats: false });
+    expect(roomPermissions(saved, 'Ania', true)).toMatchObject({ creator: true });
     const verified = {
       ...saved,
       members: saved.members.map((member) => ({
