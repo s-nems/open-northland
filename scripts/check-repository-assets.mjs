@@ -8,6 +8,7 @@ const reviewedBinaryAssets = new Set([
   // The menu's backdrop stills, also the boot card's: Open Northland rendering decoded maps, on the
   // same footing as settlement.webp.
   'packages/client-shell/src/assets/menu-backdrops/arabskie_wyspy.jpg',
+  'packages/client-shell/src/assets/menu-backdrops/armia_na_pustyni.jpg',
   'packages/client-shell/src/assets/menu-backdrops/burza_piaskowa.jpg',
   'packages/client-shell/src/assets/menu-backdrops/czarnoksieznik_z_szeolu.jpg',
   'packages/client-shell/src/assets/menu-backdrops/gringo.jpg',
@@ -26,6 +27,7 @@ const reviewedBinaryAssets = new Set([
   'packages/client-shell/src/assets/menu-backdrops/upadek_krola.jpg',
   'packages/client-shell/src/assets/menu-backdrops/upadek_krola_panorama.jpg',
   'packages/client-shell/src/assets/menu-backdrops/w_sercu_nawalnicy.jpg',
+  'packages/client-shell/src/assets/menu-backdrops/wioska_za_palisada.jpg',
   // The in-game HUD chrome: generated for this project, no original-game input (provenance in the custom
   // art checkout's ui/foundation and ui/mission-book packages, which publish these copies).
   'packages/ui/src/assets/foundation/icons.png',
