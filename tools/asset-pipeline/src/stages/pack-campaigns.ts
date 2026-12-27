@@ -76,6 +76,8 @@ export function campaignMissionMap<
   Shipped extends { readonly documents: ServedMapParts['documents']; readonly index: MapsIndexEntry },
 >(map: Shipped): Shipped {
   const { meta } = map.documents;
+  if (meta.listing.multiplayerOnly === true)
+    throw new Error(`campaign mission ${map.index.id} is a map for several players only`);
   return {
     ...map,
     documents: {

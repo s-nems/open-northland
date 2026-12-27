@@ -55,8 +55,9 @@ export const campaigns = {
   loaded: '已载入战役“{name}”。',
   mapsFailed: '无法载入这些地图：{names}。',
   openKept: '编辑器中打开的地图保持不变。',
+  unsaved: { title: '战役尚未保存', cancel: '重试', confirm: '放弃更改' },
   failure: {
-    changed: '另一个窗口更改了此战役。',
+    changed: '另一个窗口更改了此战役。你最后的更改未保存。',
     full: '空间不足，无法保存战役。',
     failed: '无法保存战役。',
     export: '无法保存文件。',

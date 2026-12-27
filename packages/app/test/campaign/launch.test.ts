@@ -1,8 +1,8 @@
 import { mapSession } from '@open-northland/world/game/match/session-url';
 import { describe, expect, it } from 'vitest';
-import { campaignMissionQuery } from '../../src/campaign/launch.js';
+import { campaignMissionQuery, withPlayedCampaign } from '../../src/campaign/launch.js';
 import { campaignLanguage } from '../../src/campaign/locale.js';
-import { campaignFixture } from '../support/campaign.js';
+import { campaignFixture, madeCampaignFixture } from '../support/campaign.js';
 
 describe('campaign language', () => {
   const campaign = campaignFixture();
@@ -23,6 +23,13 @@ describe('campaign mission launch', () => {
     expect(campaignMissionQuery({ campaign: 'wonder', mapId: 'wonder-1', language: 'eng', tribe: 2 })).toBe(
       '?map=wonder-1&campaign=wonder&missions=on&lang=eng&tribe=2',
     );
+  });
+  it('names a made campaign in a save, which an original map needs no name for', () => {
+    const saved = (campaign?: Parameters<typeof withPlayedCampaign>[1]) =>
+      withPlayedCampaign(new URLSearchParams({ map: 'first' }), campaign).toString();
+    expect(saved(madeCampaignFixture())).toBe('map=first&campaign=made');
+    expect(saved(campaignFixture())).toBe('map=first');
+    expect(saved()).toBe('map=first');
   });
   it('changes only the person seat, leaving the map AI its tribe', () => {
     const roster = [

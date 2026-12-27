@@ -1,7 +1,12 @@
 import type { CampaignStore } from '@open-northland/content/campaign/store';
 import { mapAssetsProblem } from '@open-northland/content/map-source/asset-check';
 import type { CopyStamp } from '@open-northland/editor/io';
-import { type CampaignDocument, type MapAssetFile, readCampaignDocument } from '@open-northland/map-format';
+import {
+  type CampaignDocument,
+  isEditorMapId,
+  type MapAssetFile,
+  readCampaignDocument,
+} from '@open-northland/map-format';
 import {
   type CampaignZipRefusal,
   campaignZip,
@@ -19,8 +24,8 @@ export interface CampaignExport {
   readonly without: readonly string[];
 }
 
-/** Campaign `id` of the store as one file, with the maps the author made; null where it cannot be read.
- *  `ships` tells the maps every copy of the game holds. */
+/** Campaign `id` of the store as one file, with the maps the author made; null where it cannot be read,
+ *  `tooLarge` where no game would read the file back. `ships` tells the maps every copy of the game holds. */
 export async function exportCampaign(
   id: string,
   deps: {
@@ -29,7 +34,7 @@ export async function exportCampaign(
     readonly own: (mapId: string) => boolean;
     readonly ships: (mapId: string) => boolean;
   },
-): Promise<CampaignExport | null> {
+): Promise<CampaignExport | 'tooLarge' | null> {
   const kept = await deps.store.kept(id);
   if (kept === null) return null;
   const read = readCampaignDocument(kept.document);
@@ -42,7 +47,8 @@ export async function exportCampaign(
     if (written?.kind === 'zip') maps.set(map, written.zip);
     else without.push(map);
   }
-  return { zip: campaignZip({ campaign: read.campaign, pictures: kept.pictures, maps }), without };
+  const zip = campaignZip({ campaign: read.campaign, pictures: kept.pictures, maps });
+  return zip.length > MAX_CAMPAIGN_ZIP_BYTES ? 'tooLarge' : { zip, without };
 }
 
 /** How reading a campaign's file ended. */
@@ -82,14 +88,16 @@ export async function importCampaign(file: Blob, deps: CampaignImportDeps): Prom
   const files = new Map<string, MapAssetFile>(pictures);
   if (mapAssetsProblem(campaign.assets, files) !== null) return { kind: 'refused', why: 'damaged' };
   const { campaign: id } = campaign.header;
+  // A slug is a campaign the game ships: a file under one would share its progress.
+  if (!isEditorMapId(id)) return { kind: 'refused', why: 'invalid' };
   const kept = await deps.store.kept(id);
-  let over: number | null = null;
+  let over: CampaignDocument | null = null;
   if (kept !== null) {
     const held = readCampaignDocument(kept.document);
     // A campaign of a newer release stays as it is.
     if (!held.ok) return { kind: 'refused', why: 'newer' };
     if (!(await deps.replaceCampaign(held.campaign))) return { kind: 'cancelled' };
-    over = held.campaign.identity.revision;
+    over = held.campaign;
   }
 
   const copy = maps.size === 0 ? null : deps.copyStamp();

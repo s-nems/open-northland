@@ -11,6 +11,16 @@ export const recommendedTribe = (campaign: Pick<Campaign, 'tribe'>): number =>
 /** The launch parameter that names the campaign a mission is played for. */
 export const CAMPAIGN_PARAM = 'campaign';
 
+/** `search`, the entry a save records, naming the made campaign its world is played for: such a campaign
+ *  is known by its launch alone, where an original's map names its own. */
+export function withPlayedCampaign(
+  search: URLSearchParams,
+  campaign: Pick<Campaign, 'id' | 'campaignId'> | undefined,
+): URLSearchParams {
+  if (campaign !== undefined && campaign.campaignId === undefined) search.set(CAMPAIGN_PARAM, campaign.id);
+  return search;
+}
+
 export interface CampaignMissionLaunch {
   /** The id of the campaign the mission is played for. */
   readonly campaign: string;

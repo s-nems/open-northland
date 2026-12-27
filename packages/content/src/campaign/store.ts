@@ -1,5 +1,10 @@
 import { AssetId } from '@open-northland/data';
-import { type CampaignDocument, type MapAssetFile, readCampaignDocument } from '@open-northland/map-format';
+import {
+  type CampaignDocument,
+  type MapAssetFile,
+  readCampaignDocument,
+  writeCampaignDocument,
+} from '@open-northland/map-format';
 import { inTransaction, openDb } from '@open-northland/platform/idb';
 import { quotaExceeded } from '../map-source/storage.js';
 
@@ -16,7 +21,7 @@ export interface KeptCampaign {
   readonly pictures: ReadonlyMap<AssetId, MapAssetFile>;
 }
 
-/** How a write ended: stored, refused because the held campaign is not at the revision it was made over,
+/** How a write ended: stored, refused because the held campaign is not the one it was made over,
  *  refused for want of room, or failed otherwise. */
 export type CampaignPut = 'stored' | 'changed' | 'full' | 'failed';
 
@@ -26,12 +31,14 @@ export type CampaignPut = 'stored' | 'changed' | 'full' | 'failed';
  */
 export interface CampaignStore {
   list(): Promise<CampaignShelf>;
-  /** Stores `campaign` with the `pictures` its document lists; one held already may be left out. `over`
-   *  is the revision the held campaign must stand at, null where none may be held. Never rejects. */
+  /** Stores `campaign` with the `pictures` its document lists; one held already may be left out, and a
+   *  campaign with one neither brought nor held is refused as failed. `over` is the campaign the store must
+   *  hold, as it was read or written last, null where none may be held: two copies of one campaign may share
+   *  a revision. Never rejects. */
   put(
     campaign: CampaignDocument,
     pictures: ReadonlyMap<AssetId, MapAssetFile>,
-    over: number | null,
+    over: CampaignDocument | null,
   ): Promise<CampaignPut>;
   picture(campaign: string, asset: AssetId): Promise<MapAssetFile | null>;
   /** Campaign `id` as it is stored, read by this build or not; null for one the store does not hold. */
@@ -56,12 +63,11 @@ async function inCampaigns<T>(mode: IDBTransactionMode, run: (txn: IDBTransactio
 /** Every picture key of campaign `id`: an array sorts after any string. */
 const picturesOf = (id: string): IDBKeyRange => IDBKeyRange.bound([id], [id, []]);
 
-/** The revision a stored document stands at: null where none is held, NaN, which no write expects, for
- *  one this build does not read. */
-function heldRevision(stored: unknown): number | null {
-  if (stored === undefined) return null;
+/** Whether the store holds `over`, null for no campaign at all; never for one this build does not read. */
+function holds(stored: unknown, over: CampaignDocument | null): boolean {
+  if (stored === undefined || over === null) return stored === undefined && over === null;
   const read = readCampaignDocument(stored);
-  return read.ok ? read.campaign.identity.revision : Number.NaN;
+  return read.ok && writeCampaignDocument(read.campaign) === writeCampaignDocument(over);
 }
 
 function storedPicture(stored: Partial<MapAssetFile> | undefined): MapAssetFile | null {
@@ -92,26 +98,31 @@ function browserCampaignStore(): CampaignStore {
       return { campaigns, unread };
     },
     async put(campaign, pictures, over) {
-      const { campaign: id } = campaign.header;
+      const { campaign: campaignId } = campaign.header;
       let changed = false;
       try {
         await inCampaigns('readwrite', (txn) => {
           const documents = txn.objectStore(DOCUMENTS);
-          const held = documents.get(id);
+          const held = documents.get(campaignId);
           held.onsuccess = () => {
-            changed = heldRevision(held.result) !== over;
+            changed = !holds(held.result, over);
             if (changed) return;
-            documents.put(campaign, id);
+            documents.put(campaign, campaignId);
             const files = txn.objectStore(PICTURES);
             const listed = new Set<string>(campaign.assets.map((asset) => asset.id));
-            const stored = files.getAllKeys(picturesOf(id));
+            const stored = files.getAllKeys(picturesOf(campaignId));
             stored.onsuccess = () => {
-              for (const key of stored.result)
-                if (Array.isArray(key) && !listed.has(String(key[1]))) files.delete(key);
+              const kept = new Set(stored.result.map((key) => (Array.isArray(key) ? String(key[1]) : '')));
+              // A document whose picture is nowhere would never open whole again: nothing of it is written.
+              if ([...listed].some((id) => !kept.has(id) && !pictures.has(id))) {
+                txn.abort();
+                return;
+              }
+              for (const id of kept) if (!listed.has(id)) files.delete([campaignId, id]);
             };
             // A view of a larger buffer would be stored with all of it.
             for (const [asset, { type, bytes }] of pictures)
-              if (listed.has(asset)) files.put({ type, bytes: bytes.slice() }, [id, asset]);
+              if (listed.has(asset)) files.put({ type, bytes: bytes.slice() }, [campaignId, asset]);
           };
         });
         return changed ? 'changed' : 'stored';

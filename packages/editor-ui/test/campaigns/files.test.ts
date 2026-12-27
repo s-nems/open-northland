@@ -11,13 +11,14 @@ import { MADE, PACK, SAVED } from '../save/support.js';
 
 const FIRST = '3f2a1b0c-9d8e-4f7a-8b6c-5d4e3f2a1b0c';
 const SECOND = '0c1b2a3f-4e5d-4c6b-9a8f-7e9d0c1b2a3f';
+const NORTH = '7c6b5a49-3827-4160-9f8e-7d6c5b4a3928';
 const SHIPPED = 'saracen_1';
 const CATALOGUE = 'from_the_catalogue';
 
 const campaign: CampaignDocument = [FIRST, SECOND, SHIPPED].reduce(
   withMission,
   newCampaign({
-    id: 'north',
+    id: NORTH,
     made: MADE,
     language: 'pol',
     title: 'Wyprawa',
@@ -92,7 +93,7 @@ describe('a campaign’s file', () => {
 
   it('brings the author’s maps, and names the missions another device will lack', async () => {
     await store.put(withMission(campaign, CATALOGUE), new Map(), null);
-    const written = await exportCampaign('north', {
+    const written = await exportCampaign(NORTH, {
       store,
       worker: {
         exportZip: async (map) => (map === FIRST ? { kind: 'zip', zip: zipOf(map) } : { kind: 'failed' }),
@@ -100,9 +101,10 @@ describe('a campaign’s file', () => {
       own: (map) => map === FIRST || map === SECOND,
       ships: (map) => map === SHIPPED,
     });
-    expect(written?.without).toEqual([SECOND, CATALOGUE]);
-    const read = written && (await readCampaignZip(written.zip));
-    expect(read?.ok && [...read.maps.keys()]).toEqual([FIRST]);
+    if (written === null || written === 'tooLarge') throw new Error('not written');
+    expect(written.without).toEqual([SECOND, CATALOGUE]);
+    const read = await readCampaignZip(written.zip);
+    expect(read.ok && [...read.maps.keys()]).toEqual([FIRST]);
   });
 
   it('takes new maps and asks once about the differing ones, leaving an identical map alone', async () => {
@@ -137,6 +139,14 @@ describe('a campaign’s file', () => {
     expect((await store.list()).campaigns).toEqual([mine]);
     await importCampaign(file(), deps(worker, { replaceCampaign: async () => true }));
     expect((await store.list()).campaigns).toEqual([campaign]);
+  });
+
+  it('refuses a file under the id of a campaign the game ships, whose progress it would share', async () => {
+    const { reads, worker } = library(taken);
+    const disguised = { ...campaign, header: { ...campaign.header, campaign: 'asgard' } };
+    expect(await importCampaign(file(disguised), deps(worker))).toEqual({ kind: 'refused', why: 'invalid' });
+    expect(reads).toEqual([]);
+    expect((await store.list()).campaigns).toEqual([]);
   });
 
   it('refuses a file that is no campaign without touching the library', async () => {

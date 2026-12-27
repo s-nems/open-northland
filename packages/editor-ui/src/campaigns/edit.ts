@@ -16,7 +16,16 @@ import {
   type MapAssetFile,
 } from '@open-northland/map-format';
 import { GLYPH } from '@open-northland/ui/icons';
-import { button, element, setDisabled, setHidden, setValue, write } from '@open-northland/ui/parts/dom';
+import {
+  button,
+  element,
+  isDisabled,
+  setChildren,
+  setDisabled,
+  setHidden,
+  setValue,
+  write,
+} from '@open-northland/ui/parts/dom';
 import { dropdownControl } from '@open-northland/ui/parts/dropdown';
 import { quietTextField } from '@open-northland/ui/parts/text-field';
 import { iconButton, REMOVING } from '../controls/icon-button.js';
@@ -73,10 +82,15 @@ export function createCampaignForm(deps: CampaignFormDeps): {
   const own = words.campaigns;
   let { language } = deps;
   let ended = false;
-  /** Object URLs of the campaign's pictures by asset id. */
-  const urls = new Map<AssetId, string>();
-  const urlOf = (file: MapAssetFile): string =>
-    URL.createObjectURL(new Blob([file.bytes.slice()], { type: file.type }));
+  /** The campaign's pictures by asset id, each with its object URL. They stay while the form lives: a save
+   *  drops from the store the ones the campaign shows no more, and the author may take one back. */
+  const files = new Map<AssetId, { readonly file: MapAssetFile; readonly url: string }>();
+  const keepFile = (id: AssetId, file: MapAssetFile): string => {
+    const url =
+      files.get(id)?.url ?? URL.createObjectURL(new Blob([file.bytes.slice()], { type: file.type }));
+    files.set(id, { file, url });
+    return url;
+  };
   const change = (next: CampaignDocument, picture?: { id: AssetId; file: MapAssetFile }): void => {
     saver.change(next, picture);
     draw();
@@ -90,14 +104,27 @@ export function createCampaignForm(deps: CampaignFormDeps): {
   const fields = element('div', 'editor-campaigns__fields');
   root.append(map.element, fields);
 
-  const field = (label: string, max: number, changed: (text: string) => void): HTMLInputElement => {
+  /** Takes what `input` holds at every key, so no words wait for the focus to leave; once it does, `settle`
+   *  shows them as the campaign took them. */
+  const takesWords = (
+    input: HTMLInputElement,
+    typed: (text: string) => CampaignDocument,
+    settle: () => void,
+  ): void => {
+    input.addEventListener('input', () => {
+      saver.change(typed(input.value));
+      map.missions(saver.campaign.missions, missionName);
+    });
+    input.addEventListener('change', settle);
+  };
+  const field = (label: string, max: number, typed: (text: string) => CampaignDocument): HTMLInputElement => {
     const holder = element('label', 'editor-campaigns__field');
     const caption = element('span', '');
     write(caption, label);
     const input = quietTextField(element('input', 'editor-textfield'));
     input.type = 'text';
     input.maxLength = max;
-    input.addEventListener('change', () => changed(input.value));
+    takesWords(input, typed, () => drawWords());
     holder.append(caption, input);
     fields.append(holder);
     return input;
@@ -115,8 +142,8 @@ export function createCampaignForm(deps: CampaignFormDeps): {
   });
   languages.root.classList.add('on-res-field');
   fields.append(languages.root);
-  const title = field(own.name, MAX_TITLE_CHARS, (text) => change(titled(saver.campaign, language, text)));
-  const author = field(own.author, MAX_AUTHOR_CHARS, (text) => change(authored(saver.campaign, text)));
+  const title = field(own.name, MAX_TITLE_CHARS, (text) => titled(saver.campaign, language, text));
+  const author = field(own.author, MAX_AUTHOR_CHARS, (text) => authored(saver.campaign, text));
 
   /** A button that takes a picture file and hands its asset to `take`. */
   const upload = (
@@ -129,7 +156,9 @@ export function createCampaignForm(deps: CampaignFormDeps): {
     input.hidden = true;
     const press = button('on-button');
     write(press, label);
-    press.addEventListener('click', () => input.click());
+    press.addEventListener('click', () => {
+      if (!isDisabled(press)) input.click();
+    });
     input.addEventListener('change', () => {
       const [file] = input.files ?? [];
       input.value = '';
@@ -144,7 +173,7 @@ export function createCampaignForm(deps: CampaignFormDeps): {
         }
         const { type, bytes, width, height } = outcome.upload;
         const id = assetIdOf(bytes);
-        if (!urls.has(id)) urls.set(id, urlOf({ type, bytes }));
+        keepFile(id, { type, bytes });
         change(take({ id, type, bytes: bytes.length, width, height }), { id, file: { type, bytes } });
       });
     });
@@ -168,7 +197,10 @@ export function createCampaignForm(deps: CampaignFormDeps): {
     onPick: (id) => {
       const { campaign } = saver;
       if (id !== OWN_PICTURE) change({ ...campaign, picture: { kind: 'game', campaign: id } });
-      else if (lastOwn !== null) change(withOwnPicture(campaign, lastOwn));
+      else if (lastOwn !== null) {
+        const file = files.get(lastOwn.id)?.file;
+        change(withOwnPicture(campaign, lastOwn), file && { id: lastOwn.id, file });
+      }
     },
   });
   pictures.root.classList.add('on-res-field');
@@ -193,6 +225,7 @@ export function createCampaignForm(deps: CampaignFormDeps): {
   write(addLabel, own.add);
   add.append(addLabel);
   add.addEventListener('click', () => {
+    if (isDisabled(add)) return;
     const held = new Set(saver.campaign.missions.map((mission) => mission.map));
     pickCampaignMap({
       words,
@@ -204,61 +237,75 @@ export function createCampaignForm(deps: CampaignFormDeps): {
   });
   fields.append(heading, list, add);
 
-  const missionRow = (mission: Mission, index: number, count: number): HTMLElement => {
+  /** The rows by map id, kept as the campaign changes, so a press or the keyboard on one stays. */
+  const rows = new Map<string, { readonly item: HTMLElement; draw(mission: Mission, index: number): void }>();
+  const missionRow = (mapId: string) => {
     const item = element('li', 'editor-campaigns__mission');
-    item.dataset.mapId = mission.map;
+    item.dataset.mapId = mapId;
     const number = element('b', '');
-    write(number, String(index + 1));
     const input = quietTextField(element('input', 'editor-textfield'));
     input.type = 'text';
     input.maxLength = MAX_TITLE_CHARS;
-    input.placeholder = mapName(mission.map);
-    input.setAttribute('aria-label', formatMessage(own.missionName, { number: index + 1 }));
-    setValue(input, mission.title?.[language] ?? '');
-    input.addEventListener('change', () =>
-      change(missionTitled(saver.campaign, mission.map, language, input.value)),
+    input.placeholder = mapName(mapId);
+    takesWords(
+      input,
+      (text) => missionTitled(saver.campaign, mapId, language, text),
+      () => drawMissions(),
     );
-    const step = (glyph: string, label: string, by: -1 | 1, blocked: boolean): HTMLButtonElement => {
+    const step = (glyph: string, label: string, by: -1 | 1): HTMLButtonElement => {
       const press = iconButton(glyph, label);
       press.dataset.step = String(by);
-      setDisabled(press, blocked);
       press.addEventListener('click', () => {
-        change(reordered(saver.campaign, mission.map, by));
-        list
-          .querySelector<HTMLElement>(`[data-map-id="${CSS.escape(mission.map)}"] [data-step="${by}"]`)
-          ?.focus();
+        if (isDisabled(press)) return;
+        change(reordered(saver.campaign, mapId, by));
+        press.focus();
       });
       return press;
     };
+    const up = step(EARLIER, own.up, -1);
+    const down = step(LATER, own.down, 1);
     const drop = iconButton(GLYPH.bin, own.drop, REMOVING);
     drop.addEventListener('click', () => {
-      change(withoutMission(saver.campaign, mission.map));
+      change(withoutMission(saver.campaign, mapId));
       add.focus();
     });
-    item.append(
-      number,
-      input,
-      step(EARLIER, own.up, -1, index === 0),
-      step(LATER, own.down, 1, index === count - 1),
-      drop,
-    );
-    if (!maps.has(mission.map)) item.append(noteLine(own.missing));
-    return item;
+    item.append(number, input, up, down, drop);
+    if (!maps.has(mapId)) item.append(noteLine(own.missing));
+    return {
+      item,
+      draw(mission: Mission, index: number): void {
+        write(number, String(index + 1));
+        input.setAttribute('aria-label', formatMessage(own.missionName, { number: index + 1 }));
+        setValue(input, mission.title?.[language] ?? '');
+        setDisabled(up, index === 0);
+        setDisabled(down, index === saver.campaign.missions.length - 1);
+      },
+    };
   };
+  function drawMissions(): void {
+    const { missions } = saver.campaign;
+    const items = missions.map((mission, index) => {
+      const row = rows.get(mission.map) ?? missionRow(mission.map);
+      rows.set(mission.map, row);
+      row.draw(mission, index);
+      return row.item;
+    });
+    setChildren(list, items);
+    map.missions(missions, missionName);
+    setDisabled(add, missions.length >= MAX_CAMPAIGN_MISSIONS);
+  }
 
   /** Shows picture `id` through `show` once it is read, its URL kept while the form lives. */
   const showAsset = (id: AssetId, show: (url: string) => void): void => {
-    const url = urls.get(id);
-    if (url !== undefined) {
-      show(url);
+    const kept = files.get(id);
+    if (kept !== undefined) {
+      show(kept.url);
       return;
     }
     void deps.store.picture(saver.campaign.header.campaign, id).then(
       (file) => {
         if (ended || file === null) return;
-        const read = urls.get(id) ?? urlOf(file);
-        urls.set(id, read);
-        show(read);
+        show(keepFile(id, file));
       },
       () => undefined,
     );
@@ -287,12 +334,16 @@ export function createCampaignForm(deps: CampaignFormDeps): {
     );
   };
 
-  function draw(): void {
+  function drawWords(): void {
     const { campaign } = saver;
-    languages.setActive(language);
     setValue(title, campaign.title[language] ?? '');
     title.placeholder = campaign.title[campaign.language] ?? '';
     setValue(author, campaign.author?.name ?? '');
+  }
+  function draw(): void {
+    const { campaign } = saver;
+    languages.setActive(language);
+    drawWords();
     drawPicture(campaign);
     const logo = campaign.logo?.[language];
     setHidden(logoShown, logo === undefined);
@@ -301,10 +352,7 @@ export function createCampaignForm(deps: CampaignFormDeps): {
       showAsset(logo, (url) => {
         logoShown.src = url;
       });
-    const { missions } = campaign;
-    list.replaceChildren(...missions.map((mission, index) => missionRow(mission, index, missions.length)));
-    map.missions(missions, missionName);
-    setDisabled(add, missions.length >= MAX_CAMPAIGN_MISSIONS);
+    drawMissions();
   }
   draw();
 
@@ -312,8 +360,8 @@ export function createCampaignForm(deps: CampaignFormDeps): {
     element: root,
     dispose() {
       ended = true;
-      for (const url of urls.values()) URL.revokeObjectURL(url);
-      urls.clear();
+      for (const { url } of files.values()) URL.revokeObjectURL(url);
+      files.clear();
     },
   };
 }

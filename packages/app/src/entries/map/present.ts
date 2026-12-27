@@ -60,7 +60,7 @@ import { terrainColourOption } from '@open-northland/world-view/runtime/world/bo
 import { bindLookGrowth, rememberedLooks, showLooks } from '@open-northland/world-view/runtime/world/sheet';
 import { worldCanShowNight } from '@open-northland/world-view/script/tints';
 import { loadCampaigns, playedCampaign } from '../../campaign/catalog.js';
-import { CAMPAIGN_PARAM } from '../../campaign/launch.js';
+import { CAMPAIGN_PARAM, withPlayedCampaign } from '../../campaign/launch.js';
 import { rulesReadoutSource } from '../../hud/match-rules/model.js';
 import { swapToEntry } from '../../launch.js';
 import { bindStaticLayer } from '../../view/map-objects/static-layer.js';
@@ -457,7 +457,10 @@ export async function presentMapWorld(
     ...(subMap === null ? {} : { subMapTitle: subMap.title }),
     worldSeed: hosted.seed,
     saveEntrySearch: formatSearch(
-      withSubMapParam(sessionSearch(session, script === null ? [] : mapLobbySlots(script)), subMapId),
+      withPlayedCampaign(
+        withSubMapParam(sessionSearch(session, script === null ? [] : mapLobbySlots(script)), subMapId),
+        campaign,
+      ),
     ),
     introAtStart: runtime.introAtStart && host.missions === undefined,
     // A sub-map plays its own music, and names itself by its title and description, not the map's

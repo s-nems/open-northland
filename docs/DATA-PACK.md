@@ -297,7 +297,7 @@ takes the map out of the free play lists. The campaign's languages are those eve
 
 The run fails for any other file in the folder, a zip the reader refuses, a file named after another id, a
 UUID id, a zip that carries maps, a campaign without a mission, a mission the pack does not ship or joins
-into another map as a sub-map, and an own picture without `frame.png`.
+into another map as a sub-map, a mission for several players only, and an own picture without `frame.png`.
 
 ## Ground patterns
 

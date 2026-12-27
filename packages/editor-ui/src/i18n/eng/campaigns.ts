@@ -55,8 +55,9 @@ export const campaigns = {
   loaded: 'Loaded the campaign "{name}".',
   mapsFailed: 'These maps could not be loaded: {names}.',
   openKept: 'The map open in the editor stays as it is.',
+  unsaved: { title: 'The campaign is not saved', cancel: 'Try again', confirm: 'Discard changes' },
   failure: {
-    changed: 'Another window changed this campaign.',
+    changed: 'Another window changed this campaign. Your last change was not saved.',
     full: 'There is no room left to save the campaign.',
     failed: 'The campaign could not be saved.',
     export: 'The file could not be saved.',

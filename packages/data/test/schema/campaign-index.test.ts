@@ -75,6 +75,10 @@ describe('campaign index', () => {
     };
     const index = { version: 4, frame: '/campaigns/frame.png', campaigns: [made] };
     expect(CampaignIndex.safeParse(index).success).toBe(true);
+    const twin = { ...made, id: 'twin', order: 3 };
+    expect(CampaignIndex.safeParse({ ...index, campaigns: [campaign, made, twin] }).success).toBe(false);
+    const beside = { ...index, campaigns: [{ ...campaign, id: 'first', order: 1 }, made, twin] };
+    expect(CampaignIndex.safeParse(beside).success).toBe(true);
     expect(CampaignIndex.safeParse({ ...index, frame: undefined }).success).toBe(false);
     expect(Campaign.safeParse({ ...made, maps: campaign.maps }).success).toBe(false);
     expect(Campaign.safeParse({ ...campaign, maps: [{ id: 'wonder-1' }] }).success).toBe(false);

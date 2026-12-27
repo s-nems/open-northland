@@ -9,7 +9,7 @@ import { MAP_TEXT_LANGUAGES, type MapTextLanguage } from '@open-northland/data';
 import type { CopyStamp } from '@open-northland/editor/io';
 import { countText, currentLocale, formatMessage, mapTextLanguage } from '@open-northland/i18n';
 import type { CampaignDocument } from '@open-northland/map-format';
-import { button, element, setDisabled, setHidden, write } from '@open-northland/ui/parts/dom';
+import { button, element, isDisabled, setDisabled, setHidden, write } from '@open-northland/ui/parts/dom';
 import { type EditorDialog, openEditorDialog } from '../controls/dialog.js';
 import { keyboardBackToOpener } from '../controls/keyboard-back.js';
 import { noteLine } from '../controls/note.js';
@@ -63,8 +63,8 @@ export function openCampaigns(deps: CampaignsDeps): { close(): void } {
     scale: deps.scale(),
     closed: () => {
       ended = true;
-      // The store is the page's, so a change still resting is written after the window went.
-      void saver?.settled();
+      if (saver === null) window.removeEventListener('beforeunload', holdPage);
+      else void keepUnsaved(saver);
       form?.dispose();
       uploads.dispose();
       toasts.dispose();
@@ -72,6 +72,26 @@ export function openCampaigns(deps: CampaignsDeps): { close(): void } {
     },
   });
   dialog.element.classList.add('editor-campaigns');
+  /** The page asks before it goes while the campaign holds a change the store does not. */
+  function holdPage(event: BeforeUnloadEvent): void {
+    if (saver?.unsaved !== true) return;
+    void saver.settled();
+    event.preventDefault();
+  }
+  window.addEventListener('beforeunload', holdPage);
+  /** Writes what the closed window left unsaved. A write the store refuses is tried again until the author
+   *  lets the changes go; over another window's campaign none can go in, so the author is only told. */
+  async function keepUnsaved(closing: CampaignSaver): Promise<void> {
+    while (!(await closing.settled())) {
+      const refusal = closing.refusal ?? 'failed';
+      if (refusal === 'changed') {
+        tell(own.unsaved.title, own.failure.changed);
+        break;
+      }
+      if (await ask(own.unsaved, own.failure[refusal], true)) break;
+    }
+    window.removeEventListener('beforeunload', holdPage);
+  }
   const toasts = createToasts(dialog.window);
   const say = (text: string): void => {
     if (!ended) toasts.show(text);
@@ -105,6 +125,13 @@ export function openCampaigns(deps: CampaignsDeps): { close(): void } {
       });
       asked.body.append(noteLine(text));
     });
+
+  const tell = (title: string, text: string): void => {
+    const back = keyboardBackToOpener();
+    openEditorDialog({ title, width: QUESTION_WIDTH, scale: deps.scale(), closed: back }).body.append(
+      noteLine(text),
+    );
+  };
 
   const press = (label: string, primary: boolean, run: () => void): HTMLButtonElement => {
     const control = button(primary ? 'on-button on-button--primary' : 'on-button');
@@ -187,6 +214,7 @@ export function openCampaigns(deps: CampaignsDeps): { close(): void } {
         ships: (map) => maps.get(map)?.ships === true,
       });
       if (written === null) return say(own.failure.export);
+      if (written === 'tooLarge') return say(own.failure.tooLarge);
       const held = (await store.list()).campaigns.find(({ header }) => header.campaign === id);
       const file = fittedFileName(held === undefined ? '' : nameOf(held), own.unnamed, (stem) =>
         formatMessage(CAMPAIGN_FILE, { name: stem }),
@@ -287,7 +315,9 @@ export function openCampaigns(deps: CampaignsDeps): { close(): void } {
     input.accept = '.zip,application/zip';
     input.hidden = true;
     const start = press(own.create, true, () => void create());
-    const load = press(own.load, false, () => input.click());
+    const load = press(own.load, false, () => {
+      if (!isDisabled(load)) input.click();
+    });
     input.addEventListener('change', () => {
       const [file] = input.files ?? [];
       input.value = '';

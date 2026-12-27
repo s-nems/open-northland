@@ -55,8 +55,14 @@ export const campaigns = {
   loaded: 'Kampagne „{name}“ geladen.',
   mapsFailed: 'Diese Karten konnten nicht geladen werden: {names}.',
   openKept: 'Die im Editor geöffnete Karte bleibt unverändert.',
+  unsaved: {
+    title: 'Die Kampagne ist nicht gespeichert',
+    cancel: 'Erneut versuchen',
+    confirm: 'Änderungen verwerfen',
+  },
   failure: {
-    changed: 'Ein anderes Fenster hat diese Kampagne geändert.',
+    changed:
+      'Ein anderes Fenster hat diese Kampagne geändert. Deine letzte Änderung wurde nicht gespeichert.',
     full: 'Es ist kein Platz mehr, um die Kampagne zu speichern.',
     failed: 'Die Kampagne konnte nicht gespeichert werden.',
     export: 'Die Datei konnte nicht gespeichert werden.',

@@ -127,14 +127,19 @@ describe('campaigns the pack carries in the campaign format', () => {
     await put(campaign);
     expect([...packCampaignMissions(await read())]).toEqual(['saracen_1', 'saracen_2']);
     const text = committedMap().texts.get('.meta.json');
-    const meta = MetaDocument.parse(JSON.parse(text ?? ''));
+    const committed = MetaDocument.parse(JSON.parse(text ?? ''));
+    const { multiplayerOnly: _, ...listing } = committed.listing;
+    const meta: MetaDocument = { ...committed, listing };
     expect(meta.header.map).toBe(COMMITTED_MAP_ID);
-    const mission = campaignMissionMap({
-      documents: { meta } as Parameters<typeof campaignMissionMap>[0]['documents'],
+    const shipped = (own: MetaDocument) => ({
+      documents: { meta: own } as Parameters<typeof campaignMissionMap>[0]['documents'],
       index: row(COMMITTED_MAP_ID, undefined),
     });
+    const mission = campaignMissionMap(shipped(meta));
     expect(mission.documents.meta.listing.types).toEqual(['campaign']);
     expect(mission.index.mapTypes).toHaveLength(1);
     expect(mission.index.mapTypes).not.toEqual([2]);
+    const versus = { ...meta, listing: { ...meta.listing, multiplayerOnly: true as const } };
+    expect(() => campaignMissionMap(shipped(versus))).toThrow('several players only');
   });
 });

@@ -59,8 +59,9 @@ export const campaigns = {
   loaded: 'Campagna «{name}» caricata.',
   mapsFailed: 'Impossibile caricare queste mappe: {names}.',
   openKept: 'La mappa aperta nell’editor resta com’è.',
+  unsaved: { title: 'La campagna non è salvata', cancel: 'Riprova', confirm: 'Scarta le modifiche' },
   failure: {
-    changed: 'Un’altra finestra ha modificato questa campagna.',
+    changed: 'Un’altra finestra ha modificato questa campagna. La tua ultima modifica non è stata salvata.',
     full: 'Non c’è più spazio per salvare la campagna.',
     failed: 'Impossibile salvare la campagna.',
     export: 'Impossibile salvare il file.',

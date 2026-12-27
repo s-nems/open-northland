@@ -2,8 +2,8 @@ import type { Campaign } from '@open-northland/data';
 import type { MissionScript } from '@open-northland/sim';
 import { opensByWinning } from './progress.js';
 
-/** Whether a win leads the script to end the map: a mission that wins, or one it switches on in turn, exits.
- *  An exit only a defeat switches on is none, as community maps often have. */
+/** Whether a win leads the script to end the map: a mission that wins, or one it switches on in turn, exits
+ *  with a film or without. An exit only a defeat switches on is none, as community maps often have. */
 function winExits(script: MissionScript | undefined): boolean {
   const missions = script?.missions ?? [];
   const led = new Set(
@@ -14,7 +14,7 @@ function winExits(script: MissionScript | undefined): boolean {
   // A set visits what is added while it is walked, each mission once.
   for (const index of led)
     for (const result of missions[index]?.results ?? []) {
-      if (result.opcode === 'Exit') return true;
+      if (result.opcode === 'Exit' || result.opcode === 'Mission quit and play video') return true;
       if (result.opcode === 'ActivateMission') led.add(result.missionIndex);
     }
   return false;

@@ -19,8 +19,12 @@ const made = newCampaign({
 function setup(held: boolean, answers: CampaignPut[] = []) {
   const puts: { title: string | undefined; revision: number; over: number | null }[] = [];
   const store = {
-    put: async (campaign: CampaignDocument, _pictures: unknown, over: number | null) => {
-      puts.push({ title: campaign.title.pol, revision: campaign.identity.revision, over });
+    put: async (campaign: CampaignDocument, _pictures: unknown, over: CampaignDocument | null) => {
+      puts.push({
+        title: campaign.title.pol,
+        revision: campaign.identity.revision,
+        over: over?.identity.revision ?? null,
+      });
       return answers.shift() ?? 'stored';
     },
   } as unknown as CampaignStore;
@@ -63,6 +67,8 @@ it('says a refused write and holds the change until one succeeds', async () => {
   saver.change(titled(saver.campaign, 'pol', 'B'));
   expect(await saver.settled()).toBe(false);
   expect(wrote).toHaveBeenLastCalledWith('full');
+  expect([saver.unsaved, saver.refusal]).toEqual([true, 'full']);
   expect(await saver.settled()).toBe(true);
+  expect([saver.unsaved, saver.refusal]).toEqual([false, null]);
   expect(puts.map(({ over }) => over)).toEqual([1, 1]);
 });

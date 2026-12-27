@@ -148,8 +148,11 @@ export const CampaignIndex = z
       ids.add(campaign.id);
       if (orders.has(campaign.order)) ctx.addIssue({ code: 'custom', message: 'Duplicate campaign order' });
       orders.add(campaign.order);
+      // A script names an original's map by number, so it has one campaign; a made campaign may share its maps.
+      if (campaign.campaignId === undefined) continue;
       for (const map of campaign.maps) {
-        if (maps.has(map.id)) ctx.addIssue({ code: 'custom', message: 'Map belongs to multiple campaigns' });
+        if (maps.has(map.id))
+          ctx.addIssue({ code: 'custom', message: 'Map belongs to multiple original campaigns' });
         maps.add(map.id);
       }
     }

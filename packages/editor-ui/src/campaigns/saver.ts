@@ -12,6 +12,10 @@ export interface CampaignSaver {
   readonly campaign: CampaignDocument;
   /** Takes the changed campaign, with the file of a picture it brings. */
   change(next: CampaignDocument, picture?: { readonly id: AssetId; readonly file: MapAssetFile }): void;
+  /** Whether the campaign holds a change the store does not. */
+  readonly unsaved: boolean;
+  /** How the last write was refused; null after one that went in. */
+  readonly refusal: Exclude<CampaignPut, 'stored'> | null;
   /** Saves what is not saved yet; whether the store holds the campaign as it stands. */
   settled(): Promise<boolean>;
 }
@@ -31,13 +35,15 @@ export function createCampaignSaver(deps: {
   const pictures = new Map<AssetId, MapAssetFile>();
   let timer: ReturnType<typeof setTimeout> | null = null;
   let writing: Promise<void> = Promise.resolve();
+  let refusal: Exclude<CampaignPut, 'stored'> | null = null;
 
   const write = async (): Promise<void> => {
     if (campaign === stored) return;
     const taken = campaign;
     const next = stored === null ? taken : saved(taken, deps.stamp());
     const brought = new Map(pictures);
-    const outcome = await deps.store.put(next, brought, stored?.identity.revision ?? null);
+    const outcome = await deps.store.put(next, brought, stored);
+    refusal = outcome === 'stored' ? null : outcome;
     if (outcome === 'stored') {
       stored = next;
       for (const id of brought.keys()) pictures.delete(id);
@@ -55,6 +61,12 @@ export function createCampaignSaver(deps: {
   return {
     get campaign() {
       return campaign;
+    },
+    get unsaved() {
+      return campaign !== stored;
+    },
+    get refusal() {
+      return refusal;
     },
     change(next, picture) {
       if (next === campaign) return;

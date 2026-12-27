@@ -55,8 +55,9 @@ export const campaigns = {
   loaded: 'Wczytano kampanię „{name}”.',
   mapsFailed: 'Nie udało się wczytać map: {names}.',
   openKept: 'Mapa otwarta w edytorze została bez zmian.',
+  unsaved: { title: 'Kampania nie jest zapisana', cancel: 'Spróbuj ponownie', confirm: 'Porzuć zmiany' },
   failure: {
-    changed: 'Inne okno zmieniło tę kampanię.',
+    changed: 'Inne okno zmieniło tę kampanię. Twoja ostatnia zmiana nie została zapisana.',
     full: 'Brakuje miejsca, żeby zapisać kampanię.',
     failed: 'Nie udało się zapisać kampanii.',
     export: 'Nie udało się zapisać pliku.',
