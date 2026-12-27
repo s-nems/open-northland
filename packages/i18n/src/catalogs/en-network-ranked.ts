@@ -90,7 +90,7 @@ export const enNetworkRanked = {
     closes: 'The room closes by itself after a few minutes.',
     toHall: 'Back to the games',
   },
-  reloaded: 'Reloading the page took you out of the room. You can join it again.',
+  reloaded: 'Reloading the page took you out of the room.',
   chat: {
     title: 'Chat',
     hint: 'Everyone sees the messages, for two weeks.',

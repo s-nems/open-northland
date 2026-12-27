@@ -89,7 +89,7 @@ export const chtNetworkRanked = {
     closes: '房間會在幾分鐘後自動關閉。',
     toHall: '返回遊戲列表',
   },
-  reloaded: '重新整理頁面後你已離開房間。可以重新加入。',
+  reloaded: '重新整理頁面後你已離開房間。',
   chat: {
     title: '聊天',
     hint: '所有人都看得到訊息，保留兩週。',

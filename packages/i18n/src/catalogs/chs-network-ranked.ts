@@ -89,7 +89,7 @@ export const chsNetworkRanked = {
     closes: '房间会在几分钟后自动关闭。',
     toHall: '返回游戏列表',
   },
-  reloaded: '刷新页面后你已离开房间。可以重新加入。',
+  reloaded: '刷新页面后你已离开房间。',
   chat: {
     title: '聊天',
     hint: '所有人都能看到消息，保留两周。',

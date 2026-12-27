@@ -91,7 +91,7 @@ export const itNetworkRanked = {
     closes: 'La stanza si chiuderà da sola dopo qualche minuto.',
     toHall: 'Torna alle partite',
   },
-  reloaded: 'Ricaricando la pagina sei uscito dalla stanza. Puoi rientrare.',
+  reloaded: 'Ricaricando la pagina sei uscito dalla stanza.',
   chat: {
     title: 'Chat',
     hint: 'I messaggi li vedono tutti, per due settimane.',

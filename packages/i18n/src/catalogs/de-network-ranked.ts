@@ -90,7 +90,7 @@ export const deNetworkRanked = {
     closes: 'Der Raum schließt sich nach einigen Minuten von selbst.',
     toHall: 'Zurück zu den Spielen',
   },
-  reloaded: 'Durch das Neuladen der Seite bist du nicht mehr im Raum. Du kannst wieder beitreten.',
+  reloaded: 'Durch das Neuladen der Seite bist du nicht mehr im Raum.',
   chat: {
     title: 'Chat',
     hint: 'Alle sehen die Nachrichten, zwei Wochen lang.',

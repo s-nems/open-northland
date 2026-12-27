@@ -89,7 +89,7 @@ export const plNetworkRanked = {
     closes: 'Pokój zamknie się sam po kilku minutach.',
     toHall: 'Wróć do gier',
   },
-  reloaded: 'Odświeżenie strony wyprowadziło cię z pokoju. Możesz dołączyć jeszcze raz.',
+  reloaded: 'Odświeżenie strony wyprowadziło cię z pokoju.',
   chat: {
     title: 'Czat',
     hint: 'Wiadomości widzą wszyscy, przez dwa tygodnie.',
