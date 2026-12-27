@@ -533,6 +533,17 @@ it('shows a ranked match’s players over the statistics, named by what the rela
   expect(document.querySelector('.on-result__title')?.textContent).toBe('Being checked');
 });
 
+it('shows the result of a ranked match on the relay’s word alone, whatever the world tells', () => {
+  const h = setup(true, () => [], { ranked: rankedPart().ranked });
+  h.overlay.onEvents([{ kind: 'playerDefeated', player: 0 }]);
+  h.overlay.announce('defeat');
+  h.overlay.playersDecided('defeat');
+  expect(h.overlay.isOpen()).toBe(false);
+  h.overlay.setSuspended('missionBook', true);
+  h.overlay.finish('defeat');
+  expect(h.overlay.isOpen()).toBe(true);
+});
+
 it('takes the keyboard from a chat line being written without putting it on a way out', () => {
   const h = setup(true, () => [], { ranked: rankedPart().ranked });
   const line = document.createElement('input');

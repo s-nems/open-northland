@@ -45,8 +45,8 @@ export interface MatchResultDeps {
   readonly holdsSeat?: () => boolean;
   /** The match's statistics, read each time the window opens. */
   readonly summary?: MatchSummarySource;
-  /** A ranked match's part, over the statistics. It names the window by the relay's verdict and leaves nothing
-   *  to play on. */
+  /** A ranked match's part, over the statistics, which leaves nothing to play on. The relay's verdict names the
+   *  window, and `finish` alone opens it: the world's own verdicts and its mission book do not count. */
   readonly ranked?: RankedResultSource;
   /** The chat of a shared game, asked each time the window opens; null where nobody talks. */
   readonly chat?: () => ResultChat | null;
@@ -448,6 +448,7 @@ export function createMatchResultOverlay(deps: MatchResultDeps): MatchResultOver
   };
 
   const announce = (outcome: MatchOutcome): void => {
+    if (deps.ranked !== undefined) return;
     if (deps.sharedClock && outcome === 'victory') return;
     if (deps.scriptedEnding === true && outcome === 'victory') return;
     if (state.announce(outcome)) show(outcome);
@@ -467,7 +468,7 @@ export function createMatchResultOverlay(deps: MatchResultDeps): MatchResultOver
     },
     announce,
     playersDecided(outcome): void {
-      if (state.playersDecided()) show(outcome);
+      if (deps.ranked === undefined && state.playersDecided()) show(outcome);
     },
     finish(outcome): void {
       if (state.finish()) show(outcome, true);
@@ -482,7 +483,7 @@ export function createMatchResultOverlay(deps: MatchResultDeps): MatchResultOver
       if (close === null && suspenders.size === 0) show('undecided', false, true);
     },
     setSuspended(by, next): void {
-      if (suspenders.has(by) === next) return;
+      if (suspenders.has(by) === next || (by === 'missionBook' && deps.ranked !== undefined)) return;
       if (next) suspenders.add(by);
       else suspenders.delete(by);
       if (next) close?.();

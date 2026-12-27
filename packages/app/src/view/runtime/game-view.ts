@@ -1056,7 +1056,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       onMissionHold: (held) => {
         if (held) pauseHolds.hold(PAUSE_HOLDER_MISSION);
         else pauseHolds.release(PAUSE_HOLDER_MISSION);
-        if (rankedMatch === null) verdict?.setSuspended('missionBook', held);
+        verdict?.setSuspended('missionBook', held);
       },
       pauseStopsClock: !sharedClock,
       onShowOnMap: (target) => {
@@ -1260,7 +1260,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       verdict: (events) => {
         defeats.onEvents(events, host.tick);
         surrender?.onEvents(events);
-        if (deps.observer !== true && !watching() && rankedMatch === null) verdict?.onEvents(events);
+        if (deps.observer !== true && !watching()) verdict?.onEvents(events);
       },
       presentation: (events) => {
         presentation?.onEvents(events);
@@ -1799,13 +1799,13 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
           toolPanel.controller.setOrdersRefused(localSeat.ordersRefusal(), localSeat.watching());
           scriptTints.frame(snapshot.tick);
           mountedNetScreens?.frame();
-          ranked?.frame();
+          rankedMatch?.frame();
           verdict?.refresh();
           replayChat?.frame(snapshot.tick);
           // A spectator's seat switch or a rebinding changes what the ping button says.
           mapPing?.refresh();
           // Read per frame over the seats alone: a person leaving decides it as a verdict does.
-          if (verdict !== null && ranked === null && deps.playersDecided?.() === true)
+          if (verdict !== null && deps.playersDecided?.() === true)
             verdict.playersDecided(watching() ? 'undecided' : host.matchOutcome(localPlayer));
           if (verdict !== null && match.watchEnds(snapshot.tick)) verdict.finish('undecided');
           deps.onFrame?.(snapshot);
@@ -1819,7 +1819,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       viewer,
       onMatchEnd: () => {
         // The relay's word ends a ranked match, which it also gives without the world's.
-        if (ranked === null) verdict?.finish(watching() ? 'undecided' : host.matchOutcome(localPlayer));
+        if (rankedMatch === null) verdict?.finish(watching() ? 'undecided' : host.matchOutcome(localPlayer));
       },
       isDisposed: () => destroyed,
       ...(deps.onFirstFrameShown === undefined ? {} : { onFirstFrameShown: deps.onFirstFrameShown }),
@@ -1855,7 +1855,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       worldHeld,
       ...(mountedNetScreens === null
         ? {}
-        : { clockHeld: () => mountedNetScreens.clockHeld() || ranked?.ordersWait() === true }),
+        : { clockHeld: () => mountedNetScreens.clockHeld() || rankedMatch?.ordersWait() === true }),
       // A relayed room's pace reaches the bar through the network panel's model instead.
       ...(sharedClock || mountedNetScreens !== null
         ? {}
@@ -1869,7 +1869,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
 
     if (deps.introAtStart === true) toolPanel.controller.openMission();
     // A restored save of a decided match says so at once, since no event will repeat the verdict.
-    if (deps.observer !== true && ranked === null) verdict?.announce(host.matchOutcome(localPlayer));
+    if (deps.observer !== true) verdict?.announce(host.matchOutcome(localPlayer));
 
     return {
       destroy,
