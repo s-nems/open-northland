@@ -97,6 +97,8 @@ class Client {
   readonly hallHeard = new HallHeard();
   room: Room | null = null;
   member: Member | null = null;
+  /** The connection has been in a room. */
+  hadRoom = false;
   /** A message from this connection is still arriving. */
   uploading = false;
   /** When the connection last delivered a message, or progress on one. */
@@ -365,6 +367,12 @@ export class Relay {
     if (refusal !== null) this.reject(client, message.kind, refusal, message);
   }
 
+  /** Whether a message past `MAX_CLIENT_MESSAGE_BYTES` may come from `client`: a blob, which a room alone
+   *  takes. One under way when its sender leaves, or is put out, still comes to its end. */
+  takesBlobs(client: ClientHandle): boolean {
+    return client.hadRoom;
+  }
+
   /** The transport holds `bytes` of a message still arriving from `client`, 0 when it holds none. A
    *  browser sends a snapshot as one message, so its pongs wait behind the upload: progress on it is
    *  what keeps the client heard meanwhile, and a pong it delayed is no round-trip sample. */
@@ -615,6 +623,7 @@ export class Relay {
     if (room !== undefined && member !== null) {
       client.room = room;
       client.member = member;
+      client.hadRoom = true;
       // What the old connection was still sending dies with it.
       member.downloading = false;
       member.linkMeasured = false;
@@ -877,6 +886,7 @@ export class Relay {
   private enter(client: Client, room: Room, member: Member): void {
     client.room = room;
     client.member = member;
+    client.hadRoom = true;
     client.hallHeard.synced = false;
     const standing = room.ranked?.standingOf(member) ?? null;
     if (standing !== null) {

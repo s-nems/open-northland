@@ -1,6 +1,12 @@
 import { once } from 'node:events';
 import { connect, type Socket } from 'node:net';
-import { PROTOCOL_VERSION } from '@open-northland/net-protocol';
+import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
+import {
+  type ClientMessage,
+  MAX_CLIENT_MESSAGE_BYTES,
+  PROTOCOL_VERSION,
+  type ServerMessage,
+} from '@open-northland/net-protocol';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { MESSAGE_BURST, RECOVERY_BURST } from '../../src/host/socket-budget.js';
@@ -9,6 +15,19 @@ import { type RelayHost, startRelayHost } from '../../src/host/ws-host.js';
 /** The address the clients name: a host on every interface may share its port with another process's
  *  loopback server, which would answer them. */
 const LOOPBACK = '127.0.0.1';
+/** A piece of a large message, base64 text. */
+const PART = 'A'.repeat(64 * 1024);
+const NEW_ROOM: ClientMessage = {
+  kind: 'createRoom',
+  settings: {
+    name: 'uploads',
+    world: { kind: 'map', mapId: 'zatoka' },
+    seed: 1,
+    rules: NO_RULE_OVERRIDES,
+    speed: 1,
+  },
+  seats: [],
+};
 /** More recovery requests than the burst holds. */
 const RECOVERY_REQUESTS = RECOVERY_BURST + 2;
 
@@ -19,6 +38,24 @@ async function introduced(port: number, token: string): Promise<WebSocket> {
   socket.send(JSON.stringify({ kind: 'hello', protocol: PROTOCOL_VERSION, token, nick: 'Peer' }));
   await welcomed;
   return socket;
+}
+
+/** A client in the hall, the messages it got and its way to say something. */
+async function player(port: number, nick: string) {
+  const socket = new WebSocket(`ws://${LOOPBACK}:${port}`);
+  await once(socket, 'open');
+  const heard: ServerMessage[] = [];
+  socket.on('message', (data) => heard.push(JSON.parse(String(data)) as ServerMessage));
+  const say = (message: ClientMessage): void => socket.send(JSON.stringify(message));
+  const hears = <Kind extends ServerMessage['kind']>(kind: Kind) =>
+    vi.waitFor(() => {
+      const found = heard.find((message) => message.kind === kind);
+      if (found === undefined) throw new Error(`${nick} never heard ${kind}`);
+      return found as Extract<ServerMessage, { kind: Kind }>;
+    });
+  say({ kind: 'hello', protocol: PROTOCOL_VERSION, token: `${nick}-0123456789abcdef`, nick });
+  await hears('welcome');
+  return { socket, say, hears };
 }
 
 describe('host resource limits', () => {
@@ -224,6 +261,57 @@ describe('host resource limits', () => {
     await pong;
     expect(receiving.mock.calls.map(([, bytes]) => bytes)).toEqual([0]);
     socket.terminate();
+  });
+
+  it('cuts a large message of somebody who was in no room while it arrives', async () => {
+    host = await startRelayHost({ port: 0, host: LOOPBACK });
+    const receive = vi.spyOn(host.relay, 'receive');
+    const { socket } = await player(host.port, 'Stranger');
+    receive.mockClear();
+    const closed = once(socket, 'close');
+    // Frames between its parts do not hide its length.
+    for (let sent = 0; sent <= MAX_CLIENT_MESSAGE_BYTES; sent += PART.length) {
+      socket.send(PART, { fin: false });
+      socket.ping();
+    }
+    const [code, reason] = await closed;
+    expect([code, String(reason)]).toEqual([1013, 'trafficLimit']);
+    expect(receive).not.toHaveBeenCalled();
+  });
+
+  it('takes an upload to its end whose sender is put out of the room meanwhile', async () => {
+    host = await startRelayHost({ port: 0, host: LOOPBACK });
+    const creator = await player(host.port, 'Ania');
+    const guest = await player(host.port, 'Bartek');
+    creator.say(NEW_ROOM);
+    const { room } = await creator.hears('room');
+    guest.say({ kind: 'joinRoom', roomId: room.id });
+    await guest.hears('room');
+    const receiving = vi.spyOn(host.relay, 'receiving');
+    const head = '{"kind":"blob","type":"map","mapRevision":0,"to":null,"tick":null,"bytes":"';
+    guest.socket.send(head, { fin: false });
+    await vi.waitFor(() => expect(receiving.mock.calls.some(([, bytes]) => bytes > head.length)).toBe(true));
+    creator.say({ kind: 'banMember', nick: 'Bartek' });
+    await guest.hears('left');
+    for (let sent = 0; sent <= MAX_CLIENT_MESSAGE_BYTES; sent += PART.length)
+      guest.socket.send(PART, { fin: false });
+    guest.socket.send('"}');
+    expect(await guest.hears('rejected')).toMatchObject({ of: 'blob', reason: { code: 'notInRoom' } });
+    expect(guest.socket.readyState).toBe(WebSocket.OPEN);
+    for (const { socket } of [creator, guest]) socket.terminate();
+  });
+
+  it('refuses a large message full of small values in a room without parsing it', async () => {
+    host = await startRelayHost({ port: 0, host: LOOPBACK });
+    const { socket, say, hears } = await player(host.port, 'Ania');
+    say(NEW_ROOM);
+    await hears('room');
+    const receive = vi.spyOn(host.relay, 'receive');
+    const closed = once(socket, 'close');
+    socket.send(`{"kind":"blob","type":"map","bytes":[${'{},'.repeat(MAX_CLIENT_MESSAGE_BYTES / 3)}{}]}`);
+    const [code, reason] = await closed;
+    expect([code, String(reason)]).toEqual([1002, 'messageTooLarge']);
+    expect(receive).toHaveBeenCalledExactlyOnceWith(expect.anything(), null, expect.any(Number));
   });
 
   it('disconnects a message flood without stopping the relay', async () => {

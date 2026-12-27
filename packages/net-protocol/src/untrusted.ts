@@ -19,9 +19,12 @@ export function asArray(value: unknown, at: string): readonly unknown[] {
   return value;
 }
 
-/** A short quote of an untrusted value for a refusal, so the refusal itself stays within its cap. */
+/** A short quote of an untrusted value for a refusal, so the refusal itself stays within its cap. Only what is
+ *  quoted is written out: the value may be megabytes long, or nest without end. */
 export function preview(value: unknown): string {
-  const text = JSON.stringify(value) ?? typeName(value);
+  if (typeof value === 'object') return typeName(value);
+  const quoted = typeof value === 'string' ? value.slice(0, PREVIEW_LENGTH) : value;
+  const text = JSON.stringify(quoted) ?? typeName(value);
   return text.length > PREVIEW_LENGTH ? `${text.slice(0, PREVIEW_LENGTH)}...` : text;
 }
 

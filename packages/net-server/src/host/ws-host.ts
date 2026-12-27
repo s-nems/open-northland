@@ -6,6 +6,7 @@ import {
   CLOSE_SERVICE_RESTART,
   type ClosingCode,
   MAX_BLOB_MESSAGE_BYTES,
+  MAX_CLIENT_MESSAGE_BYTES,
   PROTOCOL_VERSION,
   type RelayReason,
   type RelayReasonCode,
@@ -14,6 +15,7 @@ import {
 import { type RawData, type WebSocket, WebSocketServer } from 'ws';
 import { type Connection, type ConnectionEnd, DEFAULT_MAX_ROOMS, Relay } from '../relay/relay.js';
 import { faultFields, printable, type RelayLog } from '../relay/relay-log.js';
+import { readsAsBlob } from './blob-shape.js';
 import type { RankedConfig } from './config.js';
 import { type HallFile, hallFile } from './hall-file.js';
 import { LINK_POLL_MS, openRankedLink, type RankedLink } from './ranked/link.js';
@@ -243,8 +245,11 @@ export function startRelayHost(options: RelayHostOptions): Promise<RelayHost> {
     // Whether a frame is still arriving: bytes counted before `ws` parses a chunk, cleared by each frame
     // it completes. A chunk that ends one frame and starts the next reads as none until the next chunk.
     let unparsedBytes = 0;
+    // The same since the last whole message, which may come in many frames with others between them.
+    let messageBytes = 0;
     const countBytes = (data: Buffer): void => {
       unparsedBytes += data.length;
+      messageBytes += data.length;
     };
     const frameEnded = (): void => {
       unparsedBytes = 0;
@@ -253,6 +258,10 @@ export function startRelayHost(options: RelayHostOptions): Promise<RelayHost> {
     const receivedBytes = (data: Buffer): void => {
       if (data.length === 0 || socket.readyState !== socket.OPEN) return;
       heard();
+      if (messageBytes > MAX_CLIENT_MESSAGE_BYTES && !relay.takesBlobs(client)) {
+        refuseTraffic();
+        return;
+      }
       try {
         relay.receiving(client, unparsedBytes);
       } catch (err) {
@@ -324,12 +333,14 @@ export function startRelayHost(options: RelayHostOptions): Promise<RelayHost> {
     });
     socket.on('message', (data, isBinary) => {
       frameEnded();
+      messageBytes = 0;
       heard();
-      if (!acceptTraffic(byteLength(data))) return;
-      // Anything but a JSON text frame is handed over as a value no message parses, which closes the
-      // connection through the relay's own refusal path.
+      const bytes = byteLength(data);
+      if (!acceptTraffic(bytes)) return;
+      // Anything but a JSON text frame, or a large one that is no blob, is handed over as a value no
+      // message parses, which closes the connection through the relay's own refusal path.
       let raw: unknown = null;
-      if (!isBinary) {
+      if (!isBinary && (bytes <= MAX_CLIENT_MESSAGE_BYTES || readsAsBlob(data))) {
         try {
           raw = JSON.parse(data.toString());
         } catch {
@@ -344,7 +355,7 @@ export function startRelayHost(options: RelayHostOptions): Promise<RelayHost> {
       // A relay fault costs the one connection that triggered it, never the other rooms.
       try {
         if (recoveryVerdict === 'refuse') relay.refuse(client, raw, RETRY_TOO_SOON);
-        else relay.receive(client, raw, byteLength(data));
+        else relay.receive(client, raw, bytes);
       } catch (err) {
         log('receive failed', faultFields(err));
         socket.close(CLOSE_INTERNAL_ERROR, RELAY_FAULT);

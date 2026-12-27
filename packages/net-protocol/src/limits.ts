@@ -94,8 +94,10 @@ export const MAX_CLIENT_MESSAGE_BYTES = MAX_ENVELOPE_BYTES + 1024;
 export const MAX_BLOB_BYTES = 32 * 1024 * 1024;
 /** Upper bound on a serialized manual-save order capture. */
 export const MAX_SAVE_ORDERS_BYTES = 16 * 1024 * 1024;
-/** Bytes of the JSON message carrying a blob: its base64 text plus the fields around it. */
-export const MAX_BLOB_MESSAGE_BYTES = Math.ceil(MAX_BLOB_BYTES / 3) * 4 + 1024;
+/** Bytes of a blob message's JSON around its base64 text. */
+export const MAX_BLOB_FIELDS_BYTES = 1024;
+/** Bytes of the JSON message carrying a blob. */
+export const MAX_BLOB_MESSAGE_BYTES = Math.ceil(MAX_BLOB_BYTES / 3) * 4 + MAX_BLOB_FIELDS_BYTES;
 /** RFC 6455 close codes a connection ends with for good: the relay's private code for a connection a
  *  newer one replaced, a protocol violation, and a relay shutting down, whose rooms end with it. A
  *  client reopens after any other close. */

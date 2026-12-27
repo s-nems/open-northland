@@ -19,7 +19,10 @@ in [Limits](#limits), refusal codes per message in [Refusal codes](#refusal-code
 
 WebSocket, one JSON text frame per message, each an object with a string `kind`; a binary frame or
 unparsable text closes the connection. A client message is at most `MAX_CLIENT_MESSAGE_BYTES`, a `blob` at
-most `MAX_BLOB_MESSAGE_BYTES`. A relay message is bounded by what it carries: a tick frame holds up to
+most `MAX_BLOB_MESSAGE_BYTES`. A message past the first length closes the connection unparsed (1002, `messageTooLarge`)
+unless it looks like a blob: all but `MAX_BLOB_FIELDS_BYTES` at either end is one plain text. A connection that has
+been in no room is cut (1013, `trafficLimit`) as soon as that much of one message has arrived; once it has been in
+one, an upload under way when it leaves still arrives whole and is answered `rejected`. A relay message is bounded by what it carries: a tick frame holds up to
 `MAX_SEATS * MAX_COMMANDS_PER_TICK` envelopes, at most `MAX_COMMAND_BYTES_PER_TICK` per member plus
 sequence wrappers (a little over 16 MiB in all), and a blob is as large as the one a client sent.
 
@@ -1242,7 +1245,7 @@ Each value verified against its constant; the owning package is in brackets.
 | `MAX_ENVELOPE_BYTES`, `MAX_COMMAND_BYTES_PER_TICK` [protocol] | 512 KiB, 1 MiB | One envelope as JSON; envelopes one member lands on one tick. |
 | `MAX_COMMAND_DEPTH` [protocol] | 16 | Lists and objects one inside another in a command. The game's deepest order has 6. |
 | `MAX_CLIENT_MESSAGE_BYTES` [protocol] | 513 KiB | A client message other than a blob: one envelope plus 1 KiB. |
-| `MAX_BLOB_BYTES`, `MAX_BLOB_MESSAGE_BYTES` [protocol] | 32 MiB, about 42.7 MiB | A decoded blob, also the kept map text (one per room); its message, base64 plus 1 KiB. |
+| `MAX_BLOB_BYTES`, `MAX_BLOB_FIELDS_BYTES`, `MAX_BLOB_MESSAGE_BYTES` [protocol] | 32 MiB, 1 KiB, about 42.7 MiB | A decoded blob, also the kept map text (one per room); the JSON around its base64 text; its message, both together. |
 | `MAX_SAVE_ORDERS_BYTES` [protocol] | 16 MiB | A `saveOrders` reply as UTF-8 JSON. |
 | `TRANSFER_REQUEST_COOLDOWN_MS` [protocol] | 2 s | Time between one member's answered `requestMap`, and between its answered `requestInitialSave`. |
 | `MAX_PENDING_COMMANDS_PER_MEMBER`, `MAX_PENDING_COMMAND_BYTES` [server] | 128, 2 MiB | Accepted future gestures per member, paused rooms included. |
@@ -1466,7 +1469,8 @@ with a `MESSAGE_BURST` and `BYTES_PER_SECOND` with a `BYTE_BURST`. Recovery requ
 A `saveOrders`, `requestInitialSave` or `requestMap` past it is answered `rejected` with `retryTooSoon` and
 the connection stays; a `loaded` past it closes the connection as a traffic excess does, since a refused `loaded` would
 leave the room waiting for that world, and the reconnect reports it again. WebSocket compression is
-disabled, payloads are capped, an unacknowledged close is terminated after one second, and a socket
+disabled, payloads are capped, a [large message](#transport) is parsed only as a blob, since millions of small
+values would stop every room for seconds, an unacknowledged close is terminated after one second, and a socket
 silent for `SILENT_SOCKET_MS` is closed. Incoming bytes keep a progressing upload alive before its complete
 message can be parsed, and keep its sender heard by the relay; application traffic is still validated and
 budgeted.
