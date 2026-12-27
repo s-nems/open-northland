@@ -24,7 +24,7 @@ export function emailRoutes(auth: Auth): readonly JsonRoute[] {
       const mailer = offeredMailer(auth);
       const session = auth.requireSession(request);
       const email = usableAddress(body.email);
-      const account = await auth.confirmed(session, body.password);
+      const account = await auth.confirmed(session, body.password, address);
       if (emails.of(account.id)?.address === email) {
         // Nothing to confirm, and the wish for another address is taken back.
         emails.waiting.spend(account.id);

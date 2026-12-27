@@ -67,7 +67,9 @@ export function outsideRoutes(
     bodyRoute('POST', oauthRoute('begin'), OAuthBeginRequest, async ({ request, params, body, address }) => {
       const provider = offered(params[0]);
       auth.limits.otherSignIn(address);
-      const linking = body.link ? await linkingOf(auth, request, provider.name, body.password) : null;
+      const linking = body.link
+        ? await linkingOf(auth, request, provider.name, body.password, address)
+        : null;
       const { transport, redirectPort: port, challenge } = body;
       const app = port === undefined || challenge === undefined ? null : { port, challenge };
       // One cookie serves every attempt of a browser, so a second tab does not end the first one's.
@@ -155,9 +157,9 @@ export function outsideRoutes(
       return answer;
     }),
 
-    bodyRoute('POST', oauthRoute('remove'), ConfirmRequest, async ({ request, params, body }) => {
+    bodyRoute('POST', oauthRoute('remove'), ConfirmRequest, async ({ request, params, body, address }) => {
       const session = auth.requireSession(request);
-      const account = await auth.confirmed(session, body.password);
+      const account = await auth.confirmed(session, body.password, address);
       const { logins } = auth.view(account);
       const removed = logins.find((login) => login === params[0]);
       if (removed === undefined || removed === 'password') throw refused({ error: 'notFound' });
@@ -181,9 +183,10 @@ async function linkingOf(
   request: IncomingMessage,
   provider: OutsideLogin,
   password: string | undefined,
+  address: string,
 ): Promise<Linking> {
   const session = auth.requireSession(request);
-  const account = await auth.confirmed(session, password);
+  const account = await auth.confirmed(session, password, address);
   if (auth.outsideLogins.of(account.id).includes(provider)) throw accountRefused({ error: 'loginExists' });
   return { accountId: account.id, sessionId: session.id };
 }

@@ -36,10 +36,10 @@ export function accountRoutes(auth: Auth): readonly JsonRoute[] {
         : refused({ error: 'signedOut' });
     }),
 
-    bodyRoute('POST', /^\/v1\/auth\/password$/, ChangePasswordRequest, async ({ request, body }) => {
+    bodyRoute('POST', /^\/v1\/auth\/password$/, ChangePasswordRequest, async ({ request, body, address }) => {
       const session = auth.requireSession(request);
       refuseBadPassword(body.password, session.name);
-      const account = await auth.confirmed(session, body.current);
+      const account = await auth.confirmed(session, body.current, address);
       if (auth.emails.of(account.id) === null) throw accountRefused({ error: 'emailNeeded' });
       const passwordHash = await auth.hash(body.password);
       const changed = auth.database.transaction(() => {
@@ -55,8 +55,8 @@ export function accountRoutes(auth: Auth): readonly JsonRoute[] {
       return { status: OK, body: answer };
     }),
 
-    bodyRoute('POST', /^\/v1\/auth\/delete$/, ConfirmRequest, async ({ request, body }) => {
-      const account = await auth.confirmed(auth.requireSession(request), body.password);
+    bodyRoute('POST', /^\/v1\/auth\/delete$/, ConfirmRequest, async ({ request, body, address }) => {
+      const account = await auth.confirmed(auth.requireSession(request), body.password, address);
       auth.accounts.erase(account.id);
       auth.emails.waiting.spend(account.id);
       auth.log('account deleted', { account: account.id });

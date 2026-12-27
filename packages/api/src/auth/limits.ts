@@ -1,11 +1,11 @@
 import { ClientLimits, type GiveBack } from '../http/client-limits.js';
-import type { Budget } from '../http/rate-limiter.js';
+import type { Budget, Claim } from '../http/rate-limiter.js';
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
 
-/** Sign-ins and codes brought back by one client; each may cost a password hash. */
+/** Sign-ins, codes brought back and passwords given again by one client; each may cost a password hash. */
 const SIGN_INS: Budget = { name: 'sign-ins', amount: 30, windowMs: 15 * MINUTE_MS };
 /** Wrong passwords for one name or address from everywhere. */
 const GUESSES: Budget = { name: 'guesses', amount: 200, windowMs: HOUR_MS };
@@ -45,12 +45,10 @@ export class AuthLimits {
    *  before it is looked up, so a refusal does not tell whether an account exists; the two of one account
    *  count apart for the same reason. */
   signIn(address: string, login: string | null): GiveBack {
-    this.limits.spend(this.limits.perClient(SIGN_INS, address));
-    if (login === null) return () => undefined;
-    return this.limits.spendEither(
-      [{ budget: GUESSES, key: login }],
-      this.limits.perClient(OWN_TRIES, address, `:${login}`),
-    );
+    const always = this.limits.perClient(SIGN_INS, address);
+    if (login === null) return this.limits.spendOneOf(always, [[]]);
+    const own = this.limits.perClient(OWN_TRIES, address, `:${login}`);
+    return this.limits.spendOneOf(always, [[{ budget: GUESSES, key: login }], own]);
   }
 
   /** A way in without a password to guess, such as a mailed code, is limited by client alone: it must stay
@@ -59,17 +57,23 @@ export class AuthLimits {
     this.limits.spend(this.limits.perClient(SIGN_INS, address));
   }
 
-  confirmation(accountId: string): GiveBack {
-    return this.limits.spend([{ budget: CONFIRMATIONS, key: accountId }]);
+  /** A password given again. The try given back when it was right is the account's: a hash was made for the
+   *  client all the same. */
+  confirmation(address: string, accountId: string): GiveBack {
+    const always = this.limits.perClient(SIGN_INS, address);
+    return this.limits.spendOneOf(always, [[{ budget: CONFIRMATIONS, key: accountId }]]);
   }
 
   /** A code to `email` for a client at `address`, or the word whether an account has the address. Counted
-   *  before anything is looked up, so a refusal does not tell it. */
+   *  before anything is looked up, so a refusal does not tell it. Gives back what the address may get, not what
+   *  the client may ask for: each asking may have cost a password hash. */
   mail(address: string, email: string): GiveBack {
     const always = CLIENT_MAILS.flatMap((budget) => this.limits.perClient(budget, address));
-    return this.limits.spendEither(
-      [...always, ...ADDRESS_MAILS.map((budget) => ({ budget, key: email }))],
-      [...always, ...this.limits.perClient(OWN_MAIL, address, `:${email}`)],
-    );
+    const own = this.limits.perClient(OWN_MAIL, address, `:${email}`);
+    return this.limits.spendOneOf(always, [toMailbox(email), own]);
   }
+}
+
+function toMailbox(email: string): Claim[] {
+  return ADDRESS_MAILS.map((budget) => ({ budget, key: email }));
 }

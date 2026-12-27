@@ -99,6 +99,17 @@ describe('an account of somebody signed in', () => {
     expect((await post('delete', { password: PASSWORD })).status).toBe(204);
   });
 
+  it('has only so many passwords hashed for one client, right ones too', async () => {
+    const confirm = (client: string) => {
+      const headers = { ...mine, 'x-forwarded-for': client };
+      return post('email', { email: `${id}@mail.example`, password: PASSWORD }, headers);
+    };
+    let confirmed = 0;
+    while ((await confirm('198.51.100.1')).status === 200) confirmed += 1;
+    expect(confirmed).toBe(30);
+    expect((await confirm('198.51.100.2')).status).toBe(200);
+  });
+
   it('renames once in 30 days, to a free name, and keeps the old one on record', async () => {
     await server.register('Olaf');
     expect(await post('name', { name: '0laf' })).toMatchObject({ status: 409, body: { error: 'nameTaken' } });

@@ -177,11 +177,15 @@ describe('signing up', () => {
     sending = async () => {
       throw new Error('mail.example answered 500');
     };
-    expect(await register()).toMatchObject({ status: 503, body: { error: 'mailNotSent' } });
-    // Nor does it use up what may be sent to the address.
-    for (let n = 0; n < 9; n++) await register();
+    const from = (n: number) => register({}, { 'x-forwarded-for': `198.51.100.${n}` });
+    expect(await from(0)).toMatchObject({ status: 503, body: { error: 'mailNotSent' } });
+    // One client may not go on for ever, since each asking had a password hashed.
+    let asked = 0;
+    while ((await from(1)).status === 503) asked += 1;
+    expect(asked).toBe(10);
+    // None of it uses up what may be sent to the address.
     sending = async () => undefined;
-    expect((await register()).status).toBe(200);
+    expect((await from(2)).status).toBe(200);
   });
 
   it('says how long to wait after a few mails, not the longest of all waits', async () => {

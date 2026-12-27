@@ -193,9 +193,10 @@ export class Auth {
 
   /**
    * The account of somebody signed in who proved again that it is theirs, before a change a stolen
-   * session must not make: by the password, or without one by having signed in just now.
+   * session must not make: by the password, or without one by having signed in just now. `address` is their
+   * client's.
    */
-  async confirmed(session: Session, password: string | undefined): Promise<AccountRow> {
+  async confirmed(session: Session, password: string | undefined, address: string): Promise<AccountRow> {
     const account = this.accounts.byId(session.accountId);
     if (account === null) throw refused({ error: 'signedOut' });
     if (account.passwordHash === null) {
@@ -203,7 +204,7 @@ export class Auth {
       if (age < 0 || age > FRESH_SESSION_MS) throw accountRefused({ error: 'signInAgain' });
       return account;
     }
-    const giveBack = this.limits.confirmation(account.id);
+    const giveBack = this.limits.confirmation(address, account.id);
     if (!(await this.verify(password ?? '', account.passwordHash, giveBack))) {
       throw accountRefused({ error: 'wrongPassword' });
     }

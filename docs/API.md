@@ -408,10 +408,10 @@ as for [bug reports](#bug-reports), with the same multiples for an IPv6 /56 and 
 | What | Limit |
 | --- | --- |
 | Requests of one client but `GET` and `oauth/attempt` | 200 in 10 minutes |
-| Sign-ins and mailed codes one client brings back | 30 in 15 minutes |
+| Sign-ins, mailed codes and passwords given again of one client | 30 in 15 minutes |
 | Failed sign-ins to one name or address | 200 an hour, then 3 an hour per client, so nobody can lock an owner out |
 | Wrong passwords of somebody signed in | 10 in 15 minutes |
-| Mails one client asks for | 10 an hour, 30 a day |
+| Mails one client asks for, sent or not | 10 an hour, 30 a day |
 | Mails to one address | 3 an hour, 8 a day, then 1 a day per client |
 | Ranked reads of one client | 1200 in 10 minutes |
 | Tickets of one account | 60 in 10 minutes |

@@ -23,18 +23,19 @@ export class ClientLimits {
   }
 
   /** Spends every claim, or refuses the request while one of them is used up. */
-  spend(claims: readonly Claim[]): GiveBack {
-    const retryAfterSeconds = this.limiter.take(claims);
-    if (retryAfterSeconds !== null) throw refused({ error: 'rateLimited', retryAfterSeconds });
-    return () => this.limiter.giveBack(claims);
+  spend(claims: readonly Claim[]): void {
+    this.spendOneOf(claims, [[]]);
   }
 
-  /** Spends `claims`, or `others` once one of those is used up. Refuses with the shorter wait of the two. */
-  spendEither(claims: readonly Claim[], others: readonly Claim[]): GiveBack {
-    const wait = this.limiter.take(claims);
-    if (wait === null) return () => this.limiter.giveBack(claims);
-    const otherWait = this.limiter.take(others);
-    if (otherWait === null) return () => this.limiter.giveBack(others);
-    throw refused({ error: 'rateLimited', retryAfterSeconds: Math.min(wait, otherWait) });
+  /** Spends `always` with the first of `ways` that is not used up, or refuses with the shortest wait. Gives
+   *  back that way alone. */
+  spendOneOf(always: readonly Claim[], ways: readonly (readonly Claim[])[]): GiveBack {
+    const waits: number[] = [];
+    for (const way of ways) {
+      const wait = this.limiter.take([...always, ...way]);
+      if (wait === null) return () => this.limiter.giveBack(way);
+      waits.push(wait);
+    }
+    throw refused({ error: 'rateLimited', retryAfterSeconds: Math.min(...waits) });
   }
 }
