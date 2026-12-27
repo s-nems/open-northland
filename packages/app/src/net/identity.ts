@@ -1,3 +1,4 @@
+import { kept } from '@open-northland/client-shell/api/kept';
 import { patchStoredSettings, readStoredSettings } from '@open-northland/client-shell/settings/store';
 import { messages } from '@open-northland/i18n';
 import { type ClientIdentity, newToken } from '@open-northland/net-client';
@@ -55,7 +56,7 @@ export async function pageIdentity(
   requestedNick: string | null,
   account: string | null,
 ): Promise<PageIdentity> {
-  const before = tabSelf(relayUrl);
+  const before = tabSelf(relayUrl).read();
   let token = before?.account === account ? before.token : newToken();
   if (!(await ownToken(token, RELOAD_PATIENCE_MS))) {
     token = newToken();
@@ -67,11 +68,8 @@ export async function pageIdentity(
 
 /** Has this page go to the relay of `game` for the seat it holds there, whose token the page has made its own. */
 export function goBy({ relay, account, token }: StartedGame): void {
-  try {
-    window.sessionStorage.setItem(selfKey(relay), JSON.stringify({ account, token }));
-  } catch {
-    // Without storage each connection comes as one more player.
-  }
+  // Without storage each connection comes as one more player.
+  tabSelf(relay).write({ account, token });
 }
 
 /** Whom this tab was on the relay before its reload: somebody else may have signed in on this machine since. Null
@@ -80,7 +78,7 @@ export async function reloadedIdentity(
   relayUrl: string,
   requestedNick: string | null,
 ): Promise<RelayIdentity | PageIdentity | null> {
-  const self = tabSelf(relayUrl);
+  const self = tabSelf(relayUrl).read();
   if (self === null) return relayIdentity(relayUrl, requestedNick);
   if (!(await ownToken(self.token, RELOAD_PATIENCE_MS))) return null;
   return { ...self, ...shownAs(requestedNick) };
@@ -105,20 +103,17 @@ function endpoint(relayUrl: string): string {
 }
 
 const tokenKey = (relayUrl: string): string => `open-northland.relay-token:${endpoint(relayUrl)}`;
-const selfKey = (relayUrl: string): string => `open-northland.relay-self:${endpoint(relayUrl)}`;
 
 /** Whom this tab last went to the official relay as; null for any other relay. */
-function tabSelf(relayUrl: string): Pick<PageIdentity, 'account' | 'token'> | null {
-  try {
-    const kept: unknown = JSON.parse(window.sessionStorage.getItem(selfKey(relayUrl)) ?? 'null');
-    if (typeof kept !== 'object' || kept === null || !('token' in kept) || !('account' in kept)) return null;
-    const { token, account } = kept;
-    if (typeof token !== 'string' || (account !== null && typeof account !== 'string')) return null;
-    return { token, account };
-  } catch {
-    return null;
-  }
-}
+const tabSelf = (relayUrl: string) =>
+  kept(
+    () => window.sessionStorage,
+    `open-northland.relay-self:${endpoint(relayUrl)}`,
+    ({ account, token }): Pick<PageIdentity, 'account' | 'token'> | null =>
+      typeof token === 'string' && (account === null || typeof account === 'string')
+        ? { account, token }
+        : null,
+  );
 
 function storedToken(key: string): string {
   let token = tokens.get(key);
