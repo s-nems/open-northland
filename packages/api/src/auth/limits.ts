@@ -17,6 +17,9 @@ const CONFIRMATIONS: Budget = { name: 'confirmations', amount: 10, windowMs: 15 
 /** Questions how a sign-in through another service goes, asked every other second by a waiting page. They
  *  do not count as writes, or two players behind one address would use those up. */
 export const ATTEMPT_POLLS: Budget = { name: 'attempt-polls', amount: 1200, windowMs: 10 * MINUTE_MS };
+/** Mailed codes one client brought back wrong or too late, whatever they were for. One code allows a few tries;
+ *  this ends the guessing at one after another. */
+const WRONG_CODES: Budget = { name: 'wrong-codes', amount: 20, windowMs: DAY_MS };
 /** Codes one client has sent, wherever to. The server has no limit for all of them together: on a day many
  *  players come it would turn them away, and the mail provider has its own. */
 const CLIENT_MAILS: readonly Budget[] = [
@@ -51,10 +54,16 @@ export class AuthLimits {
     return this.limits.spendOneOf(always, [[{ budget: GUESSES, key: login }], own]);
   }
 
-  /** A way in without a password to guess, such as a mailed code, is limited by client alone: it must stay
-   *  open to the owner of a name strangers guess at. */
-  otherSignIn(address: string): void {
+  /** A sign-in through another service. */
+  outsideSignIn(address: string): void {
     this.limits.spend(this.limits.perClient(SIGN_INS, address));
+  }
+
+  /** A mailed code brought back, to be given back once it was right. Limited by client alone: this way in must
+   *  stay open to the owner of a name strangers guess at. */
+  mailedCode(address: string): GiveBack {
+    const always = this.limits.perClient(SIGN_INS, address);
+    return this.limits.spendOneOf(always, [this.limits.perClient(WRONG_CODES, address)]);
   }
 
   /** A password given again. The try given back when it was right is the account's: a hash was made for the

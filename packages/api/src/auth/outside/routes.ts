@@ -66,7 +66,7 @@ export function outsideRoutes(
   return [
     bodyRoute('POST', oauthRoute('begin'), OAuthBeginRequest, async ({ request, params, body, address }) => {
       const provider = offered(params[0]);
-      auth.limits.otherSignIn(address);
+      auth.limits.outsideSignIn(address);
       const linking = body.link
         ? await linkingOf(auth, request, provider.name, body.password, address)
         : null;

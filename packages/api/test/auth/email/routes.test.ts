@@ -165,6 +165,42 @@ describe('the address of an account', () => {
     expect((await reset(owners, code())).status).toBe(200);
   });
 
+  it('takes few wrong codes a day from one client, whatever they are for, and any number of right ones', async () => {
+    const from = (client: string) => ({ ...mine, 'x-forwarded-for': client });
+    const guesser = from('203.0.113.1');
+    /** Has a code sent to somebody else and returns what brings it back. */
+    const kinds = [
+      async (n: number) => {
+        await set(`n${n}@mail.example`, from(`198.51.100.${n}`));
+        return (typed: string, by: Record<string, string>) => confirm(typed, by);
+      },
+      async (n: number) => {
+        const body = { name: `Player ${n}`, email: `p${n}@mail.example`, password: PASSWORD, terms: 1 };
+        const asked = await post('register', body, from(`198.51.100.${n}`));
+        const { registration } = RegistrationAnswer.parse(asked.body);
+        return (typed: string, by: Record<string, string>) =>
+          post('register/confirm', { registration, code: typed }, by);
+      },
+      async (n: number) => {
+        const asked = await askReset(FIRST, from(`198.51.100.${n}`));
+        return (typed: string, by: Record<string, string>) =>
+          post('email/reset/confirm', { reset: asked, code: typed, password: NEW_PASSWORD }, by);
+      },
+    ] as const;
+    for (let n = 0; n < 25; n++) {
+      const bring = await kinds[0](n);
+      expect((await bring(code(), guesser)).status).toBe(200);
+    }
+    server.pass(15 * MINUTE);
+    for (let n = 100; n < 120; n++) {
+      const bring = await (kinds[n % kinds.length] ?? kinds[0])(n);
+      expect((await bring(wrong(code()), guesser)).body).toEqual({ error: 'wrongCode' });
+    }
+    const bring = await kinds[0](120);
+    expect(await bring(code(), guesser)).toMatchObject({ status: 429, body: { error: 'rateLimited' } });
+    expect((await bring(code(), from('203.0.113.2'))).status).toBe(200);
+  });
+
   it('sends no address many mails, and still one to its owner after strangers asked for them', async () => {
     await have(ADDRESS);
     const ask = async (client: string) =>

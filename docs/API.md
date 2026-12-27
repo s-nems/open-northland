@@ -411,6 +411,7 @@ as for [bug reports](#bug-reports), with the same multiples for an IPv6 /56 and 
 | Sign-ins, mailed codes and passwords given again of one client | 30 in 15 minutes |
 | Failed sign-ins to one name or address | 200 an hour, then 3 an hour per client, so nobody can lock an owner out |
 | Wrong passwords of somebody signed in | 10 in 15 minutes |
+| Mailed codes one client brings back wrong or too late | 20 a day |
 | Mails one client asks for, sent or not | 10 an hour, 30 a day |
 | Mails to one address | 3 an hour, 8 a day, then 1 a day per client for a new password alone |
 | Ranked reads of one client | 1200 in 10 minutes |
