@@ -23,7 +23,7 @@ export function usableAddress(raw: string): string {
 /** Counts the code a client at `address` has sent to `email` for a new account or address. Refuses the request
  *  when another account has the address. */
 export function countNewAddress(auth: Auth, address: string, email: string): GiveBack {
-  const giveBack = auth.limits.mail(address, email);
+  const giveBack = auth.limits.newAddress(address, email);
   // Counted like a mail, so nobody asks about one address after another.
   if (auth.emails.holder(email) !== null) throw accountRefused({ error: 'emailTaken' });
   return giveBack;
@@ -36,7 +36,7 @@ export function countReset(
   address: string,
   email: string,
 ): { readonly account: AccountRow; readonly giveBack: GiveBack } {
-  const giveBack = auth.limits.mail(address, email);
+  const giveBack = auth.limits.reset(address, email);
   const holder = auth.emails.resettable(email);
   const account = holder === null ? null : auth.accounts.byId(holder);
   // Counted as well, as above.

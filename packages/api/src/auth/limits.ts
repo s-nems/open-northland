@@ -28,9 +28,9 @@ const ADDRESS_MAILS: readonly Budget[] = [
   { name: 'address-mails-hour', amount: 3, windowMs: HOUR_MS },
   { name: 'address-mails-day', amount: 8, windowMs: DAY_MS },
 ];
-/** One code to an address each client may still ask for once strangers spent the budget above, so nobody
- *  keeps its owner from a reset. */
-const OWN_MAIL: Budget = { name: 'own-mail', amount: 1, windowMs: DAY_MS };
+/** One reset each client may still ask for once strangers spent the budget above, so nobody keeps the owner of
+ *  an address from one. Not a sign-up, or everybody could have one more mail sent to anybody. */
+const OWN_RESET: Budget = { name: 'own-reset', amount: 1, windowMs: DAY_MS };
 
 /** The limits of the account routes, held in memory only. */
 export class AuthLimits {
@@ -64,13 +64,22 @@ export class AuthLimits {
     return this.limits.spendOneOf(always, [[{ budget: CONFIRMATIONS, key: accountId }]]);
   }
 
-  /** A code to `email` for a client at `address`, or the word whether an account has the address. Counted
+  /** A code to a new address `email` for a client at `address`, or the word that an account has it. Counted
    *  before anything is looked up, so a refusal does not tell it. Gives back what the address may get, not what
    *  the client may ask for: each asking may have cost a password hash. */
-  mail(address: string, email: string): GiveBack {
+  newAddress(address: string, email: string): GiveBack {
+    return this.mail(address, [toMailbox(email)]);
+  }
+
+  /** The same for a new password of the account at `email`. */
+  reset(address: string, email: string): GiveBack {
+    const own = this.limits.perClient(OWN_RESET, address, `:${email}`);
+    return this.mail(address, [toMailbox(email), own]);
+  }
+
+  private mail(address: string, ways: readonly (readonly Claim[])[]): GiveBack {
     const always = CLIENT_MAILS.flatMap((budget) => this.limits.perClient(budget, address));
-    const own = this.limits.perClient(OWN_MAIL, address, `:${email}`);
-    return this.limits.spendOneOf(always, [toMailbox(email), own]);
+    return this.limits.spendOneOf(always, ways);
   }
 }
 

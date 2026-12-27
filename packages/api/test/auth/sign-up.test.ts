@@ -188,6 +188,12 @@ describe('signing up', () => {
     expect((await from(2)).status).toBe(200);
   });
 
+  it('sends an address no more mails for being asked by many', async () => {
+    for (let n = 0; n < 20; n++) await register({}, { 'x-forwarded-for': `198.51.100.${n}` });
+    expect(mailed).toHaveLength(3);
+    expect((await register({ email: 'snems+1@mail.example' })).status).toBe(200);
+  });
+
   it('says how long to wait after a few mails, not the longest of all waits', async () => {
     let answer = await register();
     while (answer.status === 200) answer = await register();
