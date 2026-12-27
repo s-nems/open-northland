@@ -97,11 +97,15 @@ describe.runIf(hasRealIr())('trade at a Byzantine market', () => {
     // The ally's market is a pick the route takes, and the agreement it offers is the map's first.
     expect(sim.canAttachTradeHouse(trader, market)).toBe(true);
     expect(sim.tradeOffersAt(market)).toContainEqual({
-      index: HONEY_FOR_COIN,
+      source: 'map',
+      id: HONEY_FOR_COIN,
+      house: market,
+      owner: BYZANTINES,
       giveGood: honey,
       giveAmount: 1,
       takeGood: coin,
       takeAmount: 1,
+      remaining: null,
     });
     sim.enqueue(playerCommand(PLAYER, { kind: 'attachTradeHouse', entity: trader, house: home }));
     sim.enqueue(playerCommand(PLAYER, { kind: 'attachTradeHouse', entity: trader, house: market }));

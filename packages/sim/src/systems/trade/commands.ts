@@ -101,7 +101,7 @@ export function applyTradeCommand(world: World, ctx: SystemContext, command: Tra
       ) {
         return;
       }
-      setTradeOffer(world, command.entity, { source: chosen.source, id: chosen.id });
+      setTradeOffer(world, command.entity, { source: chosen.source, id: chosen.id, house: foreign.house });
       return;
     }
     case 'setTradeAgreementLimits':

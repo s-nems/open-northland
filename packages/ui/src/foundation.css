@@ -4605,10 +4605,26 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
-.on-hud .on-offer-actions {
+/* An own storehouse's offers, unfolded under the Storage title over the button that posts another: four
+   lines and half of the next, then they scroll. */
+.on-hud .on-offer-fold .on-offers {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-self: stretch;
+  max-height: 124px;
+  overflow-y: auto;
+}
+.on-hud .on-offer-fold .on-offer-row {
+  flex-shrink: 0;
+}
+.on-hud .on-offer-fold {
   display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 6px;
-  margin-top: 6px;
+  margin: 0 0 6px;
+  padding: 4px 0 8px;
+  border-bottom: 1px solid #c9a26233;
 }
 .on-hud .on-offer-add,
 .on-hud .on-offer-withdraw {
@@ -4726,6 +4742,7 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
 .on-hud .on-counter__step[aria-disabled="true"],
 .on-hud .on-ledger__link[aria-disabled="true"],
 .on-hud .on-offer[aria-disabled="true"],
+.on-hud .on-offer-fold .on-button[aria-disabled="true"],
 .on-hud .on-more[aria-disabled="true"] {
   opacity: 0.4;
   cursor: var(--cursor-default, default);
@@ -7828,7 +7845,7 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
 }
 
 /* ---------- building panel: order tiles, alarm bar, staff wells, household wares, stock ---------- */
-/* Up to five labelled tiles in two columns fill the column beside the portrait, each in a fixed place. */
+/* Up to four labelled tiles in two rows fill the column beside the portrait, each in a fixed place. */
 .on-hud .on-orders--tiles {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px;
@@ -8228,10 +8245,10 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
   box-shadow: inset 2px 0 var(--bronze);
 }
 /* The sharing chip of a storehouse open to someone carries a dot, whether or not its list is unfolded. */
-.on-hud .on-share-chip--shared {
+.on-hud .on-title-chip--marked {
   position: relative;
 }
-.on-hud .on-share-chip--shared::after {
+.on-hud .on-title-chip--marked::after {
   content: "";
   position: absolute;
   top: -2px;
@@ -8990,6 +9007,7 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
 .on-hud .on-dip-tribute__foot .on-button {
   min-width: 118px;
 }
+.on-hud .on-trade-offer-footer .on-button:disabled,
 .on-hud .on-dip-tribute__foot .on-button:disabled {
   opacity: 0.5;
   cursor: not-allowed;

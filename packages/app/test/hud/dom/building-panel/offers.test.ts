@@ -32,56 +32,39 @@ function offer(
   };
 }
 
-function model(offers: readonly BuildingOfferModel[], tradeOfferPostable = true): BuildingPanelModel {
-  return {
-    ...warmBuildingModel([]),
-    entityId: HOUSE,
-    offers,
-    tradeOfferPostable,
-  };
+function model(offers: readonly BuildingOfferModel[], foreign: boolean): BuildingPanelModel {
+  return { ...warmBuildingModel([]), entityId: HOUSE, offers, foreign };
 }
 
 function setup() {
-  const withdrawTradeOffer = vi.fn();
-  const icons = vi.fn();
-  const section = createOffersSection({
-    actions: { withdrawTradeOffer },
-    icons,
-  } as unknown as BuildingPanelDeps);
+  const section = createOffersSection({ icons: vi.fn() } as unknown as BuildingPanelDeps);
   document.body.append(section.element);
-  return { section, withdrawTradeOffer };
+  return section;
 }
 
 afterEach(() => document.body.replaceChildren());
 
 describe('building panel offers section', () => {
-  it('stays hidden until the house lists an offer, and keeps no posting button of its own', () => {
-    const { section } = setup();
-    section.update(model([], false));
-    expect(section.element.hidden).toBe(true);
-
+  it("lists another player's offers with what is left of them, and none of an own house", () => {
+    const section = setup();
     section.update(model([], true));
     expect(section.element.hidden).toBe(true);
+    section.update(model([offer('player', 4, 2)], false));
+    expect(section.element.hidden).toBe(true);
 
-    section.update(model([offer('player', 4, 2)]));
-    expect(section.element.hidden).toBe(false);
-    expect(section.element.querySelector('.on-offer-add')).toBeNull();
-  });
-
-  it('lists player offers with remaining count or unlimited, and withdraws from the poster view', () => {
-    const { section, withdrawTradeOffer } = setup();
-    section.update(model([offer('player', 4, 2), offer('player', 5, null), offer('map', 0, null, false)]));
-
-    const rows = [...section.element.querySelectorAll('.on-offer-row')];
-    expect(rows).toHaveLength(3);
-    expect(rows[0]?.querySelector('.on-offer__rest')?.textContent).toBe(
-      formatMessage(messages().hud.tradeOfferRemaining, { count: 2 }),
+    section.update(
+      model(
+        [offer('player', 4, 2, false), offer('player', 5, null, false), offer('map', 0, null, false)],
+        true,
+      ),
     );
-    expect(rows[1]?.querySelector('.on-offer__rest')?.textContent).toBe(messages().hud.tradeOfferUnlimited);
-    expect(rows[2]?.querySelector('.on-offer__rest')).toBeNull();
-    const withdraw = [...section.element.querySelectorAll<HTMLButtonElement>('.on-offer-withdraw')];
-    expect(withdraw).toHaveLength(2);
-    withdraw[0]?.click();
-    expect(withdrawTradeOffer).toHaveBeenCalledWith(HOUSE, 4);
+    expect(section.element.hidden).toBe(false);
+    const rows = [...section.element.querySelectorAll('.on-offer-row')];
+    expect(rows.map((row) => row.querySelector('.on-offer__rest')?.textContent)).toEqual([
+      formatMessage(messages().hud.tradeOfferRemaining, { count: 2 }),
+      messages().hud.tradeOfferUnlimited,
+      undefined,
+    ]);
+    expect(section.element.querySelector('.on-offer-withdraw')).toBeNull();
   });
 });

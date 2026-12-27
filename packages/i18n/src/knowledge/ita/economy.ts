@@ -556,7 +556,7 @@ export const ECONOMY: ArticleGroup = {
           h: 'Condivisione con gli alleati',
         },
         {
-          p: 'Nel pannello di un magazzino puoi aprirlo a un giocatore con cui siete amichevoli a vicenda: [[article:diplomacy|Diplomazia]]. La sua gente allora vi prende merci e ve ne porta come in un magazzino proprio, e il suo mercante può metterlo su una rotta come uno dei suoi. Le merci restano tue, e valgono ancora la tua scorta minima e la capacità del magazzino. La condivisione finisce quando uno di voi smette di essere amichevole o il magazzino viene ampliato, e non torna da sola. Un giocatore del computer ne prende le merci ma non vi porta mai le proprie. Il Quartier generale non si può condividere.',
+          p: 'Nel pannello di un magazzino puoi aprirlo a un giocatore con cui siete amichevoli a vicenda: [[article:diplomacy|Diplomazia]]. La sua gente allora vi prende merci e ve ne porta come in un magazzino proprio, e il suo mercante può metterlo su una rotta come uno dei suoi. Le merci restano tue, e valgono ancora la tua scorta minima e la capacità del magazzino. La condivisione finisce quando uno di voi smette di essere amichevole o il magazzino viene ampliato, e non torna da sola. Un giocatore del computer ne prende le merci ma non vi porta mai le proprie. Il Quartier generale e un magazzino con offerte di commercio non si possono condividere.',
         },
         {
           h: 'Carretto',
@@ -1002,7 +1002,7 @@ export const ECONOMY: ArticleGroup = {
         },
         {
           list: [
-            "In ciascuno dei tuoi magazzini finiti puoi pubblicare fino a {{trade.offerMaxOpen}} offerte. Ogni offerta dà al massimo {{trade.offerMaxAmount}} pezzi di una merce per al massimo {{trade.offerMaxAmount}} di un'altra; il magazzino deve poter custodire entrambe le merci.",
+            "In ciascuno dei tuoi magazzini finiti puoi pubblicare fino a {{trade.offerMaxOpen}} offerte. Ogni offerta dà al massimo {{trade.offerMaxAmount}} pezzi di una merce per al massimo {{trade.offerMaxAmount}} di un'altra; il magazzino deve poter custodire entrambe le merci e non essere condiviso con gli alleati.",
             "Scegli quanti scambi l'offerta accetta, fino a {{trade.offerMaxCount}}, oppure illimitato. I tuoi amici vedono l'offerta nella finestra di diplomazia e possono sceglierla su una rotta commerciale; pubblicandola ricevono un messaggio.",
             "Lo scambio avviene tutto insieme: il mercante deve portare l'intera quantità di entrambe le merci e il magazzino deve avere la merce ceduta. Se manca qualcosa, il mercante aspetta; non c'è scambio parziale.",
             "Ogni scambio completato riduce di uno un conteggio limitato e rimuove l'offerta a zero; un'offerta illimitata resta. Il mercante guadagna esperienza e registro commerciale per la merce presa.",

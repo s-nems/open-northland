@@ -6,7 +6,6 @@ import {
   MAX_PLAYERS,
   ownerOf,
   type PlayerTradeOffer,
-  playerBit,
   playerTradeOffers,
   removePlayerTradeOffer,
   removePlayerTradeOffers,
@@ -100,13 +99,14 @@ export function canPostPlayerTradeOffer(
   if (spec.takeAmount < 1 || spec.takeAmount > TRADE_OFFER_MAX_AMOUNT) return false;
   if (!Number.isSafeInteger(spec.count) || spec.count < TRADE_LIMIT_NONE) return false;
   if (spec.count > TRADE_OFFER_MAX_COUNT) return false;
+  // A storehouse is either shared or carries offers: an ally it is open to takes the goods for nothing.
+  if (storeSharedWith(world, house) !== 0) return false;
   if (offerCount(world, house, owner) >= TRADE_OFFER_MAX_OPEN) return false;
   return true;
 }
 
 /** Post `spec` at `house`, or refuse when the house cannot carry it. Each mutual friend of the owner
- *  who does not already have the house shared gets one `tradeOfferPosted` notice naming the new offer;
- *  a friend the house is shared with works it as an own house and cannot pick the offer. */
+ *  gets one `tradeOfferPosted` notice naming the new offer. */
 export function postPlayerTradeOffer(
   world: World,
   ctx: SystemContext,
@@ -129,7 +129,6 @@ export function postPlayerTradeOffer(
   for (let player = 0; player < MAX_PLAYERS; player += 1) {
     if (player === owner) continue;
     if (!alliedPlayers(world, owner, player)) continue;
-    if ((storeSharedWith(world, house) & playerBit(player)) !== 0) continue;
     ctx.events.emit({
       kind: 'tradeOfferPosted',
       player,

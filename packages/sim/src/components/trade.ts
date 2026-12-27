@@ -20,6 +20,11 @@ export interface TradeOfferChoice {
   readonly id: number;
 }
 
+/** The offer a route trades on, with the house it was chosen at. */
+export interface TradeRouteOffer extends TradeOfferChoice {
+  readonly house: Entity;
+}
+
 /** One trade offer a player posted at a finished storehouse, in the poster's view: the house gives
  *  `giveGood` of `giveAmount` and receives `takeGood` of `takeAmount`; `remaining` is null while
  *  unlimited, else the number of full exchanges left. */
@@ -33,6 +38,9 @@ export interface PlayerTradeOffer {
   readonly takeAmount: number;
   remaining: number | null;
 }
+
+/** Most offers open in one match; the table is walked every tick. A guess, far above what a match posts. */
+const PLAYER_TRADE_OFFERS_MAX = 256;
 
 const playerTradeOfferTable = defineWorldSingleton<{
   nextId: number;
@@ -48,7 +56,7 @@ export function addPlayerTradeOffer(
   offer: Omit<PlayerTradeOffer, 'id'>,
 ): PlayerTradeOffer | undefined {
   const table = playerTradeOfferTable.read(world);
-  if (table.offers.length >= 256) return undefined;
+  if (table.offers.length >= PLAYER_TRADE_OFFERS_MAX) return undefined;
   const id = table.nextId;
   playerTradeOfferTable.write(world, (live) => {
     live.offers.push({ ...offer, id });
@@ -120,11 +128,24 @@ export interface TradeStop {
 
 /** Whether `house` is a stop the exchange happens at: another player's house, but for a storehouse its
  *  owner opened to the trader's player, which the route plies like one of its own. Read off the live
- *  owners and sharing, since either can change mid-route; a house that is gone belongs to nobody. */
+ *  owners and sharing, since either can change mid-route; a house that is gone belongs to nobody. The
+ *  house of a chosen player offer stays foreign even once shared, so goods carried for the exchange are
+ *  never unloaded there for nothing. */
 export function isForeignHouse(world: World, trader: Entity, house: Entity): boolean {
   if (!world.isAlive(house) || isOwnHouse(world, trader, house)) return false;
+  return !isStoreLentTo(world, trader, house) || playerOfferHouseOf(world, trader) === house;
+}
+
+/** Whether `house`'s owner opened it to the trader's player. */
+export function isStoreLentTo(world: World, trader: Entity, house: Entity): boolean {
   const player = ownerOf(world, trader);
-  return player === undefined || (storeSharedWith(world, house) & playerBit(player)) === 0;
+  return player !== undefined && (storeSharedWith(world, house) & playerBit(player)) !== 0;
+}
+
+/** The house whose posted offer the trader's route chose, ended or not; undefined with none chosen. */
+export function playerOfferHouseOf(world: World, trader: Entity): Entity | undefined {
+  const offer = world.tryGet(trader, TradeRoute)?.offer;
+  return offer?.source === 'player' ? offer.house : undefined;
 }
 
 /** Whether `house` stands and belongs to the trader's player, as only a stop standing for its settlement
@@ -154,7 +175,7 @@ export const TradeRoute = defineComponent<{
   /** Index into `stops` of the house the trader serves now, or -1 before the first stop. */
   current: number;
   /** The offer the route trades on at its foreign stop, or null while none is chosen. */
-  offer: TradeOfferChoice | null;
+  offer: TradeRouteOffer | null;
   given: number;
   received: number;
   /** The player's limits on the agreement, in units: the give good the home stop keeps back, and the
@@ -311,11 +332,11 @@ export function clearTradeImports(world: World, e: Entity): void {
 }
 
 /** Another offer trades other goods, so the limits set on the previous one start over. */
-export function setTradeOffer(world: World, e: Entity, offer: TradeOfferChoice | null): void {
+export function setTradeOffer(world: World, e: Entity, offer: TradeRouteOffer | null): void {
   const route = world.tryGet(e, TradeRoute);
   if (route === undefined || sameTradeOfferChoice(route.offer, offer)) return;
   const live = world.mut(e, TradeRoute);
-  live.offer = offer === null ? null : { source: offer.source, id: offer.id };
+  live.offer = offer === null ? null : { ...offer };
   live.given = 0;
   live.received = 0;
   live.giveKeep = TRADE_LIMIT_NONE;

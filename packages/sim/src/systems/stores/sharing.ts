@@ -6,6 +6,7 @@ import {
   MAX_PLAYERS,
   ownerOf,
   playerBit,
+  playerTradeOffers,
   StoreSharing,
   storeSharedWith,
   UnderConstruction,
@@ -30,8 +31,8 @@ export function buildingRowIsShareableStore(
   return row.kind === BUILDING_KIND.storage && row.id !== HEADQUARTERS_BUILDING_ID;
 }
 
-/** Whether `owner` may open `store` to `other`: a finished storehouse of its own, and another player
- *  with whom it holds `friend` both ways. */
+/** Whether `owner` may open `store` to `other`: a finished storehouse of its own that carries no posted
+ *  trade offer, and another player with whom it holds `friend` both ways. */
 export function canShareStoreWith(
   world: World,
   ctx: ContentContext,
@@ -43,6 +44,7 @@ export function canShareStoreWith(
   const building = world.tryGet(store, Building);
   if (building === undefined || !standsFinished(world, store)) return false;
   if (!isShareableStoreType(ctx, building.buildingType)) return false;
+  if (playerTradeOffers(world).some((offer) => offer.house === store)) return false;
   return sharingPartners(world, owner, other);
 }
 

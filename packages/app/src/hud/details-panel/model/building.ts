@@ -211,8 +211,10 @@ export interface BuildingPanelModel extends RefusableOrders {
   /** An own finished storehouse's allies, each open or closed; null with nobody to share it with. */
   readonly sharing: StoreSharingModel | null;
   readonly offers: readonly BuildingOfferModel[];
-  /** The house may receive a new posted offer: own finished storehouse, not upgrading. */
+  /** The house may receive a new posted offer: own finished storehouse, not upgrading and not shared. */
   readonly tradeOfferPostable: boolean;
+  /** An own storehouse open to an ally, which keeps it from carrying trade offers. */
+  readonly sharedOut: boolean;
 }
 
 /** The allies an own storehouse may be opened to. */
@@ -681,6 +683,7 @@ export function buildingPanelModel(
   const owner = ownerPlayerOf(ent);
   const seat = ctx.viewer === undefined ? null : pickableSeat(ctx.viewer);
   // An ally's storehouse opened to the viewer shows its shelves, which the viewer's people use.
+  const sharedOut = !foreign && storeSharedWithOf(ent) !== 0;
   const sharedWithViewer = foreign && seat !== null && (storeSharedWithOf(ent) & (1 << seat)) !== 0;
   const finished = !site && builtPct >= 100;
   const crew = foreign || !site ? null : siteCrew(ctx, snapshot, def, ent.id);
@@ -771,6 +774,7 @@ export function buildingPanelModel(
       };
     }),
     tradeOfferPostable:
-      !foreign && finished && ent.components.Upgrading === undefined && def?.kind === 'storage',
+      !foreign && finished && ent.components.Upgrading === undefined && def?.kind === 'storage' && !sharedOut,
+    sharedOut,
   };
 }

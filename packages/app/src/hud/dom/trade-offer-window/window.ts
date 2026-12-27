@@ -76,6 +76,11 @@ interface OfferSideView {
   readonly good: HTMLElement;
 }
 
+/** Whether the house may carry a new offer and the seat may still give the order. */
+function mayPost(model: BuildingPanelModel): boolean {
+  return model.tradeOfferPostable && model.ordersRefused === undefined;
+}
+
 function draftCounter(
   range: { readonly min: number; readonly max: number; readonly unlimited?: number },
   onChange: (next: number) => void,
@@ -337,7 +342,7 @@ export function createTradeOfferWindow(deps: TradeOfferWindowDeps): TradeOfferWi
     isOpen: () => hudWindow.isOpen(),
     open(house): void {
       const model = deps.model();
-      if (model === null || model.entityId !== house || !model.tradeOfferPostable) return;
+      if (model === null || model.entityId !== house || !mayPost(model)) return;
       deps.onOpen?.();
       deps.centralWindows?.close();
       houseId = house;
@@ -354,7 +359,7 @@ export function createTradeOfferWindow(deps: TradeOfferWindowDeps): TradeOfferWi
     close,
     update(model): void {
       if (!hudWindow.isOpen()) return;
-      if (model === null || model.entityId !== houseId || !model.tradeOfferPostable) {
+      if (model === null || model.entityId !== houseId || !mayPost(model)) {
         close();
         return;
       }

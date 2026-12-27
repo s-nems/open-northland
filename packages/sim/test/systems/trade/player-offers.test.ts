@@ -10,6 +10,7 @@ import {
   Position,
   playerTradeOffers,
   Stockpile,
+  storeSharedWith,
   TRADE_LIMIT_NONE,
   UnderConstruction,
   Upgrading,
@@ -127,6 +128,18 @@ function post(
 
 function attach(sim: Simulation, trader: Entity, house: Entity): void {
   sim.enqueue(playerCommand(HUMAN, { kind: 'attachTradeHouse', entity: trader, house }));
+}
+
+function choose(sim: Simulation, trader: Entity, id: number): void {
+  sim.enqueue(
+    playerCommand(HUMAN, { kind: 'setTradeOffer', entity: trader, offer: { source: 'player', id } }),
+  );
+}
+
+function share(sim: Simulation, owner: number, house: Entity, other: number, shared: boolean): void {
+  sim.enqueue(
+    playerCommand(owner, { kind: 'setStoreSharing', player: owner, building: house, other, shared }),
+  );
 }
 
 function stockOf(sim: Simulation, house: Entity, good: number): number {
@@ -538,23 +551,113 @@ describe('player trade offers', () => {
     expect(goodsTradedWith(sim.world, HUMAN, NEIGHBOUR)).toBe(2);
   });
 
-  it('does not notify a friend the house is already shared with', () => {
+  it('keeps a storehouse either shared or with offers', () => {
     const sim = newSim();
     const house = houseAt(sim, HOME_X, HUMAN, WAREHOUSE, [[WOOD, 5]]);
     befriend(sim, HUMAN, NEIGHBOUR);
-    befriend(sim, HUMAN, OUTSIDER);
     sim.step();
-    sim.enqueue(
-      playerCommand(HUMAN, {
-        kind: 'setStoreSharing',
-        player: HUMAN,
-        building: house,
-        other: NEIGHBOUR,
-        shared: true,
-      }),
-    );
+    const spec = { giveGood: WOOD, giveAmount: 2, takeGood: PLANK, takeAmount: 1, count: 1 };
+    share(sim, HUMAN, house, NEIGHBOUR, true);
     sim.step();
-    post(sim, HUMAN, house, {
+    post(sim, HUMAN, house, spec);
+    sim.step();
+    expect(playerTradeOffers(sim.world)).toEqual([]);
+
+    share(sim, HUMAN, house, NEIGHBOUR, false);
+    post(sim, HUMAN, house, spec);
+    share(sim, HUMAN, house, NEIGHBOUR, true);
+    sim.step();
+    expect(playerTradeOffers(sim.world)).toHaveLength(1);
+    expect(storeSharedWith(sim.world, house)).toBe(0);
+  });
+
+  for (const moment of ['on the way there', 'after the last exchange'] as const) {
+    it(`carries its goods home when the poster shares the house ${moment}`, () => {
+      const sim = newSim();
+      const home = houseAt(sim, HOME_X, HUMAN, WAREHOUSE, [[PLANK, 12]]);
+      const postHouse = houseAt(sim, POST_X, NEIGHBOUR, WAREHOUSE, [[WOOD, 20]]);
+      const trader = traderAt(sim, HOME_X);
+      befriend(sim, HUMAN, NEIGHBOUR);
+      sim.step();
+      post(sim, NEIGHBOUR, postHouse, {
+        giveGood: WOOD,
+        giveAmount: 4,
+        takeGood: PLANK,
+        takeAmount: 12,
+        count: 1,
+      });
+      sim.step();
+      attach(sim, trader, home);
+      attach(sim, trader, postHouse);
+      choose(sim, trader, 1);
+      const exchanged = moment === 'after the last exchange';
+      const reached = (): boolean =>
+        exchanged
+          ? stockOf(sim, postHouse, PLANK) === 12
+          : holdOf(sim, trader, PLANK) === 12 &&
+            sim.world.get(trader, Position).x > fx.fromInt((HOME_X + POST_X) / 2);
+      for (let tick = 0; tick < RUN_TICKS && !reached(); tick++) sim.step();
+      expect(reached()).toBe(true);
+
+      if (!exchanged) {
+        sim.enqueue(playerCommand(NEIGHBOUR, { kind: 'withdrawTradeOffer', house: postHouse, offer: 1 }));
+      }
+      share(sim, NEIGHBOUR, postHouse, HUMAN, true);
+      sim.run(RUN_TICKS);
+
+      expect(storeSharedWith(sim.world, postHouse)).not.toBe(0);
+      expect([stockOf(sim, home, PLANK), stockOf(sim, home, WOOD)]).toEqual(exchanged ? [0, 4] : [12, 0]);
+      expect([stockOf(sim, postHouse, PLANK), stockOf(sim, postHouse, WOOD)]).toEqual(
+        exchanged ? [12, 16] : [0, 20],
+      );
+      // Its goods home, the trader works the shared house like any other lent one.
+      expect(sim.traderView(trader)?.offer).toBeNull();
+      expect(sim.traderView(trader)?.stops.map((stop) => stop.lent)).toEqual([false, true]);
+    });
+  }
+
+  it('takes a surplus along when home is full of it', () => {
+    const sim = newSim();
+    const home = houseAt(sim, HOME_X, HUMAN, WAREHOUSE);
+    const full = stockCapacity(sim.world, ctxOf(sim), home, PLANK);
+    sim.world.mut(home, Stockpile).amounts.set(PLANK, full);
+    const postHouse = houseAt(sim, POST_X, NEIGHBOUR, WAREHOUSE, [[WOOD, 20]]);
+    const trader = traderAt(sim, HOME_X);
+    befriend(sim, HUMAN, NEIGHBOUR);
+    sim.step();
+    post(sim, NEIGHBOUR, postHouse, {
+      giveGood: WOOD,
+      giveAmount: 3,
+      takeGood: PLANK,
+      takeAmount: 2,
+      count: 1,
+    });
+    sim.step();
+    attach(sim, trader, home);
+    attach(sim, trader, postHouse);
+    choose(sim, trader, 1);
+    const cart = sim.world.tryGet(trader, HaulingCart)?.vehicle;
+    if (cart === undefined) throw new Error('trader has no cart');
+    stockVehicleGoods(sim.world, cart, sim.content, PLANK, 5);
+    sim.run(RUN_TICKS * 2);
+
+    expect(stockOf(sim, postHouse, PLANK)).toBe(2);
+    expect(stockOf(sim, home, WOOD)).toBe(3);
+    expect(stockOf(sim, home, PLANK)).toBe(full);
+    expect(holdOf(sim, trader, PLANK)).toBe(3);
+  });
+
+  it('sets out for a full settlement stop when an empty storehouse of it has room', () => {
+    const sim = newSim();
+    const home = houseAt(sim, HOME_X, HUMAN, WAREHOUSE, [[PLANK, 5]]);
+    const full = stockCapacity(sim.world, ctxOf(sim), home, WOOD);
+    sim.world.mut(home, Stockpile).amounts.set(WOOD, full);
+    const second = houseAt(sim, HOME_X + 2, HUMAN, WAREHOUSE);
+    const postHouse = houseAt(sim, POST_X, NEIGHBOUR, WAREHOUSE, [[WOOD, 5]]);
+    const trader = traderAt(sim, HOME_X);
+    befriend(sim, HUMAN, NEIGHBOUR);
+    sim.step();
+    post(sim, NEIGHBOUR, postHouse, {
       giveGood: WOOD,
       giveAmount: 2,
       takeGood: PLANK,
@@ -562,10 +665,58 @@ describe('player trade offers', () => {
       count: 1,
     });
     sim.step();
+    attach(sim, trader, home);
+    attach(sim, trader, postHouse);
+    choose(sim, trader, 1);
+    sim.enqueue(playerCommand(HUMAN, { kind: 'setTradeSettlement', entity: trader, house: home, on: true }));
+    sim.run(RUN_TICKS * 2);
 
-    const notices = sim.events.current().filter((event) => event.kind === 'tradeOfferPosted');
-    expect(notices).toEqual([{ kind: 'tradeOfferPosted', player: OUTSIDER, from: HUMAN, house, offer: 1 }]);
+    expect(stockOf(sim, postHouse, PLANK)).toBe(1);
+    expect(stockOf(sim, second, WOOD)).toBe(2);
   });
+
+  it.each([
+    ['', false],
+    [' and posted an offer at', true],
+  ])(
+    'drops a lent home stop its owner closed%s, instead of walking between the two houses',
+    (_name, posts) => {
+      const sim = newSim();
+      const lentHome = houseAt(sim, HOME_X, OUTSIDER, WAREHOUSE, [[PLANK, 5]]);
+      const postHouse = houseAt(sim, POST_X, NEIGHBOUR, WAREHOUSE, [[WOOD, 5]]);
+      const trader = traderAt(sim, HOME_X);
+      befriend(sim, HUMAN, NEIGHBOUR);
+      befriend(sim, HUMAN, OUTSIDER);
+      sim.step();
+      share(sim, OUTSIDER, lentHome, HUMAN, true);
+      post(sim, NEIGHBOUR, postHouse, {
+        giveGood: WOOD,
+        giveAmount: 2,
+        takeGood: PLANK,
+        takeAmount: 2,
+        count: 0,
+      });
+      sim.step();
+      attach(sim, trader, lentHome);
+      attach(sim, trader, postHouse);
+      choose(sim, trader, 1);
+      for (let tick = 0; tick < RUN_TICKS && holdOf(sim, trader, PLANK) < 2; tick++) sim.step();
+      expect(holdOf(sim, trader, PLANK)).toBe(2);
+      share(sim, OUTSIDER, lentHome, HUMAN, false);
+      if (posts) {
+        post(sim, OUTSIDER, lentHome, {
+          giveGood: PLANK,
+          giveAmount: 1,
+          takeGood: WOOD,
+          takeAmount: 1,
+          count: 1,
+        });
+      }
+      sim.run(RUN_TICKS);
+
+      expect(sim.traderView(trader)?.stops.map((stop) => stop.house)).toEqual([postHouse]);
+    },
+  );
 
   it('returns goods in transit home when the poster withdraws', () => {
     const sim = newSim();

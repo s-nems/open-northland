@@ -543,7 +543,7 @@ export const ECONOMY: ArticleGroup = {
           h: 'Udostępnianie sojusznikom',
         },
         {
-          p: 'W panelu magazynu możesz udostępnić go graczowi, z którym jesteście wobec siebie przyjaźni: [[article:diplomacy|Dyplomacja]]. Jego ludzie biorą wtedy z niego towary i odkładają je do niego jak do własnego magazynu, a jego Handlarz może dodać go do trasy jak własny. Towary pozostają twoje, a twoje minimum i pojemność magazynu nadal obowiązują. Udostępnienie kończy się, gdy któryś z was przestaje być przyjazny albo magazyn jest rozbudowywany, i samo nie wraca. Gracz komputerowy bierze z niego towary, ale swoich do niego nie odkłada. Kwatery głównej nie da się udostępnić.',
+          p: 'W panelu magazynu możesz udostępnić go graczowi, z którym jesteście wobec siebie przyjaźni: [[article:diplomacy|Dyplomacja]]. Jego ludzie biorą wtedy z niego towary i odkładają je do niego jak do własnego magazynu, a jego Handlarz może dodać go do trasy jak własny. Towary pozostają twoje, a twoje minimum i pojemność magazynu nadal obowiązują. Udostępnienie kończy się, gdy któryś z was przestaje być przyjazny albo magazyn jest rozbudowywany, i samo nie wraca. Gracz komputerowy bierze z niego towary, ale swoich do niego nie odkłada. Kwatery głównej ani magazynu z ofertami handlowymi nie da się udostępnić.',
         },
         {
           h: 'Wóz',
@@ -962,10 +962,10 @@ export const ECONOMY: ArticleGroup = {
         },
         {
           list: [
-            'W każdym swoim ukończonym magazynie możesz wystawić do {{trade.offerMaxOpen}} ofert. Każda oferta daje najwyżej {{trade.offerMaxAmount}} sztuk jednego towaru za najwyżej {{trade.offerMaxAmount}} sztuk innego; magazyn musi móc przechowywać oba towary.',
+            'W każdym swoim ukończonym magazynie możesz wystawić do {{trade.offerMaxOpen}} ofert. Każda oferta daje najwyżej {{trade.offerMaxAmount}} sztuk jednego towaru za najwyżej {{trade.offerMaxAmount}} sztuk innego; magazyn musi móc przechowywać oba towary i nie może być udostępniony sojusznikom.',
             'Ustaw, ile wymian przyjmuje oferta, do {{trade.offerMaxCount}}, albo wybierz bez limitu. Przyjaciele widzą ofertę w oknie dyplomacji i mogą wybrać ją na trasie handlowej; wystawienie wysyła im wiadomość.',
-            'Wymiana odbywa się naraz: kupiec musi nieść całą ilość obu towarów, a magazyn musi mieć towar oddawany. Jeśli czegoś brakuje, kupiec czeka; nie ma częściowej wymiany.',
-            'Każda ukończona wymiana zmniejsza ograniczoną liczbę o jeden i usuwa ofertę przy zerze; oferta bez limitu zostaje. Kupiec zdobywa doświadczenie i wpis handlowy za zabrany towar.',
+            'Wymiana odbywa się naraz: Kupiec musi udźwignąć całą ilość każdego z towarów, a magazyn musi mieć towar, który oddaje. Jeśli czegoś brakuje, Kupiec czeka; nie ma częściowej wymiany.',
+            'Każda ukończona wymiana zmniejsza ograniczoną liczbę o jeden i usuwa ofertę przy zerze; oferta bez limitu zostaje. Kupiec zdobywa doświadczenie, a zabrany towar liczy się do wymienionych towarów.',
             'Ofertę możesz wycofać w każdej chwili. Towar już w drodze powrotnej wraca do magazynu. Oferta kończy się, gdy magazyn zostanie zniszczony, zmieni właściciela, straci przechowywanie lub przestanie być magazynem; ulepszenie ją wstrzymuje do końca.',
           ],
         },

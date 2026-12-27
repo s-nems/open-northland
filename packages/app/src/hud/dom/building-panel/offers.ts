@@ -4,6 +4,7 @@ import {
   button,
   element,
   isDisabled,
+  onPress,
   setAttribute,
   setDisabled,
   setHidden,
@@ -14,15 +15,35 @@ import { goodIconMarkup } from '@open-northland/ui/parts/good-slot';
 import { createSection } from '@open-northland/ui/parts/section';
 import type { BuildingOfferModel, BuildingPanelModel } from '../../details-panel/model/index.js';
 import type { BuildingPanelDeps } from './actions.js';
+import { createTitleFold } from './title-fold.js';
 
 /** Design px of a good on an agreement chip (foundation.css `.on-offer`). */
 const OFFER_ICON_PX = 18;
 
-/** Trade offers: the offers this house lists a visiting trader, with the remaining count of a player
- *  offer. Each posted offer carries a withdraw button. */
+/** Trade offers of another player's house: what it lists a visiting trader, with the remaining count of a
+ *  player offer. */
 export interface OffersSection {
   readonly element: HTMLElement;
   update(model: BuildingPanelModel): void;
+}
+
+/**
+ * The offers posted at an own storehouse, kept folded: the chip on the Storage title, dotted while an
+ * offer is open and refused while the store is shared, unfolds them with a withdraw button each and the
+ * button that posts another.
+ */
+export interface OffersFold {
+  /** The chip, for the Storage title's right end. */
+  readonly control: HTMLElement;
+  /** The folded list, for under the title. */
+  readonly list: HTMLElement;
+  /** `fresh` is another house: the list folds again. */
+  update(model: BuildingPanelModel, fresh: boolean): void;
+}
+
+/** The offers the viewer posted at the house. */
+export function ownOffers(model: BuildingPanelModel): readonly BuildingOfferModel[] {
+  return model.offers.filter((offer) => offer.canWithdraw);
 }
 
 function offerKey(offer: BuildingOfferModel): string {
@@ -39,24 +60,86 @@ function remainText(offer: BuildingOfferModel): string {
 
 export function createOffersSection(deps: BuildingPanelDeps): OffersSection {
   const title = createSection();
-  const chips = element('div', 'on-offers');
+  const rows = createOfferRows(deps);
   const root = element('div', '');
-  root.append(title.element, chips);
-  let shape = '';
+  root.append(title.element, rows.element);
   return {
     element: root,
     update(model): void {
-      const visible = model.offers.length > 0;
+      const visible = model.foreign && model.offers.length > 0;
       setHidden(root, !visible);
       if (!visible) return;
-      const copy = messages().hud;
-      title.update(copy.buildingPanel.offers);
-      const refused = model.ordersRefused;
-      const next = `${refused ?? ''}|${model.offers.map(offerKey).join('|')}`;
+      title.update(messages().hud.buildingPanel.offers);
+      rows.update(model.entityId, model.offers);
+    },
+  };
+}
+
+export function createOffersFold(
+  deps: BuildingPanelDeps,
+  /** The list unfolded, folded or changed its length, so the panel's height changed. */
+  onFold: () => void,
+): OffersFold {
+  const list = element('div', 'on-offer-fold');
+  const rows = createOfferRows(deps);
+  const add = button('on-button on-offer-add');
+  let shown: BuildingPanelModel | null = null;
+  let listed = 0;
+  onPress(add, () => {
+    if (!isDisabled(add) && shown?.tradeOfferPostable === true) deps.windows.tradeOffer?.(shown.entityId);
+  });
+  list.append(rows.element, add);
+  const fold = createTitleFold(list, onFold);
+  return {
+    control: fold.control,
+    list,
+    update(model, fresh): void {
+      shown = model;
+      const copy = messages().hud.buildingPanel;
+      const offers = ownOffers(model);
+      const present = (model.tradeOfferPostable || model.sharedOut) && deps.windows.tradeOffer !== undefined;
+      fold.update(
+        present
+          ? {
+              glyph: GLYPH.scales,
+              label: copy.offers,
+              tooltip: model.sharedOut ? `${copy.offers}\n${copy.offersRefused}` : copy.offers,
+              marked: offers.length > 0,
+              refused: model.sharedOut,
+            }
+          : null,
+        fresh,
+      );
+      if (!present) return;
+      write(add, copy.offerNew);
+      setDisabled(add, model.ordersRefused !== undefined);
+      setTip(add, model.ordersRefused ?? '');
+      setHidden(rows.element, offers.length === 0);
+      rows.update(model.entityId, offers, model.ordersRefused);
+      if (listed === offers.length) return;
+      listed = offers.length;
+      onFold();
+    },
+  };
+}
+
+/** One row an offer: its goods, what is left of it, and the withdraw button of an own one. */
+function createOfferRows(deps: BuildingPanelDeps): {
+  readonly element: HTMLElement;
+  /** `refused` is why the seat may give no order, which fades the withdraw buttons. */
+  update(house: number, offers: readonly BuildingOfferModel[], refused?: string): void;
+} {
+  const root = element('div', 'on-offers');
+  let shape = '';
+  return {
+    element: root,
+    update(house, offers, refused): void {
+      const next = `${house}|${refused ?? ''}|${offers.map(offerKey).join('|')}`;
       if (next === shape) return;
       shape = next;
-      chips.replaceChildren(
-        ...model.offers.map((offer) => {
+      const copy = messages().hud;
+      root.replaceChildren(
+        ...offers.map((offer) => {
           const row = element('div', 'on-offer-row');
           const chip = element(
             'span',
@@ -92,9 +175,9 @@ export function createOffersSection(deps: BuildingPanelDeps): OffersSection {
             );
             setDisabled(withdraw, refused !== undefined);
             setTip(withdraw, refused ?? '');
-            withdraw.addEventListener('click', () => {
+            onPress(withdraw, () => {
               if (isDisabled(withdraw)) return;
-              deps.actions.withdrawTradeOffer(model.entityId, offer.id);
+              deps.actions.withdrawTradeOffer(house, offer.id);
             });
             row.append(withdraw);
           }

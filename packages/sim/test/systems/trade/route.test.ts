@@ -651,7 +651,7 @@ describe('a trader between its own houses', () => {
     attach(sim, trader, post);
     attach(sim, trader, own);
     sim.step();
-    sim.world.mut(trader, TradeRoute).offer = { source: 'map', id: 0 };
+    sim.world.mut(trader, TradeRoute).offer = { source: 'map', id: 0, house: post };
     attach(sim, trader, other);
     sim.step();
 
@@ -672,7 +672,7 @@ describe('a trader between its own houses', () => {
     attach(sim, trader, own);
     attach(sim, trader, post);
     sim.step();
-    sim.world.mut(trader, TradeRoute).offer = { source: 'map', id: 0 };
+    sim.world.mut(trader, TradeRoute).offer = { source: 'map', id: 0, house: post };
     attach(sim, trader, other);
     sim.step();
 
@@ -1080,7 +1080,7 @@ describe('a trader at a foreign house', () => {
 
     const route = sim.world.get(trader, TradeRoute);
     expect(route.stops.map((stop) => stop.house)).toEqual([rebuilt, post]);
-    expect(route.offer).toEqual({ source: 'map', id: 0 });
+    expect(route.offer).toEqual({ source: 'map', id: 0, house: post });
   });
 
   it('answers a dish in the agreement with the edible its houses hold', () => {

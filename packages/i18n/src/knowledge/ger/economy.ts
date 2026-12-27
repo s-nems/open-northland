@@ -549,7 +549,7 @@ export const ECONOMY: ArticleGroup = {
           h: 'Mit Verbündeten teilen',
         },
         {
-          p: 'Im Fenster eines Lagers kannst du es für einen Spieler öffnen, mit dem ihr gegenseitig freundlich seid: [[article:diplomacy|Diplomatie]]. Seine Leute holen dann Waren daraus und bringen Waren hinein wie in ein eigenes Lager, und sein Händler kann es wie ein eigenes auf eine Route setzen. Die Waren bleiben deine, dein Minimum und die Kapazität des Lagers gelten weiter. Das Teilen endet, sobald einer von euch nicht mehr freundlich ist oder das Lager ausgebaut wird, und kehrt nicht von selbst zurück. Ein Computerspieler nimmt Waren daraus, bringt aber nie eigene hinein. Das Hauptquartier lässt sich nicht teilen.',
+          p: 'Im Fenster eines Lagers kannst du es für einen Spieler öffnen, mit dem ihr gegenseitig freundlich seid: [[article:diplomacy|Diplomatie]]. Seine Leute holen dann Waren daraus und bringen Waren hinein wie in ein eigenes Lager, und sein Händler kann es wie ein eigenes auf eine Route setzen. Die Waren bleiben deine, dein Minimum und die Kapazität des Lagers gelten weiter. Das Teilen endet, sobald einer von euch nicht mehr freundlich ist oder das Lager ausgebaut wird, und kehrt nicht von selbst zurück. Ein Computerspieler nimmt Waren daraus, bringt aber nie eigene hinein. Das Hauptquartier und ein Lager mit Handelsangeboten lassen sich nicht teilen.',
         },
         {
           h: 'Karren',
@@ -957,7 +957,7 @@ export const ECONOMY: ArticleGroup = {
         },
         {
           list: [
-            'In jedem deiner fertigen Lagerhäuser kannst du bis zu {{trade.offerMaxOpen}} Angebote einstellen. Jedes Angebot gibt höchstens {{trade.offerMaxAmount}} Stück einer Ware für höchstens {{trade.offerMaxAmount}} Stück einer anderen; das Lagerhaus muss beide Waren lagern können.',
+            'In jedem deiner fertigen Lagerhäuser kannst du bis zu {{trade.offerMaxOpen}} Angebote einstellen. Jedes Angebot gibt höchstens {{trade.offerMaxAmount}} Stück einer Ware für höchstens {{trade.offerMaxAmount}} Stück einer anderen; das Lagerhaus muss beide Waren lagern können und darf nicht mit Verbündeten geteilt sein.',
             'Lege fest, wie viele Tauschvorgänge das Angebot annimmt, bis zu {{trade.offerMaxCount}}, oder wähle unbegrenzt. Deine Freunde sehen das Angebot im Diplomatiefenster und können es auf einer Handelsroute wählen; beim Einstellen erhalten sie eine Nachricht.',
             'Ein Tausch geschieht auf einmal: Der Händler muss die ganze Menge beider Waren tragen, und das Lagerhaus muss die abgegebene Ware haben. Fehlt etwas, wartet der Händler; einen Teil-Tausch gibt es nicht.',
             'Jeder abgeschlossene Tausch senkt eine begrenzte Zahl um eins und entfernt das Angebot bei null; ein unbegrenztes Angebot bleibt. Der Händler erhält Erfahrung und Handelsnachweis für die genommene Ware.',
