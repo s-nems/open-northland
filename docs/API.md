@@ -450,7 +450,8 @@ all accounts ever deleted. It is no part of a copy of the database, so copy it t
    `deleted-accounts.txt` as it is.
 2. End all sessions, or those that ended after the copy hold again, a thief's too:
    `node -e "new (require('node:sqlite').DatabaseSync)(process.argv[1]).exec('DELETE FROM sessions')" <ON_API_DB_DIR>/api.sqlite`
-3. Run `player delete --from <ON_API_DB_DIR>/deleted-accounts.txt`. It refuses a copy of an older build: then start the
+3. Take the id of an account deleted by mistake out of `deleted-accounts.txt` and its copies, or this step deletes it
+   again. Run `player delete --from <ON_API_DB_DIR>/deleted-accounts.txt`. It refuses a copy of an older build: then start the
    server first, which migrates it, and run the command right after.
 4. Start the server. `deleted accounts are back` in the log means that step 3 is missing. The server deletes none by
    itself, in case the copy is back because of wrong deletions.
