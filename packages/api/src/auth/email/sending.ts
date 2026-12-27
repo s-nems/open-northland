@@ -44,12 +44,18 @@ export function countReset(
   return { account, giveBack };
 }
 
-/** Sends a mail its asker waits for and may hear about; refuses the request when it did not go. */
-export async function sendNow(auth: Auth, mailer: Mailer, mail: Mail): Promise<void> {
+/** Sends a mail; false, with a line in the log, when it did not go. */
+export async function trySend(auth: Auth, mailer: Mailer, mail: Mail): Promise<boolean> {
   try {
     await mailer.send(mail);
+    return true;
   } catch (error) {
     auth.log('mail not sent', { error: errorMessage(error) });
-    throw accountRefused({ error: 'mailNotSent' });
+    return false;
   }
+}
+
+/** Sends the mail a request is for; refuses the request when it did not go. */
+export async function sendNow(auth: Auth, mailer: Mailer, mail: Mail): Promise<void> {
+  if (!(await trySend(auth, mailer, mail))) throw accountRefused({ error: 'mailNotSent' });
 }

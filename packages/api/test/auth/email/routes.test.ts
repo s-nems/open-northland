@@ -233,7 +233,6 @@ describe('the address of an account', () => {
 
   it('tells the one before of a change, which leads back to the account for a week', async () => {
     await have(ADDRESS);
-    await server.auth.outbox.idle();
     expect(notices).toMatchObject([{ to: FIRST, text: expect.stringContaining('Snems') }]);
     expect(notices[0]?.text).not.toContain('snems@');
     server.pass(6 * DAY);
@@ -249,10 +248,7 @@ describe('the address of an account', () => {
       expect((await post('email/reset', { email })).body).toEqual({ error: 'emailUnknown' });
   };
   /** Whether each notice so far tells a way back, by the address it went to. */
-  const promised = async () => {
-    await server.auth.outbox.idle();
-    return notices.map(({ to, text }) => [to, text.includes('Forgot your password?')]);
-  };
+  const promised = () => notices.map(({ to, text }) => [to, text.includes('Forgot your password?')]);
 
   it('leads back alone, past everything that came after it, and for no longer than a week', async () => {
     const [thiefs, another] = ['thief@mail.example', 'another@mail.example'];
@@ -261,7 +257,7 @@ describe('the address of an account', () => {
       await have(next);
       server.pass(DAY);
     }
-    expect(await promised()).toEqual([
+    expect(promised()).toEqual([
       [FIRST, true],
       [thiefs, false],
       [ADDRESS, false],
@@ -297,7 +293,7 @@ describe('the address of an account', () => {
     await have(ADDRESS);
     server.pass(DAY);
     await have('thief@mail.example');
-    expect(await promised()).toEqual([
+    expect(promised()).toEqual([
       [FIRST, true],
       [ADDRESS, false],
     ]);
@@ -311,7 +307,7 @@ describe('the address of an account', () => {
     await have(ADDRESS);
     await have(FIRST, bearer((await server.register('Olaf')).token));
     await have('thief@mail.example');
-    expect(await promised()).toContainEqual([ADDRESS, true]);
+    expect(promised()).toContainEqual([ADDRESS, true]);
     expect((await reset(await askReset(ADDRESS), code())).status).toBe(200);
     expect(stored()).toContainEqual({ id, address: ADDRESS });
   });
@@ -322,7 +318,7 @@ describe('the address of an account', () => {
       await have(next);
       server.pass(DAY);
     }
-    expect(await promised()).toEqual([
+    expect(promised()).toEqual([
       [FIRST, true],
       [thiefs[0], false],
       [thiefs[1], false],
@@ -346,7 +342,6 @@ describe('the address of an account', () => {
     const change = async (email: string, language: string, headers: Record<string, string>) => {
       await post('email', { email, language, password: PASSWORD }, headers);
       expect((await confirm(code(), headers)).status).toBe(200);
-      await server.auth.outbox.idle();
     };
     const outsider = server.auth.accounts.create({ name: 'Outsider', terms: 1, passwordHash: null });
     const later = bearer(server.auth.sessions.start(outsider?.id ?? '', 'token'));
@@ -400,15 +395,15 @@ describe('the address of an account', () => {
     expect(logged.join('\n')).not.toMatch(/snems@|other@|\d{6}/);
   });
 
-  it('shows in the health report that the last mails failed, whoever waited for them', async () => {
+  it('shows in the health report that the last mails failed', async () => {
     const health = async () => (await server.call('GET', '/healthz')).body;
     await set(ADDRESS);
     sending = async () => {
       throw new Error('mail.example answered 429 daily_quota_exceeded');
     };
-    // The mail to the address before goes behind the answer.
+    // Only the mail to the address before fails, not the change.
     expect((await confirm(code())).status).toBe(200);
-    await server.auth.outbox.idle();
+    expect(stored()).toEqual([{ id, address: ADDRESS }]);
     await set('second@mail.example');
     expect(await health()).toMatchObject({ mail: { failing: false } });
     await set('third@mail.example');

@@ -14,7 +14,7 @@ import { accountRefused, refuseBadPassword } from '../refusals.js';
 import { newToken } from '../secrets.js';
 import { newMailedCode } from './codes.js';
 import { confirmMail, movedMail, resetMail } from './mails.js';
-import { countNewAddress, countReset, offeredMailer, sendNow, usableAddress } from './sending.js';
+import { countNewAddress, countReset, offeredMailer, sendNow, trySend, usableAddress } from './sending.js';
 
 /** Changing the address of an account, and the new password it leads to. */
 export function emailRoutes(auth: Auth): readonly JsonRoute[] {
@@ -46,22 +46,28 @@ export function emailRoutes(auth: Auth): readonly JsonRoute[] {
       return { status: OK, body: answer };
     }),
 
-    bodyRoute('POST', /^\/v1\/auth\/email\/confirm$/, ConfirmEmailRequest, ({ request, body, address }) => {
-      const mailer = offeredMailer(auth);
-      const account = auth.accounts.byId(auth.requireSession(request).accountId);
-      if (account === null) throw refused({ error: 'signedOut' });
-      const giveBack = auth.limits.mailedCode(address);
-      const next = emails.waiting.check(account.id, body.code, giveBack);
-      emails.waiting.spend(account.id);
-      const before = emails.of(account.id);
-      if (!emails.confirm(account.id, next)) throw accountRefused({ error: 'emailTaken' });
-      if (before !== null && before.address !== next.address) {
-        const leadsBack = emails.resettable(before.address) === account.id;
-        auth.outbox.post(mailer, movedMail(before, account.name, leadsBack));
-      }
-      const answer: AccountAnswer = { account: auth.view(account) };
-      return { status: OK, body: answer };
-    }),
+    bodyRoute(
+      'POST',
+      /^\/v1\/auth\/email\/confirm$/,
+      ConfirmEmailRequest,
+      async ({ request, body, address }) => {
+        const mailer = offeredMailer(auth);
+        const account = auth.accounts.byId(auth.requireSession(request).accountId);
+        if (account === null) throw refused({ error: 'signedOut' });
+        const giveBack = auth.limits.mailedCode(address);
+        const next = emails.waiting.check(account.id, body.code, giveBack);
+        emails.waiting.spend(account.id);
+        const before = emails.of(account.id);
+        if (!emails.confirm(account.id, next)) throw accountRefused({ error: 'emailTaken' });
+        const answer: AccountAnswer = { account: auth.view(account) };
+        if (before !== null && before.address !== next.address) {
+          const leadsBack = emails.resettable(before.address) === account.id;
+          // The change stands even if this mail does not go.
+          await trySend(auth, mailer, movedMail(before, account.name, leadsBack));
+        }
+        return { status: OK, body: answer };
+      },
+    ),
 
     bodyRoute('POST', /^\/v1\/auth\/email\/reset$/, EmailResetRequest, async ({ body, address }) => {
       const mailer = offeredMailer(auth);

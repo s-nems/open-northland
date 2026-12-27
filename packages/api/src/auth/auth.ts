@@ -11,7 +11,6 @@ import type { JsonRoute } from '../http/json-routes.js';
 import { refused } from '../http/refusal.js';
 import type { Log } from '../log.js';
 import type { Mailer } from '../mail/mailer.js';
-import { Outbox } from '../mail/outbox.js';
 import { accountRoutes } from './account-routes.js';
 import { type AccountRow, AccountStore } from './accounts.js';
 import { ServerCookie } from './cookies.js';
@@ -77,7 +76,6 @@ export class Auth {
   readonly outsideLogins: OutsideLoginStore;
   readonly emails: AccountEmails;
   readonly mailer: Mailer | null;
-  readonly outbox: Outbox;
   readonly limits: AuthLimits;
   readonly log: Log;
   readonly routes: readonly JsonRoute[];
@@ -98,7 +96,6 @@ export class Auth {
     this.mailer = options.mailer ?? null;
     this.limits = new AuthLimits(steadyNow);
     this.log = options.log ?? (() => undefined);
-    this.outbox = new Outbox(this.log);
     this.providers = options.providers ?? [];
     const cookies = { domain: options.cookieDomain, behindProxy: options.trustForwardedFor };
     this.cookie = new ServerCookie('on_session', cookies);

@@ -154,7 +154,6 @@ try {
     await Promise.all([running.close(), sync.stop(), conversions.stop()]);
     await reports.close();
     await Promise.all([routes.idle(), ranked.link.idle(), ranked.close()]);
-    await auth.outbox.idle();
     database.close();
   };
 } catch (error) {
