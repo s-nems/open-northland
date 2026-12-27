@@ -262,6 +262,20 @@ describe('when the region of the lobby falls away', () => {
     screen.dispose();
   });
 
+  it('waits for a relay that restarted and has yet to hear from the accounts server', async () => {
+    const isEarly: Host = (relay) => relay.link({ state: 'closed', reason: 'accountsUnreachable' });
+    let host = isEarly;
+    const { screen, europe, atEntry, text } = await inEurope((relay, url) => host(relay, url));
+    europe.link({ state: 'closed', reason: 'accountsUnreachable' });
+    await vi.advanceTimersByTimeAsync(MOMENT_MS);
+    expect(atEntry()).toBe(false);
+    host = letsIn;
+    await vi.advanceTimersByTimeAsync(FEW_SECONDS_MS);
+    expect(atEntry()).toBe(false);
+    expect(text()).toContain(formatMessage(network.connected, { nick: NICK }));
+    screen.dispose();
+  });
+
   it('takes the player to the entry with the reason only when no region was there for a while', async () => {
     const { screen, europe, atEntry, text, chatField } = await inEurope(isAway);
     chatField().value = 'I am';

@@ -148,7 +148,7 @@ export function lobbyKeeper({ regions, source, setOut, goOnWith, giveUp }: Lobby
     if (mine.failed !== null && (first === null || first === mine.failed.first)) {
       const { stranded } = mine.failed;
       const until = at + OUTAGE_PATIENCE_MS;
-      const again = stranded.noTicket || (closed !== null && stranded.why === null);
+      const again = stranded.passing || (closed !== null && stranded.why === null);
       if (again && performance.now() < until) {
         if (due(Math.min(awayPace.next(), until))) void goAway(mine, now.region, closed);
         return;

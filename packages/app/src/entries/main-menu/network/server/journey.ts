@@ -1,6 +1,6 @@
 import { runningGame } from '@open-northland/client-shell/update/outdated';
 import { formatMessage, messages } from '@open-northland/i18n';
-import type { ServerMessage } from '@open-northland/net-protocol';
+import type { ClosingCode, ServerMessage } from '@open-northland/net-protocol';
 import type { NetworkConnection, TimedLinkReport } from '../../../../net/connection.js';
 import {
   relayCloseText,
@@ -56,8 +56,9 @@ export interface Stranded {
   readonly why: Refusal | null;
   /** What the page knows of the accounts server is old: the session ended, or the accounts were switched on. */
   readonly stale: boolean;
-  /** A relay wanted a ticket that the accounts server did not give, which it may a moment later. */
-  readonly noTicket: boolean;
+  /** It may be over in a moment: the accounts server gave no ticket, or a relay that just started has not heard
+   *  from it. */
+  readonly passing: boolean;
 }
 
 /** The connection to the relay that let the player in, with its lobby, or the room it put them back into, on it. */
@@ -74,7 +75,11 @@ export interface Journey {
 export interface Closing extends Refusal {
   /** A ticket, or another one, may get further. */
   readonly wantsTicket: boolean;
+  /** The relay has not reached the accounts server since it started. */
+  readonly early: boolean;
 }
+
+const EARLY: ClosingCode = 'accountsUnreachable';
 
 export function closingOf(link: TimedLinkReport): Closing {
   const gap = relayVersionGap(link);
@@ -83,6 +88,7 @@ export function closingOf(link: TimedLinkReport): Closing {
     card: gap === null ? null : versionGapCard(gap, 'relay', runningGame()),
     ofRelay: true,
     wantsTicket: wantsTicket(link.reason),
+    early: link.reason === EARLY,
   };
 }
 
@@ -152,11 +158,12 @@ export function setOut(way: WayIn, { byAccount, self, introduce, connect }: Trav
 
   async function travel(): Promise<Arrival | null> {
     let refused: Refusal | null = null;
+    let passing = false;
     const stranded = (why: Refusal | null, more: Partial<Stranded> = {}): Stranded => ({
       connection: null,
       why,
       stale: false,
-      noTicket: false,
+      passing: false,
       ...more,
     });
     let door = await way.next();
@@ -185,17 +192,18 @@ export function setOut(way: WayIn, { byAccount, self, introduce, connect }: Trav
         // Whoever comes by a nick learns this way that the server has accounts by now.
         if (!byAccount) return stranded(why, { stale: true });
         // There is no ticket to be had for any relay.
-        if (unproved !== null) return stranded(unproved, { noTicket: true });
+        if (unproved !== null) return stranded(unproved, { passing: true });
         // One asked for ahead may have run out by now.
         if (door.known || door.introduction !== undefined) {
           door = { url: door.url, known: false };
           continue;
         }
       }
+      if (why?.early === true) passing = true;
       refused ??= why;
       door = await way.next();
     }
-    return givenUp ? null : stranded(refused);
+    return givenUp ? null : stranded(refused, { passing });
   }
 
   return {
