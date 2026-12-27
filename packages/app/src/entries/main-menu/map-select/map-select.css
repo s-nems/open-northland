@@ -331,8 +331,12 @@
 .main-menu__map-list {
   position: relative;
   display: grid;
-  /* Two still fit beside the panels at the largest interface scale. */
-  grid-template-columns: repeat(auto-fill, minmax(calc(var(--u) * 208), 1fr));
+  /* The pictures keep their share of a tall window, where the unit grows slower than it. Two still fit
+     beside the panels at the largest interface scale. */
+  grid-template-columns: repeat(
+      auto-fill,
+      minmax(max(calc(var(--u) * 208), min(22vh, 50% - var(--u) * 8)), 1fr)
+    );
   grid-auto-rows: max-content;
   gap: calc(var(--u) * 16);
   /* Room for the chosen card's frame, which the scroll clips. */
