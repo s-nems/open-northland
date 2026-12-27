@@ -85,7 +85,7 @@ export interface LibraryDeps {
   /** „Zagraj” on map `mapId`, which a zip in the maps folder holds: the game's match start on it as the
    *  zip lies, without the editor, after asking where the open map is not saved. */
   readonly playInPlace: (mapId: string) => void;
-  /** „Nowa mapa” and „Otwórz kopię mapy z gry”, each a dialog over the library. */
+  /** „Nowa mapa”, „Otwórz kopię mapy z gry” and „Kampanie”, each a dialog over the library. */
   readonly start: LibraryStart;
   /** Leaves for the game's menu, after asking likewise. */
   readonly leave: () => void;
@@ -95,10 +95,11 @@ export interface LibraryDeps {
   readonly closed: () => void;
 }
 
-/** The ways to a map the library does not hold yet. */
+/** The ways to a map the library does not hold yet, and to the campaigns made of maps. */
 export interface LibraryStart {
   newMap(): void;
   copyGameMap(): void;
+  campaigns(): void;
 }
 
 /** „Moje mapy” over the open map. */
@@ -225,6 +226,7 @@ export function createLibrary(deps: LibraryDeps): Library {
     action(first.newMap.title, true, () => deps.start.newMap());
     action(first.gameMaps.title, false, () => deps.start.copyGameMap());
     actions.append(load.fileButton, load.folderButton);
+    action(deps.words.campaigns.title, false, () => deps.start.campaigns());
     if (deps.mapsFolder !== null) action(own.action.showFolder, false, showFolder);
     // A file dropped beside the window is taken too, so the browser never opens it in the editor's place.
     load.watchDrops(host.element, host.window);

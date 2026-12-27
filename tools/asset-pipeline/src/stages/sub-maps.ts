@@ -8,6 +8,7 @@ import {
 import { reportNote } from '../report.js';
 import { type ConvertedCampaign, isCampaignStage } from './campaigns.js';
 import { type MapReplacement, replaceShippedMaps, type ShippedMap, writeMapTree } from './maps/index.js';
+import { campaignMissionMap } from './pack-campaigns.js';
 
 /**
  * Joins the shipped maps' sub-mission targets into the maps that start them. A pair resolves among
@@ -44,7 +45,8 @@ export interface ShippedMaps extends JoinedSubMaps {
 
 /** Joins the shipped sub-maps, serves each map a replacement names from its fixed copy and writes
  *  every shipped map into `<outDir>/maps/`: the converted ones, base maps first, then the maps the
- *  pack carries in the format, which join nothing. */
+ *  pack carries in the format, which join nothing. A converted map `missions` names ships as a
+ *  campaign's mission. */
 export async function writeShippedMaps(
   outDir: string,
   base: readonly ConvertedMap[],
@@ -52,9 +54,12 @@ export async function writeShippedMaps(
   formatMaps: readonly ServedMapParts[],
   tables: ConversionTables,
   replacements: readonly MapReplacement[] = [],
+  missions: ReadonlySet<string> = new Set(),
 ): Promise<ShippedMaps> {
   const shipped = joinShippedSubMaps(base, campaigns, tables);
-  const served = replaceShippedMaps(shipped.maps, new Set(shipped.joined.keys()), replacements);
+  const served = replaceShippedMaps(shipped.maps, new Set(shipped.joined.keys()), replacements).map((map) =>
+    missions.has(map.id) ? campaignMissionMap<ShippedMap>(map) : map,
+  );
   await writeMapTree(outDir, [...served, ...formatMaps]);
   return { ...shipped, served };
 }

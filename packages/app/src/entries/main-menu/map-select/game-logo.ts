@@ -1,7 +1,7 @@
+import { loadShippedCampaigns } from '@open-northland/content/campaign/shipped';
 import { contentUrl } from '@open-northland/content/url';
 import type { Campaign, OriginalGame } from '@open-northland/data';
 import { currentLocale, formatMessage, mapTextLanguage, messages } from '@open-northland/i18n';
-import { loadCampaigns } from '../../../campaign/catalog.js';
 import { campaignLogo } from '../../../campaign/locale.js';
 
 /** The campaigns, read once they answer: an original game's logo is its campaign's title artwork. A
@@ -25,7 +25,7 @@ export function gameLogoBadge(game: OriginalGame): HTMLElement {
   badge.setAttribute('role', 'img');
   badge.setAttribute('aria-label', label);
   badge.title = label;
-  campaigns ??= loadCampaigns();
+  campaigns ??= loadShippedCampaigns().then((shipped) => shipped.campaigns);
   const read = campaigns;
   void read.then((list) => {
     if (list.length === 0 && campaigns === read) campaigns = undefined;

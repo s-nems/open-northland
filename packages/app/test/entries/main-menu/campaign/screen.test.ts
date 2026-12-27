@@ -12,7 +12,7 @@ import { campaignTabBody } from '../../../../src/entries/main-menu/campaign/scre
 import type { MountedScreen } from '../../../../src/entries/main-menu/model.js';
 import { campaignFixture } from '../../../support/campaign.js';
 
-const INDEX_VERSION = 3;
+const INDEX_VERSION = 4;
 const OTHER_ORDER = 1;
 const OTHER_CAMPAIGN_ID = 4;
 

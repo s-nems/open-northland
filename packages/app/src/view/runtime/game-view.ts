@@ -94,6 +94,7 @@ import { makeGhostPlotAt } from '@open-northland/world-view/placement/ghost-plot
 import { mountScriptTints } from '@open-northland/world-view/script/tints';
 import { createWeatherFeed } from '@open-northland/world-view/weather-feed';
 import { type Application, Container } from 'pixi.js';
+import { winWaitsForScript } from '../../campaign/ending.js';
 import { installSessionInstruments } from '../../diag/instruments.js';
 import { createProductSelectionCache } from '../../hud/details-panel/model/settler-work.js';
 import { createDiplomacyMap, type DiplomacyMap } from '../../hud/diplomacy-map/index.js';
@@ -1128,7 +1129,8 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
 
     // A campaign win waits for the script handover: its closing page and delayed unlocks must
     // finish before the result window pauses the world or offers a return to the menu.
-    const scriptEndsVictory = deps.campaign !== undefined && !sharedClock;
+    const scriptEndsVictory =
+      deps.campaign !== undefined && !sharedClock && winWaitsForScript(deps.campaign, host.missions);
     // The verdict panel rides the same event stream the entry's own hook does; a spectator seat has no
     // verdict to hear, and a local one sees the result when every seat has its verdict or the
     // recording it watches ends.

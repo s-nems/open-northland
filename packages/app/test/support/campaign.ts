@@ -41,6 +41,11 @@ export const campaignFixture = (): Campaign =>
       },
     },
   });
+/** The fixture as a campaign made in the campaign format: its scripts name no map by number. */
+export const madeCampaignFixture = (): Campaign => {
+  const { campaignId: _slot, ...campaign } = campaignFixture();
+  return Campaign.parse({ ...campaign, id: 'made', maps: [{ id: 'first' }, { id: 'second' }], movies: {} });
+};
 export function memoryStorage(): Storage {
   const values = new Map<string, string>();
   return {

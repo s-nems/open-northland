@@ -1,22 +1,35 @@
-import { fetchJsonOrNull } from '@open-northland/content/net';
-import { contentFetch } from '@open-northland/content/url';
-import { type Campaign, CampaignIndex } from '@open-northland/data';
-import { diag } from '@open-northland/platform/log';
+import { type FramedCampaign, loadShippedCampaigns } from '@open-northland/content/campaign/shipped';
+import type { Campaign } from '@open-northland/data';
+import { loadPlayerCampaigns } from './player.js';
 
-/** The campaigns in display order. A missing, drifted or wrong-version index reads as none installed. */
-export async function loadCampaigns(): Promise<readonly Campaign[]> {
-  const value = await fetchJsonOrNull<unknown>('/campaigns-index.json', contentFetch);
-  if (value === null) return [];
-  const parsed = CampaignIndex.safeParse(value);
-  if (!parsed.success) {
-    diag.warn('content', 'campaigns-index.json does not match its schema; no campaign is offered', {
-      issues: parsed.error.issues.slice(0, 1),
-    });
-    return [];
-  }
-  return [...parsed.data.campaigns].sort((a, b) => a.order - b.order);
+/** A campaign as the campaign screen offers it. */
+export interface ListedCampaign extends FramedCampaign {
+  /** The missions whose map is not on this device or that the game does not play. */
+  readonly missing?: ReadonlySet<string>;
 }
 
+/** Every campaign the screen offers: the data pack's, then the player's own. */
+export async function loadCampaigns(): Promise<readonly ListedCampaign[]> {
+  const shipped = await loadShippedCampaigns();
+  return [...shipped.campaigns, ...(await loadPlayerCampaigns(shipped))];
+}
+
+/** The original campaign whose map `mapId` is; its scripts name the campaign's other maps by number. */
 export function campaignForMap(campaigns: readonly Campaign[], mapId: string): Campaign | undefined {
-  return campaigns.find((campaign) => campaign.maps.some((map) => map.id === mapId));
+  return campaigns.find(
+    (campaign) => campaign.campaignId !== undefined && campaign.maps.some((map) => map.id === mapId),
+  );
+}
+
+/** The campaign map `mapId` plays for: the one its launch names, as a map may be a mission of several and
+ *  is also played alone, else the original campaign it belongs to. */
+export function playedCampaign(
+  campaigns: readonly Campaign[],
+  mapId: string,
+  named: string | null,
+): Campaign | undefined {
+  const launched = campaigns.find(
+    (campaign) => campaign.id === named && campaign.stages.some((stage) => stage.mapId === mapId),
+  );
+  return launched ?? campaignForMap(campaigns, mapId);
 }

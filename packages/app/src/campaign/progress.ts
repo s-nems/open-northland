@@ -55,20 +55,42 @@ export function isFinalCampaignStage(campaign: Campaign, mapId: string | undefin
   return mapId !== undefined && campaign.stages.at(-1)?.mapId === mapId;
 }
 
-/** Merge with the latest stored grants before writing. Storage failures reach the UI. */
+/** Merges `stages`, by map id, with the latest stored ones before writing. Storage failures reach the UI. */
+function unlockStages(
+  campaign: Campaign,
+  stages: readonly string[],
+  storage: ProgressStorage,
+): CampaignProgress {
+  const { unlocked, completed } = readCampaignProgress(campaign, storage);
+  const known = stages.filter((id) => campaign.stages.some((stage) => stage.mapId === id));
+  return writeProgress(campaign, { unlocked: [...new Set([...unlocked, ...known])], completed }, storage);
+}
+
+/** Unlocks the stages an original campaign's script grants by number. */
 export function grantCampaignMaps(
   campaign: Campaign,
   maps: readonly { readonly campaignId: number; readonly mapId: number }[],
   storage: ProgressStorage,
 ): CampaignProgress {
-  const progress = readCampaignProgress(campaign, storage);
-  const unlocked = new Set(progress.unlocked);
-  for (const grant of maps) {
-    if (grant.campaignId !== campaign.campaignId) continue;
-    const map = campaign.maps.find((map) => map.missionId === grant.mapId);
-    if (map !== undefined && campaign.stages.some((stage) => stage.mapId === map.id)) unlocked.add(map.id);
-  }
-  return writeProgress(campaign, { unlocked: [...unlocked], completed: progress.completed }, storage);
+  const granted = maps
+    .filter((grant) => grant.campaignId === campaign.campaignId)
+    .flatMap((grant) => campaign.maps.find((map) => map.missionId === grant.mapId)?.id ?? []);
+  return unlockStages(campaign, granted, storage);
+}
+
+/** Whether winning a stage opens the next: a campaign whose maps' scripts unlock no stage by number. */
+export const opensByWinning = (campaign: Campaign): boolean => campaign.campaignId === undefined;
+
+/** A won stage of a campaign that opens by winning: the next one opens, the last completes it. */
+export function passCampaignStage(
+  campaign: Campaign,
+  mapId: string,
+  storage: ProgressStorage,
+): CampaignProgress {
+  if (isFinalCampaignStage(campaign, mapId)) return completeCampaign(campaign, storage);
+  const at = campaign.stages.findIndex((stage) => stage.mapId === mapId);
+  const next = at < 0 ? undefined : campaign.stages[at + 1];
+  return unlockStages(campaign, next === undefined ? [] : [next.mapId], storage);
 }
 
 /** Merges with the latest stored grants; storage failures reach the caller. */
@@ -87,12 +109,7 @@ export function skipCampaignStage(campaign: Campaign, storage: ProgressStorage):
   const progress = readCampaignProgress(campaign, storage);
   const next = nextCampaignStage(campaign, progress);
   if (next === undefined) return progress.completed ? progress : completeCampaign(campaign, storage);
-  const map = campaign.maps.find((map) => map.id === next);
-  return grantCampaignMaps(
-    campaign,
-    map === undefined ? [] : [{ campaignId: campaign.campaignId, mapId: map.missionId }],
-    storage,
-  );
+  return unlockStages(campaign, [next], storage);
 }
 
 /** Whether a skip has anything left to do: a locked stage, or an unfinished last one. */

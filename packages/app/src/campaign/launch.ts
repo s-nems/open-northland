@@ -6,7 +6,12 @@ import { writeSessionRuleParams } from '@open-northland/world/game/match/session
 
 export const RECOMMENDED_CAMPAIGN_TRIBE = RECOMMENDED_CIVILIZATION_TRIBE;
 
+/** The launch parameter that names the campaign a mission is played for. */
+export const CAMPAIGN_PARAM = 'campaign';
+
 export interface CampaignMissionLaunch {
+  /** The id of the campaign the mission is played for. */
+  readonly campaign: string;
   readonly mapId: string;
   readonly language: MapTextLanguage;
   /** The civilization of the person's seat; the map's own when omitted. Map AIs keep theirs. */
@@ -19,13 +24,19 @@ export interface CampaignMissionLaunch {
 
 /** The entry search that starts a campaign mission; the menu layers carried settings over it. */
 export function campaignMissionQuery({
+  campaign,
   mapId,
   language,
   tribe,
   rules,
   options,
 }: CampaignMissionLaunch): string {
-  const params = new URLSearchParams({ map: mapId, missions: 'on', lang: language });
+  const params = new URLSearchParams({
+    map: mapId,
+    [CAMPAIGN_PARAM]: campaign,
+    missions: 'on',
+    lang: language,
+  });
   if (tribe !== undefined) params.set(HUMAN_TRIBE_PARAM, String(tribe));
   if (rules !== undefined) writeSessionRuleParams(params, rules);
   writeMapOptionsParam(params, options);

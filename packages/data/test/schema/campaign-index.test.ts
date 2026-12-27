@@ -37,7 +37,7 @@ const campaign = {
 
 describe('campaign index', () => {
   it('accepts one campaign per original game with per-language texts and films', () => {
-    expect(CampaignIndex.parse({ version: 3, campaigns: [campaign] }).campaigns[0]?.languages).toEqual([
+    expect(CampaignIndex.parse({ version: 4, campaigns: [campaign] }).campaigns[0]?.languages).toEqual([
       'pol',
     ]);
   });
@@ -65,6 +65,20 @@ describe('campaign index', () => {
       false,
     );
   });
+  it('takes a campaign without the numbers scripts unlock by, a bare picture only with its frame', () => {
+    const { campaignId: _slot, ...made } = {
+      ...campaign,
+      maps: [{ id: 'wonder-1' }],
+      background: '/campaigns/wonder/presentation/map.webp',
+      framed: true,
+      author: 'Joz',
+    };
+    const index = { version: 4, frame: '/campaigns/frame.png', campaigns: [made] };
+    expect(CampaignIndex.safeParse(index).success).toBe(true);
+    expect(CampaignIndex.safeParse({ ...index, frame: undefined }).success).toBe(false);
+    expect(Campaign.safeParse({ ...made, maps: campaign.maps }).success).toBe(false);
+    expect(Campaign.safeParse({ ...campaign, maps: [{ id: 'wonder-1' }] }).success).toBe(false);
+  });
   it('keeps campaign ids, orders and map ownership unique across the index', () => {
     const saga = {
       ...campaign,
@@ -73,16 +87,16 @@ describe('campaign index', () => {
       maps: [{ id: 'saga-1', missionId: 1 }],
       stages: [{ mapId: 'saga-1', title: { eng: 'One' }, x: 0, y: 0 }],
     };
-    expect(CampaignIndex.safeParse({ version: 3, campaigns: [campaign, saga] }).success).toBe(true);
+    expect(CampaignIndex.safeParse({ version: 4, campaigns: [campaign, saga] }).success).toBe(true);
     expect(
-      CampaignIndex.safeParse({ version: 3, campaigns: [campaign, { ...saga, id: 'wonder' }] }).success,
+      CampaignIndex.safeParse({ version: 4, campaigns: [campaign, { ...saga, id: 'wonder' }] }).success,
     ).toBe(false);
     expect(
-      CampaignIndex.safeParse({ version: 3, campaigns: [campaign, { ...saga, order: 2 }] }).success,
+      CampaignIndex.safeParse({ version: 4, campaigns: [campaign, { ...saga, order: 2 }] }).success,
     ).toBe(false);
     expect(
       CampaignIndex.safeParse({
-        version: 3,
+        version: 4,
         campaigns: [campaign, { ...saga, maps: [...saga.maps, campaign.maps[0]] }],
       }).success,
     ).toBe(false);

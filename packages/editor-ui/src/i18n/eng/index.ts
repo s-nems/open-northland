@@ -1,4 +1,5 @@
 import { agent } from './agent.js';
+import { campaigns } from './campaigns.js';
 import { check } from './check.js';
 import { first } from './first.js';
 import { help } from './help.js';
@@ -18,6 +19,7 @@ export const editorMessages = {
   library,
   versions,
   mapFile,
+  campaigns,
   first,
   help,
   terrain,
@@ -33,7 +35,7 @@ export const editorMessages = {
 type Strings<T> = { readonly [K in keyof T]: T[K] extends string ? string : Strings<T[K]> };
 
 /** The editor's words: `shell` for the frame, `library` for "My maps", `versions` for the versions
- *  panel, `mapFile` for a map saved to a file and read from one, `first` for the first screen and
+ *  panel, `mapFile` for a map saved to a file and read from one, `campaigns` for campaigns, `first` for the first screen and
  *  "New map", `help` for the help's pages,
  *  then one entry per stage, which opens with the stage's tab label `name`,
  *  `subMaps` for the sub-maps every stage meets, and `agent` for the top bar's AI agent connection.

@@ -8,7 +8,9 @@ import type { MapModel, StageId } from '@open-northland/editor/model';
 import { currentLocale, mapTextLanguage, messages } from '@open-northland/i18n';
 import { desktopMaps } from '@open-northland/platform/desktop-bridge';
 import { playedInPlace } from '../../address.js';
+import { openCampaigns } from '../../campaigns/view.js';
 import type { MapProblems } from '../../check/problems.js';
+import { keyboardBackToOpener } from '../../controls/keyboard-back.js';
 import type { Popover } from '../../controls/popover.js';
 import type { ToastActions } from '../../controls/toast.js';
 import type { NewMapRequest } from '../../first-screen/request.js';
@@ -191,6 +193,14 @@ export function createMapKeeping(host: MapKeepingHost, shell: MapKeepingShell): 
     play: host.onPlay,
   });
   top.play.addEventListener('click', () => play.start());
+  /** The keyboard back where it was, and the library read again: a campaign's file may bring maps. */
+  const backFromCampaigns = (): (() => void) => {
+    const back = keyboardBackToOpener();
+    return () => {
+      back();
+      if (library.shown) void library.showMaps([]);
+    };
+  };
   const library = createLibrary({
     ...host.library,
     words,
@@ -217,6 +227,15 @@ export function createMapKeeping(host: MapKeepingHost, shell: MapKeepingShell): 
     start: {
       newMap: () => host.dialogs.newMap((request) => save.leaveAfterAsking(() => host.onNew(request))),
       copyGameMap: () => host.dialogs.gameMaps((mapId) => openMap(mapId)),
+      campaigns: () =>
+        openCampaigns({
+          words,
+          scale,
+          worker: host.library.worker,
+          copyStamp: host.copyStamp,
+          openMapId: () => saver.mapId,
+          closed: backFromCampaigns(),
+        }),
     },
     leave,
     closeLabel: words.library.close,

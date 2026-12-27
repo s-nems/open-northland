@@ -1,5 +1,8 @@
+import { campaignPicture, drawnRoute } from '@open-northland/client-shell/campaign/picture';
+import { campaignPictureUrl } from '@open-northland/content/campaign/shipped';
 import { contentUrl } from '@open-northland/content/url';
-import type { Campaign, CampaignRoute, MapTextLanguage } from '@open-northland/data';
+import type { CampaignRoute, MapTextLanguage } from '@open-northland/data';
+import type { ListedCampaign } from '../../../campaign/catalog.js';
 import { localizedText } from '../../../campaign/locale.js';
 import { node } from '../dom.js';
 import type { UnlockedStage } from './model.js';
@@ -82,12 +85,13 @@ function revealingRoute(route: CampaignRoute, from: { readonly x: number; readon
 
 /**
  * The campaign's own map with the unlocked stages as numbered markers over the routes into them.
- * `reveal` names the stage whose route draws itself in from the previous stage's marker. `layout`
+ * `reveal` names the stage whose route draws itself in from the previous stage's marker; a stage without
+ * a route picture gets a drawn one. `layout`
  * receives the picture's proportions as `--map-aspect`, so the map and the panel beside it size
  * together (screen.css).
  */
 export function campaignMap(
-  campaign: Campaign,
+  campaign: ListedCampaign,
   stages: readonly UnlockedStage[],
   language: MapTextLanguage,
   reveal: string | undefined,
@@ -95,17 +99,26 @@ export function campaignMap(
   select: (mapId: string) => void,
 ) {
   const root = node('div', 'campaign-map');
-  const background = node('img', 'campaign-map__background');
-  background.alt = '';
-  background.src = contentUrl(campaign.background);
+  const routes = node('div', 'campaign-map__drawn-routes');
   // The map keeps the picture's own proportions, so stage fractions land on the picture.
-  const fit = (): void => {
-    if (background.naturalWidth > 0 && background.naturalHeight > 0)
-      layout.style.setProperty('--map-aspect', String(background.naturalWidth / background.naturalHeight));
+  const fit = (aspect: number): void => {
+    layout.style.setProperty('--map-aspect', String(aspect));
+    routes.replaceChildren(
+      ...stages.flatMap(({ stage, number }) => {
+        const previous = campaign.stages[number - 2];
+        if (stage.route !== undefined || previous === undefined) return [];
+        const turn = number % 2 === 0 ? 1 : -1;
+        return [drawnRoute(previous, stage, { aspect, turn, reveal: stage.mapId === reveal })];
+      }),
+    );
   };
-  background.addEventListener('load', fit);
-  fit();
-  root.append(background);
+  const background = campaignPicture(
+    campaignPictureUrl(campaign.background),
+    campaign.frame === undefined ? null : contentUrl(campaign.frame),
+    fit,
+  );
+  background.classList.add('campaign-map__background');
+  root.append(background, routes);
 
   for (const { stage, number } of stages) {
     if (stage.route === undefined) continue;

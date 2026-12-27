@@ -59,7 +59,8 @@ import { linkWorldPrograms } from '@open-northland/world-view/graphics/night-sha
 import { terrainColourOption } from '@open-northland/world-view/runtime/world/bootstrap';
 import { bindLookGrowth, rememberedLooks, showLooks } from '@open-northland/world-view/runtime/world/sheet';
 import { worldCanShowNight } from '@open-northland/world-view/script/tints';
-import { campaignForMap, loadCampaigns } from '../../campaign/catalog.js';
+import { loadCampaigns, playedCampaign } from '../../campaign/catalog.js';
+import { CAMPAIGN_PARAM } from '../../campaign/launch.js';
 import { rulesReadoutSource } from '../../hud/match-rules/model.js';
 import { swapToEntry } from '../../launch.js';
 import { bindStaticLayer } from '../../view/map-objects/static-layer.js';
@@ -294,7 +295,9 @@ export async function presentMapWorld(
     markShown = () => resolve(true);
   });
   const campaign =
-    runtime.sharedClock === true || mapId === null ? undefined : campaignForMap(await loadCampaigns(), mapId);
+    runtime.sharedClock === true || mapId === null
+      ? undefined
+      : playedCampaign(await loadCampaigns(), mapId, params.get(CAMPAIGN_PARAM));
   // A presentation pack's trees have no falling clips of their own.
   const fellingClips =
     pack === null && ir !== null ? await loadFellingClips(ir, host.content.goods) : undefined;

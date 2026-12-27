@@ -23,6 +23,7 @@ export const itCampaign = {
   continueWithoutSaving: 'Continua senza salvare',
   storageUnreadable:
     'Impossibile leggere i progressi della campagna in questo browser. È disponibile la prima missione.',
+  mapMissing: 'La mappa di questa missione non è su questo dispositivo.',
   watchIntro: "Guarda l'introduzione",
   watchFinale: 'Guarda il finale',
 } as const;

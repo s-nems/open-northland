@@ -2,6 +2,7 @@ import {
   listedMapChanged,
   MapChangedSinceSave,
 } from '@open-northland/client-shell/runtime/save-load/map-rules';
+import { loadShippedCampaigns } from '@open-northland/content/campaign/shipped';
 import { lowerMapTerrain } from '@open-northland/content/map/ground';
 import { loadMapMeta, loadMapScript, loadTerrainMap } from '@open-northland/content/map/loader';
 import {
@@ -30,7 +31,7 @@ import {
   type MapWorldOptions,
   restoreMapWorld,
 } from '@open-northland/world/game/world/map-world';
-import { campaignForMap, loadCampaigns } from '../../campaign/catalog.js';
+import { campaignForMap } from '../../campaign/catalog.js';
 import { relaunchSearch } from '../../view/runtime/save-load/relaunch.js';
 import { SCENE_TOKEN_PREFIX, worldTokenOf } from '../../view/runtime/save-load/world-names.js';
 
@@ -99,7 +100,8 @@ async function pairedMap(
   { campaignId, mapId }: Extract<SubMissionTransition, { kind: 'start' }>,
 ): Promise<SubMissionWorld> {
   const running = current.header.mapId;
-  const campaign = running === null ? undefined : campaignForMap(await loadCampaigns(), running);
+  const campaign =
+    running === null ? undefined : campaignForMap((await loadShippedCampaigns()).campaigns, running);
   const matches = subMissionPool(
     await loadMapSources(),
     running,

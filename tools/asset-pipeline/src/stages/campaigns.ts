@@ -7,6 +7,7 @@ import {
   isSourceLanguage,
   LANGUAGES,
   type LocalizedText,
+  type MapsIndexEntry,
   type MapTextLanguage,
   OVERLAY_LANGUAGES,
   PACK_LANGUAGES,
@@ -28,10 +29,11 @@ import { reportNote } from '../report.js';
 import { readSourceFile, type SourceRoots } from '../roots.js';
 import { correctMapStrings } from '../string-corrections.js';
 import { mapOverlaySource } from './maps/index.js';
+import { type PackCampaigns, writePackCampaigns } from './pack-campaigns.js';
 
 /** Served at `/campaigns/<id>/`, the root `campaigns-index.json` names its pictures and films under. */
 export const CAMPAIGNS_DIR = 'campaigns';
-const CAMPAIGN_INDEX_VERSION = 3;
+const CAMPAIGN_INDEX_VERSION = 4;
 
 /** Where the pack keeps its campaigns, beside the base tree. */
 const PACK_CAMPAIGNS_DIR = 'campaigns';
@@ -331,10 +333,16 @@ export async function convertCampaignMaps(
   return converted;
 }
 
+/** The campaigns the pack carries in the campaign format, with the rows of the shipped maps they name. */
+export interface MadeCampaigns {
+  readonly campaigns: PackCampaigns;
+  readonly maps: readonly MapsIndexEntry[];
+}
+
 /**
  * Publishes the campaigns' pictures and films into `campaigns/<id>/` and returns the index the
- * campaign screen reads; a map `joined` names became a sub-map and is listed in none. This stage is
- * the only writer under `campaigns/`.
+ * campaign screen reads, the original games' campaigns first; a map `joined` names became a sub-map and
+ * is listed in none. This stage is the only writer under `campaigns/`.
  */
 export async function writeCampaignIndex(
   roots: SourceRoots,
@@ -342,10 +350,17 @@ export async function writeCampaignIndex(
   outDir: string,
   campaigns: readonly ConvertedCampaign[],
   joined: ReadonlyMap<string, SubMapPlace>,
+  made?: MadeCampaigns,
 ): Promise<CampaignIndex> {
   await rm(join(outDir, CAMPAIGNS_DIR), { recursive: true, force: true });
   const entries: Campaign[] = [];
   for (const campaign of campaigns)
     entries.push(await campaignEntry(roots, packRoot, outDir, campaign, joined));
-  return CampaignIndex.parse({ version: CAMPAIGN_INDEX_VERSION, campaigns: entries });
+  const others =
+    made && (await writePackCampaigns(outDir, CAMPAIGNS_DIR, made.campaigns, entries, made.maps));
+  return CampaignIndex.parse({
+    version: CAMPAIGN_INDEX_VERSION,
+    ...(others?.frame === undefined ? {} : { frame: others.frame }),
+    campaigns: [...entries, ...(others?.campaigns ?? [])],
+  });
 }

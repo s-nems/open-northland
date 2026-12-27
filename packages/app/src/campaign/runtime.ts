@@ -1,7 +1,13 @@
 import type { Campaign, CampaignMovie, MapTextLanguage } from '@open-northland/data';
 import type { SimEvent, WorldSnapshot } from '@open-northland/sim';
 import { campaignMovieLanguage, campaignMovies } from './locale.js';
-import { completeCampaign, grantCampaignMaps, isFinalCampaignStage } from './progress.js';
+import {
+  completeCampaign,
+  grantCampaignMaps,
+  isFinalCampaignStage,
+  opensByWinning,
+  passCampaignStage,
+} from './progress.js';
 
 type Grant = { readonly campaignId: number; readonly mapId: number };
 type SavedCampaign = { readonly unlockedMaps: readonly Grant[]; readonly video: number | undefined };
@@ -17,7 +23,8 @@ export interface CampaignRuntimeDeps {
   /** The running mission's text language, which picks the films. */
   readonly language: MapTextLanguage;
   /** The running world as `worldTokenOf` names it; a local win on the campaign's last stage
-   *  completes the campaign, and a sub-map's world, named apart from its map, is never a stage. */
+   *  completes the campaign, one on any stage of a campaign that opens by winning opens the next, and a
+   *  sub-map's world, named apart from its map, is never a stage. */
   readonly worldToken?: string;
   readonly localPlayer: number;
   readonly storage: Pick<Storage, 'getItem' | 'setItem'>;
@@ -31,7 +38,7 @@ export interface CampaignRuntimeDeps {
 }
 
 /**
- * All grants and a completion persist before any handover. A failed write keeps the exact batch for
+ * All grants and a passed stage persist before any handover. A failed write keeps the exact batch for
  * retry, or drops it when the player continues without saving.
  */
 export function createCampaignRuntime(deps: CampaignRuntimeDeps): {
@@ -41,13 +48,20 @@ export function createCampaignRuntime(deps: CampaignRuntimeDeps): {
 } {
   let pending = false;
   const queued: { events: readonly SimEvent[]; proceed: (events: readonly SimEvent[]) => void }[] = [];
-  const finalStage = deps.campaign !== undefined && isFinalCampaignStage(deps.campaign, deps.worldToken);
-  const completes = (events: readonly SimEvent[]): boolean =>
-    finalStage && events.some((event) => event.kind === 'playerWon' && event.player === deps.localPlayer);
-  const persist = (grants: readonly Grant[], complete: boolean): void => {
-    if (deps.campaign === undefined) return;
-    if (grants.length > 0) grantCampaignMaps(deps.campaign, grants, deps.storage);
-    if (complete) completeCampaign(deps.campaign, deps.storage);
+  const { campaign, worldToken } = deps;
+  /** Whether a win here moves the campaign on. */
+  const counts =
+    campaign !== undefined &&
+    (isFinalCampaignStage(campaign, worldToken) ||
+      (opensByWinning(campaign) && campaign.stages.some((stage) => stage.mapId === worldToken)));
+  const passes = (events: readonly SimEvent[]): boolean =>
+    counts && events.some((event) => event.kind === 'playerWon' && event.player === deps.localPlayer);
+  const persist = (grants: readonly Grant[], passed: boolean): void => {
+    if (campaign === undefined) return;
+    if (grants.length > 0) grantCampaignMaps(campaign, grants, deps.storage);
+    if (!passed || worldToken === undefined) return;
+    if (opensByWinning(campaign)) passCampaignStage(campaign, worldToken, deps.storage);
+    else completeCampaign(campaign, deps.storage);
   };
   const finishMovie = (save: boolean): void => {
     if (deps.signal.aborted) return;
@@ -55,7 +69,7 @@ export function createCampaignRuntime(deps: CampaignRuntimeDeps): {
       try {
         persist(
           queued.flatMap(({ events }) => events.filter((event) => event.kind === 'missionCampaignUnlock')),
-          queued.some(({ events }) => completes(events)),
+          queued.some(({ events }) => passes(events)),
         );
       } catch {
         deps.failed({
@@ -70,7 +84,7 @@ export function createCampaignRuntime(deps: CampaignRuntimeDeps): {
   };
   const run = (
     grants: readonly Grant[],
-    complete: boolean,
+    passed: boolean,
     video: number | undefined,
     proceed: () => void,
   ): void => {
@@ -83,7 +97,7 @@ export function createCampaignRuntime(deps: CampaignRuntimeDeps): {
       if (deps.signal.aborted) return;
       if (save) {
         try {
-          persist(grants, complete);
+          persist(grants, passed);
         } catch {
           pending = true;
           deps.pause();
@@ -135,13 +149,13 @@ export function createCampaignRuntime(deps: CampaignRuntimeDeps): {
       if (event.kind === 'missionCampaignUnlock') grants.push(event);
       if (event.kind === 'missionVideo') video = event.sequence;
     }
-    const complete = completes(events);
-    if (grants.length === 0 && !complete && video === undefined) {
+    const passed = passes(events);
+    if (grants.length === 0 && !passed && video === undefined) {
       proceed(events);
       return;
     }
     const retained = [...events];
-    run(grants, complete, video, () => proceed(retained));
+    run(grants, passed, video, () => proceed(retained));
   };
 
   return {

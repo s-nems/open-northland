@@ -20,6 +20,7 @@ export const ruCampaign = {
   retry: 'Повторить',
   continueWithoutSaving: 'Продолжить без сохранения',
   storageUnreadable: 'Не удалось прочитать прогресс кампании в этом браузере. Доступна первая миссия.',
+  mapMissing: 'Карты этой миссии нет на этом устройстве.',
   watchIntro: 'Смотреть вступление',
   watchFinale: 'Смотреть финал',
 } as const;

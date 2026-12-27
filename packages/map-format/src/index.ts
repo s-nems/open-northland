@@ -32,6 +32,19 @@ export {
   shareBytes,
 } from './assets.js';
 export { MAX_LIST_ENTRIES, MAX_LONG_LIST_ENTRIES } from './bounded.js';
+export {
+  CAMPAIGN_FORMAT_VERSION,
+  CAMPAIGN_PLACE_PARTS,
+  CampaignDocument,
+  CampaignId,
+  type CampaignMission,
+  type CampaignPicture,
+  type CampaignRefusal,
+  campaignAssetUses,
+  MAX_CAMPAIGN_MISSIONS,
+  readCampaignDocument,
+  writeCampaignDocument,
+} from './campaign.js';
 export { writeMapDocument } from './canonical.js';
 export { CONTENT_NAME_ALIASES, currentScript, mayHoldRenamedName } from './content/aliases.js';
 export {

@@ -18,6 +18,9 @@ export const DATA_ATTACK_ALERTS_DIR = 'attack-alerts';
 export const DATA_FORMAT_MAPS_DIR = 'maps/format';
 /** The pack's fixed copies of shipped maps, one zip of the map editor's export per map it replaces. */
 export const DATA_MAP_REPLACEMENTS_DIR = 'maps/replacements';
+/** The pack's campaigns in the campaign format, one zip of the campaign editor's export per campaign,
+ *  and the frame of their pictures. */
+export const DATA_CAMPAIGNS_DIR = 'maps/campaigns';
 
 /** The base source tree under the validated data pack root. */
 export interface SourceRoots {

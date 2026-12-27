@@ -10,6 +10,8 @@ import { button, element, setHidden, setTip, write } from '@open-northland/ui/pa
 import { attachTipLayer } from '@open-northland/ui/parts/tip-layer';
 import { createTooltip } from '@open-northland/ui/parts/tooltip';
 import { mountHudDomRoot } from '@open-northland/ui/root';
+import { openCampaigns } from '../campaigns/view.js';
+import { keyboardBackToOpener } from '../controls/keyboard-back.js';
 import { menuButton } from '../controls/menu-button.js';
 import type { EditorMessages } from '../i18n/index.js';
 import { libraryShelf } from '../library/cards.js';
@@ -60,7 +62,7 @@ export interface FirstScreen {
  * The editor without a map: „Pusta mapa”, which opens
  * „Nowa mapa” and says a new map needs players and starts before it is played, and „Kopia mapy z gry”
  * with every game map behind „Wszystkie mapy z gry”; under them „Moje mapy” once the author has maps,
- * „Wczytaj z pliku” and „Wczytaj folder”, which open the map they read, and the way back to the menu;
+ * „Kampanie”, „Wczytaj z pliku” and „Wczytaj folder”, which open the map they read, and the way back to the menu;
  * a file or folder dropped on it reads the same. An author with maps finds „Moje mapy” open over it.
  * Esc never leaves the editor.
  */
@@ -134,6 +136,22 @@ export function showFirstScreen(canvas: HTMLCanvasElement, deps: FirstScreenDeps
   const choices = element('div', 'editor-first__choices');
   choices.append(blank.root, copy.root);
 
+  /** „Kampanie”; a campaign's file may bring maps, so „Moje mapy” counts and lists again after it. */
+  function showCampaigns(): void {
+    const back = keyboardBackToOpener();
+    openCampaigns({
+      words,
+      scale,
+      worker: deps.library.worker,
+      copyStamp: deps.library.copyStamp,
+      openMapId: () => null,
+      closed: () => {
+        back();
+        if (library.shown) void library.showMaps([]);
+        void heldMaps(deps.library).then(showHeld);
+      },
+    });
+  }
   const foot = element('footer', 'editor-first__foot');
   const toLibrary = button('on-button');
   setTip(toLibrary, own.libraryTip);
@@ -157,7 +175,10 @@ export function showFirstScreen(canvas: HTMLCanvasElement, deps: FirstScreenDeps
     converted: (map) => deps.open(map.mapId),
     convertedSeveral: (mapIds) => library.showMaps(mapIds),
   });
-  foot.append(toLibrary, load.fileButton, load.folderButton, menuButton(deps.leave));
+  const toCampaigns = button('on-button');
+  write(toCampaigns, words.campaigns.title);
+  toCampaigns.addEventListener('click', showCampaigns);
+  foot.append(toLibrary, toCampaigns, load.fileButton, load.folderButton, menuButton(deps.leave));
   screen.append(head, choices, foot, load.status);
   load.watchDrops(screen);
   root.element.append(screen);
@@ -178,6 +199,7 @@ export function showFirstScreen(canvas: HTMLCanvasElement, deps: FirstScreenDeps
     start: {
       newMap: () => dialogs.newMap(deps.create),
       copyGameMap: () => dialogs.gameMaps((mapId) => deps.open(mapId)),
+      campaigns: showCampaigns,
     },
     leave: deps.leave,
     closeLabel: messages().hud.shell.close,

@@ -2,7 +2,7 @@ import type { WorldSnapshot } from '@open-northland/sim';
 import { describe, expect, it, vi } from 'vitest';
 import { readCampaignProgress } from '../../src/campaign/progress.js';
 import { type CampaignFailureRecovery, createCampaignRuntime } from '../../src/campaign/runtime.js';
-import { campaignFixture, memoryStorage } from '../support/campaign.js';
+import { campaignFixture, madeCampaignFixture, memoryStorage } from '../support/campaign.js';
 
 const ENGLISH_VIDEO = expect.objectContaining({ audio: '/campaigns/test/eng/video-1.webm' });
 const PLAYER_LANGUAGE = 'eng' as const;
@@ -10,8 +10,7 @@ const PLAYER_LANGUAGE = 'eng' as const;
 const LOCAL_PLAYER = 0;
 const OTHER_PLAYER = 1;
 
-function setup(worldToken = 'first') {
-  const campaign = campaignFixture();
+function setup(worldToken = 'first', campaign = campaignFixture()) {
   const storage = memoryStorage();
   const deps = {
     campaign,
@@ -114,6 +113,19 @@ describe('campaign handovers', () => {
     expect(readCampaignProgress(t.campaign, t.storage).completed).toBe(false);
     t.runtime.events([{ kind: 'playerWon', player: LOCAL_PLAYER, scripted: true }], proceed);
     expect(proceed).toHaveBeenCalledOnce();
+  });
+  it('opens the next stage of a campaign without script unlocks on a win, and completes it on the last', () => {
+    const first = setup('first', madeCampaignFixture());
+    first.runtime.events([{ kind: 'playerWon', player: OTHER_PLAYER }], vi.fn());
+    expect(readCampaignProgress(first.campaign, first.storage).unlocked).toEqual(['first']);
+    first.runtime.events([{ kind: 'playerWon', player: LOCAL_PLAYER }], vi.fn());
+    expect(readCampaignProgress(first.campaign, first.storage)).toEqual({
+      unlocked: ['first', 'second'],
+      completed: false,
+    });
+    const last = setup('second', madeCampaignFixture());
+    last.runtime.events([{ kind: 'playerWon', player: LOCAL_PLAYER }], vi.fn());
+    expect(readCampaignProgress(last.campaign, last.storage).completed).toBe(true);
   });
   it('does not complete the campaign on an earlier stage win', () => {
     const t = setup('first');

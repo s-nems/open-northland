@@ -44,6 +44,7 @@ import {
 } from './stages/maps/index.js';
 import { createMinimapSynthesizer } from './stages/maps/synth-minimap.js';
 import { renderMusicStage } from './stages/music/index.js';
+import { campaignMissionMap, packCampaignMissions, readPackCampaigns } from './stages/pack-campaigns.js';
 import { composeMaskedTransitionPages, convertPcxTree } from './stages/pcx.js';
 import {
   convertIndexedCharacterAtlases,
@@ -219,7 +220,13 @@ async function convert(args: Args): Promise<void> {
     grounds: groundTable({ patterns: ir.gfxPatterns, triangleTypes: ir.trianglePatternTypes }),
     minimap: synthesizeMinimap,
   };
-  const formatMaps = await readFormatMaps(roots, packMapContent);
+  const packCampaigns = await readPackCampaigns(roots);
+  const missions = packCampaignMissions(packCampaigns);
+  const formatMaps = (await readFormatMaps(roots, packMapContent)).map((map) => {
+    if (!missions.has(map.index.id)) return map;
+    const { documents, index } = campaignMissionMap({ documents: map.served.documents, index: map.index });
+    return { ...map, served: { ...map.served, documents }, index };
+  });
   const replacements = await readMapReplacements(roots, packMapContent);
   console.log(
     `[pipeline] map format: ${formatMaps.length} map(s) the pack carries in the map format, ` +
@@ -261,12 +268,17 @@ async function convert(args: Args): Promise<void> {
     formatMaps.map((map) => map.served),
     tables,
     replacements,
+    missions,
   );
   assertReplacedOriginalsUncorrected(replacements, convertedMaps, shipped.joined, {
     corrections: corrections.list,
     mapStrings: mapStringCorrections.list,
   });
-  const campaignIndex = await writeCampaignIndex(roots, pack.root, args.out, campaignMaps, shipped.joined);
+  const shippedRows = [...shipped.served.map((map) => map.index), ...formatMaps.map((map) => map.index)];
+  const campaignIndex = await writeCampaignIndex(roots, pack.root, args.out, campaignMaps, shipped.joined, {
+    campaigns: packCampaigns,
+    maps: shippedRows,
+  });
   console.log(
     `[pipeline] campaigns: ${campaignIndex.campaigns.length} campaign(s), ` +
       `${converted.length - terrains.length} map(s) into ${join(args.out, CAMPAIGNS_DIR)}; ` +
@@ -283,11 +295,7 @@ async function convert(args: Args): Promise<void> {
   );
 
   // Last, so the bobs listing sees every sheet the stages above wrote.
-  await writeListings(
-    args.out,
-    [...shipped.served.map((map) => map.index), ...formatMaps.map((map) => map.index)],
-    campaignIndex,
-  );
+  await writeListings(args.out, shippedRows, campaignIndex);
   console.log(
     `[pipeline] listings: ${MAPS_INDEX_FILE}, ${BOBS_INDEX_FILE}, ${CAMPAIGNS_INDEX_FILE} into ${args.out}`,
   );

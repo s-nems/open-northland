@@ -21,6 +21,7 @@ export const enCampaign = {
   retry: 'Retry',
   continueWithoutSaving: 'Continue without saving',
   storageUnreadable: 'Campaign progress could not be read in this browser. The first mission is available.',
+  mapMissing: "This mission's map is not on this device.",
   watchIntro: 'Watch the intro',
   watchFinale: 'Watch the ending',
 } as const;

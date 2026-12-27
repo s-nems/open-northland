@@ -3,18 +3,23 @@ import type { MusicSilencer } from '@open-northland/client-shell/film/sound';
 import { replaceEntryUrl } from '@open-northland/client-shell/page/navigation-guard';
 import { filmSoundSource } from '@open-northland/client-shell/page/sound-background';
 import { missionTargetSearch } from '@open-northland/client-shell/target-search';
+import { campaignPictureUrl } from '@open-northland/content/campaign/shipped';
 import { loadMapList } from '@open-northland/content/map/maps-index';
 import { type MapSelectItem, mapItem } from '@open-northland/content/map-source/listing';
 import type { Campaign, MapsIndexEntry, MapTextLanguage } from '@open-northland/data';
-import { currentLocale, mapTextLanguage, messages } from '@open-northland/i18n';
+import { currentLocale, formatMessage, mapTextLanguage, messages } from '@open-northland/i18n';
 import type { MapOptionChoices } from '@open-northland/lockstep';
 import { createSystemConfirm, inertOthers, type SystemConfirmCopy } from '@open-northland/ui/confirm';
 import { createHudPlane } from '@open-northland/ui/root';
 import { initialMapOptions } from '@open-northland/world/game/match/map-options';
 import { CAMPAIGN_ORE_YIELD } from '@open-northland/world/game/match/session-rules';
-import { loadCampaigns } from '../../../campaign/catalog.js';
+import { type ListedCampaign, loadCampaigns } from '../../../campaign/catalog.js';
 import { campaignFilm } from '../../../campaign/film.js';
-import { campaignMissionQuery, RECOMMENDED_CAMPAIGN_TRIBE } from '../../../campaign/launch.js';
+import {
+  CAMPAIGN_PARAM,
+  campaignMissionQuery,
+  RECOMMENDED_CAMPAIGN_TRIBE,
+} from '../../../campaign/launch.js';
 import { campaignLanguage, campaignLogo, localizedText } from '../../../campaign/locale.js';
 import {
   type CampaignProgress,
@@ -51,7 +56,6 @@ import {
 } from './model.js';
 import { readCampaignRules, rememberCampaignRules } from './rules.js';
 import './screen.css';
-import { contentUrl } from '@open-northland/content/url';
 import { campaignTribeChoice } from './tribe-choice.js';
 
 /** Window storage, or none where reading the accessor itself throws. */
@@ -62,9 +66,6 @@ function viewerStorage(): Storage | undefined {
     return undefined;
   }
 }
-
-/** The URL parameter that opens one campaign's tab, next to `?menu=campaign`. */
-const CAMPAIGN_PARAM = 'campaign';
 
 type ProgressStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
@@ -125,7 +126,7 @@ function campaignTab(campaign: Campaign, language: MapTextLanguage, passed: numb
   const title = localizedText(campaign.title, language);
   const button = node('button', 'campaign-screen__campaign');
   button.type = 'button';
-  button.style.setProperty('--art', `url("${contentUrl(campaign.background)}")`);
+  button.style.setProperty('--art', `url("${campaignPictureUrl(campaign.background)}")`);
   const total = campaign.stages.length;
   button.style.setProperty('--passed', String(passed / total));
   button.classList.toggle('is-completed', passed === total);
@@ -138,7 +139,7 @@ function campaignTab(campaign: Campaign, language: MapTextLanguage, passed: numb
   }
   const logo = node('img', 'campaign-screen__campaign-logo');
   logo.alt = title;
-  logo.src = contentUrl(url);
+  logo.src = campaignPictureUrl(url);
   logo.addEventListener('error', () => logo.replaceWith(text()), { once: true });
   button.append(logo);
   return button;
@@ -189,8 +190,8 @@ export function campaignTabBody(launch: LaunchEntry, silenceMusic: MusicSilencer
   status.setAttribute('role', 'status');
   section.append(tabs, body, status);
 
-  let campaigns: readonly Campaign[] = [];
-  let current: Campaign | undefined;
+  let campaigns: readonly ListedCampaign[] = [];
+  let current: ListedCampaign | undefined;
   let selected: string | undefined;
   let tribe: number = RECOMMENDED_CAMPAIGN_TRIBE;
   let busy = false;
@@ -251,7 +252,7 @@ export function campaignTabBody(launch: LaunchEntry, silenceMusic: MusicSilencer
     );
   };
 
-  const show = (campaign: Campaign): void => {
+  const show = (campaign: ListedCampaign): void => {
     current = campaign;
     renderTabs();
     const language = campaignLanguage(campaign, currentLocale());
@@ -270,6 +271,7 @@ export function campaignTabBody(launch: LaunchEntry, silenceMusic: MusicSilencer
     const reveal = routeToReveal(stages, readRevealedRoutes(storage, campaign));
     if (reveal !== undefined) rememberRevealedRoute(storage, campaign, reveal);
 
+    const missing = (mapId: string): boolean => campaign.missing?.has(mapId) === true;
     const map = campaignMap(campaign, stages, language, reveal, body, (mapId) => choose(mapId));
     const { intro, finale } = campaignFilms(campaign, language, progress);
     const films = [
@@ -295,7 +297,7 @@ export function campaignTabBody(launch: LaunchEntry, silenceMusic: MusicSilencer
         }).then(() => {
           if (scope.signal.aborted) return;
           setBusy(false);
-          start.disabled = selected === undefined;
+          start.disabled = selected === undefined || missing(selected);
         });
       });
       foot.append(button);
@@ -330,12 +332,13 @@ export function campaignTabBody(launch: LaunchEntry, silenceMusic: MusicSilencer
     // The menu holds every screen while the mission loads and gives input back if the load fails.
     start.addEventListener('click', () => {
       const mapId = selected;
-      if (mapId === undefined || busy || asking) return;
+      if (mapId === undefined || busy || asking || missing(mapId)) return;
       const chosen = launchTribe(tribe);
       const options = initialMapOptions(itemOf(mapId)?.options ?? [], picked.get(mapId));
       launch(
         missionTargetSearch(
           campaignMissionQuery({
+            campaign: campaign.id,
             mapId,
             language,
             rules: lobbyRules(rules),
@@ -346,7 +349,17 @@ export function campaignTabBody(launch: LaunchEntry, silenceMusic: MusicSilencer
       );
     });
 
-    scroll.append(heading, list, missionTitle, missionText, missionOptions.root, tribeChoice.root);
+    const author =
+      campaign.author === undefined
+        ? []
+        : [
+            node(
+              'p',
+              'campaign-screen__author',
+              formatMessage(messages().mainMenu.mapSelect.author, { author: campaign.author }),
+            ),
+          ];
+    scroll.append(heading, ...author, list, missionTitle, missionText, missionOptions.root, tribeChoice.root);
     const launchFoot = node('div', 'campaign-screen__launch');
     launchFoot.append(rulesCard.element, start);
     side.append(scroll, launchFoot);
@@ -431,7 +444,9 @@ export function campaignTabBody(launch: LaunchEntry, silenceMusic: MusicSilencer
         row.setAttribute('aria-pressed', String(id === mapId));
         if (id === mapId && row.parentElement !== null) keepInView(row.parentElement);
       }
-      start.disabled = busy;
+      start.disabled = busy || missing(mapId);
+      if (missing(mapId)) status.textContent = copy.mapMissing;
+      else if (status.textContent === copy.mapMissing) status.textContent = '';
       const chosen = stages.find(({ stage }) => stage.mapId === mapId);
       missionTitle.textContent = chosen === undefined ? '' : localizedText(chosen.stage.title, language);
       showMission();

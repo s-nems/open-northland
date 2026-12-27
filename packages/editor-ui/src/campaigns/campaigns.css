@@ -1,0 +1,147 @@
+/* „Kampanie”: the list of campaigns, and the open one's map beside its form. Sizes are design px. */
+.editor-campaigns .on-hud .editor-dialog__window > .on-window__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.on-hud .editor-campaigns__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.on-hud :is(.editor-campaigns__list, .editor-campaigns__missions, .editor-campaigns__picklist) {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.on-hud .editor-campaigns__card {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid var(--bronze);
+  border-radius: 3px;
+  background: #0f1512;
+}
+.on-hud .editor-campaigns__cardtext {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.on-hud .editor-campaigns__cardtext > b {
+  overflow: hidden;
+  color: var(--text-hi);
+  text-overflow: ellipsis;
+}
+.on-hud .editor-campaigns__cardtext > span {
+  color: var(--muted);
+}
+.on-hud .editor-campaigns__form {
+  display: grid;
+  grid-template-columns: 524px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.on-hud .editor-campaigns__map {
+  position: relative;
+  width: 100%;
+  touch-action: none;
+}
+.on-hud .editor-campaigns__point {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--bronze-hi);
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, var(--wood-hi), var(--wood-lo) 75%);
+  box-shadow:
+    0 0 0 2px #0007,
+    0 2px 5px #000c;
+  color: var(--bronze-hi);
+  font: 700 13px / 1 var(--font-title);
+  cursor: grab;
+  transform: translate(-50%, -50%);
+}
+.on-hud .editor-campaigns__point:active {
+  cursor: grabbing;
+}
+.on-hud .editor-campaigns__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.on-hud .editor-campaigns__field {
+  display: grid;
+  gap: 4px;
+}
+.on-hud .editor-campaigns__field > .editor-textfield {
+  width: 100%;
+}
+.on-hud .editor-campaigns__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.on-hud .editor-campaigns__caption {
+  flex-basis: 100%;
+}
+.on-hud .editor-campaigns__logo {
+  max-width: 180px;
+  height: 48px;
+  object-fit: contain;
+}
+.on-hud .editor-campaigns__heading {
+  margin: 4px 0 0;
+  color: var(--text-hi);
+  font: 700 16px / 1.2 var(--font-title);
+}
+.on-hud .editor-campaigns__mission {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto auto auto;
+  gap: 4px;
+  align-items: center;
+}
+.on-hud .editor-campaigns__mission > .editor-textfield {
+  width: 100%;
+}
+.on-hud .editor-campaigns__mission > .editor-note {
+  grid-column: 2 / -1;
+  margin: 0;
+}
+.on-hud .editor-campaigns__picklist {
+  gap: 2px;
+  max-height: 420px;
+  margin-top: 10px;
+  overflow-y: auto;
+}
+.on-hud .editor-campaigns__pick {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+.on-hud .editor-campaigns__pick > span {
+  flex: none;
+  color: var(--muted);
+}
+.on-hud .editor-campaigns__pick:is(:hover, :focus-visible) {
+  background: #c9a2621a;
+}
+.on-hud .editor-campaigns__pick:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}

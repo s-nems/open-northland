@@ -128,7 +128,7 @@ describe('scriptLiftReports', () => {
 describe('writeListings', () => {
   it('writes every listing at the content root in the shapes the app parses', async () => {
     await outputWith({ 'body.bear01': 'a.webp' }, ['a.webp']);
-    await writeListings(out, [converted('arena').index], CampaignIndex.parse({ version: 3, campaigns: [] }));
+    await writeListings(out, [converted('arena').index], CampaignIndex.parse({ version: 4, campaigns: [] }));
     const maps = MapsIndex.parse(JSON.parse(await readFile(join(out, MAPS_INDEX_FILE), 'utf8')));
     const bobs = BobsIndex.parse(JSON.parse(await readFile(join(out, BOBS_INDEX_FILE), 'utf8')));
     const campaigns = CampaignIndex.parse(
@@ -136,6 +136,6 @@ describe('writeListings', () => {
     );
     expect(maps.map((entry) => entry.id)).toEqual(['arena']);
     expect(bobs).toEqual([{ stem: 'body.bear01', image: 'a.webp', base: 'body', variant: 'bear01' }]);
-    expect(campaigns).toEqual({ version: 3, campaigns: [] });
+    expect(campaigns).toEqual({ version: 4, campaigns: [] });
   });
 });

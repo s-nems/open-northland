@@ -7,7 +7,7 @@ const Id = z
   .max(128);
 const MovieAsset = z.string().regex(/^\/campaigns\/[a-z0-9_/-]+\.(webm|mp4)$/);
 const SubtitleAsset = z.string().regex(/^\/campaigns\/[a-z0-9_/-]+\.srt$/);
-const MapAsset = z.string().regex(/^\/campaigns\/[a-z0-9_/-]+\.png$/);
+const MapAsset = z.string().regex(/^\/campaigns\/[a-z0-9_/-]+\.(png|webp)$/);
 const Slot = z.number().int().nonnegative();
 /** The films a campaign numbers for its maps to end with: a bound of ours, wide of the one film each
  *  campaign of the data pack numbers. */
@@ -66,18 +66,22 @@ export type CampaignRoute = z.infer<typeof Route>;
 export type CampaignLanguageMovies = z.infer<typeof LanguageMovies>;
 
 /**
- * One original campaign. Its maps exist once; texts, films and voices are per language, and
- * `languages` lists the text languages every map of the campaign carries. `order` is the display
- * order; submaps belong to maps but never become selectable stages.
+ * One campaign: an original game's, or one made in the campaign format. Its maps exist once; texts,
+ * films and voices are per language, and `languages` lists the text languages every map of the campaign
+ * carries. `order` is the display order; submaps belong to maps but never become selectable stages.
  */
 export const Campaign = z
   .strictObject({
     id: Id,
-    campaignId: Slot,
+    /** The number an original's scripts unlock its maps by (`AllowMap`). A campaign without one opens
+     *  the next stage when a stage is won. */
+    campaignId: Slot.optional(),
     order: z.number().int(),
     title: LocalizedText,
+    /** Who made it, for a campaign no original game ships. */
+    author: z.string().min(1).optional(),
     languages: z.array(Language).min(1),
-    maps: z.array(z.strictObject({ id: Id, missionId: Slot })).min(1),
+    maps: z.array(z.strictObject({ id: Id, missionId: Slot.optional() })).min(1),
     stages: z
       .array(
         z.strictObject({
@@ -90,6 +94,8 @@ export const Campaign = z
       )
       .min(1),
     background: MapAsset,
+    /** The background is a bare picture, which the screen shows under the index's `frame`. */
+    framed: z.literal(true).optional(),
     logo: LocalizedAsset.optional(),
     movies: z.partialRecord(Language, LanguageMovies),
   })
@@ -104,9 +110,11 @@ export const Campaign = z
       'maps',
     );
     unique(
-      campaign.maps.map((map) => map.missionId),
+      campaign.maps.flatMap((map) => map.missionId ?? []),
       'maps',
     );
+    if (campaign.maps.some((map) => (map.missionId === undefined) !== (campaign.campaignId === undefined)))
+      ctx.addIssue({ code: 'custom', path: ['maps'], message: 'Mission ids go with a campaign id' });
     unique(
       campaign.stages.map((stage) => stage.mapId),
       'stages',
@@ -121,10 +129,15 @@ export type CampaignMovie = z.infer<typeof Movie>;
 
 export const CampaignIndex = z
   .strictObject({
-    version: z.literal(3),
+    version: z.literal(4),
+    /** The frame a campaign's bare picture shows under, as large as an original background and open
+     *  where the picture goes. */
+    frame: MapAsset.optional(),
     campaigns: z.array(Campaign),
   })
-  .superRefine(({ campaigns }, ctx) => {
+  .superRefine(({ campaigns, frame }, ctx) => {
+    if (frame === undefined && campaigns.some((campaign) => campaign.framed === true))
+      ctx.addIssue({ code: 'custom', path: ['frame'], message: 'A framed picture has no frame' });
     const ids = new Set<string>();
     const orders = new Set<number>();
     const maps = new Set<string>();

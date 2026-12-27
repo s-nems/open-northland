@@ -16,12 +16,12 @@ describe('campaign language', () => {
 });
 
 describe('campaign mission launch', () => {
-  it('names the map, missions, language and the chosen civilization', () => {
-    expect(campaignMissionQuery({ mapId: 'wonder-1', language: 'pol' })).toBe(
-      '?map=wonder-1&missions=on&lang=pol',
+  it('names the map, its campaign, missions, language and the chosen civilization', () => {
+    expect(campaignMissionQuery({ campaign: 'wonder', mapId: 'wonder-1', language: 'pol' })).toBe(
+      '?map=wonder-1&campaign=wonder&missions=on&lang=pol',
     );
-    expect(campaignMissionQuery({ mapId: 'wonder-1', language: 'eng', tribe: 2 })).toBe(
-      '?map=wonder-1&missions=on&lang=eng&tribe=2',
+    expect(campaignMissionQuery({ campaign: 'wonder', mapId: 'wonder-1', language: 'eng', tribe: 2 })).toBe(
+      '?map=wonder-1&campaign=wonder&missions=on&lang=eng&tribe=2',
     );
   });
   it('changes only the person seat, leaving the map AI its tribe', () => {
@@ -30,7 +30,9 @@ describe('campaign mission launch', () => {
       { player: 1, colorId: 1, tribeId: 1, type: 'ai', claimable: false },
     ] as const;
     const session = mapSession(
-      new URLSearchParams(campaignMissionQuery({ mapId: 'm', language: 'pol', tribe: 2 })),
+      new URLSearchParams(
+        campaignMissionQuery({ campaign: 'wonder', mapId: 'm', language: 'pol', tribe: 2 }),
+      ),
       roster,
     );
     expect(session.seats.map((seat) => [seat.player, seat.mode, seat.tribe])).toEqual([

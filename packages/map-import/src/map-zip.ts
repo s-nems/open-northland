@@ -32,9 +32,9 @@ export { detectArchiveFormat };
  *  writes the local time, so it is made in the zone of the moment it is written, and a map gives the
  *  same bytes on every machine and day. */
 const FIRST_YEAR = 1980;
-const noTime = (): Date => new Date(FIRST_YEAR, 0, 1);
+export const noTime = (): Date => new Date(FIRST_YEAR, 0, 1);
 /** Documents are JSON text with base64 lanes, which deflate well. */
-const DOCUMENT_LEVEL = 6;
+export const DOCUMENT_LEVEL = 6;
 /** Pictures, recordings and films are compressed already: they are stored as they are. */
 const ASSET_LEVEL = 0;
 
@@ -145,9 +145,9 @@ const refuse = (refusal: MapZipRefusal): never => {
   throw new MapZipRefused(refusal);
 };
 
-/** Whether `name` names a path no map's zip holds: a control character, a path from the root or a
+/** Whether `name` names a path no zip of ours holds: a control character, a path from the root or a
  *  drive, or a step out of the archive. */
-function unsafeName(name: string): boolean {
+export function unsafeName(name: string): boolean {
   if (CONTROL_CHARACTER.test(name)) return true;
   const parts = name.replace(/\\/g, '/').split('/');
   return parts[0] === '' || parts.some((part) => part === '..' || part.includes(':'));
