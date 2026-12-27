@@ -416,8 +416,14 @@ export type ClientMessage =
   | { readonly kind: 'keepWaiting' }
   | { readonly kind: 'saveOrders'; readonly id: number; readonly tick: number; readonly world: number }
   /** The tick the client's world stands at and the world's generation, said again of one restored from a
-   *  snapshot the relay sent; or a null tick for a client holding no world that needs a snapshot. */
-  | { readonly kind: 'loaded'; readonly tick: number; readonly world: number }
+   *  snapshot the relay sent; or a null tick for a client holding no world that needs a snapshot. In a duel
+   *  `fingerprint` is the SHA-256 digest of such a restored world as it stood at the snapshot's tick. */
+  | {
+      readonly kind: 'loaded';
+      readonly tick: number;
+      readonly world: number;
+      readonly fingerprint?: string;
+    }
   | { readonly kind: 'loaded'; readonly tick: null }
   /** How far the client's boot is before it reports `loaded`, in whole percent. */
   | { readonly kind: 'loading'; readonly progress: number }

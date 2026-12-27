@@ -118,6 +118,7 @@ describe('a recording', () => {
       },
       { kind: 'copy', from: 0, to: 1, state: 'sent', of: 6, ...now },
       { kind: 'copy', from: 0, to: 1, state: 'run', of: 6, ...now },
+      { kind: 'copy', from: 0, to: 1, state: 'run', fingerprint: 'c'.repeat(64), of: 6, ...now },
       { kind: 'report', seat: 1, hash: '0123abcd', winner: null, by: 'map', of: 7, ...now },
       { kind: 'fault', seat: 1, what: 'reportRefuted', of: 7, ...now },
     ] as const satisfies readonly RecordedEntry[];

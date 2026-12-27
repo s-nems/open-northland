@@ -1,83 +1,55 @@
-import type { RecordedReport, Recording, SeatDigest, WireDigest } from '@open-northland/net-protocol';
+import type {
+  RecordedCopy,
+  RecordedReport,
+  Recording,
+  SeatDigest,
+  WireDigest,
+} from '@open-northland/net-protocol';
 import { SYNC_DOMAINS } from '@open-northland/net-protocol';
-import type { Simulation } from '@open-northland/sim';
+import { type Simulation, saveFingerprint } from '@open-northland/sim';
 import type { RecordedEnding } from '@open-northland/world/session/recording/run';
 import type { SeatStanding } from '../report.js';
 
-/**
- * One player's game, by what it told and the copies of the opponent's world it was sent. A copy is as good
- * as its sender, whom the relay cannot check: a player who was right until one and is wrong since may have
- * been sent a false one.
- */
+/** One player's game, by what it told of itself. */
 class SeatWords {
   private wrong = 0;
   private astraySince: number | null = null;
   private misledAt: number | null = null;
-  private differedOn: number | null = null;
-  /** It was wrong where no copy explains it, so none does from then on. */
-  private atFault = false;
-  /** The last copy of the opponent's world it was sent. */
-  private copy: { readonly of: number; readonly sound: boolean; ran: boolean } | null = null;
+  private unusedCopy: number | null = null;
   fault: SeatStanding['fault'] = null;
 
   constructor(private readonly seat: number) {}
 
   get standing(): SeatStanding {
-    const { seat, wrong, astraySince, misledAt, differedOn, copy, fault } = this;
-    const unusedCopy = copy === null || copy.ran ? null : copy.of;
-    return { seat, wrong, astraySince, misledAt, differedOn, unusedCopy, fault };
+    const { seat, wrong, astraySince, misledAt, unusedCopy, fault } = this;
+    return { seat, wrong, astraySince, misledAt, unusedCopy, fault };
   }
 
-  /** Whether a copy of its world is one of this world, as far as is known. */
-  get isSound(): boolean {
-    return this.astraySince === null && this.misledAt === null;
+  /** It was sent a copy of the opponent's world. */
+  send(of: number): void {
+    this.unusedCopy = of;
   }
 
-  send(of: number, sound: boolean): void {
-    this.copy = { of, sound, ran: false };
+  /** A world of its stands after it was sent the copy of `of`. `truth` is whether that copy was this world, by
+   *  its own word, and null without one. For a copy of its own earlier world nobody else is to blame. */
+  goOn(of: number, truth: boolean | null, isOwn: boolean): void {
+    this.unusedCopy = null;
+    if (truth === false && !isOwn) this.misledAt ??= of;
+    this.tellWhole(of, truth);
   }
 
-  /** Its world goes on from the last copy it was sent. That brings it back into this one, unless the sender
-   *  is not there itself or a copy of its may have been false before. */
-  goOn(): void {
-    const { copy } = this;
-    if (copy === null || copy.ran) return;
-    copy.ran = true;
-    if (!copy.sound) this.misledAt ??= copy.of;
-    else {
-      this.astraySince = null;
-      if (this.differedOn === null) this.misledAt = null;
-    }
-  }
-
-  /** It told of its world on `tick`; `truth` is null for a tick this world did not reach. The relay listens
-   *  to no world older than the copy it sent, so the word shows the copy to run before the relay's own line. */
+  /** It told of its world on `tick`; `truth` is null for a tick this world did not reach. */
   tell(tick: number, truth: boolean | null): void {
-    this.goOn();
-    if (truth === null) return;
-    if (truth) {
-      // The copy was sound after all. It is no way back for one who gave a false one: a game that lies about
-      // its world can tell the truth at any time.
-      if (this.differedOn === null) this.misledAt = null;
-      return;
-    }
+    if (truth !== false) return;
     this.wrong++;
-    const misledAt = this.misledAt ?? (this.atFault ? null : (this.copy?.of ?? null));
-    if (misledAt === null) {
-      this.atFault = true;
-      this.astraySince ??= tick;
-    } else {
-      this.misledAt = misledAt;
-      this.differedOn ??= tick;
-    }
+    if (this.misledAt === null) this.astraySince ??= tick;
   }
 
-  /** Its report shows the whole state, while a digest covers what one tick changed. */
-  report(tick: number, truth: boolean | null): void {
+  /** The same of its whole state, while a digest covers what one tick changed: the truth shows it back in
+   *  this world. What a false copy cost it by then stays. */
+  tellWhole(tick: number, truth: boolean | null): void {
     this.tell(tick, truth);
-    if (truth !== true) return;
-    this.astraySince = this.misledAt = this.differedOn = null;
-    this.copy = null;
+    if (truth === true) this.astraySince = null;
   }
 }
 
@@ -89,11 +61,13 @@ export class CrossCheck {
   /** This world's word on the ticks the recording's evidence is about; null for a tick not reached. */
   private readonly digests = new Map<number, WireDigest | null>();
   private readonly hashes = new Map<number, string | null>();
+  private readonly fingerprints = new Map<number, string | null>();
 
   constructor(private readonly recording: Recording) {
     for (const entry of recording.entries) {
       if (entry.kind === 'divergence') this.digests.set(entry.of, null);
       if (entry.kind === 'report') this.hashes.set(entry.of, null);
+      if (entry.kind === 'copy' && entry.fingerprint !== undefined) this.fingerprints.set(entry.of, null);
     }
   }
 
@@ -103,6 +77,7 @@ export class CrossCheck {
     const digest = sim.syncDigest();
     if (digest !== null && this.digests.has(digest.tick)) this.digests.set(digest.tick, digest.domains);
     if (this.hashes.has(sim.tick)) this.hashes.set(sim.tick, sim.hashState());
+    if (this.fingerprints.has(sim.tick)) this.fingerprints.set(sim.tick, saveFingerprint(sim));
     sim.setSyncDigest(this.digests.has(sim.tick + 1));
   }
 
@@ -117,16 +92,13 @@ export class CrossCheck {
           }
           break;
         case 'copy': {
-          const from = seats.get(entry.from);
-          const to = seats.get(entry.to);
-          // Its own earlier world is no way back.
-          if (from === undefined || to === undefined || from === to) break;
-          if (entry.state === 'sent') to.send(entry.of, from.isSound);
-          else to.goOn();
+          const isOwn = entry.from === entry.to;
+          if (entry.state === 'run') seats.get(entry.to)?.goOn(entry.of, this.isSound(entry), isOwn);
+          else if (!isOwn) seats.get(entry.to)?.send(entry.of);
           break;
         }
         case 'report':
-          seats.get(entry.seat)?.report(entry.of, this.isTrue(entry, ending));
+          seats.get(entry.seat)?.tellWhole(entry.of, this.isTrue(entry, ending));
           break;
         case 'fault': {
           const seat = seats.get(entry.seat);
@@ -143,6 +115,11 @@ export class CrossCheck {
   private isOwn({ digest }: SeatDigest, tick: number): boolean | null {
     const own = this.digests.get(tick) ?? null;
     return own === null ? null : SYNC_DOMAINS.every((domain) => own[domain] === digest[domain]);
+  }
+
+  private isSound({ of, fingerprint }: RecordedCopy): boolean | null {
+    const own = this.fingerprints.get(of) ?? null;
+    return own === null || fingerprint === undefined ? null : own === fingerprint;
   }
 
   private isTrue({ of, hash, winner, by }: RecordedReport, ending: RecordedEnding | null): boolean | null {

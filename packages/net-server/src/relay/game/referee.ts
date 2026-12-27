@@ -35,6 +35,9 @@ export interface GameTable {
   readonly wantsCopyFor: (member: Member) => boolean;
 }
 
+/** A client's word on the world it holds. */
+export type LoadedWorld = Extract<ClientMessage, { kind: 'loaded'; tick: number }>;
+
 export type Officiate = (table: GameTable) => Referee;
 
 /**
@@ -91,6 +94,8 @@ export interface Referee {
   diverged(member: Member, at: Divergence): void;
   /** The relay has just handed the member a world another client sent. */
   restored(member: Member, snapshot: Pick<CachedSnapshot, 'from' | 'tick'>): void;
+  /** The member's client said that this world of its stands. */
+  stands(member: Member, world: LoadedWorld): void;
   /** The member gave up its seat and watches on. */
   stoodUp(member: Member): void;
   /** The member is out of the room for good. */

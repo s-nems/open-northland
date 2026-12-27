@@ -16,7 +16,7 @@ import {
   TICK_MS,
   TICKS_PER_SECOND,
 } from '@open-northland/net-protocol';
-import { digestInputsToJson, exportSaveGame, Simulation } from '@open-northland/sim';
+import { digestInputsToJson, exportSaveGame, Simulation, saveFingerprint } from '@open-northland/sim';
 import { describe, expect, it, vi } from 'vitest';
 import { testContent } from '../../sim/test/fixtures/content.js';
 import * as snapshotCodec from '../src/world/snapshot-codec.js';
@@ -34,6 +34,7 @@ const SESSION: GameSession = {
 };
 const RESTORED_TICK = 40;
 const FIRST_WORLD_ID = 1;
+const SECOND_MS = 1000;
 
 function harness(port: Partial<WorldPort>, awaitsDisplay = false) {
   const sent: ClientMessage[] = [];
@@ -153,6 +154,32 @@ describe('RelayClient and its world port', () => {
     client.receive({ kind: 'blob', type: 'snapshot', from: 'Bartek', tick: RESTORED_TICK, bytes });
     await client.settled();
     expect(sent.at(-1)).toEqual({ kind: 'loaded', tick: RESTORED_TICK, world: RESTORED_TICK });
+  });
+
+  it('tells in a duel what the copy it restored was, before anything its world does', async () => {
+    const sim = new Simulation({ seed: 3, content: testContent() });
+    sim.run(RESTORED_TICK);
+    const fingerprint = saveFingerprint(sim);
+    const { client, sent } = harness({ restore: async () => ({ sim, generation: RESTORED_TICK }) }, true);
+    const session = { ...SESSION, duel: true } as const;
+    client.receive({ kind: 'start', session, snapshotTick: RESTORED_TICK });
+    await client.settled();
+    const bytes = await snapshotCodec.encodeSnapshot(exportSaveGame(sim));
+    client.receive({ kind: 'blob', type: 'snapshot', from: 'Bartek', tick: RESTORED_TICK, bytes });
+    client.receive({ kind: 'frame', tick: RESTORED_TICK + 1, commands: [] });
+    await client.settled();
+    client.advance(SECOND_MS);
+    expect(sent).toEqual([{ kind: 'loaded', tick: null }]);
+    client.worldShown(FIRST_WORLD_ID);
+    client.advance(SECOND_MS);
+    // A relay the word did not reach hears it again, whatever ran since.
+    client.receive({ kind: 'start', session, snapshotTick: RESTORED_TICK });
+    const told = { kind: 'loaded', world: RESTORED_TICK, fingerprint };
+    expect(sent.slice(1)).toEqual([
+      { ...told, tick: RESTORED_TICK },
+      expect.objectContaining({ kind: 'ack', tick: RESTORED_TICK + 1 }),
+      { ...told, tick: RESTORED_TICK + 1 },
+    ]);
   });
 
   it('reports a world the port restored under its snapshot generation', async () => {

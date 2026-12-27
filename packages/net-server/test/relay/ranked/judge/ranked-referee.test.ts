@@ -456,12 +456,15 @@ describe('the recording of a ranked game', () => {
     t.words.set(t.b, 1);
     const tick = t.a.ackedTick;
     t.game.blob(t.a, { type: 'snapshot', world: 0, tick, to: null, bytes: 'AAAA' }, t.now);
-    t.game.loaded(t.b, { kind: 'loaded', tick, world: tick }, t.now);
+    // Its first word is lost with the link.
+    t.drop(t.b);
+    const fingerprint = 'c'.repeat(64);
+    t.game.loaded(t.b, { kind: 'loaded', tick, world: tick, fingerprint }, t.now);
     t.pass(2 * TICK_MS);
     const copy = { kind: 'copy', from: ANIA, to: BARTEK, of: tick };
     expect(t.lines.filter(({ kind }) => kind === 'copy')).toEqual([
       expect.objectContaining({ ...copy, state: 'sent' }),
-      expect.objectContaining({ ...copy, state: 'run' }),
+      expect.objectContaining({ ...copy, state: 'run', fingerprint }),
     ]);
   });
 

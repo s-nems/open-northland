@@ -5,10 +5,13 @@ import { defineComponent } from '../../src/ecs/world.js';
 import {
   type ComponentSection,
   exportSaveGame,
+  parseSaveGame,
+  restoreSimulation,
   SAVE_MAP_KEY,
   type SaveGame,
   type SaveGameSection,
   Simulation,
+  saveFingerprint,
   serializeSaveGame,
   serializeSaveGameParts,
 } from '../../src/index.js';
@@ -133,6 +136,18 @@ describe('exportSaveGame sections', () => {
       { v: 2, origin: 'setup', command: { kind: 'setNeedsEnabled', enabled: false } },
     ]);
     expect(commands.nextSequence).toBeGreaterThan(0);
+  });
+});
+
+describe('saveFingerprint', () => {
+  it('tells a restored world from one with another order waiting, which the state hash does not', () => {
+    const sim = populatedSim();
+    const save = parseSaveGame(JSON.parse(serializeSaveGame(exportSaveGame(sim))));
+    const restored = restoreSimulation(save, { content: testContent(), map: grassCellMap(8, 8) });
+    expect(saveFingerprint(restored)).toBe(saveFingerprint(sim));
+    restored.enqueueSetup({ kind: 'setNeedsEnabled', enabled: true });
+    expect(restored.hashState()).toBe(sim.hashState());
+    expect(saveFingerprint(restored)).not.toBe(saveFingerprint(sim));
   });
 });
 

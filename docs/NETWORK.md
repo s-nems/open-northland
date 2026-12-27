@@ -455,7 +455,8 @@ clock gives back `RANKED_ALLOWANCE_REFILL` milliseconds for each it runs, and a 
 The relay marks an outcome for a [re-run](API.md#re-runs) when it cannot vouch for it: the worlds differed, a
 player was handed a snapshot or lost while the opponent kept one back, a report was refuted or contradicted, or a
 lone one names its sender the winner or nobody. The recording holds the evidence (`RecordedEvidence` in
-`packages/net-protocol/src/recording/format.ts`).
+`packages/net-protocol/src/recording/format.ts`), with what each player told of a snapshot it went on from
+([`fingerprint`](#resync-and-catching-up)).
 
 The relay keeps a decided match for `RESULT_KEPT_MS`. Both players get each `rankedResult` wherever on the relay
 they are, and `rankedDecided` too if they had left before the end. A new connection of theirs hears both again,
@@ -1028,6 +1029,12 @@ A snapshot blob always replaces the client's world, and the frames that follow a
 same transport. Once the restored world stands, and is on screen where there is one, the client says so with
 `loaded { tick, world }`. Only a [ranked](#time-away) clock waits for that; any other room runs on as soon as the
 snapshot is sent.
+
+In a ranked match every `loaded` of a restored world carries `fingerprint`, the SHA-256 digest of all a save of it
+holds, taken at the snapshot's tick before any other ran (`saveFingerprint` in `packages/sim/src/save/export.ts`). The
+relay cannot check a snapshot. It records the fingerprint, and the [re-run](API.md#re-runs) shows whether the snapshot
+was the match's world. A client runs no tick before it has said `loaded`, so nothing done in a forged world counts
+against the player who was sent it.
 
 An accepted `loaded` is answered with `ended` once the match has a result, then with
 `waiting` for the current waited set and one `kickVote` per open vote. A token whose seat was taken while

@@ -51,7 +51,6 @@ const stands = (ann: Partial<SeatStanding>, bea: Partial<SeatStanding>): readonl
     wrong: 0,
     astraySince: null,
     misledAt: null,
-    differedOn: null,
     unusedCopy: null,
     fault: null,
   };
@@ -61,8 +60,8 @@ const stands = (ann: Partial<SeatStanding>, bea: Partial<SeatStanding>): readonl
   ];
 };
 const STRAY = { wrong: 1, astraySince: 400 };
-/** Never wrong until a copy of the opponent's world, and wrong since. */
-const MISLED = { wrong: 1, misledAt: 500, differedOn: 520 };
+/** Told of another world than the match's when it was sent a copy. */
+const MISLED = { wrong: 1, misledAt: 500 };
 const won = (winner: number | null, tick = TICK) => ({ tick, winner, cause: 'map' as const });
 
 describe('conclusionOf', () => {
@@ -153,7 +152,7 @@ describe('conclusionOf', () => {
       settled,
     );
     // The false copy came after the end, or its receiver won for all that.
-    const early = { ending: won(BEA_SEAT, 450), standings: stands({ misledAt: 500 }, STRAY) };
+    const early = { ending: won(BEA_SEAT, 450), standings: stands(MISLED, STRAY) };
     expect(conclusionOf(ended(null, null), run(early)).verdict).toEqual(settled);
     const misled = { ...bySeat, standings: stands({}, MISLED) };
     expect(conclusionOf(ended('ann', 'map'), run(misled)).verdict).toEqual(settled);
@@ -167,12 +166,11 @@ describe('conclusionOf', () => {
     const verdictOn = (winner: string, standings: readonly SeatStanding[]) =>
       conclusionOf(ended(winner, 'resigned'), run({ standings })).verdict;
     const stood = { state: 'settled', winner: 'ann', ending: 'resigned' };
-    expect(verdictOn('ann', stands({ misledAt: 500 }, STRAY))).toEqual(stood);
     expect(verdictOn('ann', stands(MISLED, STRAY))).toEqual(stood);
     expect(verdictOn('ann', stands({}, { wrong: 2 }))).toEqual(stood);
     expect(verdictOn('ann', stands(STRAY, {}))).toBeNull();
     expect(verdictOn('ann', stands({}, MISLED))).toBeNull();
-    // Whoever only seems misled may have kept the copy the other one waited for.
+    // Whoever says he was misled may have kept the copy the other one waited for.
     expect(verdictOn('ann', stands(MISLED, {}))).toBeNull();
   });
 
@@ -198,10 +196,13 @@ describe('conclusionOf', () => {
     const withheld = { fault: { what: 'worldWithheld' as const, tick: 400 } };
     const doubts: [Partial<PlayedAgain>, RegExp][] = [
       [{ standings: stands(STRAY, STRAY), ending: won(0) }, /neither player's game/],
-      [{ standings: stands({ misledAt: 500 }, STRAY) }, /seat 0 went on in the other one's copy/],
-      [{ standings: stands({ misledAt: 500 }, STRAY), ending: won(BEA_SEAT) }, /in this world alone/],
+      [
+        { standings: stands(MISLED, STRAY) },
+        /seat 0 was sent a copy of tick 500 .* forged it, or seat 0 lies/,
+      ],
+      [{ standings: stands(MISLED, STRAY), ending: won(BEA_SEAT) }, /in this world alone/],
       [{ standings: stands(withheld, STRAY) }, /seat 0 did not send the copy/],
-      [{ standings: stands({}, MISLED) }, /seat 5 .* copy of tick 500 .* on tick 520/],
+      [{ standings: stands({}, MISLED) }, /seat 5 lies/],
       [{ standings: stands({}, MISLED), ending: won(0) }, /in this world alone/],
       // The end the winner alone reported.
       [

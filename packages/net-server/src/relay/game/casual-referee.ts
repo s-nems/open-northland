@@ -98,6 +98,8 @@ export class CasualReferee implements Referee {
 
   restored(): void {}
 
+  stands(): void {}
+
   /** A former player no longer contributes held votes to the remaining players. */
   stoodUp(member: Member): void {
     this.kickVotes.forget(member.token);

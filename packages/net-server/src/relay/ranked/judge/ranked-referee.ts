@@ -9,7 +9,14 @@ import {
 } from '@open-northland/net-protocol';
 import type { KickOutcome, PassedKick } from '../../game/kick-vote.js';
 import { isStaleReport, reportRefusal } from '../../game/match-end.js';
-import type { ClockWish, Divergence, GameTable, MatchResult, Referee } from '../../game/referee.js';
+import type {
+  ClockWish,
+  Divergence,
+  GameTable,
+  LoadedWorld,
+  MatchResult,
+  Referee,
+} from '../../game/referee.js';
 import { sameWait, type Waited } from '../../game/waiting.js';
 import { broadcast, type Member, type Refusal } from '../../member.js';
 import { faultFields } from '../../relay-log.js';
@@ -276,6 +283,13 @@ export class RankedReferee implements Referee {
     if (sender === undefined) throw new Error(`${from} plays no part in the match`);
     this.act(member, (seat) => {
       this.judge.restored(seat, { from: sender.seat, tick });
+      return null;
+    });
+  }
+
+  stands(member: Member, { world, fingerprint }: LoadedWorld): void {
+    this.act(member, (seat) => {
+      this.judge.stands(seat, world, fingerprint);
       return null;
     });
   }

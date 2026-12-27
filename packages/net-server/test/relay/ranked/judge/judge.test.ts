@@ -31,6 +31,7 @@ const POLL_MS = 500;
 const SECOND_MS = 1000;
 const END_TICK = 900;
 const HASH = '1234abcd';
+const FINGERPRINT = 'c'.repeat(64);
 
 const LOADING: Standing = { waitedFor: 'loading', crawls: false, ackedTick: 0, copyDue: null };
 
@@ -779,10 +780,19 @@ describe('a match the relay cannot vouch for', () => {
     const t = underWay().isGivenCopy(ANIA);
     const copy = { kind: 'copy', from: BARTEK, to: ANIA, of: END_TICK };
     expect(t.judge.takeRecords()).toEqual([{ ...copy, state: 'sent' }]);
+    t.judge.stands(ANIA, END_TICK, FINGERPRINT);
     t.ran(ANIA, END_TICK + 1).ran(ANIA, END_TICK + 2);
-    expect(t.judge.takeRecords()).toEqual([{ ...copy, state: 'run' }]);
+    expect(t.judge.takeRecords()).toEqual([{ ...copy, state: 'run', fingerprint: FINGERPRINT }]);
     t.judge.resign(ANIA);
     expect(t.verdict).toEqual(verdict({ winner: BARTEK, reason: 'resigned', review: true }));
+  });
+
+  it('takes no word on an older world for one on the copy', () => {
+    const t = underWay().isGivenCopy(ANIA);
+    t.judge.takeRecords();
+    t.judge.stands(ANIA, END_TICK - 1, FINGERPRINT);
+    const run = { kind: 'copy', from: BARTEK, to: ANIA, of: END_TICK, state: 'run' };
+    expect(t.judge.takeRecords()).toEqual([run]);
   });
 
   it('names the player whose replacement world never came the winner', () => {

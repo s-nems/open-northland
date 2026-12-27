@@ -240,6 +240,9 @@ function parseEntry(raw: Record<string, unknown>): RecordedEntry | RecordingFoot
         from: parseSeatIndex(raw.from, 'copy.from'),
         to: parseSeatIndex(raw.to, 'copy.to'),
         state: asOneOf(raw.state, COPY_STATES, 'copy.state'),
+        ...(raw.fingerprint === undefined
+          ? {}
+          : { fingerprint: fingerprint(raw.fingerprint, 'copy.fingerprint') }),
         ...parseEvidence(raw, 'copy'),
       };
     case 'report':

@@ -614,8 +614,14 @@ A settled match stays when the re-run names the same winner or could not be made
 keeps its points: once given, only the operator moves them.
 
 A player whose game left the match's world, or who lost the connection, goes on in a copy of the opponent's world, which
-the relay cannot look into. A cheat can send a false copy or none, or take a true one and pretend. So nobody loses by a
-re-run who may have been sent a false copy, or none: the operator decides (`ranked/rerun/conclusion.ts`).
+the relay cannot look into. That player's game tells the fingerprint of the copy, and the re-run compares it with its own
+world on that tick (`ranked/rerun/conclusion.ts`):
+
+- The same: the copy was sound, and the match is settled like any other. An ordinary reload needs no operator.
+- Another: the opponent forged the copy, or the player lies. That player does not lose by the re-run, whatever came
+  later: the operator decides, and the note names the seat and the tick.
+
+Nor does a player whose game was right so far and who was sent no copy, or never went on from it.
 
 - A re-run refuses a recording of any other build of the game. So build the API image from the commit the game was
   released from. An API fix between two releases starts from that commit too, and leaves the client packages and

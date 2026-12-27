@@ -25,14 +25,12 @@ export interface SeatStanding {
   readonly seat: number;
   /** How often it told of a state or an end that is not this world's. */
   readonly wrong: number;
-  /** The tick of the first such word since it last went on in this world; null while it is in it, or while
-   *  a copy may be to blame. */
+  /** The tick of the first such word since it was last known to be in this world; null while it is in it, and
+   *  after `misledAt`. */
   readonly astraySince: number | null;
-  /** The tick of the copy of the opponent's world it went on from, when that may have been a false one: the
-   *  opponent was not in this world, or this player told nothing wrong until the copy and did since. */
+  /** The tick of the first copy of the opponent's world that was not this world's, as this player told of it.
+   *  One of the two cheated for certain: the opponent sent a false copy, or this player lied. */
   readonly misledAt: number | null;
-  /** The tick of its first wrong word after that copy; null without one. */
-  readonly differedOn: number | null;
   /** The tick of the opponent's copy it was sent last, when nothing shows that it went on from there. */
   readonly unusedCopy: number | null;
   /** The last thing the relay held against it. */

@@ -116,8 +116,11 @@ export interface RecordedCopy extends EvidenceMoment {
   /** Who uploaded it; the receiver itself when the copy was its own earlier one. */
   readonly from: number;
   readonly to: number;
-  /** A second line, `run`, follows `sent` once the receiver's world went on from it. */
+  /** A second line, `run`, follows `sent` once a world of the receiver stands again. */
   readonly state: 'sent' | 'run';
+  /** With `run`, the SHA-256 digest of the world the receiver restored from the copy, by its own word;
+   *  missing when it went on in a world it had held before. */
+  readonly fingerprint?: string;
 }
 
 /** A player's client says the match ended on the tick `of`. */

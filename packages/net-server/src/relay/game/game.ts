@@ -24,13 +24,12 @@ import { CasualReferee } from './casual-referee.js';
 import { ClockLog } from './clock-log.js';
 import { Departures } from './departures.js';
 import type { KickOutcome, PassedKick } from './kick-vote.js';
-import type { Officiate, Referee } from './referee.js';
+import type { LoadedWorld, Officiate, Referee } from './referee.js';
 import { SaveOrders } from './save-orders.js';
 import { SyncLedger, type Verdict } from './sync-ledger.js';
 import type { Waited } from './waiting.js';
 
 type Loaded = Extract<ClientMessage, { kind: 'loaded' }>;
-type LoadedWorld = Loaded & { readonly tick: number };
 
 /**
  * A room after its start: the clock, every client's acknowledged tick and digest, who the clock waits
@@ -219,7 +218,9 @@ export class Game {
    *  replaced since comes late and says nothing. */
   private restored(member: Member, world: Loaded): Refusal {
     if (!member.restoring || world.tick === null) return { code: 'alreadyLoaded' };
-    if (world.world === member.world) member.restoring = false;
+    if (world.world !== member.world) return null;
+    member.restoring = false;
+    this.referee.stands(member, world);
     return null;
   }
 
@@ -458,6 +459,7 @@ export class Game {
     member.ackedTick = world.tick;
     member.world = world.world;
     member.loaded = true;
+    this.referee.stands(member, world);
   }
 
   /** Every member the room cannot run without holds the clock, and so may the referee; a slow member

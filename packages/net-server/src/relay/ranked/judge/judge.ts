@@ -251,6 +251,16 @@ export class Judge {
     this.records.push({ kind: 'copy', from, to: seat, of: tick, state: 'sent' });
   }
 
+  /** The player's world of the generation `world` stands. Restored from the last copy, it is told by its
+   *  `fingerprint`; any other the player had held before, and the copy came to nothing. */
+  stands(seat: number, world: number, fingerprint: string | undefined): void {
+    const { copy } = this.player(seat);
+    if (copy === null) return;
+    const { from, tick: of } = copy;
+    const told = world !== of || fingerprint === undefined ? {} : { fingerprint };
+    this.records.push({ kind: 'copy', from, to: seat, of, state: 'run', ...told });
+  }
+
   /** The player's connection broke, or another one took its place. One that is back before the next `advance`
    *  is never seen `gone`, and its first load is no longer the one the match waited for at nobody's cost. */
   linkBroke(seat: number): void {
@@ -341,11 +351,7 @@ export class Judge {
 
   private observe(player: JudgedPlayer, standing: Standing): void {
     player.ackedTick = standing.ackedTick;
-    const { copy } = player;
-    if (copy !== null && player.ackedTick > copy.tick) {
-      this.records.push({ kind: 'copy', from: copy.from, to: player.seat, of: copy.tick, state: 'run' });
-      player.copy = null;
-    }
+    if (player.copy !== null && player.ackedTick > player.copy.tick) player.copy = null;
     if (standing.waitedFor === null || standing.waitedFor === 'gone') player.endFirstLoad();
     // A first load may keep a slow machine from answering at all. A copy the client never got to run is a
     // world still being replaced, and no time away.

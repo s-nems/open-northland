@@ -143,6 +143,12 @@ function captureSave(
   };
 }
 
+/** A SHA-256 digest of all a save of the world holds, queued commands included: worlds that share it go on
+ *  as one. `hashState` promises less, as it leaves the queue out and another state can be made to fit it. */
+export function saveFingerprint(sim: Simulation): string {
+  return jsonFingerprint(exportSaveGame(sim));
+}
+
 /** The canonical byte encoding of a save: JSON with every object's keys in construction order. */
 export function serializeSaveGame(save: SaveGame): string {
   return JSON.stringify(save);

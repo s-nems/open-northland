@@ -25,6 +25,7 @@ import {
   parseCommandEnvelope,
   type SaveGame,
   type Simulation,
+  saveFingerprint,
 } from '@open-northland/sim';
 import { type ClientIdentity, RelayLobby } from './lobby.js';
 import { CommandOutbox } from './pacing/command-outbox.js';
@@ -111,12 +112,15 @@ export class RelayClient extends RelayLobby implements SessionDriver, RelayClien
   private driver: LockstepDriver | null = null;
   private transport: RelayTransport | null = null;
   private world = DESCRIPTOR_WORLD;
+  /** In a duel, the digest of the adopted world as the copy it came from left it. */
+  private copyFingerprint: string | null = null;
   private adoptedWorlds = 0;
   private currentWorldId: number | null = null;
   private readonly loader = new WorldLoader();
   /** The adopted world the host displays; with `awaitsDisplay`, `loaded` waits for it. */
   private shownWorldId: number | null = null;
-  /** The adopted world's `loaded` waits for the host to display it. */
+  /** The adopted world stands still until the host displays it, and its `loaded` waits for that: the relay
+   *  has to hear what a copy was before anything done in it. */
   private loadedHeld = false;
   private alpha = 1;
   private readonly completion = new MatchCompletion();
@@ -444,7 +448,7 @@ export class RelayClient extends RelayLobby implements SessionDriver, RelayClien
    *  A paused session still runs the frames it holds: the relay emitted them before it stopped, so
    *  every client comes to rest on the same tick. */
   advance(elapsedMs: number, onTick?: () => void): number {
-    if (this.awaitingResume) return this.alpha;
+    if (this.awaitingResume || this.loadedHeld) return this.alpha;
     const driver = this.driver;
     const transport = this.transport;
     if (driver === null || transport === null) return this.alpha;
@@ -497,11 +501,8 @@ export class RelayClient extends RelayLobby implements SessionDriver, RelayClien
   }
 
   private reportResult(): void {
-    this.completion.report(
-      this.sim,
-      this.world,
-      !this.loadedHeld && this.options.connected?.() !== false,
-      (message) => this.send(message),
+    this.completion.report(this.sim, this.world, this.options.connected?.() !== false, (message) =>
+      this.send(message),
     );
   }
 
@@ -623,7 +624,13 @@ export class RelayClient extends RelayLobby implements SessionDriver, RelayClien
     }
     // Frames the relay no longer holds from before its cache come back as that snapshot.
     this.snapshotOwed = this.knownSnapshotTick !== null && sim.tick < this.knownSnapshotTick;
-    this.send({ kind: 'loaded', tick: sim.tick, world: this.world });
+    const { world, copyFingerprint } = this;
+    this.send({
+      kind: 'loaded',
+      tick: sim.tick,
+      world,
+      ...(copyFingerprint === null ? {} : { fingerprint: copyFingerprint }),
+    });
   }
 
   private askForSnapshot(): void {
@@ -639,6 +646,9 @@ export class RelayClient extends RelayLobby implements SessionDriver, RelayClien
     sim.setSyncDigest(true, { captureInputs: true });
     this.sim = sim;
     this.world = opened.generation;
+    // Nobody but this client can tell whether the opponent's copy was a true one.
+    const isJudged = session.duel === true && opened.generation !== DESCRIPTOR_WORLD;
+    this.copyFingerprint = isJudged ? saveFingerprint(sim) : null;
     this.state.outOfSync = false;
     this.adoptedWorlds++;
     this.currentWorldId = this.adoptedWorlds;

@@ -18,7 +18,7 @@ import {
 } from '@open-northland/lockstep';
 import { decodeTerrain } from '@open-northland/map-format';
 import { type PlayerWireEnvelope, RecordingWriter, type WireDigest } from '@open-northland/net-protocol';
-import { playerCommand } from '@open-northland/sim';
+import { playerCommand, type SaveGame, type Simulation, saveFingerprint } from '@open-northland/sim';
 import { buildMapWorldFromInputs } from '@open-northland/world/game/world/map-world-inputs';
 import { scriptDocument } from '../../../content/test/support/catalog-maps.js';
 import { authoredTerrainDocument } from '../../../content/test/support/world-maps.js';
@@ -119,12 +119,38 @@ export interface IslandTruth {
   /** Of the ticks played, by tick. */
   readonly digests: ReadonlyMap<number, WireDigest>;
   readonly hashes: ReadonlyMap<number, string>;
+  readonly fingerprints: ReadonlyMap<number, string>;
 }
 
 export interface IslandRecording {
   readonly text: string;
   readonly tick: number;
   readonly hash: string;
+}
+
+/** The world a player's client builds from the session, or restores from `save`. */
+export function islandWorld(
+  session: GameSession,
+  save: SaveGame | null,
+  files: ContentFiles = islandFiles(),
+): Simulation {
+  const ir = JSON.parse(JSON.stringify(files['/ir.json'])) as ContentIr;
+  const handle = verifyMapDocuments(
+    ISLAND,
+    files[`/maps/${ISLAND}.terrain.json`],
+    files[`/maps/${ISLAND}.script.json`],
+  );
+  const lowered = lowerVerifiedMapScript(handle, ir);
+  return buildMapWorldFromInputs({
+    map: lowerMapTerrain(decodeTerrain(readVerifiedMapDocuments(handle).map), ir),
+    ir,
+    script: lowered?.script ?? null,
+    entities: lowered?.entities ?? null,
+    content: mergeRealContent(parseGeneratedContentSet(ir)).content,
+    session,
+    missions: null,
+    save,
+  }).sim;
 }
 
 const SURRENDERS_AT = 20;
@@ -158,23 +184,7 @@ export async function recordIsland(
       : new Response(null, { status: NOT_FOUND });
   const { client, version, content, map } = await loadLobbyCompatibility(ISLAND, serve, build);
 
-  const ir = JSON.parse(JSON.stringify(files['/ir.json'])) as ContentIr;
-  const handle = verifyMapDocuments(
-    ISLAND,
-    files[`/maps/${ISLAND}.terrain.json`],
-    files[`/maps/${ISLAND}.script.json`],
-  );
-  const lowered = lowerVerifiedMapScript(handle, ir);
-  const { sim } = buildMapWorldFromInputs({
-    map: lowerMapTerrain(decodeTerrain(readVerifiedMapDocuments(handle).map), ir),
-    ir,
-    script: lowered?.script ?? null,
-    entities: lowered?.entities ?? null,
-    content: mergeRealContent(parseGeneratedContentSet(ir)).content,
-    session,
-    missions: null,
-    save: null,
-  });
+  const sim = islandWorld(session, null, files);
   const surrender = playerCommand(1, { kind: 'surrender', player: 1 });
   const frameOf = (tick: number): TickFrame => ({
     tick,
@@ -185,11 +195,13 @@ export async function recordIsland(
   sim.setSyncDigest(true, { captureInputs: true });
   const digests = new Map<number, WireDigest>();
   const hashes = new Map<number, string>();
+  const fingerprints = new Map<number, string>();
   while (!sim.matchEnded() && sim.tick < stopsAt) {
     driver.runTick();
     const digest = sim.syncDigest();
     if (digest !== null) digests.set(digest.tick, digest.domains);
     hashes.set(sim.tick, sim.hashState());
+    fingerprints.set(sim.tick, saveFingerprint(sim));
   }
 
   const lines: string[] = [];
@@ -205,7 +217,7 @@ export async function recordIsland(
     const envelope = surrender as PlayerWireEnvelope;
     writer.frame({ tick: surrendersAt, commands: [{ envelope, sequence: 0 }] });
   }
-  for (const seen of evidence({ digests, hashes })) writer.evidence(seen);
+  for (const seen of evidence({ digests, hashes, fingerprints })) writer.evidence(seen);
   const ended = { tick: sim.tick, hash: sim.hashState() };
   const hash = reported === undefined ? ended.hash : reported;
   writer.finish({ at: 1_764_241_000_000, tick: ended.tick, hash, outcome: null });

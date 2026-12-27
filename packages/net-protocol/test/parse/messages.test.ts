@@ -151,6 +151,7 @@ const CLIENT_MESSAGES: readonly ClientMessage[] = [
   { kind: 'start' },
   { kind: 'loaded', tick: 1, world: 0 },
   { kind: 'loaded', tick: 300, world: 240 },
+  { kind: 'loaded', tick: 300, world: 240, fingerprint: 'c'.repeat(64) },
   { kind: 'loaded', tick: null },
   { kind: 'loading', progress: 0 },
   { kind: 'loading', progress: MAX_LOADING_PROGRESS },
@@ -476,6 +477,11 @@ describe('client messages', () => {
       'a report that does not say which map it is about',
       { kind: 'setCompatibility', compatibility: null },
       /mapRevision/,
+    ],
+    [
+      'a word on a copy that is no digest',
+      { kind: 'loaded', tick: 300, world: 240, fingerprint: '0123abcd' },
+      /loaded.fingerprint/,
     ],
   ])('refuses %s', (_name, value, reason) => {
     expect(() => parseClientMessage(value)).toThrow(reason);

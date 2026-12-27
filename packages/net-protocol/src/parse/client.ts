@@ -8,7 +8,7 @@ import {
 import type { ClientMessage, ClientMessageKind } from '../messages.js';
 import { ROOM_MAP_FIELDS } from '../settings.js';
 import { asBoolean, asCount, asOneOf, asPositiveNumber, asRecord, asString, keysOf } from '../untrusted.js';
-import { parseCompatibility } from './compatibility.js';
+import { fingerprint, parseCompatibility } from './compatibility.js';
 import {
   parseChosenNations,
   parseDuelEnd,
@@ -197,7 +197,14 @@ export function parseClientMessage(value: unknown): ClientMessage {
       };
     case 'loaded':
       if (raw.tick === null) return { kind, tick: null };
-      return { kind, tick: asCount(raw.tick, 'loaded.tick'), world: asCount(raw.world, 'loaded.world') };
+      return {
+        kind,
+        tick: asCount(raw.tick, 'loaded.tick'),
+        world: asCount(raw.world, 'loaded.world'),
+        ...(raw.fingerprint === undefined
+          ? {}
+          : { fingerprint: fingerprint(raw.fingerprint, 'loaded.fingerprint') }),
+      };
     case 'loading':
       return { kind, progress: parseLoadingProgress(raw.progress, 'loading.progress') };
     case 'finish': {

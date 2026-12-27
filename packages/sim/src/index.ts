@@ -296,6 +296,7 @@ export {
   type SaveGameSection,
   savedMissionCounters,
   savedOnOtherMapRules,
+  saveFingerprint,
   serializeSaveGame,
   serializeSaveGameParts,
   warmWorldIndexes,

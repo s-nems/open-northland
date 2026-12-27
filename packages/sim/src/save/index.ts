@@ -2,6 +2,7 @@ export { withSaveContinuation } from './continuation.js';
 export {
   type ExportSaveOptions,
   exportSaveGame,
+  saveFingerprint,
   serializeSaveGame,
   serializeSaveGameParts,
 } from './export.js';

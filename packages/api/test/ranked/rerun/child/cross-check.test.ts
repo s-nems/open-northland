@@ -38,17 +38,26 @@ class Seen {
     return this;
   }
 
-  /** A copy handed over, which the relay sees run on once the receiver told of the tick after it. */
   sent(of: number, from: number, to: number): this {
-    return this.copyLine(of, from, to, 'sent');
+    this.lines.push({ kind: 'copy', of, from, to, state: 'sent', ...this.now });
+    return this;
   }
 
-  run(of: number, from: number, to: number): this {
-    return this.copyLine(of, from, to, 'run');
+  /** The receiver's world stands: another than the copy, unless its `fingerprint` is told. */
+  stands(of: number, from: number, to: number, fingerprint?: string): this {
+    const told = fingerprint === undefined ? {} : { fingerprint };
+    this.lines.push({ kind: 'copy', of, from, to, state: 'run', ...told, ...this.now });
+    return this;
   }
 
+  /** A copy handed over that was this world, by the receiver's word. */
   copy(of: number, from: number, to: number): this {
-    return this.sent(of, from, to).run(of, from, to);
+    return this.sent(of, from, to).stands(of, from, to, this.truth.fingerprints.get(of));
+  }
+
+  /** One that was another world, by the same. */
+  forged(of: number, from: number, to: number): this {
+    return this.sent(of, from, to).stands(of, from, to, 'f'.repeat(64));
   }
 
   report(of: number, seat: number, claim: { readonly winner?: number; readonly hash?: string } = {}): this {
@@ -63,11 +72,6 @@ class Seen {
   }
 
   private readonly now = { at: 2, tick: ENDS_AT };
-
-  private copyLine(of: number, from: number, to: number, state: 'sent' | 'run'): this {
-    this.lines.push({ kind: 'copy', of, from, to, state, ...this.now });
-    return this;
-  }
 
   private digest(of: number, off: number): WireDigest {
     const digest = this.truth.digests.get(of);
@@ -124,78 +128,54 @@ describe('holding what the players told against the world', () => {
     ['both were wrong', (seen) => seen.differ(7, 0, [0, 1]), [7, 7], [null, null]],
     ['a copy only sent', (seen) => seen.differ(7, 0, [1]).sent(9, 0, 1), [null, 7], [null, null]],
     ['a copy taken', (seen) => seen.differ(7, 0, [1]).copy(9, 0, 1), [null, null], [null, null]],
-    ['a copy of a stray world', (seen) => seen.differ(7, 0, [0]).copy(9, 0, 1), [7, null], [null, 9]],
+    ['a copy of a stray world', (seen) => seen.differ(7, 0, [0]).forged(9, 0, 1), [7, null], [null, 9]],
+    ['a stray one sent a true copy', (seen) => seen.differ(7, 0, [0]).copy(9, 0, 1), [7, null], [null, null]],
     [
-      'whom that copy misled told what it saw there',
-      (seen) => seen.differ(7, 0, [0]).copy(9, 0, 1).differ(12, 0, [0, 1]),
+      'whom a false copy misled told what it saw there',
+      (seen) => seen.differ(7, 0, [0]).forged(9, 0, 1).differ(12, 0, [0, 1]),
       [7, null],
       [null, 9],
     ],
+    ['a copy was false and nothing else amiss', (seen) => seen.forged(9, 0, 1), [null, null], [null, 9]],
     [
-      'that copy was sound',
-      (seen) => seen.differ(7, 0, [0]).copy(9, 0, 1).differ(12, 0, [0]),
-      [7, null],
-      [null, null],
-    ],
-    [
-      'that copy was sound, as its first tick showed',
-      (seen) => seen.differ(7, 0, [0]).sent(9, 0, 1).differ(10, 0, [0]).run(9, 0, 1),
-      [7, null],
-      [null, null],
-    ],
-    [
-      'one was never wrong before a copy and is after it',
+      'one is wrong after a true copy',
       (seen) => seen.copy(9, 0, 1).differ(12, 0, [1]),
+      [null, 12],
+      [null, null],
+    ],
+    [
+      'one went on in the world it had before the copy',
+      (seen) => seen.sent(9, 0, 1).stands(9, 0, 1).differ(12, 0, [1]),
+      [null, 12],
+      [null, null],
+    ],
+    [
+      'one saw an end in a false copy that was none',
+      (seen) => seen.forged(9, 0, 1).report(15, 1),
       [null, null],
       [null, 9],
     ],
     [
-      'one saw an end in such a copy that was none',
-      (seen) => seen.copy(9, 0, 1).report(15, 1),
+      'the match came to its end in a true copy after a false one',
+      (seen) => seen.forged(9, 0, 1).differ(10, 0, [1]).copy(12, 0, 1).report(ENDS_AT, 1),
       [null, null],
       [null, 9],
     ],
     [
-      'the next copy came from the same sender',
-      (seen) => seen.copy(9, 0, 1).differ(10, 0, [1]).copy(12, 0, 1),
-      [null, null],
-      [null, 9],
-    ],
-    [
-      'the match came to its end in that next copy',
-      (seen) => seen.copy(9, 0, 1).differ(10, 0, [1]).copy(12, 0, 1).report(ENDS_AT, 1),
-      [null, null],
-      [null, null],
-    ],
-    [
-      'that one was right again in what it told next',
-      (seen) => seen.copy(9, 0, 1).differ(10, 1, [1]).differ(12, 1, [0]),
-      [12, null],
-      [null, 9],
-    ],
-    [
-      'the copy was handed on to the one it came from',
-      (seen) => seen.copy(9, 0, 1).differ(10, 1, [1]).copy(12, 1, 0),
+      'a false copy was handed on to the one it came from',
+      (seen) => seen.forged(9, 0, 1).differ(10, 1, [1]).forged(12, 1, 0),
       [null, null],
       [12, 9],
     ],
     [
       'its own later copy led on from the false one',
-      (seen) => seen.copy(9, 0, 1).copy(11, 1, 1).differ(12, 0, [1]),
+      (seen) => seen.forged(9, 0, 1).forged(11, 1, 1),
       [null, null],
       [null, 9],
     ],
     [
       'a liar was wrong again right after each copy',
-      (seen) =>
-        seen
-          .differ(7, 0, [1])
-          .sent(9, 0, 1)
-          .differ(10, 0, [1])
-          .run(9, 0, 1)
-          .sent(12, 0, 1)
-          .differ(13, 0, [1])
-          .run(12, 0, 1),
+      (seen) => seen.differ(7, 0, [1]).copy(9, 0, 1).differ(10, 0, [1]).copy(12, 0, 1).differ(13, 0, [1]),
       [null, 13],
       [null, null],
     ],
@@ -205,7 +185,8 @@ describe('holding what the players told against the world', () => {
       [8, 7],
       [null, null],
     ],
-    ['its own earlier copy', (seen) => seen.differ(7, 0, [1]).copy(6, 1, 1), [null, 7], [null, null]],
+    ['its own earlier copy', (seen) => seen.differ(7, 0, [1]).copy(6, 1, 1), [null, null], [null, null]],
+    ['its own false copy', (seen) => seen.forged(6, 1, 1), [null, 6], [null, null]],
     ['true reports', (seen) => seen.report(ENDS_AT, 0).report(ENDS_AT, 1), [null, null], [null, null]],
     ['an end that was none', (seen) => seen.report(15, 1), [null, 15], [null, null]],
     ['another winner', (seen) => seen.report(ENDS_AT, 1, { winner: 1 }), [null, ENDS_AT], [null, null]],
@@ -226,7 +207,7 @@ describe('holding what the players told against the world', () => {
     const after = async (see: (seen: Seen) => Seen) =>
       (await standingsAfter(see)).map(({ unusedCopy }) => unusedCopy);
     expect(await after((seen) => seen.copy(7, 0, 1).sent(9, 0, 1))).toEqual([null, 9]);
-    expect(await after((seen) => seen.sent(9, 0, 1).differ(12, 0, []))).toEqual([null, null]);
+    expect(await after((seen) => seen.sent(9, 0, 1).stands(9, 0, 1))).toEqual([null, null]);
     // His own earlier world may be too old to be of use, which is nobody's fault.
     expect(await after((seen) => seen.sent(9, 1, 1))).toEqual([null, null]);
   });
@@ -246,7 +227,6 @@ describe('holding what the players told against the world', () => {
       wrong: 0,
       astraySince: null,
       misledAt: null,
-      differedOn: null,
       unusedCopy: null,
       fault: null,
     });
