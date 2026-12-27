@@ -50,8 +50,7 @@ export function emailRoutes(auth: Auth): readonly JsonRoute[] {
       const account = auth.accounts.byId(auth.requireSession(request).accountId);
       if (account === null) throw refused({ error: 'signedOut' });
       const giveBack = auth.limits.mailedCode(address);
-      const next = emails.waiting.check(account.id, body.code);
-      giveBack();
+      const next = emails.waiting.check(account.id, body.code, giveBack);
       emails.waiting.spend(account.id);
       const before = emails.of(account.id);
       if (!emails.confirm(account.id, next)) throw accountRefused({ error: 'emailTaken' });
@@ -89,8 +88,7 @@ export function emailRoutes(auth: Auth): readonly JsonRoute[] {
       EmailResetConfirmRequest,
       async ({ request, body, address }) => {
         const giveBack = auth.limits.mailedCode(address);
-        const reset = emails.resets.check(body.reset, body.code);
-        giveBack();
+        const reset = emails.resets.check(body.reset, body.code, giveBack);
         const account = auth.accounts.byId(reset.accountId);
         if (account === null) throw accountRefused({ error: 'codeEnded' });
         refuseBadPassword(body.password, account.name);

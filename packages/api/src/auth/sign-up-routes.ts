@@ -41,8 +41,7 @@ export function signUpRoutes(auth: Auth): readonly JsonRoute[] {
       RegisterConfirmRequest,
       ({ request, body, address }) => {
         const giveBack = auth.limits.mailedCode(address);
-        const signUp = emails.signUps.check(body.registration, body.code);
-        giveBack();
+        const signUp = emails.signUps.check(body.registration, body.code, giveBack);
         // Both the name and the address may have gone to somebody else since the code was sent.
         const answer = openAccount(auth, request, signUp, (account) => {
           if (!emails.confirm(account.id, signUp.mailbox)) throw accountRefused({ error: 'emailTaken' });

@@ -18,8 +18,8 @@ const CONFIRMATIONS: Budget = { name: 'confirmations', amount: 10, windowMs: 15 
 /** Questions how a sign-in through another service goes, asked every other second by a waiting page. They
  *  do not count as writes, or two players behind one address would use those up. */
 export const ATTEMPT_POLLS: Budget = { name: 'attempt-polls', amount: 3000, windowMs: 10 * MINUTE_MS };
-/** Mailed codes one client brought back wrong or too late, whatever they were for. One code allows a few tries;
- *  this ends the guessing at one after another. */
+/** Wrong mailed codes one client brought back, whatever they were for. One code allows a few tries; this ends the
+ *  guessing at one after another. */
 const WRONG_CODES: Budget = { name: 'wrong-codes', amount: 20, windowMs: DAY_MS };
 /** Codes one client has sent, wherever to. The server has no limit for all of them together: on a day many
  *  players come it would turn them away, and the mail provider has its own. */
@@ -60,8 +60,8 @@ export class AuthLimits {
     this.limits.spend(this.limits.perClient(SIGN_INS, address));
   }
 
-  /** A mailed code brought back, to be given back once it was right. Limited by client alone: this way in must
-   *  stay open to the owner of a name strangers guess at. */
+  /** A mailed code brought back; the try is to be given back unless the code was wrong. Limited by client alone:
+   *  this way in must stay open to the owner of a name strangers guess at. */
   mailedCode(address: string): GiveBack {
     const always = this.limits.perClient(SIGN_INS, address);
     return this.limits.spendOneOf(always, [this.limits.perClient(WRONG_CODES, address)]);

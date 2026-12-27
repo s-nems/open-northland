@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto';
 import { MAILED_CODE_DIGITS, MAILED_CODE_MINUTES } from '@open-northland/data';
+import type { GiveBack } from '../../http/client-limits.js';
 import { accountRefused } from '../refusals.js';
 import { sameSecret } from '../secrets.js';
 
@@ -44,15 +45,17 @@ export class MailedCodes<Subject> {
     this.sent.set(key, { subject, code, endsAt: now + LIFETIME_MS, tries: 0 });
   }
 
-  /** What the code was sent for. A wrong one is refused and counted; the right one stays until `spend`. */
-  check(key: string, typed: string): Subject {
+  /** What the code was sent for. A wrong one is refused and counted, and alone costs the client the try `giveBack`
+   *  stands for; the right one stays until `spend`. */
+  check(key: string, typed: string, giveBack: GiveBack): Subject {
     const sent = this.live(key);
-    if (sent === null) throw accountRefused({ error: 'codeEnded' });
-    if (!sameSecret(sent.code, typed.replace(/\D/g, ''))) {
+    if (sent !== null && !sameSecret(sent.code, typed.replace(/\D/g, ''))) {
       sent.tries += 1;
       if (sent.tries >= MAX_TRIES) this.sent.delete(key);
       throw accountRefused({ error: 'wrongCode' });
     }
+    giveBack();
+    if (sent === null) throw accountRefused({ error: 'codeEnded' });
     return sent.subject;
   }
 

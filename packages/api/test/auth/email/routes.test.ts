@@ -201,6 +201,12 @@ describe('the address of an account', () => {
     expect((await bring(code(), from('203.0.113.2'))).status).toBe(200);
   });
 
+  it('counts no code that ended as a wrong one', async () => {
+    for (let n = 0; n < 25; n++)
+      expect((await reset('ended', '123456')).body).toEqual({ error: 'codeEnded' });
+    await have(ADDRESS);
+  });
+
   it('sends no address many mails, and still one to its owner after strangers asked for them', async () => {
     await have(ADDRESS);
     const ask = async (client: string) =>
