@@ -20,16 +20,6 @@ export function formatPlaytime(tick: number): string {
     : mmss;
 }
 
-/** The same playtime in hours and minutes with the units of the reader's language, for a label. */
-export function formatPlayedFor(tick: number, localeTag: string): string {
-  const totalMinutes = Math.floor(tick / TICKS_PER_SECOND / SECONDS_PER_MINUTE);
-  const hours = Math.floor(totalMinutes / MINUTES_PER_HOUR);
-  const written = (value: number, unit: 'hour' | 'minute'): string =>
-    new Intl.NumberFormat(localeTag, { style: 'unit', unit, unitDisplay: 'narrow' }).format(value);
-  const minutes = written(totalMinutes % MINUTES_PER_HOUR, 'minute');
-  return hours > 0 ? `${written(hours, 'hour')} ${minutes}` : minutes;
-}
-
 export function formatSavedAt(savedAt: number | null, localeTag: string): string {
   if (savedAt === null) return '-';
   return new Intl.DateTimeFormat(localeTag, { dateStyle: 'short', timeStyle: 'short' }).format(
@@ -51,13 +41,6 @@ export function formatSavedAgo(savedAt: number | null, now: number, localeTag: s
   const hours = Math.floor(minutes / MINUTES_PER_HOUR);
   if (hours < HOURS_PER_DAY) return ago.format(-hours, 'hour');
   return formatSavedAt(savedAt, localeTag);
-}
-
-/** {@link formatSavedAgo} for the last day, the day and the month for an older save. */
-export function formatSavedDay(savedAt: number, now: number, localeTag: string): string {
-  if (now - savedAt < HOURS_PER_DAY * MINUTES_PER_HOUR * MS_PER_MINUTE)
-    return formatSavedAgo(savedAt, now, localeTag);
-  return new Intl.DateTimeFormat(localeTag, { day: 'numeric', month: 'long' }).format(savedAt);
 }
 
 /** A sanitized title doubles as the exported download's file name, so it has to be valid on every OS. */

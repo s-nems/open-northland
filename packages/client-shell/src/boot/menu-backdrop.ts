@@ -5,7 +5,7 @@ import { rotationOrder } from './rotation.js';
 
 /**
  * The menu's settlement backdrop, which the editor's first screen shows too: the bundled stills, one on
- * the scene layer from the first frame and the rest crossfading in above it, under the menu's grade.
+ * the scene layer from the first frame and the rest crossfading in above it, under a shade.
  * Never throws: a still that fails to load leaves the static brand art standing.
  */
 
@@ -14,8 +14,6 @@ const DWELL_MS = 14_000;
 /** How far a still drifts during its push-in, in % of the layer; inside menu-backdrop.css's 7% zoom
  *  overhang (3.5% a side), so the drift never uncovers an edge. */
 const DRIFT_PERCENT = 2;
-/** Grade layers above the scene, bottom to top; the scene layer itself hosts the stills. */
-const GRADE_LAYERS = ['tint', 'shade', 'aurora-dusk', 'aurora-blue'] as const;
 
 /** A still's drift as CSS percentages, in a direction drawn from `random`. */
 export function backdropDrift(random: () => number): { readonly x: string; readonly y: string } {
@@ -36,12 +34,9 @@ export function mountMenuBackdrop(parent: HTMLElement, signal: AbortSignal): voi
   backdrop.setAttribute('aria-hidden', 'true');
   const scene = document.createElement('div');
   scene.className = 'menu-backdrop__scene';
-  backdrop.append(scene);
-  for (const layer of GRADE_LAYERS) {
-    const grade = document.createElement('div');
-    grade.className = `menu-backdrop__${layer}`;
-    backdrop.append(grade);
-  }
+  const shade = document.createElement('div');
+  shade.className = 'menu-backdrop__shade';
+  backdrop.append(scene, shade);
   parent.prepend(backdrop);
   void startRotation(scene, signal);
 }

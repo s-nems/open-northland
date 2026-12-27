@@ -1,5 +1,11 @@
 /* The in-game load window's list on a menu screen (panel.ts): the HUD's own rows on a HUD plane the
    game's scale sizes, in a host that fills the screen below the head. */
+/* The load and replay screens: the list fills a middle column under the head. */
+.main-menu__screen:has(> .main-menu__saves) {
+  width: min(100%, calc(var(--u) * 1640));
+  margin-inline: auto;
+}
+
 .main-menu__saves {
   position: relative;
   flex: 1;
@@ -18,6 +24,10 @@
   width: min(100%, 960px);
   height: 100%;
   overflow: hidden;
+}
+
+.main-menu__screen > .main-menu__saves .main-menu__saves-panel.on-saves {
+  width: 100%;
 }
 
 .main-menu__saves .main-menu__saves-body {

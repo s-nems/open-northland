@@ -10,10 +10,10 @@
   box-sizing: border-box;
   padding: 24px 20px;
   color-scheme: dark;
-  color: #dbe8e3;
+  color: #f0e6cf;
   font-family: var(--font-body);
   text-align: center;
-  background: radial-gradient(ellipse at 50% 35%, #1a2738 0%, #0c1420 70%);
+  background: radial-gradient(ellipse at 50% 35%, #273832 0%, #0c1214 70%);
 }
 
 .device-notice__card {
@@ -34,7 +34,7 @@
 .device-notice__title {
   margin: 0;
   font: 600 clamp(20px, 6vw, 28px) / 1.2 var(--font-title);
-  color: #f0dcb8;
+  color: #efd28f;
 }
 
 .device-notice__body {
@@ -48,7 +48,7 @@
   padding: 10px 12px;
   border: 0;
   background: none;
-  color: rgba(180, 205, 200, 0.7);
+  color: #c1baa8;
   font: inherit;
   font-size: 15px;
   text-decoration: underline;
@@ -59,7 +59,7 @@
 .device-notice__browser {
   margin: 0;
   font-size: 13px;
-  color: rgba(180, 205, 200, 0.6);
+  color: #c1baa8;
 }
 
 /* A phone held sideways: tighter, so the way into the game stays on screen without scrolling. */

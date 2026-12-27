@@ -365,15 +365,7 @@ describe('saveLoadSession save flow', () => {
     expect(slot).toBeDefined();
     expect(isGzipSave(slot?.bytes ?? new Uint8Array())).toBe(true);
     const doc = JSON.parse(await decodeSaveText(slot?.bytes ?? new Uint8Array())) as {
-      header: {
-        mapId: string;
-        mapRulesFingerprint: string;
-        tick: number;
-        entry: string;
-        savedAt: number;
-        formatVersion: number;
-        irVersion: number;
-      };
+      header: { mapId: string; mapRulesFingerprint: string; tick: number; entry: string; savedAt: number };
     };
     expect(doc.header.mapId).toBe(WORLD_TOKEN);
     expect(doc.header.mapRulesFingerprint).toBe(MAP_RULES);
@@ -388,7 +380,6 @@ describe('saveLoadSession save flow', () => {
       savedAt: doc.header.savedAt,
       seed: sim.seed,
       thumbnail: null,
-      writtenBy: { formatVersion: doc.header.formatVersion, irVersion: doc.header.irVersion },
     });
     expect(h.paused()).toBe(false);
   });

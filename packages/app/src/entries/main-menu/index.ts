@@ -83,10 +83,7 @@ export async function renderMainMenu(canvas: HTMLCanvasElement, params: URLSearc
   // screens must not start another game or walk back to a different map in the meantime.
   let launching = false;
   const launch: LaunchEntry = (search, onFailed) => {
-    if (launching) {
-      onFailed?.();
-      return;
-    }
+    if (launching) return;
     launching = true;
     root.classList.add('is-launching');
     void swapToEntry(search, closeMenu).catch((err: unknown) => {
@@ -96,8 +93,7 @@ export async function renderMainMenu(canvas: HTMLCanvasElement, params: URLSearc
         root.classList.remove('is-launching');
         onFailed?.();
       }
-      // Save bytes the load screen staged for this entry: no boot will claim them now, even when it failed
-      // after the menu had gone.
+      // Save bytes the load screen staged for this entry: no boot will claim them now.
       void clearPendingLoad();
       // Likewise a network game's connection, which goes back to the screen that staged it.
       abandonNetworkHandover(err);

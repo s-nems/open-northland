@@ -24,7 +24,7 @@ let colorBlindInstalled = false;
 let cursorConfineInstalled = false;
 
 /** Leaves the running entry for the one `search` names; `onFailed` runs when that entry did not load, so
- *  the running one stays, and when another one is loading already. */
+ *  the running one stays. */
 export type LaunchEntry = (search: string, onFailed?: () => void) => void;
 
 /** A canvas no renderer has drawn on, in place of the last entry's. An entry that halted or failed

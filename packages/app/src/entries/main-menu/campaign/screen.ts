@@ -21,7 +21,6 @@ import {
   campaignProgressKey,
   canSkipCampaignStage,
   hasCampaignProgress,
-  NO_PROGRESS,
   nextCampaignStage,
   readCampaignProgress,
   resetCampaignProgress,
@@ -55,7 +54,7 @@ import { contentUrl } from '@open-northland/content/url';
 import { campaignTribeChoice } from './tribe-choice.js';
 
 /** Window storage, or none where reading the accessor itself throws. */
-export function viewerStorage(): Storage | undefined {
+function viewerStorage(): Storage | undefined {
   try {
     return window.localStorage;
   } catch {
@@ -67,6 +66,9 @@ export function viewerStorage(): Storage | undefined {
 const CAMPAIGN_PARAM = 'campaign';
 
 type ProgressStorage = Pick<Storage, 'getItem' | 'setItem'>;
+
+/** Reads as no saved progress: the first stage alone. */
+const NO_PROGRESS: ProgressStorage = { getItem: () => null, setItem: () => undefined };
 
 /** Stands in for missing window storage, so a write fails the same way a blocked one does. */
 const NO_STORAGE: ProgressStorage = {

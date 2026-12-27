@@ -24,9 +24,6 @@ export const plSurfaces = {
       fullscreen: 'Pełny ekran',
       exit: 'Wyjście',
     },
-    continueGame: 'Kontynuuj',
-    /** A campaign mission by its place in the campaign, from 1. */
-    mission: 'Misja {n}: {title}',
     /** How many people play on the official relays. */
     online: '{count} online',
     news: {

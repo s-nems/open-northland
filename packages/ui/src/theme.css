@@ -1,6 +1,5 @@
-/* Shared palette for the game HUD, the main screen, the multiplayer, catalogue and campaign screens and the bug report
-   dialog; type tokens live in fonts.css. */
-:where(.on-hud, .main-menu__main, .network-menu, .catalogue-screen, .campaign-screen, .on-report) {
+/* Shared palette for the game HUD, the menu and the bug report dialog; type tokens live in fonts.css. */
+:where(.on-hud, .main-menu, .on-report) {
   --deep: #182521;
   --fill: #273832;
   --text: #f0e6cf;

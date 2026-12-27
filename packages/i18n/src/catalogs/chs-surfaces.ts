@@ -24,9 +24,6 @@ export const chsSurfaces = {
       fullscreen: '全屏',
       exit: '退出',
     },
-    continueGame: '继续游戏',
-    /** A campaign mission by its place in the campaign, from 1. */
-    mission: '任务 {n}：{title}',
     /** How many people play on the official relays. */
     online: '{count} 人在线',
     news: {

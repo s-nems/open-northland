@@ -13,10 +13,9 @@ import { GLYPH } from '@open-northland/ui/icons';
 import type { LaunchEntry } from '../../../launch.js';
 import { touchOnlyDevice } from '../../../view/platform/device-notice.js';
 import { node } from '../dom.js';
-import { type MainNavItem, type MenuScreen, type MountedScreen, mainNavFor } from '../model.js';
+import { type MainNav, type MainNavItem, type MenuScreen, type MountedScreen, mainNavFor } from '../model.js';
 import type { MenuNews } from '../news/model.js';
 import { mountNewsPanel } from '../news/panel.js';
-import { leadCard } from './lead-card.js';
 import { watchOnlinePlayers } from './online.js';
 
 /** The marks beside the smaller entries; the games stand without one. */
@@ -94,19 +93,20 @@ export function homeScreen({ open, launch, news, params }: HomeScreenOptions): M
     return button;
   };
 
-  const nav = node('nav', 'main-menu__nav');
   const items = mainNavFor({
     browser: servedByBrowser(),
     touchOnly: touchOnlyDevice(),
     fullscreenControllable: fullscreenControllable() && !fullscreenOptedOut(params),
   });
-  for (const part of ['play', 'more', 'foot'] as const) {
-    const group = node('div', `main-menu__nav-${part}`);
-    group.append(...items[part].map(navButton));
-    nav.append(group);
-  }
+  const group = (part: keyof MainNav): HTMLElement => {
+    const box = node('div', `main-menu__nav-${part}`);
+    box.append(...items[part].map(navButton));
+    return box;
+  };
+  const nav = node('nav', 'main-menu__nav');
+  nav.append(group('play'), group('more'));
 
-  column.append(logo, leadCard(launch, signal), nav);
+  column.append(logo, nav, group('foot'));
   screen.append(column);
   mountNewsPanel(screen, news, signal);
   return { element: screen, dispose: () => scope.abort() };

@@ -92,6 +92,8 @@
 }
 
 /* A panel: deep green, a bronze line and an inset rule. */
+.main-menu__settings .main-menu__settings-page,
+.main-menu__about-panel,
 .network-menu__connection,
 .network-menu__create,
 .network-menu__room-list,

@@ -24,9 +24,6 @@ export const enSurfaces = {
       fullscreen: 'Fullscreen',
       exit: 'Exit',
     },
-    continueGame: 'Continue',
-    /** A campaign mission by its place in the campaign, from 1. */
-    mission: 'Mission {n}: {title}',
     /** How many people play on the official relays. */
     online: '{count} online',
     news: {

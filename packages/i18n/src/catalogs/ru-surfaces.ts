@@ -23,9 +23,6 @@ export const ruSurfaces = {
       fullscreen: 'Полный экран',
       exit: 'Выйти',
     },
-    continueGame: 'Продолжить',
-    /** A campaign mission by its place in the campaign, from 1. */
-    mission: 'Миссия {n}: {title}',
     /** How many people play on the official relays. */
     online: '{count} онлайн',
     news: {

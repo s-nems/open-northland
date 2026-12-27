@@ -12,6 +12,12 @@
   gap: calc(var(--u) * 44);
 }
 
+/* The head stands over the panels' left edge. */
+.main-menu__screen:has(> .main-menu__about) {
+  width: min(100%, calc(var(--u) * 1880));
+  margin-inline: auto;
+}
+
 .main-menu__about-hero {
   display: flex;
   align-items: center;
@@ -45,9 +51,6 @@
   flex-direction: column;
   gap: calc(var(--u) * 22);
   padding: calc(var(--u) * 32) calc(var(--u) * 36);
-  border: 2px solid rgb(var(--accent-rgb) / 0.2);
-  border-radius: 8px;
-  background: rgba(16, 29, 44, 0.6);
 }
 
 .main-menu__about-panel-title,
@@ -56,7 +59,7 @@
   font: 500 calc(var(--u) * 19) / 1 var(--font-body);
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgba(143, 184, 173, 0.7);
+  color: var(--bronze);
 }
 
 .main-menu__about-author {
@@ -81,7 +84,7 @@
   gap: calc(var(--u) * 14);
   margin-top: auto;
   padding-top: calc(var(--u) * 22);
-  border-top: 1px solid rgba(219, 232, 227, 0.12);
+  border-top: 1px solid color-mix(in srgb, var(--wood-hi) 60%, transparent);
 }
 
 .main-menu__about-mail {
@@ -131,7 +134,7 @@
 
 .main-menu__about-thanks-detail {
   font: 400 calc(var(--u) * 22) / 1.5 var(--font-body);
-  color: rgba(219, 232, 227, 0.72);
+  color: var(--text-muted);
   white-space: pre-line;
 }
 
@@ -141,9 +144,9 @@
   gap: calc(var(--u) * 22);
   min-height: calc(var(--u) * 116);
   padding: calc(var(--u) * 18) calc(var(--u) * 22);
-  border: 2px solid rgba(219, 232, 227, 0.14);
-  border-radius: 6px;
-  background: rgba(12, 20, 32, 0.55);
+  border: 1px solid var(--wood-hi);
+  border-radius: 3px;
+  background: var(--deep);
   text-decoration: none;
   transition:
     border-color 150ms ease-out,
@@ -209,7 +212,7 @@
   max-width: calc(var(--u) * 1400);
   text-align: center;
   font: 400 calc(var(--u) * 19) / 1.6 var(--font-body);
-  color: rgba(180, 205, 200, 0.6);
+  color: var(--text-muted);
 }
 
 .main-menu__about-legal p {
@@ -217,7 +220,7 @@
 }
 
 .main-menu__about-legal-link {
-  color: rgba(219, 232, 227, 0.8);
+  color: var(--text-body);
   text-decoration: underline;
-  text-decoration-color: rgba(219, 232, 227, 0.3);
+  text-decoration-color: var(--wood-hi);
 }

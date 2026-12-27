@@ -24,9 +24,6 @@ export const chtSurfaces = {
       fullscreen: '全螢幕',
       exit: '離開',
     },
-    continueGame: '繼續遊戲',
-    /** A campaign mission by its place in the campaign, from 1. */
-    mission: '任務 {n}：{title}',
     /** How many people play on the official relays. */
     online: '{count} 人線上',
     news: {

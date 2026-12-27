@@ -23,9 +23,6 @@ export const itSurfaces = {
       fullscreen: 'Schermo intero',
       exit: 'Esci',
     },
-    continueGame: 'Continua',
-    /** A campaign mission by its place in the campaign, from 1. */
-    mission: 'Missione {n}: {title}',
     /** How many people play on the official relays. */
     online: '{count} online',
     news: {

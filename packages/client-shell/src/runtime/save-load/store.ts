@@ -1,12 +1,6 @@
 import type { MapText } from '@open-northland/data';
 import type { SaveBytes } from '@open-northland/world/session/save-files/codec';
 
-/** The save format and the content a save was written on, both of which a build must share to load it. */
-export interface SaveWriter {
-  readonly formatVersion: number;
-  readonly irVersion: number;
-}
-
 /** One listed save: the store identity plus the metadata the list UI shows; a field is null when
  *  the backing file did not yield it. */
 export interface SaveSlotInfo {
@@ -25,8 +19,6 @@ export interface SaveSlotInfo {
   readonly seed: number | null;
   /** A small picture of the world as it stood, when one was taken. */
   readonly thumbnail: Blob | null;
-  /** What wrote the save; null when the slot does not record it. */
-  readonly writtenBy?: SaveWriter | null;
   /** The game version the slot was written on; null when the store records none. */
   readonly version?: string | null;
   /** The build the slot was written on, which decides whether this build can play it; null when the
@@ -43,7 +35,6 @@ export interface SaveSlotMeta {
   readonly entry: string | null;
   readonly seed: number;
   readonly thumbnail: Blob | null;
-  readonly writtenBy?: SaveWriter;
 }
 
 /** The save list: named slots, newest first, overwritten by name. */

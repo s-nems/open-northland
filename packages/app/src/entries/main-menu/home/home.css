@@ -1,31 +1,25 @@
 /* The main screen (home/screen.ts): one column on the left over the settlement in full colour, the news
-   as quiet lines in the opposite corner. Sizes are design pixels of a 1080-tall frame; the palette is
-   the HUD's (theme.css). */
+   as quiet lines in the opposite corner. */
 
 .main-menu:not(.is-sub) {
-  /* The column fits a frame 900 design px tall and 640 wide at every interface scale. */
-  --u: min(var(--u-base), 100vh / 900, 100vw / 640);
-  --night: 12 18 20;
+  /* The column fits a frame 760 design px tall and 640 wide at every interface scale. */
+  --u: min(var(--u-base), 100vh / 760, 100vw / 640);
 }
 
 .main-menu:not(.is-sub) .menu-backdrop__scene {
   filter: saturate(0.92) brightness(0.86);
 }
 
-.main-menu:not(.is-sub) :is(.menu-backdrop__tint, .menu-backdrop__aurora-dusk, .menu-backdrop__aurora-blue) {
-  display: none;
-}
-
 .main-menu:not(.is-sub) .menu-backdrop__shade {
   background:
     linear-gradient(
       90deg,
-      rgb(var(--night) / 0.96) 0,
-      rgb(var(--night) / 0.9) calc(var(--u) * 460),
-      rgb(var(--night) / 0.45) calc(var(--u) * 700),
-      rgb(var(--night) / 0) calc(var(--u) * 960)
+      rgb(var(--shade-rgb) / 0.96) 0,
+      rgb(var(--shade-rgb) / 0.9) calc(var(--u) * 400),
+      rgb(var(--shade-rgb) / 0.45) calc(var(--u) * 640),
+      rgb(var(--shade-rgb) / 0) calc(var(--u) * 900)
     ),
-    linear-gradient(0deg, rgb(var(--night) / 0.55), transparent 30%);
+    linear-gradient(0deg, rgb(var(--shade-rgb) / 0.55), transparent 30%);
 }
 
 .main-menu__main {
@@ -60,7 +54,8 @@
 
 .main-menu__logo {
   flex: none;
-  margin: 0 0 calc(var(--u) * 34) calc(var(--u) * -6);
+  /* This margin and the foot's share the free height, so the entries stand in its middle. */
+  margin: auto 0 calc(var(--u) * 34) calc(var(--u) * -6);
   line-height: 0;
 }
 
@@ -70,99 +65,7 @@
   filter: drop-shadow(0 calc(var(--u) * 8) calc(var(--u) * 20) #000a);
 }
 
-/* ---- The first action ---- */
-
-.main-menu__lead-place {
-  position: relative;
-  flex: none;
-  display: grid;
-}
-
-.main-menu__lead-spoken {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
-.main-menu__lead {
-  all: unset;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 20);
-  min-height: calc(var(--u) * 130);
-  padding: calc(var(--u) * 12);
-  border: 1px solid var(--bronze-hi);
-  border-radius: 4px;
-  background: linear-gradient(var(--bronze-hi), var(--bronze));
-  color: var(--ink);
-  box-shadow: 0 calc(var(--u) * 10) calc(var(--u) * 28) #0008;
-  cursor: var(--cursor-pointer, pointer);
-  transition: opacity 220ms ease-out;
-}
-
-/* Until the saves are read the card holds its place unseen. */
-.main-menu__lead:disabled {
-  opacity: 0;
-  cursor: var(--cursor-default, default);
-}
-
-.main-menu__lead:hover {
-  filter: brightness(1.07);
-}
-
-.main-menu__lead-picture {
-  flex: none;
-  width: calc(var(--u) * 184);
-  height: calc(var(--u) * 104);
-  border: 1px solid #2b231799;
-  border-radius: 2px;
-  background: var(--deep);
-  overflow: hidden;
-}
-
-.main-menu__lead-picture img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.main-menu__lead-words {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.main-menu__lead-title {
-  font-size: calc(var(--u) * 28.9);
-  font-weight: 700;
-  line-height: 1.1;
-}
-
-.main-menu__lead-name {
-  margin-top: calc(var(--u) * 4);
-  font-size: calc(var(--u) * 19);
-  font-weight: 700;
-  line-height: 1.25;
-}
-
-.main-menu__lead.is-refused .main-menu__lead-detail {
-  color: var(--paper-error);
-  font-weight: 700;
-}
-
 /* ---- The entries ---- */
-
-.main-menu__nav {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
 
 .main-menu__nav-item {
   all: unset;
@@ -192,7 +95,6 @@
 .main-menu__nav-play {
   display: flex;
   flex-direction: column;
-  margin-top: calc(var(--u) * 20);
 }
 
 .main-menu__nav-play .main-menu__nav-item {
@@ -280,7 +182,7 @@
   max-width: calc(var(--u) * 460);
   padding: calc(var(--u) * 8) calc(var(--u) * 16);
   border-radius: 4px;
-  background: rgb(var(--night) / 0.5);
+  background: rgb(var(--shade-rgb) / 0.5);
 }
 
 .main-menu__news-line {
@@ -312,11 +214,5 @@
     bottom: calc(var(--u) * 96);
     align-items: flex-start;
     text-align: left;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .main-menu__lead {
-    transition: none;
   }
 }

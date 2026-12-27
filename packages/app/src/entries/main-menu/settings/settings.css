@@ -1,5 +1,29 @@
-/* Settings: category nav on the left, rows panel on the right, autosave note and
-   restore in the footer. Scaffold, header, seg/toggle/ghost live in menu.css. */
+/* Settings: one panel with the category nav on the left, the rows on the right, the autosave note and
+   restore in its footer. Scaffold, header, seg/toggle/ghost live in menu.css, the panel's face in
+   bronze.css. */
+
+.main-menu__screen.main-menu__settings {
+  width: min(100%, calc(var(--u) * 1640));
+  margin-inline: auto;
+}
+
+.main-menu__settings .main-menu__settings-page {
+  padding: calc(var(--u) * 32) calc(var(--u) * 36) calc(var(--u) * 26);
+}
+
+/* The restore button ends where the rows do, short of the panel's scrollbar. */
+.main-menu__settings .main-menu__settings-foot {
+  padding-right: calc(var(--u) * 24);
+}
+
+/* Room for the widest value, "100% (×1.75)", so every slider keeps one length. */
+.main-menu__settings .main-menu__settings-value {
+  min-width: calc(var(--u) * 136);
+}
+
+.main-menu__settings .main-menu__settings-slider:not(:has(.main-menu__settings-test)) {
+  width: calc(var(--u) * 480);
+}
 
 .main-menu__cursor-themes .main-menu__seg-btn {
   display: flex;
@@ -34,11 +58,11 @@
   flex: 1;
   min-height: 0;
   display: flex;
-  gap: calc(var(--u) * 72);
+  gap: calc(var(--u) * 48);
 }
 
 .main-menu__settings-nav {
-  width: calc(var(--u) * 300);
+  width: calc(var(--u) * 260);
   flex: none;
   display: flex;
   flex-direction: column;
@@ -76,7 +100,6 @@
 .main-menu__settings-panel {
   flex: 1;
   min-height: 0;
-  max-width: calc(var(--u) * 960);
   display: flex;
   flex-direction: column;
   gap: calc(var(--u) * 34);
@@ -164,7 +187,7 @@ button.main-menu__settings-key:focus-visible {
 
 .main-menu__settings-key.is-unassigned {
   font-weight: 400;
-  color: rgba(219, 232, 227, 0.35);
+  color: color-mix(in srgb, var(--muted) 60%, transparent);
 }
 
 .main-menu__settings-key.is-fixed {
@@ -269,8 +292,9 @@ button.main-menu__settings-key:focus-visible {
 }
 
 .main-menu__settings-value {
-  width: calc(var(--u) * 64);
+  min-width: calc(var(--u) * 64);
   text-align: right;
+  white-space: nowrap;
   font: 500 calc(var(--u) * 23) / 1 var(--font-body);
   color: var(--text-muted);
 }
@@ -280,7 +304,7 @@ button.main-menu__settings-key:focus-visible {
   justify-content: flex-end;
   align-items: center;
   gap: calc(var(--u) * 28);
-  padding-top: calc(var(--u) * 32);
+  padding-top: calc(var(--u) * 24);
 }
 
 .main-menu__settings-status {
@@ -293,7 +317,7 @@ button.main-menu__settings-key:focus-visible {
 
 .main-menu__settings-autosave {
   font: 400 calc(var(--u) * 21) / 1 var(--font-body);
-  color: rgba(180, 205, 200, 0.6);
+  color: var(--text-muted);
 }
 
 /* Equal cells and wrapped, centred labels keep long selection names inside their button. */

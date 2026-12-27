@@ -7,8 +7,8 @@
   "display": "fullscreen",
   "orientation": "landscape",
   "categories": ["games"],
-  "background_color": "#0c1420",
-  "theme_color": "#0c1420",
+  "background_color": "#0c1214",
+  "theme_color": "#0c1214",
   "icons": [
     {
       "src": "/icon-192.png",
