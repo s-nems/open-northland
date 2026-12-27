@@ -68,7 +68,7 @@ interface Offer {
 }
 
 /** What stands over the first step. */
-export interface SignInHead {
+interface SignInHead {
   readonly title: string;
   readonly why: string;
 }

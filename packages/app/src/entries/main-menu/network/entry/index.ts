@@ -12,21 +12,21 @@ import type { OwnRanking } from '../ranked/play.js';
 import { type ComesAs, entryForm } from './form.js';
 
 /** What the way onto a server asks for: a sign-in, or the button that leads there by the account or by a nick. */
-export type EntryView = 'signIn' | ComesAs;
+type EntryView = 'signIn' | ComesAs;
 
-export interface EntrySituation {
+interface EntrySituation {
   readonly official: boolean;
   /** Whether the accounts server has accounts, as it said last; undefined until it did. */
   readonly accounts: boolean | undefined;
   readonly signedIn: boolean;
 }
 
-export function entryView({ official, accounts, signedIn }: EntrySituation): EntryView {
+function entryView({ official, accounts, signedIn }: EntrySituation): EntryView {
   if (!official || accounts === false) return 'nick';
   return signedIn ? 'account' : 'signIn';
 }
 
-export interface NetworkEntryDeps {
+interface NetworkEntryDeps {
   readonly initialAddress: string | null;
   readonly player: PlayerAccount;
   /** Whether an official relay is known at the address. Nobody waits to learn of another one, which would shut a

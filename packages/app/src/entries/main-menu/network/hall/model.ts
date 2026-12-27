@@ -85,7 +85,7 @@ export function isOwnLine({ from }: Pick<HallChatLine, 'from'>, { nick, account 
 }
 
 /** Where an online player is, as the players list words it. */
-export type PlayerWhereabouts =
+type PlayerWhereabouts =
   { readonly kind: 'hall' } | { readonly kind: 'lobby' | 'playing'; readonly room: string };
 
 export interface OnlineRow {

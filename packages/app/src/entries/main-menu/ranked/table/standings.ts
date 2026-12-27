@@ -18,7 +18,7 @@ export interface StandingsFilter {
   readonly text: string;
 }
 
-export interface StandingsDeps {
+interface StandingsDeps {
   readonly context: RankingContext;
   /** Every season the server has, none when it did not say. */
   readonly seasons: () => Promise<readonly RankedSeason[]>;

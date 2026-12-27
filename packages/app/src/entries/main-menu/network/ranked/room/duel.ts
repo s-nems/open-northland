@@ -18,7 +18,7 @@ export interface DuelSide {
   readonly result: RankedResultRow | null;
 }
 
-export interface DuelView {
+interface DuelView {
   readonly phase: RankedPhase;
   readonly self: DuelSide;
   readonly opponent: DuelSide | null;

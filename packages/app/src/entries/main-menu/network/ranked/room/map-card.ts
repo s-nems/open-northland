@@ -14,7 +14,7 @@ interface MapCardDeps {
   readonly onStrike: (struck: readonly string[]) => void;
 }
 
-export interface MapCardView {
+interface MapCardView {
   readonly ranked: RankedRoomView;
   /** The maps the player strikes. */
   readonly struck: readonly string[];

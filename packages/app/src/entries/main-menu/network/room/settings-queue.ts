@@ -5,7 +5,7 @@ import {
   sameLobbySettings,
 } from '@open-northland/net-protocol';
 
-export type SettingsPatch = Partial<Omit<LobbySettings, 'rules' | 'kickedSeatMode'>> & {
+type SettingsPatch = Partial<Omit<LobbySettings, 'rules' | 'kickedSeatMode'>> & {
   readonly rules?: Partial<LobbySettings['rules']>;
   readonly kickedSeatMode?: 'computer' | 'idle' | null;
 };

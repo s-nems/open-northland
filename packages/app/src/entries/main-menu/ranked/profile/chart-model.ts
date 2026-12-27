@@ -20,7 +20,7 @@ export function ratingPoints(history: RankedProfileAnswer['history'], games: num
     : [{ game: 0, rating: RANKED_START_RATING, at: null }, ...points];
 }
 
-export interface RatingScale {
+interface RatingScale {
   readonly low: number;
   readonly high: number;
   /** Round values with a line across the chart, rising. */

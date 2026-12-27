@@ -7,7 +7,7 @@ import { offeredServices, SERVICE_NAMES } from './outside.js';
 import { longDate, problemOf } from './problems.js';
 
 /** Where the buttons of the overview lead. */
-export interface OverviewActions {
+interface OverviewActions {
   rename(): void;
   changePassword(): void;
   connect(service: OutsideLogin): void;

@@ -1,7 +1,7 @@
 import { node } from '../dom.js';
 import { type AccountWindow, stepFrame } from './window.js';
 
-export interface AccountPanel extends AccountWindow {
+interface AccountPanel extends AccountWindow {
   readonly element: HTMLElement;
   /** Goes a step back, as Esc does; false on the first one. */
   stepBack(): boolean;

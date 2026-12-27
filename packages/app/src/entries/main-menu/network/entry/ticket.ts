@@ -19,7 +19,7 @@ export type EntryTicket =
       readonly relayUnknown: boolean;
     };
 
-export interface EntryTicketServices {
+interface EntryTicketServices {
   readonly account: Pick<PlayerAccount, 'id' | 'name' | 'refresh'>;
   readonly api: Pick<RankedApi, 'ticket'>;
 }

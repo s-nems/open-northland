@@ -17,7 +17,7 @@ const ADDRESS_EXAMPLE = 'wss://';
 /** Whom the player comes as: the account, whose name needs no field, or a nick they type. */
 export type ComesAs = 'account' | 'nick';
 
-export interface EntryFormDeps {
+interface EntryFormDeps {
   /** The server a link opened the game with. */
   readonly initialAddress: string | null;
   readonly isOfficial: (address: string) => boolean;

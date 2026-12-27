@@ -25,7 +25,7 @@ function wantedNations(
   return rankedNationDraw ? pool : pool.slice(0, 1);
 }
 
-export interface NationCardView {
+interface NationCardView {
   readonly pool: readonly number[];
   readonly chosen: readonly number[];
   /** The room is past the choice. */

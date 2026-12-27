@@ -1,7 +1,7 @@
 const KEY = 'open-northland.multiplayer';
 
 /** Where the player stood on the multiplayer screen. */
-export interface OnlinePlace {
+interface OnlinePlace {
   readonly relay: string;
   readonly inRoom: boolean;
   /** The relay knows the player by their account, not by the nick they typed. */

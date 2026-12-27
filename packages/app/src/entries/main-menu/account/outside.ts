@@ -23,7 +23,7 @@ export function offeredServices(features: AuthFeatures): readonly OutsideLogin[]
   return (['google', 'discord'] as const).filter((service) => features[service]);
 }
 
-export interface OutsideVisit {
+interface OutsideVisit {
   readonly win: AccountWindow;
   readonly account: PlayerAccount;
   readonly door: OutsideDoor;

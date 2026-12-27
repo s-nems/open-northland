@@ -10,7 +10,7 @@ export interface RowPage<Row> {
   readonly rows: readonly Row[];
 }
 
-export interface PagedRowsSpec<Row> {
+interface PagedRowsSpec<Row> {
   /** With its head already. */
   readonly table: HTMLTableElement;
   /** What scrolls the table. */
@@ -19,7 +19,7 @@ export interface PagedRowsSpec<Row> {
   readonly row: (row: Row) => HTMLTableRowElement;
 }
 
-export interface PagedRows<Row> {
+interface PagedRows<Row> {
   /** Shows a list from the answer that came first, which may be any page of it. */
   show(first: RowPage<Row>): void;
   /** Writes the loaded rows afresh. */
@@ -29,7 +29,7 @@ export interface PagedRows<Row> {
   dispose(): void;
 }
 
-export interface Span {
+interface Span {
   readonly from: number;
   readonly count: number;
 }

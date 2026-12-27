@@ -61,7 +61,7 @@ export function seasonCard(onPick: (season: number) => void) {
   };
 }
 
-export interface OwnCardDeps {
+interface OwnCardDeps {
   readonly showInTable: () => void;
   readonly openProfile: () => void;
 }

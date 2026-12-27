@@ -3,7 +3,7 @@ import { formatMessage, messages } from '@open-northland/i18n';
 import { RANKED_PAUSES } from '@open-northland/net-protocol';
 import { node } from '../../../dom.js';
 
-export interface SpeedCardView {
+interface SpeedCardView {
   readonly speeds: readonly number[];
   readonly speed: number;
   /** Null while not known. */

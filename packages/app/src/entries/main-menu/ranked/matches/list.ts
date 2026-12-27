@@ -12,13 +12,13 @@ import { playerLabel } from '../player.js';
 import { changeOf } from './change.js';
 import { endingShort, sidesOf } from './words.js';
 
-export interface MatchListQuery {
+interface MatchListQuery {
   /** Every season without one. */
   readonly season?: number | undefined;
   readonly player?: string | undefined;
 }
 
-export interface MatchListDeps {
+interface MatchListDeps {
   readonly context: RankingContext;
   /** Whose matches they are: each row then tells that player's result and who the other was. */
   readonly of?: string;

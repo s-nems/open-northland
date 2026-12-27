@@ -75,7 +75,7 @@ export function changedRule(before: RoomView, after: RoomView): RulesChange['wha
 /** What the room's bar offers beside its words, the main thing last. */
 export type BarAction = 'retry' | 'ready' | 'return' | 'hall';
 
-export interface BarOffer {
+interface BarOffer {
   readonly action: BarAction;
   readonly label: string;
   readonly primary: boolean;
@@ -91,7 +91,7 @@ export interface RoomBar {
   readonly offers: readonly BarOffer[];
 }
 
-export interface RoomMoment {
+interface RoomMoment {
   readonly room: RoomView;
   readonly session: Pick<RankedSession, 'self' | 'opponent'>;
   readonly nick: string;
