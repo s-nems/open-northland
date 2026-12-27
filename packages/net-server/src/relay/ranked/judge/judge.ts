@@ -1,22 +1,11 @@
 import type { RankedReason, RecordedFaultKind, WaitReason } from '@open-northland/net-protocol';
-import {
-  RANKED_AUTO_CLAIM_MS,
-  RANKED_COUNTDOWN_MS,
-  RANKED_LOST_TOGETHER_MS,
-} from '@open-northland/net-protocol';
+import { RANKED_AUTO_CLAIM_MS, RANKED_LOST_TOGETHER_MS } from '@open-northland/net-protocol';
 import { sameResult } from '../../game/match-end.js';
 import type { MatchResult } from '../../game/referee.js';
+import { Countdown } from './countdown.js';
 import { BLINK_MS, LONE_REPORT_MS, MAX_STEP_MS, WORLD_OWED_MS } from './limits.js';
 import { type Absence, type EndReport, JudgedPlayer } from './player.js';
-import type {
-  AbsenceNotice,
-  CountdownNotice,
-  JudgeNotice,
-  JudgeRecord,
-  JudgeRefusal,
-  Standing,
-  Verdict,
-} from './rulings.js';
+import type { AbsenceNotice, JudgeNotice, JudgeRecord, JudgeRefusal, Standing, Verdict } from './rulings.js';
 
 /**
  * The rules of a ranked match between two players, from the moment their games start loading to the
@@ -32,20 +21,9 @@ export class Judge {
   /** The judge's time: the poll times without the gaps longer than `MAX_STEP_MS`. */
   private time = 0;
   private polledAt: number | null = null;
-  /** The countdown to the clock's first tick is over. */
-  private hasStarted = false;
   /** Whose pause the match stands in. */
   private pauser: JudgedPlayer | null = null;
-  /** What the clock has yet to be counted down to. */
-  private due: CountdownNotice['cause'] | null = 'start';
-  /** What is left of the countdown; null before it begins. */
-  private countdownMs: number | null = null;
-  /** A player dropped out of the countdown, which goes on once that player is back. */
-  private countdownStands = false;
-  /** The countdown as the players were last told it. */
-  private countdownToldMs = 0;
-  /** Whose return the countdown follows; null for one that follows a pause or starts the match. */
-  private countdownFor: JudgedPlayer | null = null;
+  private readonly countdown = new Countdown();
   private needsReview = false;
   /** Per seat, the absence as the players were last told of it. */
   private readonly told = new Map<number, string>();
@@ -67,7 +45,7 @@ export class Judge {
 
   /** The countdown to the clock's first tick is over. */
   get started(): boolean {
-    return this.hasStarted;
+    return this.countdown.started;
   }
 
   /** The seat of the player whose pause the match stands in; null outside one. */
@@ -118,16 +96,13 @@ export class Judge {
     return records;
   }
 
-  /** What a player who lost its view of the match has to be told again. A countdown that has not moved
-   *  yet was just told to everybody. */
+  /** What a player who lost its view of the match has to be told again. */
   currentNotices(): readonly JudgeNotice[] {
     const notices: JudgeNotice[] = [];
     if (this.decided !== null) return notices;
     for (const player of this.players) if (this.isAnnounced(player)) notices.push(this.absenceNotice(player));
-    const { due, countdownMs } = this;
-    if (due !== null && countdownMs !== null && !this.countdownStands && countdownMs < this.countdownToldMs) {
-      notices.push({ kind: 'countdown', ms: Math.ceil(countdownMs), cause: due });
-    }
+    const { current } = this.countdown;
+    if (current !== null) notices.push(current);
     return notices;
   }
 
@@ -138,7 +113,7 @@ export class Judge {
     if (this.decided !== null) return;
     this.pass(elapsed);
     // The clients count down by themselves and hear of no end: for a player who drops out only now it is over.
-    this.endCountdownAtZero();
+    this.countdown.endAtZero();
     for (const player of this.players) {
       const standing = standings.get(player.seat);
       if (standing !== undefined && player.inRoom) this.observe(player, standing);
@@ -159,7 +134,7 @@ export class Judge {
     player.pausesLeft--;
     this.pauser = player;
     this.records.push({ kind: 'pause', seat, paused: true });
-    this.endCountdown();
+    this.countdown.stop();
     return null;
   }
 
@@ -173,7 +148,7 @@ export class Judge {
   private endPause({ seat }: JudgedPlayer): void {
     if (this.pauser === null) return;
     this.pauser = null;
-    this.due = 'resume';
+    this.countdown.owe();
     this.records.push({ kind: 'pause', seat, paused: false });
   }
 
@@ -288,9 +263,9 @@ export class Judge {
     this.decide(null, nobodyLeft ? 'absent' : 'server');
   }
 
-  /** Neither decided nor paused, and no countdown owed: at most a player keeps the clock waiting. */
+  /** Neither decided nor paused, and no countdown due: at most a player keeps the clock waiting. */
   private get goesOn(): boolean {
-    return this.decided === null && this.pauser === null && this.due === null;
+    return this.decided === null && this.pauser === null && !this.countdown.isDue;
   }
 
   /** Charge the time since the last poll to what stood then. */
@@ -298,10 +273,7 @@ export class Judge {
     const from = this.time;
     this.time += elapsed;
     if (this.pauser !== null) return;
-    if (this.countdownMs !== null && !this.countdownStands) {
-      this.countdownMs -= elapsed;
-      this.countdownFor?.payCountdown(elapsed);
-    }
+    this.countdown.pass(elapsed);
     const running = this.clockRuns;
     for (const player of this.players) {
       const { report, absence } = player;
@@ -385,15 +357,14 @@ export class Judge {
     absence.owedMs = 0;
   }
 
-  /** The clock no longer waits for the player. After more than a blink it runs on with a countdown, charged to
-   *  the player: otherwise one return after another would put the match off for free. */
+  /** The clock no longer waits for the player. After more than a blink it runs on with a countdown, at the player's
+   *  cost. */
   private comesBack(player: JudgedPlayer): void {
     const { absence } = player;
     const held = absence !== null && absence.reason !== 'slow' && this.holdsClock(player);
     player.absence = null;
     if (!held || !this.goesOn || this.time - absence.since <= BLINK_MS) return;
-    this.due = 'resume';
-    this.countdownFor = player;
+    this.countdown.owe(player);
   }
 
   private settle(): void {
@@ -578,39 +549,10 @@ export class Judge {
     return a !== null && b !== null && Math.abs(a - b) <= RANKED_LOST_TOGETHER_MS;
   }
 
-  /** A countdown needs both players. A player who drops out stops it, and it goes on from there: begun anew, one
-   *  short silence after another would put the clock off for ever. */
   private countDown(): void {
-    if (this.due === null || this.pauser !== null) return;
-    if (this.players.some((player) => this.holdsClock(player))) {
-      this.countdownStands = this.countdownMs !== null;
-      return;
-    }
-    if (this.countdownMs === null || this.countdownStands) {
-      this.countdownMs ??= Math.min(
-        RANKED_COUNTDOWN_MS,
-        this.countdownFor?.leftOf('loading') ?? RANKED_COUNTDOWN_MS,
-      );
-      this.countdownStands = false;
-      if (this.countdownMs > 0) {
-        this.countdownToldMs = this.countdownMs;
-        this.notices.push({ kind: 'countdown', ms: Math.ceil(this.countdownMs), cause: this.due });
-      }
-    }
-    this.endCountdownAtZero();
-  }
-
-  private endCountdownAtZero(): void {
-    if (this.countdownMs === null || this.countdownStands || this.countdownMs > 0) return;
-    this.endCountdown();
-    this.hasStarted = true;
-    this.due = null;
-  }
-
-  private endCountdown(): void {
-    this.countdownMs = null;
-    this.countdownStands = false;
-    this.countdownFor = null;
+    if (this.pauser !== null) return;
+    const notice = this.countdown.goOn(!this.players.some((player) => this.holdsClock(player)));
+    if (notice !== null) this.notices.push(notice);
   }
 
   private announceAbsences(): void {
@@ -633,7 +575,7 @@ export class Judge {
   private isAnnounced(player: JudgedPlayer): boolean {
     const { absence, loadsFirst } = player;
     if (absence === null || loadsFirst || this.pauser !== null || this.isExcused(player)) return false;
-    return !absence.crawls || this.due === null;
+    return !absence.crawls || !this.countdown.isDue;
   }
 
   private absenceNotice({ seat, absence, allowanceMs, unansweredMs }: JudgedPlayer): AbsenceNotice {
@@ -682,7 +624,7 @@ export class Judge {
 
   private decide(winner: JudgedPlayer | null, reason: RankedReason, result: MatchResult | null = null): void {
     if (this.decided !== null) return;
-    this.endCountdown();
+    this.countdown.stop();
     this.decided = {
       winner: winner?.seat ?? null,
       reason,
