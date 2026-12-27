@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { backdropDrift } from '../../src/boot/menu-backdrop.js';
+import { panStart } from '../../src/boot/menu-backdrop.js';
 
-describe('backdropDrift', () => {
-  const length = (d: { x: string; y: string }): number =>
-    Math.hypot(Number.parseFloat(d.x), Number.parseFloat(d.y));
-
-  it('drifts the same short distance in the direction the injected rng turns it to', () => {
-    for (const r of [0, 0.125, 0.4, 0.77, 0.99]) expect(length(backdropDrift(() => r))).toBeCloseTo(2, 1);
-    expect(backdropDrift(() => 0)).toEqual({ x: '2.00%', y: '0.00%' });
-    expect(backdropDrift(() => 0.25)).toEqual({ x: '0.00%', y: '2.00%' });
+describe('panStart', () => {
+  it('starts on the diagonal the injected rng picks', () => {
+    const draws = (...values: number[]) => {
+      let next = 0;
+      return () => values[next++] ?? 0;
+    };
+    expect(panStart(draws(0.1, 0.1))).toEqual({ x: '-4%', y: '-3%' });
+    expect(panStart(draws(0.9, 0.1))).toEqual({ x: '4%', y: '-3%' });
+    expect(panStart(draws(0.1, 0.9))).toEqual({ x: '-4%', y: '3%' });
   });
 });

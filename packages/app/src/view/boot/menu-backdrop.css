@@ -1,6 +1,6 @@
 /* The menu's settlement backdrop (menu-backdrop.ts), which the editor's first screen shows too: the
    scene with its stills under a shade that keeps the text over it readable. It fills its positioned
-   parent and clips the stills' push-in. */
+   parent and clips the enlarged stills. */
 .menu-backdrop {
   position: absolute;
   inset: 0;
@@ -18,9 +18,9 @@
   filter: saturate(0.7) brightness(0.55);
 }
 
-/* Two layers alternate so each new still arrives as a fade rather than a cut, and a slow push-in that
-   drifts toward each still's own --drift-x/--drift-y (menu-backdrop.ts) makes the backdrop read as
-   alive. The drift stays inside the zoom's overhang, so no image edge enters the frame. The motion runs
+/* Two layers alternate so each new still arrives as a fade rather than a cut, and a slow pan from
+   --pan-x/--pan-y (menu-backdrop.ts) to the opposite side passes each one like a camera over the map.
+   The enlargement leaves 5% of the layer a side for it, so no image edge enters the frame. The pan runs
    longer than the dwell + fade (menu-backdrop.ts DWELL_MS), so it never visibly freezes while a still
    is on screen. */
 .menu-backdrop__still {
@@ -28,21 +28,25 @@
   inset: 0;
   background: center / cover no-repeat;
   opacity: 0;
+  transform: translate(var(--pan-x), var(--pan-y)) scale(1.1);
+  transition: opacity 0s 1600ms;
+}
+
+/* The new still fades in above the old one, which stays whole until it is covered. */
+.menu-backdrop__still.is-visible {
+  z-index: 1;
+  opacity: 1;
   transition: opacity 1600ms ease-out;
 }
 
-.menu-backdrop__still.is-visible {
-  opacity: 1;
-}
-
-.menu-backdrop__still.is-zooming {
-  animation: menu-backdrop-zoom 17s linear forwards;
+.menu-backdrop__still.is-panning {
+  animation: menu-backdrop-pan 17s linear forwards;
   will-change: transform;
 }
 
-@keyframes menu-backdrop-zoom {
+@keyframes menu-backdrop-pan {
   to {
-    transform: translate(var(--drift-x, 0%), var(--drift-y, 0%)) scale(1.07);
+    transform: translate(calc(-1 * var(--pan-x)), calc(-1 * var(--pan-y))) scale(1.1);
   }
 }
 
@@ -59,8 +63,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  /* The rotation keeps its crossfade (a fade substitutes for movement); only the push-in stops. */
-  .menu-backdrop__still.is-zooming {
+  /* The rotation keeps its crossfade (a fade substitutes for movement); only the pan stops. */
+  .menu-backdrop__still {
+    transform: none;
+  }
+
+  .menu-backdrop__still.is-panning {
     animation: none;
   }
 }

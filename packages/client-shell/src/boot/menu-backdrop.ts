@@ -4,24 +4,22 @@ import { BRAND_BACKDROP } from './brand-art.js';
 import { rotationOrder } from './rotation.js';
 
 /**
- * The menu's settlement backdrop, which the editor's first screen shows too: the bundled stills, one on
- * the scene layer from the first frame and the rest crossfading in above it, under a shade.
+ * The menu's settlement backdrop, which the editor's first screen shows too: the bundled stills,
+ * one up from the first frame and the rest crossfading in, each passing slowly as under a moving camera.
  * Never throws: a still that fails to load leaves the static brand art standing.
  */
 
-/** How long one still stays before the next crossfades in; menu-backdrop.css sizes the matching push-in. */
+/** How long one still stays before the next crossfades in; menu-backdrop.css sizes the matching pan. */
 const DWELL_MS = 14_000;
-/** How far a still drifts during its push-in, in % of the layer; inside menu-backdrop.css's 7% zoom
- *  overhang (3.5% a side), so the drift never uncovers an edge. */
-const DRIFT_PERCENT = 2;
+/** Where a pan starts, in % of the layer off its middle; it ends as far on the other side. Both stay inside
+ *  the 5% a side that menu-backdrop.css enlarges a still by, so no edge comes into view. */
+const PAN_X_PERCENT = 4;
+const PAN_Y_PERCENT = 3;
 
-/** A still's drift as CSS percentages, in a direction drawn from `random`. */
-export function backdropDrift(random: () => number): { readonly x: string; readonly y: string } {
-  const angle = random() * 2 * Math.PI;
-  return {
-    x: `${(Math.cos(angle) * DRIFT_PERCENT).toFixed(2)}%`,
-    y: `${(Math.sin(angle) * DRIFT_PERCENT).toFixed(2)}%`,
-  };
+/** The start of a still's pan as CSS percentages: one of the four diagonals, drawn from `random`. */
+export function panStart(random: () => number): { readonly x: string; readonly y: string } {
+  const side = (percent: number): string => `${random() < 0.5 ? -percent : percent}%`;
+  return { x: side(PAN_X_PERCENT), y: side(PAN_Y_PERCENT) };
 }
 
 /**
@@ -44,8 +42,10 @@ export function mountMenuBackdrop(parent: HTMLElement, signal: AbortSignal): voi
 /** Resolves once the rotation is running or the degrade path has logged. */
 async function startRotation(host: HTMLElement, signal: AbortSignal): Promise<void> {
   try {
-    const opening = await paintOpening(host);
-    if (signal.aborted || (await rotate(host, opening, signal))) return;
+    const front = makeLayer(host);
+    const opening = await openOn(front);
+    if (opening === null) host.style.setProperty('--menu-scene-art', `url("${BRAND_BACKDROP}")`);
+    if (signal.aborted || (await rotate(host, front, opening, signal))) return;
     diag.warn('content', 'menu backdrops unavailable, static backdrop stands');
   } catch (err) {
     diag.warn('content', `menu backdrops failed, static backdrop stands: ${String(err)}`);
@@ -53,47 +53,48 @@ async function startRotation(host: HTMLElement, signal: AbortSignal): Promise<vo
 }
 
 /**
- * Names the still the menu opens on before its first frame, a different one than the last visit
- * showed: the menu appears on a settlement instead of swapping into one. Null leaves the static art
- * up, and means the still did not load.
+ * Puts the still the menu opens on up before its first frame, a different one than the last visit
+ * showed: the menu appears on a settlement instead of fading into one. Null when it did not load.
  */
-async function paintOpening(host: HTMLElement): Promise<string | null> {
+async function openOn(layer: HTMLDivElement): Promise<string | null> {
   const opening = randomStill(STILLS, lastShownStill(), Math.random);
-  if (opening === null) {
-    setSceneArt(host, BRAND_BACKDROP);
+  if (opening === null) return null;
+  place(layer, opening);
+  layer.classList.add('is-visible');
+  if (!(await preload(opening))) {
+    layer.classList.remove('is-visible');
     return null;
   }
-  setSceneArt(host, opening);
-  if (await preload(opening)) {
-    rememberStill(opening);
-    return opening;
-  }
-  setSceneArt(host, BRAND_BACKDROP);
-  return null;
-}
-
-function setSceneArt(host: HTMLElement, url: string): void {
-  host.style.setProperty('--menu-scene-art', `url("${url}")`);
+  rememberStill(opening);
+  layer.classList.add('is-panning');
+  return opening;
 }
 
 /** False leaves the static art standing; an aborted menu reports true, having nothing to fall back to. */
-async function rotate(host: HTMLElement, opening: string | null, signal: AbortSignal): Promise<boolean> {
+async function rotate(
+  host: HTMLElement,
+  opened: HTMLDivElement,
+  opening: string | null,
+  signal: AbortSignal,
+): Promise<boolean> {
   if (STILLS.length === 0) return false;
   const order = rotationOrder(STILLS, opening, Math.random);
   const stillAt = (position: number): string => order[position % order.length] ?? '';
 
-  // Walk the order until one still actually loads, so one failed fetch does not blank the menu.
-  let front = makeLayer(host);
+  let front = opened;
   let back = makeLayer(host);
   let position = 0;
-  for (; position < order.length && !signal.aborted; position += 1) {
-    if (await showOn(front, stillAt(position))) break;
+  if (opening === null) {
+    // Walk the order until one still actually loads, so one failed fetch does not blank the menu.
+    for (; position < order.length && !signal.aborted; position += 1) {
+      if (await showOn(front, stillAt(position))) break;
+    }
+    if (signal.aborted) return true;
+    if (position === order.length) return false;
   }
-  if (signal.aborted) return true;
-  if (position === order.length) return false;
 
   // A single still holds the frame. Reduced motion does not stop the rotation: menu-backdrop.css keeps
-  // the crossfade and drops the push-in.
+  // the crossfade and drops the pan.
   if (STILLS.length < 2) return true;
 
   const advance = async (): Promise<void> => {
@@ -122,15 +123,20 @@ function makeLayer(host: HTMLElement): HTMLDivElement {
 async function showOn(layer: HTMLDivElement, url: string): Promise<boolean> {
   if (!(await preload(url))) return false;
   rememberStill(url);
-  // Drop the previous push-in while the layer is hidden, reflow, then restart it with the new still.
-  layer.classList.remove('is-visible', 'is-zooming');
-  layer.style.backgroundImage = `url("${url}")`;
-  const drift = backdropDrift(Math.random);
-  layer.style.setProperty('--drift-x', drift.x);
-  layer.style.setProperty('--drift-y', drift.y);
+  // Drop the previous pan while the layer is hidden, reflow, then restart it with the new still.
+  layer.classList.remove('is-visible', 'is-panning');
+  place(layer, url);
   void layer.offsetWidth;
-  layer.classList.add('is-visible', 'is-zooming');
+  layer.classList.add('is-visible', 'is-panning');
   return true;
+}
+
+/** Hangs a still on a layer at the start of a new pan. */
+function place(layer: HTMLDivElement, url: string): void {
+  const start = panStart(Math.random);
+  layer.style.backgroundImage = `url("${url}")`;
+  layer.style.setProperty('--pan-x', start.x);
+  layer.style.setProperty('--pan-y', start.y);
 }
 
 function preload(url: string): Promise<boolean> {
