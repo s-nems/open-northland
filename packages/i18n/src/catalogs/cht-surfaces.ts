@@ -58,7 +58,6 @@ export const chtSurfaces = {
     mapSelect: {
       searchPlaceholder: '搜尋地圖…',
       filters: {
-        all: '全部',
         campaign: '戰役',
         tutorial: '教學',
         free: '自由遊戲',
@@ -75,10 +74,6 @@ export const chtSurfaces = {
       maps: { one: '{count} 張地圖', few: '{count} 張地圖', many: '{count} 張地圖' },
       tutorials: { one: '{count} 堂課', few: '{count} 堂課', many: '{count} 堂課' },
       scenes: { one: '{count} 個場景', few: '{count} 個場景', many: '{count} 個場景' },
-      countLine: '{maps} · 捲動或搜尋',
-      tutorialCountLine: '{maps} · 依自己的步調學習',
-      tutorialIntroTitle: '第一次玩嗎？',
-      tutorialIntroBody: '從第 1 課開始，依序往下進行。每張地圖會教你一組規則。',
       tutorialRecommended: '從這裡開始',
       tutorialStep: '第 {step} 課',
       narrated: '語音簡報：{languages}',
@@ -87,6 +82,8 @@ export const chtSurfaces = {
       modeTag: '遊戲類型：{mode}',
       modeTags: '遊戲類型：{modes}',
       versionChanged: '{label} + 變更',
+      moreFilters: '更多篩選',
+      mapTribes: '地圖上',
       traitCaptions: {
         players: '玩家',
         lineup: '陣營',
@@ -96,9 +93,7 @@ export const chtSurfaces = {
         resources: '資源',
         terrain: '地形',
         nation: '推薦民族',
-        year: '年份',
       },
-      traitAny: '不限',
       traits: {
         style: {
           story: '劇情',
@@ -159,22 +154,18 @@ export const chtSurfaces = {
       run: '執行',
     },
     lobby: {
-      kicker: '本機遊戲',
-      slotHeader: '位置',
-      controlHeader: '控制',
       playerSlotLabel: '玩家 {n}',
       freeSlot: '空位',
       human: '真人',
-      scenarioControl: '地圖 AI（保留）',
       vacantMapAi: '地圖 AI',
       vacantComputer: '電腦',
       vacantIdle: '閒置',
       vacantAbsent: '無',
       vacantToggleTitle:
         '地圖 AI 依照地圖作者的設定；電腦會啟用所有可用的 AI 模組；閒置則讓該席位不受 AI 控制。無會省略該玩家的初始單位與建築。',
+      setEveryone: '全部設為',
+      mapTribes: '地圖民族：{count}',
       sit: '入座',
-      footnote: '位置由地圖決定，無法新增或移除。你可以坐到空位上來換位置。',
-      watchTitle: '觀戰',
       choose: '選擇',
       observerName: '觀戰者',
       observerDetail: '觀看對戰：可查看任何單位或建築，但不能下達命令',
@@ -184,8 +175,6 @@ export const chtSurfaces = {
       teamColourTaken: '已被玩家 {seat} 使用',
       tribe: '民族',
       difficultyHeader: '等級',
-      difficultyTitle:
-        '電腦在這個席位上的強度：簡單與中等建造較慢、養育較少孩子，並較早停止擴張；困難則是完整的策略。',
       difficulty: { easy: '簡單', medium: '中等', hard: '困難' },
       tribeMapDefault: '地圖預設',
       tribeMapChoice: '地圖建議：{tribe}',

@@ -9,13 +9,21 @@ import { TRAIT_LABELS, valueWords } from './traits.js';
 export type MapFacet = 'players' | 'lineup' | MapTraitLabel;
 export const MAP_FACETS: readonly MapFacet[] = ['players', 'lineup', ...TRAIT_LABELS];
 
-/** The chosen value of each facet that filters. */
-export type FacetFilter = Readonly<Partial<Record<MapFacet, string>>>;
+/** The chosen values of each facet that filters: a map with any of them passes the facet. */
+export type FacetFilter = Readonly<Partial<Record<MapFacet, readonly string[]>>>;
 
 export interface FacetChoice {
   readonly value: string;
   readonly text: string;
+  /** How many maps the value leaves beside what the other facets chose. */
   readonly count: number;
+}
+
+/** `filter` with `value` of `facet` chosen, or no longer chosen when it was. */
+export function toggleFacet(filter: FacetFilter, facet: MapFacet, value: string): FacetFilter {
+  const { [facet]: chosen = [], ...others } = filter;
+  const next = chosen.includes(value) ? chosen.filter((each) => each !== value) : [...chosen, value];
+  return next.length === 0 ? others : { ...others, [facet]: next };
 }
 
 /** The lineups that have no sides to count, in the order the bar lists them. */
@@ -67,25 +75,40 @@ function describeValue(facet: MapFacet, value: string): { readonly text: string;
 /** The maps a row stands for: its own and the modes it offers. */
 const rowMaps = (item: MapSelectItem): readonly MapSelectItem[] => [item, ...item.modes];
 
-/** Whether one map of the row has every chosen value. */
+/** Whether one map of the row passes every facet that filters. */
 export function hasFacets(item: MapSelectItem, filter: FacetFilter): boolean {
-  const chosen = MAP_FACETS.filter((facet) => filter[facet] !== undefined);
-  return rowMaps(item).some((map) => chosen.every((facet) => facetValue(map, facet) === filter[facet]));
+  return rowMaps(item).some((map) => passes(map, filter));
 }
 
-/** The values of `facet` that some of `items` have, with how many do. The value `chosen` stays listed
- *  when none does, so the bar still names what it filters by. */
+/** Whether `map` has a chosen value of every facet that filters, `except` one left out. */
+function passes(map: MapSelectItem, filter: FacetFilter, except?: MapFacet): boolean {
+  return MAP_FACETS.every((facet) => {
+    const chosen = filter[facet];
+    if (chosen === undefined || facet === except) return true;
+    const value = facetValue(map, facet);
+    return value !== null && chosen.includes(value);
+  });
+}
+
+/** The values of `facet` that some of `items` have, each with how many of the `counted` ones it would
+ *  leave beside the other facets of `filter`. A chosen value stays listed when no map has it, so the
+ *  player can take it back. */
 export function facetChoices(
   items: readonly MapSelectItem[],
   facet: MapFacet,
-  chosen: string | undefined,
+  filter: FacetFilter,
+  counted: readonly MapSelectItem[] = items,
 ): readonly FacetChoice[] {
-  const counts = new Map<string, number>();
-  if (chosen !== undefined) counts.set(chosen, 0);
-  for (const item of items) {
-    const values = new Set(rowMaps(item).flatMap((map) => facetValue(map, facet) ?? []));
-    for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
-  }
+  const valuesOf = (item: MapSelectItem, passing: FacetFilter): ReadonlySet<string> =>
+    new Set(
+      rowMaps(item)
+        .filter((map) => passes(map, passing, facet))
+        .flatMap((map) => facetValue(map, facet) ?? []),
+    );
+  const values = [...(filter[facet] ?? []), ...items.flatMap((item) => [...valuesOf(item, {})])];
+  const counts = new Map(values.map((value) => [value, 0]));
+  for (const item of counted)
+    for (const value of valuesOf(item, filter)) counts.set(value, (counts.get(value) ?? 0) + 1);
   return [...counts]
     .map(([value, count]) => ({ value, count, ...describeValue(facet, value) }))
     .sort((a, b) => a.rank - b.rank || a.value.localeCompare(b.value))

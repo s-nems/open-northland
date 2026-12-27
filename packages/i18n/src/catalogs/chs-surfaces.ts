@@ -58,7 +58,6 @@ export const chsSurfaces = {
     mapSelect: {
       searchPlaceholder: '搜索地图…',
       filters: {
-        all: '全部',
         campaign: '战役',
         tutorial: '教程',
         free: '自由游戏',
@@ -75,10 +74,6 @@ export const chsSurfaces = {
       maps: { one: '{count} 张地图', few: '{count} 张地图', many: '{count} 张地图' },
       tutorials: { one: '{count} 节课', few: '{count} 节课', many: '{count} 节课' },
       scenes: { one: '{count} 个场景', few: '{count} 个场景', many: '{count} 个场景' },
-      countLine: '{maps} · 滚动浏览或搜索',
-      tutorialCountLine: '{maps} · 按自己的节奏学习',
-      tutorialIntroTitle: '初次接触本游戏？',
-      tutorialIntroBody: '从第 1 课开始，按顺序往下学。每张地图讲解一组规则。',
       tutorialRecommended: '从这里开始',
       tutorialStep: '第 {step} 课',
       narrated: '简报配音：{languages}',
@@ -87,6 +82,8 @@ export const chsSurfaces = {
       modeTag: '游戏类型：{mode}',
       modeTags: '游戏类型：{modes}',
       versionChanged: '{label} + 更改',
+      moreFilters: '更多筛选',
+      mapTribes: '地图上',
       traitCaptions: {
         players: '玩家',
         lineup: '阵营',
@@ -96,9 +93,7 @@ export const chsSurfaces = {
         resources: '资源',
         terrain: '地形',
         nation: '推荐民族',
-        year: '年份',
       },
-      traitAny: '不限',
       traits: {
         style: {
           story: '剧情',
@@ -159,22 +154,18 @@ export const chsSurfaces = {
       run: '运行',
     },
     lobby: {
-      kicker: '本地游戏',
-      slotHeader: '位置',
-      controlHeader: '控制方',
       playerSlotLabel: '玩家 {n}',
       freeSlot: '空位',
       human: '人类',
-      scenarioControl: '地图 AI（保留）',
       vacantMapAi: '地图 AI',
       vacantComputer: '电脑',
       vacantIdle: '闲置',
       vacantAbsent: '无',
       vacantToggleTitle:
         '地图 AI 遵循地图作者的设置；电脑启用所有可用的 AI 模块；闲置则让该席位不受 AI 控制。无会省略该玩家的初始单位和建筑。',
+      setEveryone: '全部设为',
+      mapTribes: '地图民族：{count}',
       sit: '入座',
-      footnote: '位置由地图决定，无法增加或删除。坐到空位上即可换位。',
-      watchTitle: '观战',
       choose: '选择',
       observerName: '观战者',
       observerDetail: '观看对局：可查看任何单位或建筑，但不能下达命令',
@@ -184,8 +175,6 @@ export const chsSurfaces = {
       teamColourTaken: '已被玩家 {seat} 使用',
       tribe: '民族',
       difficultyHeader: '等级',
-      difficultyTitle:
-        '电脑在此席位上的强度：简单和中等建造较慢、生育较少孩子并更早停止扩张；困难则执行完整策略。',
       difficulty: { easy: '简单', medium: '中等', hard: '困难' },
       tribeMapDefault: '地图默认',
       tribeMapChoice: '地图推荐：{tribe}',

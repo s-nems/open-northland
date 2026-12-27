@@ -1,16 +1,22 @@
 import { editorReturnOf } from '@open-northland/client-shell/address/editor-address';
+import { mapItem } from '@open-northland/content/map-source/listing';
 import { MAP_TYPE, type MapsIndexPlayerSlot, WEREWOLF_TRIBE } from '@open-northland/data';
 import { STANDARD_CUSTOM_RULES } from '@open-northland/lockstep';
+import { mapOreYield } from '@open-northland/world/game/match/session-rules';
 import { mapSession } from '@open-northland/world/game/match/session-url';
 import { describe, expect, it } from 'vitest';
+import { TINY_FINGERPRINT } from '../../../../../content/test/support/catalog-maps.js';
 import {
+  initialLobbyMemory,
   initialLobbyState,
+  listStartEntry,
   lobbySession,
   lobbySlotRows,
   lobbyStartEntry,
   localLobbyOptions,
   oreYieldAcrossMaps,
   startLeadingBack,
+  startsFromList,
 } from '../../../../src/entries/main-menu/lobby/model.js';
 import {
   claimSeat,
@@ -295,5 +301,39 @@ describe('lobbyStartEntry', () => {
     expect(params.get('daynight')).toBe('map');
     expect(params.get('peace')).toBe('45');
     expect(params.get('papers')).toBe('off');
+  });
+});
+
+describe('a start from the map list', () => {
+  const players = [slot(0, { claimable: true, type: 'human' }), slot(1), slot(2, { claimable: true })];
+  const story = mapItem({
+    id: 'dolina',
+    fingerprint: TINY_FINGERPRINT,
+    minimap: false,
+    mapTypes: [MAP_TYPE.SINGLE_PLAYER_FREE],
+    players,
+  });
+
+  it('is offered on a map one person plays as it was made, not on one with seats or a mode to set', () => {
+    expect(startsFromList(story)).toBe(true);
+    expect(startsFromList({ ...story, types: SKIRMISH })).toBe(false);
+    expect(startsFromList({ ...story, modes: [story] })).toBe(false);
+  });
+
+  it('plays the map as its untouched lobby would, and as the player left that lobby', () => {
+    const memory = initialLobbyMemory();
+    const start = () => new URLSearchParams(listStartEntry(story, memory, new URLSearchParams(), SEED));
+    const options = localLobbyOptions(new URLSearchParams(), story.types);
+    const untouched = lobbyStartEntry(
+      story.id,
+      initialLobbyState(players, story.types),
+      players,
+      { ...options, oreYield: mapOreYield(story.roomDefaults) },
+      SEED,
+    );
+    expect(start().toString()).toBe(new URLSearchParams(untouched).toString());
+    memory.rosters.set(story.id, claimSeat(initialLobbyState(players, story.types), 2));
+    memory.options.set(story.id, { ...options, settlerNeeds: false });
+    expect([start().get('player'), start().get('needs')]).toEqual(['2', 'off']);
   });
 });

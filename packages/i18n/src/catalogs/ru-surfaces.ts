@@ -59,7 +59,6 @@ export const ruSurfaces = {
     mapSelect: {
       searchPlaceholder: 'Поиск карт…',
       filters: {
-        all: 'Все',
         campaign: 'Кампания',
         tutorial: 'Обучение',
         free: 'Свободная игра',
@@ -92,11 +91,6 @@ export const ruSurfaces = {
         few: '{count} сцены',
         many: '{count} сцен',
       },
-      countLine: '{maps} · прокрутите список или воспользуйтесь поиском',
-      tutorialCountLine: '{maps} · учитесь в удобном для вас темпе',
-      tutorialIntroTitle: 'Впервые в игре?',
-      tutorialIntroBody:
-        'Начните с урока 1 и проходите их по порядку. Каждая карта знакомит с отдельной группой правил.',
       tutorialRecommended: 'Начать здесь',
       tutorialStep: 'Урок {step}',
       narrated: 'Брифинг с рассказчиком: {languages}',
@@ -105,6 +99,8 @@ export const ruSurfaces = {
       modeTag: 'Тип игры: {mode}',
       modeTags: 'Типы игры: {modes}',
       versionChanged: '{label} + изменения',
+      moreFilters: 'Ещё фильтры',
+      mapTribes: 'На карте',
       traitCaptions: {
         players: 'Игроки',
         lineup: 'Расстановка',
@@ -114,9 +110,7 @@ export const ruSurfaces = {
         resources: 'Ресурсы',
         terrain: 'Местность',
         nation: 'Рекомендуемый народ',
-        year: 'Год',
       },
-      traitAny: 'Любое значение',
       traits: {
         style: {
           story: 'сюжетная',
@@ -180,23 +174,18 @@ export const ruSurfaces = {
       run: 'Запустить',
     },
     lobby: {
-      kicker: 'Локальная игра',
-      slotHeader: 'Место',
-      controlHeader: 'Управление',
       playerSlotLabel: 'Игрок {n}',
       freeSlot: 'Свободное место',
       human: 'Человек',
-      scenarioControl: 'ИИ карты — зарезервирован',
       vacantMapAi: 'ИИ карты',
       vacantComputer: 'Компьютер',
       vacantIdle: 'Бездействие',
       vacantAbsent: 'Отсутствует',
       vacantToggleTitle:
         'ИИ карты использует настройки автора карты; Компьютер включает все доступные модули ИИ; Бездействие оставляет место без управления ИИ. Отсутствует убирает начальные юниты и здания игрока.',
+      setEveryone: 'Задать всем',
+      mapTribes: 'Племена карты: {count}',
       sit: 'Занять место',
-      footnote:
-        'Места игроков заданы картой — их нельзя добавлять или удалять. Чтобы пересесть, займите свободное место.',
-      watchTitle: 'Наблюдение',
       choose: 'Выбрать',
       observerName: 'Наблюдатель',
       observerDetail: 'Наблюдать за матчем и осматривать любых юнитов и здания без права отдавать приказы',
@@ -206,8 +195,6 @@ export const ruSurfaces = {
       teamColourTaken: 'занят игроком {seat}',
       tribe: 'Племя',
       difficultyHeader: 'Сложность',
-      difficultyTitle:
-        'Сложность игры компьютера на этом месте: на лёгком и среднем уровнях он медленнее строит, растит меньше детей и раньше прекращает расширение. На сложном уровне используется вся стратегия.',
       difficulty: {
         easy: 'Легко',
         medium: 'Средне',

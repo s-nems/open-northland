@@ -1,4 +1,3 @@
-import { segControl } from '@open-northland/client-shell/settings/controls';
 import type { SeatMode } from '@open-northland/lockstep';
 import { selectControl } from './select.js';
 
@@ -9,31 +8,18 @@ interface ModeOptions {
   readonly change: (mode: SeatMode) => void;
 }
 
-export function seatModeControl(options: ModeOptions, presentation: 'select' | 'segments') {
+export function seatModeControl(options: ModeOptions) {
   let current: SeatMode = 'idle';
   const change = (mode: string): void => {
     const choice = options.choices.find((choice) => choice.id === mode);
     if (choice && !choice.disabled && choice.id !== current) options.change(choice.id);
   };
-  if (presentation === 'select') {
-    const control = selectControl(options.label, options.choices, change, options.fieldClassName);
-    return {
-      root: control.root,
-      update(value: SeatMode, disabled: boolean): void {
-        current = value;
-        control.update(value, disabled);
-      },
-    };
-  }
-  const control = segControl(options.choices, current, change);
-  control.root.setAttribute('aria-label', options.label);
+  const control = selectControl(options.label, options.choices, change, options.fieldClassName);
   return {
     root: control.root,
     update(value: SeatMode, disabled: boolean): void {
       current = value;
-      control.setActive(value);
-      for (const [index, button] of [...control.root.querySelectorAll('button')].entries())
-        button.disabled = disabled || options.choices[index]?.disabled === true;
+      control.update(value, disabled);
     },
   };
 }

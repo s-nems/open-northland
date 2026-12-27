@@ -27,13 +27,12 @@ export type MapPreviewView = 'picture' | 'map';
 export type MapContentTab = 'campaign';
 
 export type MapFilterTab =
-  | { readonly kind: 'filter'; readonly filter: MapFilter }
+  | { readonly kind: 'filter'; readonly filter: MapCategory }
   | { readonly kind: 'content'; readonly id: MapContentTab };
 
 /** Test scenes are a developer tool: only a dev server lists them; web and desktop builds do not. */
 export function singlePlayerTabs(): readonly MapFilterTab[] {
   return [
-    { kind: 'filter', filter: 'all' },
     { kind: 'content', id: 'campaign' },
     { kind: 'filter', filter: 'tutorial' },
     { kind: 'filter', filter: 'free' },
@@ -66,23 +65,30 @@ export function mapPreviewUrl(item: Pick<MapSelectItem, 'id' | 'pictureUrl'>, vi
   return minimapUrl(item.id);
 }
 
+/** What a map list orders by: the title, or the year the map was made in, the newest first. */
+export type MapSort = 'title' | 'newest';
+export const MAP_SORTS: readonly MapSort[] = ['title', 'newest'];
+
 /** Survives leaving the screen, so a lobby round trip re-enters with the same filter and selection. */
 export interface MapSelectMemory {
   filter: MapFilter;
   /** The content tab shown in place of the map list, or `null` while a filter tab is. */
   content: MapContentTab | null;
   query: string;
-  /** The values chosen in the filter bar, which only a tab that shows the bar filters by. */
-  facets: FacetFilter;
+  /** The values chosen under each tab, whose maps carry labels of their own. */
+  facets: Partial<Record<MapFilter, FacetFilter>>;
+  /** The facets most maps share one value of are unfolded. */
+  moreFacets: boolean;
+  sort: MapSort;
   selectedId: string | null;
 }
 
 /** New Game opens on free play; a room shows no tab bar, so it keeps every map under `all`. */
 export function initialMapSelectMemory(filter: MapFilter): MapSelectMemory {
-  return { filter, content: null, query: '', facets: {}, selectedId: null };
+  return { filter, content: null, query: '', facets: {}, moreFacets: false, sort: 'title', selectedId: null };
 }
 
-/** Lessons follow one course and scenes carry no labels, so their tabs show no filter bar. */
+/** Lessons follow one course and scenes carry no labels, so neither is filtered by labels or sorted. */
 export function filtersByFacets(filter: MapFilter): boolean {
   return filter !== 'tutorial' && filter !== 'scenes';
 }
@@ -114,8 +120,8 @@ function searchTextOf(item: MapSelectItem): string {
 /**
  * The rows a menu shows: those the listing takes, under the chosen tab (`all` is every map but the
  * tutorial lessons, never a scene). Search finds every typed word in the title, the id stem or the
- * name of a mode the row offers, its own included. The row's map or one of its modes must have all
- * the chosen `facets`.
+ * name of a mode the row offers, its own included. The row's map or one of its modes must pass all
+ * the chosen `facets`. A map without a year goes last among the newest.
  */
 export function filterItems(
   items: readonly MapSelectItem[],
@@ -123,6 +129,7 @@ export function filterItems(
   filter: MapFilter,
   query: string,
   facets: FacetFilter = {},
+  sort: MapSort = 'title',
 ): readonly MapSelectItem[] {
   const words = searchWords(query);
   const matches = items.filter(
@@ -135,5 +142,7 @@ export function filterItems(
   if (filter === 'scenes') return matches;
   if (filter === 'tutorial') return matches.sort((a, b) => (a.tutorialStep ?? 0) - (b.tutorialStep ?? 0));
   const compare = compareLabels();
-  return matches.sort((a, b) => compare(a.title, b.title) || a.id.localeCompare(b.id));
+  const newer = (a: MapSelectItem, b: MapSelectItem): number =>
+    sort === 'newest' ? (b.traits.year ?? 0) - (a.traits.year ?? 0) : 0;
+  return matches.sort((a, b) => newer(a, b) || compare(a.title, b.title) || a.id.localeCompare(b.id));
 }

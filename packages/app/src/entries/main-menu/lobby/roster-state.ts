@@ -1,6 +1,7 @@
 import { isCivilizationTribe, isMultiplayerMapType, type MapsIndexPlayerSlot } from '@open-northland/data';
 import type { ComputerDifficulty, LocalSeat } from '@open-northland/lockstep';
 import type { RoomSeatSetup } from '@open-northland/net-protocol';
+import { components } from '@open-northland/sim';
 import { isReservedMapAiSeat } from '@open-northland/world/game/match/session-url';
 
 /**
@@ -159,6 +160,48 @@ export function setSlotDifficulty(
   difficulties.set(slot, difficulty);
   return { ...state, difficulties };
 }
+
+/** Who plays a seat nobody sits in, with how hard a computer that has levels plays it: one choice where the
+ *  mode and the level alone would be two. */
+export interface VacantChoice {
+  readonly mode: VacantMode;
+  readonly difficulty?: ComputerDifficulty;
+}
+
+const { COMPUTER_DIFFICULTIES } = components;
+
+/** Every choice the map offers for the seat `slot`, in the lobby's order. */
+export function vacantChoices(slot: MapPlayerSlot): VacantChoice[] {
+  return vacantOffers(slot).flatMap((mode): VacantChoice[] =>
+    (mode === 'computer' || mode === 'map-ai') && offersDifficulty(slot)
+      ? COMPUTER_DIFFICULTIES.map((difficulty) => ({ mode, difficulty }))
+      : [{ mode }],
+  );
+}
+
+export function setVacantChoice(state: RosterState, slot: number, choice: VacantChoice): RosterState {
+  const next = setVacantMode(state, slot, choice.mode);
+  return choice.difficulty === undefined ? next : setSlotDifficulty(next, slot, choice.difficulty);
+}
+
+/** `choice` on every seat a person may take and nobody sits in, where the map offers it. */
+export function setOpenSeats(
+  state: RosterState,
+  players: readonly MapPlayerSlot[],
+  choice: VacantChoice,
+): RosterState {
+  return openSeats(state, players)
+    .filter((slot) => vacantChoices(slot).some((offered) => sameChoice(offered, choice)))
+    .reduce((next, slot) => setVacantChoice(next, slot.player, choice), state);
+}
+
+/** The seats a person may take and nobody sits in. */
+export function openSeats(state: RosterState, players: readonly MapPlayerSlot[]): MapPlayerSlot[] {
+  return players.filter((slot) => slot.claimable && !slot.hidden && slot.player !== state.seat);
+}
+
+const sameChoice = (a: VacantChoice, b: VacantChoice): boolean =>
+  a.mode === b.mode && a.difficulty === b.difficulty;
 
 /** How hard `slot` plays should the computer take it. */
 export function slotDifficulty(state: RosterState, slot: MapPlayerSlot): ComputerDifficulty {

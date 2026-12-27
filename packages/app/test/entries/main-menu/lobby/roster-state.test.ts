@@ -5,6 +5,7 @@ import {
   claimSeat,
   computerSeats,
   initialRosterState,
+  setOpenSeats,
   setSlotColor,
   setVacantMode,
   vacantOffers,
@@ -61,6 +62,21 @@ describe('roster state', () => {
     expect(computerSeats(state, players)).toEqual([]);
     state = setVacantMode(state, 1, 'computer');
     expect(computerSeats(state, players)).toEqual([1]);
+  });
+
+  it('sets every open seat at once, where the map offers the choice, and leaves the rest', () => {
+    const offered = [
+      ...players,
+      { ...players[1], player: 3, aiAllowed: false },
+      { ...players[1], player: 4 },
+    ];
+    const seated = claimSeat(initialRosterState(offered, SKIRMISH), 0);
+    const hard = setOpenSeats(seated, offered, { mode: 'computer', difficulty: 'hard' });
+    expect(computerSeats(hard, offered)).toEqual([1, 4]);
+    expect([1, 4].map((player) => hard.difficulties.get(player))).toEqual(['hard', 'hard']);
+    const idle = setOpenSeats(hard, offered, { mode: 'idle' });
+    expect(computerSeats(idle, offered)).toEqual([]);
+    expect(idle.seat).toBe(0);
   });
 
   it('rejects a colour another slot wears and accepts re-picking your own', () => {

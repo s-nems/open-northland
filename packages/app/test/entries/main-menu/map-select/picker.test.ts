@@ -3,7 +3,7 @@
 import type { MapSource } from '@open-northland/content/map-source/index';
 import * as sources from '@open-northland/content/map-source/index';
 import type { MapSelectItem } from '@open-northland/content/map-source/listing';
-import type { MapsIndexEntry } from '@open-northland/data';
+import type { MapsIndexEntry, MapTraits } from '@open-northland/data';
 import { setActiveLocale } from '@open-northland/i18n';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TINY_FINGERPRINT } from '../../../../../content/test/support/catalog-maps.js';
@@ -62,8 +62,9 @@ async function picker(onEdit?: (item: MapSelectItem) => void) {
     if (found === undefined) throw new Error(`no row ${title}`);
     return found;
   };
-  const [edit, play] = [...view.body.querySelectorAll<HTMLButtonElement>('.main-menu__map-actions button')];
-  if (edit === undefined || play === undefined) throw new Error('the card has no buttons');
+  const edit = view.body.querySelector<HTMLButtonElement>('.main-menu__map-edit');
+  const play = view.body.querySelector<HTMLButtonElement>('.main-menu__map-play');
+  if (edit === null || play === null) throw new Error('the card has no buttons');
   return { view, row, edit, play, played };
 }
 
@@ -139,25 +140,50 @@ describe('the label filters of the map list', () => {
   const shownTitles = (body: HTMLElement) =>
     [...body.querySelectorAll('.main-menu__map-row-title')].map((title) => title.textContent);
 
-  it('shows a pill for each label some map carries, and lists the maps of the picked value until cleared', async () => {
-    const labelled = source('wojna', 'Wojna');
+  const labelledAs = (id: string, title: string, traits: MapTraits): MapSource => {
+    const map = source(id, title);
+    return { ...map, entry: { ...map.entry, traits } };
+  };
+  const shownFacets = (body: HTMLElement) =>
+    [...body.querySelectorAll<HTMLElement>('.main-menu__facet')].filter(({ hidden }) => !hidden);
+  const optionOf = (body: HTMLElement, label: string): HTMLButtonElement => {
+    const found = [...body.querySelectorAll<HTMLButtonElement>('.main-menu__facet-option')].find(
+      (option) => text(option.querySelector('.main-menu__facet-text')) === label,
+    );
+    if (found === undefined) throw new Error(`no value ${label}`);
+    return found;
+  };
+
+  it('offers the labels some map carries, and lists the maps of every picked value until cleared', async () => {
     listed.sources = [
       source('wyspa', 'Wyspa'),
-      { ...labelled, entry: { ...labelled.entry, traits: { style: 'military', year: 2012 } } },
+      labelledAs('wojna', 'Wojna', { style: 'military', year: 2012 }),
+      labelledAs('targ', 'Targ', { style: 'economic' }),
     ];
     const { view } = await picker();
-    const pills = [...view.body.querySelectorAll<HTMLElement>('.main-menu__map-filters .main-menu__pill')];
-    const [style, ...others] = pills.filter((pill) => !pill.hidden);
-    if (style === undefined) throw new Error('no style pill');
-    expect(others).toEqual([]);
-    const option = [...style.querySelectorAll<HTMLButtonElement>('.main-menu__dropdown-option')].find(
-      (each) => text(each).startsWith('militarna'),
-    );
-    option?.click();
+    expect(shownFacets(view.body).map((facet) => facet.getAttribute('aria-label'))).toEqual(['Typ']);
+    optionOf(view.body, 'militarna').click();
     expect(shownTitles(view.body)).toEqual(['Wojna']);
-    expect(text(view.body.querySelector('.main-menu__map-traits'))).toBe('Typ: militarnaRok: 2012');
-    style.querySelector<HTMLButtonElement>('.main-menu__pill-clear')?.click();
-    expect(shownTitles(view.body)).toEqual(['Wojna', 'Wyspa']);
+    optionOf(view.body, 'ekonomiczna').click();
+    expect(shownTitles(view.body)).toEqual(['Targ', 'Wojna']);
+    const clear = view.body.querySelector<HTMLButtonElement>('.main-menu__map-clear');
+    clear?.click();
+    expect(clear?.hidden).toBe(true);
+    expect(shownTitles(view.body)).toEqual(['Targ', 'Wojna', 'Wyspa']);
+  });
+
+  it('keeps the focus on the value just picked and turns off one that would leave no map', async () => {
+    listed.sources = [
+      labelledAs('wojna', 'Wojna', { style: 'military', difficulty: 'easy' }),
+      labelledAs('targ', 'Targ', { style: 'economic', difficulty: 'hard' }),
+    ];
+    const { view } = await picker();
+    const military = optionOf(view.body, 'militarna');
+    military.focus();
+    military.click();
+    expect(document.activeElement).toBe(military);
+    expect(optionOf(view.body, 'trudna').disabled).toBe(true);
+    expect(optionOf(view.body, 'łatwa').disabled).toBe(false);
   });
 
   it('shows no filter bar over maps nobody labelled', async () => {

@@ -174,11 +174,12 @@ const rowOf = (title: string) => {
 /** What the card shows of the selected map: whether it has a note and its two buttons. Runs in the
  *  page. */
 const cardOf = () => {
-  const [edit, play] = document.querySelectorAll<HTMLButtonElement>('.main-menu__map-actions button');
+  const edit = document.querySelector<HTMLButtonElement>('.main-menu__map-edit');
+  const play = document.querySelector<HTMLButtonElement>('.main-menu__map-play');
   return {
     note: document.querySelector('.main-menu__map-refusal:not([hidden])') !== null,
-    edit: edit !== undefined && !edit.hidden,
-    play: play !== undefined && !play.disabled,
+    edit: edit !== null && !edit.hidden,
+    play: play !== null && !play.disabled,
   };
 };
 
@@ -187,11 +188,11 @@ function openPage(): Page {
   return page;
 }
 
-/** New Game's list of every map. */
+/** New Game's list of the multiplayer maps, which the saved copy and its variants are. */
 async function newGameList(page: Page): Promise<void> {
   await page.goto(at(''));
   await page.locator('[data-nav-id="newGame"]').click({ timeout: OPEN_TIMEOUT_MS });
-  await page.getByRole('button', { name: 'Wszystkie', exact: true }).click();
+  await page.getByRole('button', { name: 'Multiplayer', exact: true }).click();
   await page
     .locator('.main-menu__map-row-title', { hasText: DRAFT_TITLE })
     .waitFor({ timeout: OPEN_TIMEOUT_MS });

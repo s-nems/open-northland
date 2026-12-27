@@ -17,8 +17,13 @@ import {
   type FacetFilter,
   facetChoices,
   type MapFacet,
+  toggleFacet,
 } from '../../../../src/entries/main-menu/map-select/facets.js';
-import { filterItems, mapPreviewViews } from '../../../../src/entries/main-menu/map-select/model.js';
+import {
+  filterItems,
+  type MapSort,
+  mapPreviewViews,
+} from '../../../../src/entries/main-menu/map-select/model.js';
 import { traitLines } from '../../../../src/entries/main-menu/map-select/traits.js';
 
 describe('map preview views', () => {
@@ -231,16 +236,17 @@ describe('the filter bar', () => {
   );
   const bare = mapItem({ id: 'bare', fingerprint: TINY_FINGERPRINT, minimap: false });
   const rows = foldMapModes([war, base, coop, bare]);
-  const choices = (facet: MapFacet) => facetChoices(rows, facet, undefined);
+  const choices = (facet: MapFacet) => facetChoices(rows, facet, {});
   const idsOf = (filter: FacetFilter) =>
     filterItems(rows, 'multiplayer', 'all', '', filter).map((item) => item.id);
 
   it('keeps the maps with every chosen value, a base map also by a mode it offers', () => {
     expect(idsOf({})).toEqual(['bare', 'base', 'war']);
-    expect(idsOf({ style: 'military' })).toEqual(['war']);
-    expect(idsOf({ style: 'coop', difficulty: 'hard' })).toEqual(['base']);
+    expect(idsOf({ style: ['military'] })).toEqual(['war']);
+    expect(idsOf({ style: ['military', 'economic'] })).toEqual(['base', 'war']);
+    expect(idsOf({ style: ['coop'], difficulty: ['hard'] })).toEqual(['base']);
     // No single map of the row is both.
-    expect(idsOf({ style: 'coop', resources: 'low' })).toEqual([]);
+    expect(idsOf({ style: ['coop'], resources: ['low'] })).toEqual([]);
   });
 
   it('counts the seats that play, without an observer, and reads the lineup of a multiplayer map', () => {
@@ -249,13 +255,13 @@ describe('the filter bar', () => {
       ['3', 1],
     ]);
     expect(choices('lineup').map(({ value }) => value)).toEqual(['1v1', 'allied', 'neutral']);
-    expect(idsOf({ lineup: '1v1' })).toEqual(['war']);
-    expect(idsOf({ players: '2', lineup: 'allied' })).toEqual(['base']);
+    expect(idsOf({ lineup: ['1v1'] })).toEqual(['war']);
+    expect(idsOf({ players: ['2'], lineup: ['allied'] })).toEqual(['base']);
   });
 
   it('lists on the card the labels of the map and of its modes, each once', () => {
     setActiveLocale('eng');
-    const [row] = filterItems(rows, 'multiplayer', 'all', '', { style: 'coop' });
+    const [row] = filterItems(rows, 'multiplayer', 'all', '', { style: ['coop'] });
     if (row === undefined) throw new Error('no row');
     expect(traitLines(row)).toEqual([
       { caption: 'Style', value: 'economic, co-op' },
@@ -272,7 +278,7 @@ describe('the filter bar', () => {
       campaign: { campaignId: 100, missionId: 1 },
       mapTypes: [MAP_TYPE.SINGLE_PLAYER_CAMPAIGN],
     });
-    expect(filterItems([lesson], 'single', 'tutorial', '', { style: 'military' })).toEqual([lesson]);
+    expect(filterItems([lesson], 'single', 'tutorial', '', { style: ['military'] })).toEqual([lesson]);
   });
 
   it('offers the values some row has in their own order, and the chosen one when none does', () => {
@@ -283,8 +289,38 @@ describe('the filter bar', () => {
     ]);
     expect(choices('nation')).toEqual([]);
     setActiveLocale('eng');
-    expect(facetChoices(rows, 'nation', 'frank')).toEqual([{ value: 'frank', text: 'Franks', count: 0 }]);
-    expect(facetChoices(rows, 'lineup', '2v2')).toContainEqual({ value: '2v2', text: '2 vs 2', count: 0 });
+    expect(facetChoices(rows, 'nation', { nation: ['frank'] })).toEqual([
+      { value: 'frank', text: 'Franks', count: 0 },
+    ]);
+    expect(facetChoices(rows, 'lineup', { lineup: ['2v2'] })).toContainEqual({
+      value: '2v2',
+      text: '2 vs 2',
+      count: 0,
+    });
+  });
+
+  it('counts what a value would leave beside the other facets, its own left out', () => {
+    const counts = (facet: MapFacet, filter: FacetFilter) =>
+      facetChoices(rows, facet, filter).map(({ value, count }) => [value, count]);
+    expect(counts('style', { style: ['military'], resources: ['low'] })).toEqual([
+      ['military', 0],
+      ['economic', 1],
+      ['coop', 0],
+    ]);
+    expect(facetChoices(rows, 'style', {}, [war]).map(({ count }) => count)).toEqual([1, 0, 0]);
+  });
+
+  it('adds a value to its facet and takes it back, the facet with the last one', () => {
+    const both = toggleFacet({ style: ['military'] }, 'style', 'coop');
+    expect(both).toEqual({ style: ['military', 'coop'] });
+    expect(toggleFacet(toggleFacet(both, 'style', 'military'), 'style', 'coop')).toEqual({});
+  });
+
+  it('lists the newest maps first on request, one without a year last', () => {
+    const dated = [listed('old', { year: 2003 }), bare, listed('new', { year: 2024 })];
+    const ids = (sort: MapSort) => filterItems(dated, 'multiplayer', 'all', '', {}, sort).map(({ id }) => id);
+    expect(ids('newest')).toEqual(['new', 'old', 'bare']);
+    expect(ids('title')).toEqual(['bare', 'new', 'old']);
   });
 
   it('takes uneven teams as one lineup whichever side sits first', () => {
@@ -305,7 +341,7 @@ describe('the filter bar', () => {
       );
     };
     setActiveLocale('eng');
-    expect(facetChoices([uneven('first', 0), uneven('last', 3)], 'lineup', undefined)).toEqual([
+    expect(facetChoices([uneven('first', 0), uneven('last', 3)], 'lineup', {})).toEqual([
       { value: '1v3', text: '1 vs 3', count: 2 },
     ]);
   });

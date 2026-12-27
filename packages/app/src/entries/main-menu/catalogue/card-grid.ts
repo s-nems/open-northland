@@ -1,14 +1,8 @@
 import { node } from '../dom.js';
+import { gridStep } from '../grid-keys.js';
 import { type CardDate, type CatalogueContext, catalogueCard } from './card.js';
 import { renderCardBatches } from './card-batches.js';
 import type { CatalogueRow } from './model.js';
-
-/** Cards in the first rendered row: how far the Up and Down keys move. */
-function gridColumns(cards: readonly HTMLElement[]): number {
-  const top = cards[0]?.offsetTop;
-  const nextRow = cards.findIndex((card) => card.offsetTop !== top);
-  return Math.max(1, nextRow === -1 ? cards.length : nextRow);
-}
 
 /** Owns incremental card rendering and the grid's single keyboard tab stop. */
 export function catalogueCardGrid(ctx: CatalogueContext, focusAction: () => void) {
@@ -85,24 +79,15 @@ export function catalogueCardGrid(ctx: CatalogueContext, focusAction: () => void
     if (!(target instanceof HTMLElement) || !target.classList.contains('catalogue-card')) return;
     const all = [...root.querySelectorAll<HTMLElement>('.catalogue-card')];
     const at = rows.findIndex((row) => row.entry.id === selectedId);
-    const columns = gridColumns(all);
-    const steps: Readonly<Record<string, number>> = {
-      ArrowRight: at + 1,
-      ArrowLeft: at - 1,
-      ArrowDown: at + columns,
-      ArrowUp: at - columns,
-      Home: 0,
-      End: rows.length - 1,
-    };
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       focusAction();
       return;
     }
-    const next = steps[event.key];
-    if (next === undefined) return;
+    const next = gridStep(event.key, at, all, rows.length);
+    if (next === null) return;
     event.preventDefault();
-    const row = rows[Math.min(rows.length - 1, Math.max(0, next))];
+    const row = rows[next];
     if (row === undefined) return;
     const id = row.entry.id;
     ctx.open(id);

@@ -58,7 +58,6 @@ export const enSurfaces = {
     mapSelect: {
       searchPlaceholder: 'Search maps…',
       filters: {
-        all: 'All',
         campaign: 'Campaign',
         tutorial: 'Tutorial',
         free: 'Free play',
@@ -75,10 +74,6 @@ export const enSurfaces = {
       maps: { one: '{count} map', few: '{count} maps', many: '{count} maps' },
       tutorials: { one: '{count} lesson', few: '{count} lessons', many: '{count} lessons' },
       scenes: { one: '{count} scene', few: '{count} scenes', many: '{count} scenes' },
-      countLine: '{maps} · scroll or search',
-      tutorialCountLine: '{maps} · learn at your own pace',
-      tutorialIntroTitle: 'New to the game?',
-      tutorialIntroBody: 'Start with lesson 1 and continue in order. Each map teaches one group of rules.',
       tutorialRecommended: 'Start here',
       tutorialStep: 'lesson {step}',
       narrated: 'Narrated briefing: {languages}',
@@ -87,6 +82,8 @@ export const enSurfaces = {
       modeTag: 'Game type: {mode}',
       modeTags: 'Game types: {modes}',
       versionChanged: '{label} + changes',
+      moreFilters: 'More filters',
+      mapTribes: 'On the map',
       traitCaptions: {
         players: 'Players',
         lineup: 'Lineup',
@@ -96,9 +93,7 @@ export const enSurfaces = {
         resources: 'Resources',
         terrain: 'Terrain',
         nation: 'Suggested nation',
-        year: 'Year',
       },
-      traitAny: 'Any',
       traits: {
         style: {
           story: 'story',
@@ -163,23 +158,18 @@ export const enSurfaces = {
       run: 'Run',
     },
     lobby: {
-      kicker: 'Local game',
-      slotHeader: 'Slot',
-      controlHeader: 'Control',
       playerSlotLabel: 'Player {n}',
       freeSlot: 'Open slot',
       human: 'Human',
-      scenarioControl: 'Map AI – reserved',
       vacantMapAi: 'Map AI',
       vacantComputer: 'Computer',
       vacantIdle: 'Idle',
       vacantAbsent: 'None',
       vacantToggleTitle:
         'Map AI follows the map author’s settings; Computer enables every available AI module; Idle leaves the seat without AI control. None omits the player’s starting units and buildings.',
+      setEveryone: 'Set everyone',
+      mapTribes: 'Map tribes: {count}',
       sit: 'Sit here',
-      footnote:
-        'The map defines the slots - none can be added or removed. You can move by sitting in an open slot.',
-      watchTitle: 'Spectating',
       choose: 'Select',
       observerName: 'Observer',
       observerDetail: 'Watch the match - inspect any unit or building, but issue no orders',
@@ -189,8 +179,6 @@ export const enSurfaces = {
       teamColourTaken: 'taken by player {seat}',
       tribe: 'Tribe',
       difficultyHeader: 'Level',
-      difficultyTitle:
-        'How hard the computer plays this seat: Easy and Medium build slower, raise fewer children and stop expanding earlier; Hard is the full strategy.',
       difficulty: { easy: 'Easy', medium: 'Medium', hard: 'Hard' },
       tribeMapDefault: 'map default',
       tribeMapChoice: 'The map recommends: {tribe}',

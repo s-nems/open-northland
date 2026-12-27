@@ -59,7 +59,6 @@ export const deSurfaces = {
     mapSelect: {
       searchPlaceholder: 'Karten suchen…',
       filters: {
-        all: 'Alle',
         campaign: 'Kampagne',
         tutorial: 'Einführung',
         free: 'Freies Spiel',
@@ -92,11 +91,6 @@ export const deSurfaces = {
         few: '{count} Szenen',
         many: '{count} Szenen',
       },
-      countLine: '{maps} · scrollen oder suchen',
-      tutorialCountLine: '{maps} · lerne in deinem eigenen Tempo',
-      tutorialIntroTitle: 'Neu im Spiel?',
-      tutorialIntroBody:
-        'Beginne mit Lektion 1 und mache der Reihe nach weiter. Jede Karte vermittelt eine Gruppe von Spielregeln.',
       tutorialRecommended: 'Hier anfangen',
       tutorialStep: 'Lektion {step}',
       narrated: 'Briefing mit Erzähler: {languages}',
@@ -105,6 +99,8 @@ export const deSurfaces = {
       modeTag: 'Spieltyp: {mode}',
       modeTags: 'Spieltypen: {modes}',
       versionChanged: '{label} + Änderungen',
+      moreFilters: 'Mehr Filter',
+      mapTribes: 'Auf der Karte',
       traitCaptions: {
         players: 'Spieler',
         lineup: 'Aufstellung',
@@ -114,9 +110,7 @@ export const deSurfaces = {
         resources: 'Rohstoffe',
         terrain: 'Gelände',
         nation: 'Empfohlenes Volk',
-        year: 'Jahr',
       },
-      traitAny: 'Beliebig',
       traits: {
         style: {
           story: 'Geschichte',
@@ -184,23 +178,18 @@ export const deSurfaces = {
       run: 'Starten',
     },
     lobby: {
-      kicker: 'Lokales Spiel',
-      slotHeader: 'Platz',
-      controlHeader: 'Steuerung',
       playerSlotLabel: 'Spieler {n}',
       freeSlot: 'Freier Platz',
       human: 'Mensch',
-      scenarioControl: 'Karten-KI – reserviert',
       vacantMapAi: 'Karten-KI',
       vacantComputer: 'Computer',
       vacantIdle: 'Untätig',
       vacantAbsent: 'Keiner',
       vacantToggleTitle:
         'Karten-KI folgt den Einstellungen des Kartenautors; Computer aktiviert alle verfügbaren KI-Module; Untätig lässt den Platz ohne KI-Steuerung. Keiner lässt die anfänglichen Einheiten und Gebäude des Spielers weg.',
+      setEveryone: 'Alle festlegen',
+      mapTribes: 'Stämme der Karte: {count}',
       sit: 'Platz nehmen',
-      footnote:
-        'Die Karte legt die Spielerplätze fest. Es können keine hinzugefügt oder entfernt werden. Du kannst wechseln, indem du einen freien Platz einnimmst.',
-      watchTitle: 'Zuschauen',
       choose: 'Auswählen',
       observerName: 'Zuschauer',
       observerDetail:
@@ -211,8 +200,6 @@ export const deSurfaces = {
       teamColourTaken: 'belegt von Spieler {seat}',
       tribe: 'Stamm',
       difficultyHeader: 'Schwierigkeit',
-      difficultyTitle:
-        'Spielstärke des Computers auf diesem Platz: Leicht und Mittel bauen langsamer, bekommen weniger Kinder und beenden den Ausbau früher. Schwer nutzt die vollständige Strategie.',
       difficulty: {
         easy: 'Leicht',
         medium: 'Mittel',

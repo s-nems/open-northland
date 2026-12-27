@@ -377,15 +377,6 @@
   background: var(--deep);
   box-shadow: none;
 }
-.network-room__map-card .main-menu__map-preview {
-  min-height: 0;
-  padding: calc(var(--u) * 12);
-  gap: calc(var(--u) * 8);
-}
-.network-room__map-card .main-menu__map-preview img {
-  width: 100%;
-  height: calc(var(--u) * 260);
-}
 .network-room__map-card .main-menu__map-details {
   padding: calc(var(--u) * 10) calc(var(--u) * 12);
   gap: calc(var(--u) * 4);
@@ -393,11 +384,11 @@
 .network-room__map-card .main-menu__map-name {
   font: 700 calc(var(--u) * 16) / 1.3 var(--font-body);
 }
-.network-room__map-card .main-menu__map-meta {
+.network-room__map-card :is(.main-menu__map-meta, .main-menu__map-credit) {
+  margin-top: 0;
   font: calc(var(--u) * 13) / 1.3 var(--font-body);
-  color: var(--muted);
 }
-.network-room__map-card .main-menu__map-seats,
+.network-room__map-card .main-menu__map-tribes,
 .network-room__map-card .main-menu__map-desc {
   display: none;
 }
@@ -544,8 +535,9 @@
   margin-top: calc(var(--u) * 4);
 }
 
-/* The advanced window in the room's palette and type; lobby-controls/advanced.ts mounts it in the room. */
-.network-room .main-menu__advanced {
+/* The advanced window in the palette and type of the room and of New Game, whichever
+   lobby-controls/advanced.ts mounts it in. */
+:is(.network-room, .new-game) .main-menu__advanced {
   --rule-control: calc(var(--u) * 300);
   width: min(calc(var(--u) * 900), 100%);
   height: min(calc(var(--u) * 640), 100%);
@@ -554,72 +546,72 @@
   border: 1px solid var(--wood-hi);
   border-radius: 3px;
 }
-.network-room .main-menu__advanced .main-menu__dialog-title {
+:is(.network-room, .new-game) .main-menu__advanced .main-menu__dialog-title {
   margin-bottom: calc(var(--u) * 14);
   font-size: calc(var(--u) * 24);
   color: var(--text-hi);
 }
-.network-room .main-menu__presets {
+:is(.network-room, .new-game) .main-menu__presets {
   gap: calc(var(--u) * 12);
   min-height: calc(var(--u) * 36);
   margin-bottom: calc(var(--u) * 14);
   padding-bottom: calc(var(--u) * 14);
   border-bottom-color: #7a5f4050;
 }
-.network-room .main-menu__presets-title {
+:is(.network-room, .new-game) .main-menu__presets-title {
   font-size: calc(var(--u) * 12);
   color: var(--muted);
 }
-.network-room .main-menu__presets-list {
+:is(.network-room, .new-game) .main-menu__presets-list {
   gap: calc(var(--u) * 8);
 }
-.network-room .main-menu__preset,
-.network-room .main-menu__preset-edit,
-.network-room .main-menu__preset-share {
+:is(.network-room, .new-game) .main-menu__preset,
+:is(.network-room, .new-game) .main-menu__preset-edit,
+:is(.network-room, .new-game) .main-menu__preset-share {
   min-height: calc(var(--u) * 34);
   border-width: 1px;
   border-color: var(--wood-hi);
   border-radius: 3px;
   font-size: calc(var(--u) * 15);
 }
-.network-room .main-menu__preset {
+:is(.network-room, .new-game) .main-menu__preset {
   padding: 0 calc(var(--u) * 14);
 }
-.network-room .main-menu__preset-slot > .main-menu__preset {
+:is(.network-room, .new-game) .main-menu__preset-slot > .main-menu__preset {
   border-radius: 3px 0 0 3px;
 }
-.network-room .main-menu__preset-edit {
+:is(.network-room, .new-game) .main-menu__preset-edit {
   padding: 0 calc(var(--u) * 9);
   border-left: 0;
   border-radius: 0 3px 3px 0;
 }
-.network-room .main-menu__preset-edit svg {
+:is(.network-room, .new-game) .main-menu__preset-edit svg {
   width: calc(var(--u) * 14);
   height: calc(var(--u) * 14);
 }
-.network-room .main-menu__preset-share {
+:is(.network-room, .new-game) .main-menu__preset-share {
   width: calc(var(--u) * 34);
 }
-.network-room .main-menu__preset-share svg {
+:is(.network-room, .new-game) .main-menu__preset-share svg {
   width: calc(var(--u) * 17);
   height: calc(var(--u) * 17);
 }
-.network-room .main-menu__preset:hover,
-.network-room .main-menu__preset:focus-visible,
-.network-room .main-menu__preset-edit:hover,
-.network-room .main-menu__preset-edit:focus-visible,
-.network-room .main-menu__preset-share:hover,
-.network-room .main-menu__preset-share:focus-visible {
+:is(.network-room, .new-game) .main-menu__preset:hover,
+:is(.network-room, .new-game) .main-menu__preset:focus-visible,
+:is(.network-room, .new-game) .main-menu__preset-edit:hover,
+:is(.network-room, .new-game) .main-menu__preset-edit:focus-visible,
+:is(.network-room, .new-game) .main-menu__preset-share:hover,
+:is(.network-room, .new-game) .main-menu__preset-share:focus-visible {
   border-color: var(--accent);
 }
-.network-room .main-menu__preset.is-active {
+:is(.network-room, .new-game) .main-menu__preset.is-active {
   border-color: var(--accent);
   color: var(--deep);
 }
-.network-room .main-menu__preset.is-empty {
+:is(.network-room, .new-game) .main-menu__preset.is-empty {
   border-style: dashed;
 }
-.network-room .main-menu__preset-name {
+:is(.network-room, .new-game) .main-menu__preset-name {
   width: calc(var(--u) * 220);
   min-height: calc(var(--u) * 34);
   border-width: 1px;
@@ -627,84 +619,87 @@
   border-radius: 3px;
   font-size: calc(var(--u) * 15);
 }
-.network-room .main-menu__preset-editor .main-menu__ghost {
+:is(.network-room, .new-game) .main-menu__preset-editor .main-menu__ghost {
   padding: calc(var(--u) * 7) calc(var(--u) * 14);
   font-size: calc(var(--u) * 15);
 }
-.network-room .main-menu__preset-hint {
+:is(.network-room, .new-game) .main-menu__preset-hint {
   font-size: calc(var(--u) * 13);
 }
-.network-room .main-menu__advanced-body {
+:is(.network-room, .new-game) .main-menu__advanced-body {
   grid-template-columns: calc(var(--u) * 190) minmax(0, 1fr);
   gap: calc(var(--u) * 24);
 }
-.network-room .main-menu__advanced-tab {
+:is(.network-room, .new-game) .main-menu__advanced-tab {
   padding: calc(var(--u) * 10) calc(var(--u) * 12);
   border-left-width: 3px;
   font-size: calc(var(--u) * 16);
   color: var(--text);
 }
-.network-room .main-menu__advanced-tab.is-active {
+:is(.network-room, .new-game) .main-menu__advanced-tab.is-active {
   color: var(--text-hi);
 }
-.network-room .main-menu__advanced-tab-count {
+:is(.network-room, .new-game) .main-menu__advanced-tab-count {
   min-width: calc(var(--u) * 20);
   padding: calc(var(--u) * 3) calc(var(--u) * 5);
   font-size: calc(var(--u) * 12);
   color: var(--deep);
 }
-.network-room .main-menu__advanced .main-menu__lobby-option-row {
+:is(.network-room, .new-game) .main-menu__advanced .main-menu__lobby-option-row {
   flex-wrap: nowrap;
   min-height: calc(var(--u) * 46);
   padding: calc(var(--u) * 5) 0 calc(var(--u) * 5) calc(var(--u) * 16);
   border-bottom-color: #7a5f4040;
   font-size: calc(var(--u) * 16);
 }
-.network-room .main-menu__advanced .main-menu__lobby-option-row.is-changed > :first-child {
+:is(.network-room, .new-game) .main-menu__advanced .main-menu__lobby-option-row.is-changed > :first-child {
   color: var(--accent-bright);
 }
-.network-room .main-menu__advanced .main-menu__lobby-option-row.is-changed > :first-child::before {
+:is(.network-room, .new-game)
+  .main-menu__advanced
+  .main-menu__lobby-option-row.is-changed
+  > :first-child::before {
   left: calc(var(--u) * -14);
   width: calc(var(--u) * 7);
   height: calc(var(--u) * 7);
   margin-top: calc(var(--u) * -3.5);
 }
-.network-room .main-menu__advanced .main-menu__seg-btn {
+:is(.network-room, .new-game) .main-menu__advanced .main-menu__seg-btn {
   flex: 1 1 0;
   padding: calc(var(--u) * 6) 0;
   font-size: calc(var(--u) * 14);
 }
-.network-room .main-menu__advanced .main-menu__dropdown-btn {
+:is(.network-room, .new-game) .main-menu__advanced .main-menu__dropdown-btn {
   min-height: calc(var(--u) * 34);
   padding-block: calc(var(--u) * 5);
   font-size: calc(var(--u) * 15);
 }
-.network-room .main-menu__advanced .main-menu__settings-range {
+:is(.network-room, .new-game) .main-menu__advanced .main-menu__settings-range {
   min-width: 0;
   height: calc(var(--u) * 5);
 }
-.network-room .main-menu__advanced .main-menu__rule-slider .main-menu__settings-value {
+:is(.network-room, .new-game) .main-menu__advanced .main-menu__rule-slider .main-menu__settings-value {
   width: calc(var(--u) * 50);
   font-size: calc(var(--u) * 15);
 }
-.network-room .main-menu__rule-number {
+:is(.network-room, .new-game) .main-menu__rule-number {
   width: calc(var(--u) * 80);
   border-color: var(--wood-hi);
   border-radius: 3px;
   font-size: calc(var(--u) * 15);
   color: var(--text);
 }
-.network-room .main-menu__advanced-note {
+:is(.network-room, .new-game) .main-menu__advanced-note {
   font-size: calc(var(--u) * 14);
   color: var(--muted);
 }
-.network-room .main-menu__advanced-actions {
+:is(.network-room, .new-game) .main-menu__advanced-actions {
   margin-top: calc(var(--u) * 14);
 }
-.network-room .main-menu__advanced-actions .main-menu__ghost {
+:is(.network-room, .new-game) .main-menu__advanced-actions .main-menu__ghost {
   font-size: calc(var(--u) * 16);
 }
-.network-room .main-menu__advanced-entry {
+:is(.network-room, .new-game) .main-menu__advanced-entry {
   margin-top: calc(var(--u) * 12);
   padding: calc(var(--u) * 10) calc(var(--u) * 14);
   border-color: var(--wood-hi);
@@ -712,7 +707,7 @@
   font-size: calc(var(--u) * 17);
   color: var(--text);
 }
-.network-room .main-menu__advanced-summary {
+:is(.network-room, .new-game) .main-menu__advanced-summary {
   margin-top: calc(var(--u) * 6);
   font-size: calc(var(--u) * 14);
   color: var(--muted);

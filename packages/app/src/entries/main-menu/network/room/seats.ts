@@ -109,25 +109,22 @@ export function roomSeats(deps: NetworkRoomDeps) {
       );
       if (focusKey !== undefined) palette.querySelector<HTMLElement>(`[data-focus="${focusKey}"]`)?.focus();
     }
-    const mode = seatModeControl(
-      {
-        fieldClassName: 'network-room__field',
-        label: copy.seatMode,
-        choices: [
-          ...ROOM_VACANT_ORDER.filter((mode) => offers.includes(mode)).map((mode) => ({
-            id: mode,
-            label: copy[mode],
-            // A resumed save's world is already built, so there is nothing left to take off the map.
-            disabled: mode === 'absent' && resumed,
-          })),
-          { id: 'human', label: copy.human, disabled: true },
-        ],
-        change: (mode) => {
-          if (mode !== 'human') client.setSeat(player, { mode });
-        },
+    const mode = seatModeControl({
+      fieldClassName: 'network-room__field',
+      label: copy.seatMode,
+      choices: [
+        ...ROOM_VACANT_ORDER.filter((mode) => offers.includes(mode)).map((mode) => ({
+          id: mode,
+          label: copy[mode],
+          // A resumed save's world is already built, so there is nothing left to take off the map.
+          disabled: mode === 'absent' && resumed,
+        })),
+        { id: 'human', label: copy.human, disabled: true },
+      ],
+      change: (mode) => {
+        if (mode !== 'human') client.setSeat(player, { mode });
       },
-      'select',
-    );
+    });
     const tribe = civilization === null ? null : seatTribe(player, civilization);
     const levels = messages().mainMenu.lobby.difficulty;
     const difficulty = selectControl(

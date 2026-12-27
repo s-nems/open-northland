@@ -57,7 +57,6 @@ export const plSurfaces = {
     mapSelect: {
       searchPlaceholder: 'Szukaj mapy…',
       filters: {
-        all: 'Wszystkie',
         campaign: 'Kampania',
         tutorial: 'Samouczek',
         free: 'Wolna gra',
@@ -74,10 +73,6 @@ export const plSurfaces = {
       maps: { one: '{count} mapa', few: '{count} mapy', many: '{count} map' },
       tutorials: { one: '{count} lekcja', few: '{count} lekcje', many: '{count} lekcji' },
       scenes: { one: '{count} scena', few: '{count} sceny', many: '{count} scen' },
-      countLine: '{maps} · przewijaj lub szukaj',
-      tutorialCountLine: '{maps} · ucz się we własnym tempie',
-      tutorialIntroTitle: 'Pierwszy raz w grze?',
-      tutorialIntroBody: 'Zacznij od lekcji 1 i przechodź kolejne po kolei. Każda uczy jednej grupy zasad.',
       tutorialRecommended: 'Zacznij tutaj',
       tutorialStep: 'lekcja {step}',
       narrated: 'Odprawa z narratorem: {languages}',
@@ -86,6 +81,8 @@ export const plSurfaces = {
       modeTag: 'Rodzaj gry: {mode}',
       modeTags: 'Rodzaje gry: {modes}',
       versionChanged: '{label} + zmiany',
+      moreFilters: 'Więcej filtrów',
+      mapTribes: 'Na mapie',
       traitCaptions: {
         players: 'Gracze',
         lineup: 'Układ',
@@ -95,9 +92,7 @@ export const plSurfaces = {
         resources: 'Surowce',
         terrain: 'Teren',
         nation: 'Sugerowana nacja',
-        year: 'Rok',
       },
-      traitAny: 'Dowolne',
       traits: {
         style: {
           story: 'fabularna',
@@ -158,23 +153,18 @@ export const plSurfaces = {
       run: 'Uruchom',
     },
     lobby: {
-      kicker: 'Gra lokalna',
-      slotHeader: 'Slot',
-      controlHeader: 'Sterowanie',
       playerSlotLabel: 'Gracz {n}',
       freeSlot: 'Wolny slot',
       human: 'Człowiek',
-      scenarioControl: 'AI mapy – zarezerwowany',
       vacantMapAi: 'AI mapy',
       vacantComputer: 'Komputer',
       vacantIdle: 'Bezczynny',
       vacantAbsent: 'Brak',
       vacantToggleTitle:
         'AI mapy stosuje ustawienia autora mapy; Komputer włącza wszystkie dostępne moduły AI; Bezczynny pozostawia gracza bez sterowania AI. Brak pomija początkowe jednostki i budynki gracza.',
+      setEveryone: 'Ustaw wszystkich',
+      mapTribes: 'Plemiona mapy: {count}',
       sit: 'Usiądź tutaj',
-      footnote:
-        'Sloty definiuje mapa - nie da się ich dodać ani usunąć. Możesz zmienić miejsce, siadając w wolnym slocie.',
-      watchTitle: 'Obserwacja',
       choose: 'Wybierz',
       observerName: 'Obserwator',
       observerDetail: 'Oglądaj rozgrywkę - podejrzyj każdą jednostkę i budynek, ale bez wydawania rozkazów',
@@ -184,8 +174,6 @@ export const plSurfaces = {
       teamColourTaken: 'ma go gracz {seat}',
       tribe: 'Plemię',
       difficultyHeader: 'Poziom',
-      difficultyTitle:
-        'Jak mocno komputer gra tym miejscem: Łatwy i Średni budują wolniej, mają mniej dzieci i wcześniej kończą rozbudowę; Trudny to pełna strategia.',
       difficulty: { easy: 'Łatwy', medium: 'Średni', hard: 'Trudny' },
       tribeMapDefault: 'ustawienia mapy',
       tribeMapChoice: 'Mapa zaleca: {tribe}',

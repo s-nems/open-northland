@@ -1,20 +1,22 @@
 import { segControl } from '@open-northland/client-shell/settings/controls';
-import { playerSwatchHex } from '@open-northland/content/catalog/roster';
 import { refusalNaming, refusalText } from '@open-northland/content/map/refusal-text';
 import type { LocalizedMapString } from '@open-northland/content/map/strings';
 import { mapVersionText } from '@open-northland/content/map/version-text';
 import { type MapSelectItem, mapCategory } from '@open-northland/content/map-source/listing';
+import { MAP_TRAIT_VALUES } from '@open-northland/data';
 import { bcp47Tag, formatMessage, messages, pluralForm, tribeName } from '@open-northland/i18n';
+import { tribeEmblem } from '@open-northland/world-view/art/tribe-emblems';
 import { type MapTextLanguageControl, mapTextLanguageMenu } from '../../../hud/dom/map-text-language-menu.js';
-import { mapItemLineup } from '../lineup/model.js';
+import { node } from '../dom.js';
+import { contenderCount, mapItemLineup } from '../lineup/model.js';
 import { lineupLabel } from '../lineup/view.js';
 import { gameSourceLabel } from './game-logo.js';
 import { defaultMapPreview, type MapPreviewView, mapPreviewUrl, mapPreviewViews } from './model.js';
-import { traitLines } from './traits.js';
+import { traitLines, valueWords } from './traits.js';
 
 /**
  * The map details card shown by both map select and the lobby. The owning screen appends its own
- * controls into `actions`; an empty row collapses through CSS.
+ * controls into `actions`, which stay under the scrolling details; an empty row collapses through CSS.
  */
 export interface MapDetailsCard {
   /** Starts hidden until `show`. */
@@ -51,17 +53,63 @@ export function metaLine(item: MapSelectItem): string {
     return `${category} · ${formatMessage(select.tutorialStep, { step: item.tutorialStep })}`;
   const seatable = item.players.filter((slot) => slot.claimable && !slot.hidden).length;
   if (seatable === 0) return category;
-  const players = formatMessage(pluralForm(seatable, select.players, bcp47Tag()), { count: seatable });
+  const players = playerCount(seatable);
   const lineup = mapItemLineup(item);
   return lineup === null ? `${category} · ${players}` : `${category} · ${players} · ${lineupLabel(lineup)}`;
 }
 
-/** The card's credit line: the original game a map comes from, else its author; null when neither
- *  is known, as for a map downloaded from the catalogue. */
+/** A lesson's authored title counts itself, `3) …`, beside its place in the course. */
+const LESSON_COUNT = /^\d+\)\s*/;
+
+export const shownTitle = (item: MapSelectItem): string =>
+  item.tutorialStep === undefined ? item.title : item.title.replace(LESSON_COUNT, '');
+
+/** The steps of the difficulty mark; `extreme` lies past the last one. */
+const DIFFICULTY_STEPS = 3;
+
+/** How hard the map is, as a row of filled marks that compares at a glance down a list; null for a map
+ *  nobody rated. */
+export function difficultyMark(item: MapSelectItem): HTMLElement | null {
+  const { difficulty } = item.traits;
+  if (difficulty === undefined) return null;
+  const level = MAP_TRAIT_VALUES.difficulty.indexOf(difficulty) + 1;
+  const mark = node('span', 'main-menu__difficulty');
+  mark.setAttribute('role', 'img');
+  mark.title = `${messages().mainMenu.mapSelect.traitCaptions.difficulty}: ${valueWords('difficulty')[difficulty]}`;
+  mark.setAttribute('aria-label', mark.title);
+  mark.classList.toggle('is-extreme', level > DIFFICULTY_STEPS);
+  for (let step = 1; step <= DIFFICULTY_STEPS; step++)
+    mark.append(node('span', step <= level ? 'is-on' : ''));
+  return mark;
+}
+
+/** What tells the maps of one list apart: who plays a multiplayer map, what a single-player one is like. */
+export function listLine(item: MapSelectItem): string {
+  const lineup = mapItemLineup(item);
+  if (lineup !== null) return `${playerCount(contenderCount(lineup))} · ${lineupLabel(lineup)}`;
+  const { style, length } = item.traits;
+  const words = [
+    ...(style === undefined ? [] : [valueWords('style')[style]]),
+    ...(length === undefined ? [] : [valueWords('length')[length]]),
+  ];
+  return words.length === 0 ? metaLine(item) : words.join(' · ');
+}
+
+const playerCount = (count: number): string =>
+  formatMessage(pluralForm(count, messages().mainMenu.mapSelect.players, bcp47Tag()), { count });
+
+/** The card's credit line: the original game a map comes from, else its author, and the year it was made
+ *  in; null when none is known, as for a map downloaded from the catalogue. */
 function creditLabel(item: MapSelectItem): string | null {
-  if (item.game !== undefined) return gameSourceLabel(item.game);
-  if (item.author === undefined) return null;
-  return formatMessage(messages().mainMenu.mapSelect.author, { author: item.author });
+  const { author, game, traits } = item;
+  const by =
+    game !== undefined
+      ? gameSourceLabel(game)
+      : author === undefined
+        ? null
+        : formatMessage(messages().mainMenu.mapSelect.author, { author });
+  const parts = [...(by === null ? [] : [by]), ...(traits.year === undefined ? [] : [String(traits.year)])];
+  return parts.length === 0 ? null : parts.join(' · ');
 }
 
 /** "Game types: <base>, <modes>" for a base map that offers modes, "Game type: <mode>" for a map that
@@ -165,16 +213,17 @@ export function narratorBadge(item: MapSelectItem): HTMLElement | null {
   return badge;
 }
 
-function seatChip(tribeId: number, colorId: number): HTMLElement {
-  const chip = document.createElement('span');
-  chip.className = 'main-menu__seat-chip';
-  const dot = document.createElement('span');
-  dot.className = 'main-menu__seat-dot';
-  dot.style.background = playerSwatchHex(colorId);
-  const tribe = document.createElement('span');
-  tribe.textContent = tribeName(tribeId);
-  chip.append(dot, tribe);
-  return chip;
+/** The peoples the map itself plays, each once with how many of its seats it holds. */
+function mapTribes(item: MapSelectItem): readonly HTMLElement[] {
+  const seats = new Map<number, number>();
+  for (const { tribeId, claimable, hidden } of item.players)
+    if (!claimable && !hidden) seats.set(tribeId, (seats.get(tribeId) ?? 0) + 1);
+  return [...seats].map(([tribe, count]) => {
+    const chip = node('span', 'main-menu__map-tribe');
+    chip.append(tribeEmblem(tribe, 'main-menu__map-tribe-emblem'), tribeName(tribe));
+    if (count > 1) chip.append(node('span', 'main-menu__map-tribe-count', `×${count}`));
+    return chip;
+  });
 }
 
 /** A card's language menu, and how it reads a map's description in the chosen language. */
@@ -200,15 +249,21 @@ function showRefusal(note: HTMLElement, item: MapSelectItem): void {
   note.replaceChildren(...parts, ...(item.refused.kind === 'draft' ? [` ${words.draftNote}`] : []));
 }
 
-/** The map's labels, each its caption and value. */
-function traitElements(item: MapSelectItem): readonly HTMLElement[] {
-  return traitLines(item).map(({ caption, value }) => {
-    const line = document.createElement('span');
-    line.className = 'main-menu__map-trait';
-    const shown = document.createElement('b');
-    shown.textContent = value;
-    line.append(`${caption}: `, shown);
-    return line;
+/** The facts a player picks a map by, each its caption and value: who plays it and its labels. */
+function factElements(item: MapSelectItem): readonly HTMLElement[] {
+  const captions = messages().mainMenu.mapSelect.traitCaptions;
+  const lineup = mapItemLineup(item);
+  const played =
+    lineup === null
+      ? []
+      : [
+          { caption: captions.players, value: String(contenderCount(lineup)) },
+          { caption: captions.lineup, value: lineupLabel(lineup) },
+        ];
+  return [...played, ...traitLines(item)].map(({ caption, value }) => {
+    const fact = node('div', 'main-menu__map-fact');
+    fact.append(node('dt', '', caption), node('dd', '', value));
+    return fact;
   });
 }
 
@@ -220,7 +275,10 @@ export function createMapDetailsCard(translation?: MapDescriptionTranslation): M
   card.hidden = true;
   const frame = document.createElement('div');
   frame.className = 'main-menu__map-preview';
-  const previewImg = document.createElement('img');
+  // The picture again, blurred behind itself, so one of any proportions fills the frame.
+  const previewFill = node('img', 'main-menu__map-preview-fill');
+  previewFill.alt = '';
+  const previewImg = node('img', 'main-menu__map-preview-picture');
   previewImg.alt = '';
   previewImg.hidden = true;
   const frameLabel = document.createElement('div');
@@ -240,7 +298,7 @@ export function createMapDetailsCard(translation?: MapDescriptionTranslation): M
   viewSwitch.root.classList.add('main-menu__map-preview-switch');
   viewSwitch.root.setAttribute('role', 'group');
   viewSwitch.root.setAttribute('aria-label', select.previewSwitch);
-  frame.append(previewImg, frameLabel, viewSwitch.root);
+  frame.append(previewFill, previewImg, frameLabel, viewSwitch.root);
   const details = document.createElement('div');
   details.className = 'main-menu__map-details';
   const name = document.createElement('div');
@@ -251,14 +309,12 @@ export function createMapDetailsCard(translation?: MapDescriptionTranslation): M
   modeTag.className = 'main-menu__map-mode-tag';
   const credit = document.createElement('div');
   credit.className = 'main-menu__map-credit';
-  const traits = document.createElement('div');
-  traits.className = 'main-menu__map-traits';
+  const facts = node('dl', 'main-menu__map-facts');
   const narration = document.createElement('div');
   narration.className = 'main-menu__map-narration';
   const narrationText = document.createElement('span');
   narration.append(narratorGlyph(), narrationText);
-  const seats = document.createElement('div');
-  seats.className = 'main-menu__map-seats';
+  const tribes = node('div', 'main-menu__map-tribes');
   const description = document.createElement('p');
   description.className = 'main-menu__map-desc';
   const tags = document.createElement('div');
@@ -268,16 +324,24 @@ export function createMapDetailsCard(translation?: MapDescriptionTranslation): M
   refusal.setAttribute('role', 'note');
   const actions = document.createElement('div');
   actions.className = 'main-menu__map-actions';
-  details.append(name, tags, modeTag, meta, traits, credit, narration, seats, refusal, description, actions);
-  card.append(frame, details);
+  details.append(name, tags, modeTag, meta, credit, facts, refusal, description, tribes, narration);
+  const scroll = node('div', 'main-menu__map-card-scroll');
+  scroll.append(frame, details);
+  card.append(scroll, actions);
   const languageMenu =
     translation === undefined ? null : mapTextLanguageMenu('main-menu__map-translate', translation.language);
   if (languageMenu !== null) card.append(languageMenu.root);
 
   // A missing file collapses to the empty frame instead of a broken-image glyph.
   previewImg.addEventListener('error', () => {
-    previewImg.hidden = true;
+    hidePicture();
   });
+  const hidePicture = (): void => {
+    previewImg.hidden = true;
+    previewImg.removeAttribute('src');
+    previewFill.hidden = true;
+    previewFill.removeAttribute('src');
+  };
 
   const showPreview = (item: MapSelectItem, view: MapPreviewView | null): void => {
     shown = item;
@@ -285,13 +349,14 @@ export function createMapDetailsCard(translation?: MapDescriptionTranslation): M
     if (view !== null) viewSwitch.setActive(view);
     frameLabel.textContent = item.kind === 'scene' ? select.noPreview : '';
     if (view === null) {
-      previewImg.hidden = true;
-      previewImg.removeAttribute('src');
+      hidePicture();
       return;
     }
     previewImg.dataset.view = view;
-    previewImg.src = mapPreviewUrl(item, view);
-    previewImg.hidden = false;
+    for (const img of [previewFill, previewImg]) {
+      img.src = mapPreviewUrl(item, view);
+      img.hidden = false;
+    }
   };
 
   return {
@@ -300,27 +365,27 @@ export function createMapDetailsCard(translation?: MapDescriptionTranslation): M
     show(item) {
       card.hidden = false;
       const version = versionElement(item);
-      name.replaceChildren(item.title, ...(version === null ? [] : [version]));
+      name.replaceChildren(shownTitle(item), ...(version === null ? [] : [version]));
       tags.replaceChildren(...tagElements(item));
       tags.hidden = tags.childElementCount === 0;
       showRefusal(refusal, item);
-      meta.textContent = metaLine(item);
       const mode = modeTagLabel(item);
       modeTag.textContent = mode ?? '';
       modeTag.hidden = mode === null;
-      traits.replaceChildren(...traitElements(item));
-      traits.hidden = traits.childElementCount === 0;
+      facts.replaceChildren(...factElements(item));
+      facts.hidden = facts.childElementCount === 0;
+      // The facts say what the line would, and more.
+      meta.textContent = metaLine(item);
+      meta.hidden = !facts.hidden;
       const credited = creditLabel(item);
       credit.textContent = credited ?? '';
       credit.hidden = credited === null;
       const narrated = narrationLabel(item);
       narrationText.textContent = narrated ?? '';
       narration.hidden = narrated === null;
-      const showSeats = item.tutorialStep === undefined && item.seats.length > 0;
-      seats.replaceChildren(
-        ...(showSeats ? item.seats.map((seat) => seatChip(seat.tribeId, seat.colorId)) : []),
-      );
-      seats.hidden = !showSeats;
+      const own = item.tutorialStep === undefined ? mapTribes(item) : [];
+      tribes.replaceChildren(node('span', '', select.mapTribes), ...own);
+      tribes.hidden = own.length === 0;
       const authored = item.description;
       const hasDescription = authored !== undefined && authored.text.trim() !== '';
       // A scene's texts are the app's own, already in the reader's language.
@@ -337,13 +402,13 @@ export function createMapDetailsCard(translation?: MapDescriptionTranslation): M
         const hasSeats = item.tutorialStep === undefined && item.seats.length > 0;
         if (!authoredMap || (!hasDescription && !hasSeats)) languageMenu.root.hidden = true;
       }
+      if (shown !== item) scroll.scrollTop = 0;
       showPreview(item, defaultMapPreview(item));
     },
     hide() {
       card.hidden = true;
       shown = null;
-      previewImg.hidden = true;
-      previewImg.removeAttribute('src');
+      hidePicture();
       frameLabel.textContent = '';
     },
   };

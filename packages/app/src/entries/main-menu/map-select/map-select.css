@@ -1,14 +1,24 @@
-/* Map select. Shared tokens and controls live in menu.css; the details card at
-   the bottom is the shared component the lobby's right column reuses (map-card.ts). */
+/* The map list of New Game and of a multiplayer room, in the look of bronze.css: the filters, the maps and
+   the details card side by side. The card is shared with the lobby and the room (card.ts). */
 
-/* The details card cannot scroll its actions into view, so the unit also yields to the window's height;
-   the list and the card share a frame 1600 design px wide, and a narrower head wraps its tools. */
-.main-menu__screen.main-menu__map-select {
-  --u: min(calc(var(--u-base) * 0.8), calc(100vw / 1600), calc(100vh / 1080));
+/* A quiet text link to the catalogue beside the filter tabs; the tabs stay the eye-catcher. */
+.main-menu__map-select-catalogue {
+  all: unset;
+  cursor: var(--cursor-pointer, pointer);
+  margin-right: calc(var(--u) * 8);
+  color: var(--muted);
+  font: 500 calc(var(--u) * 16) / 1 var(--font-body);
+  white-space: nowrap;
 }
 
-.main-menu__map-select .main-menu__screen-head {
-  flex-wrap: wrap;
+.main-menu__map-select-catalogue::after {
+  content: "›";
+  margin-left: calc(var(--u) * 5);
+}
+
+.main-menu__map-select-catalogue:is(:hover, :focus-visible) {
+  color: var(--text-hi);
+  text-decoration: underline;
 }
 
 .main-menu__head-tools {
@@ -19,115 +29,271 @@
   align-self: center;
 }
 
-/* A quiet text link to the catalogue beside the filter tabs; the tabs stay the eye-catcher. */
-.main-menu__map-select-catalogue {
-  all: unset;
-  cursor: var(--cursor-pointer, pointer);
-  margin-right: calc(var(--u) * 10);
-  font: 500 calc(var(--u) * 19) / 1 var(--font-body);
-  color: rgba(180, 205, 200, 0.6);
-  white-space: nowrap;
-  transition: color 150ms ease-out;
+/* The tabs choose what is played, so they stand larger than the strips inside the screen. */
+.main-menu__map-select .main-menu__head-tools .main-menu__seg-btn {
+  padding: calc(var(--u) * 11) calc(var(--u) * 20);
+  font-size: calc(var(--u) * 17);
 }
 
-.main-menu__map-select-catalogue::after {
-  content: " ›";
-}
-
-.main-menu__map-select-catalogue:hover,
-.main-menu__map-select-catalogue:focus-visible {
-  color: var(--text-body);
-  text-decoration: underline;
-}
-
-/* Sits at the top of the list column, under the screen title. */
-.main-menu__map-search {
-  box-sizing: border-box;
-  width: 100%;
-  margin-bottom: calc(var(--u) * 16);
-  padding: calc(var(--u) * 12) calc(var(--u) * 22);
-  border: 2px solid rgb(var(--accent-rgb) / 0.3);
-  border-radius: 6px;
-  background: transparent;
-  font: 400 calc(var(--u) * 23) / 1.2 var(--font-body);
-  color: var(--text-body);
-  transition: border-color 150ms ease-out;
-}
-
-.main-menu__map-search::placeholder {
-  color: rgba(180, 205, 200, 0.45);
-}
-
-.main-menu__map-search:focus-visible {
-  border-color: rgb(var(--accent-rgb) / 0.6);
-}
-
-/* The label filters under the search. */
-.main-menu__map-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: calc(var(--u) * 8);
-  margin-bottom: calc(var(--u) * 16);
-}
-
-.main-menu__map-filters[hidden],
-.main-menu__map-filters > [hidden] {
-  display: none;
-}
-
-/* New Game wears the menu's accent, where the shared pill is drawn in the bronze palette. */
-.main-menu__map-select .main-menu__map-filters {
-  --pill-text: 18;
-  --wood-hi: rgb(var(--accent-rgb) / 0.3);
-  --bronze: var(--accent);
-  --bronze-hi: var(--accent-bright);
-  --bronze-lo: rgb(var(--accent-rgb) / 0.3);
-  --deep: transparent;
-  --muted: var(--text-muted);
-  --parchment: var(--text-body);
-  --text-hi: var(--text-primary);
-}
-
-.main-menu__tutorial-intro {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--u) * 4);
-  margin-bottom: calc(var(--u) * 16);
-  padding: calc(var(--u) * 14) calc(var(--u) * 18);
-  border-left: 4px solid var(--accent);
-  border-radius: 4px;
-  background: rgb(var(--accent-rgb) / 0.1);
-  font: 400 calc(var(--u) * 19) / 1.25 var(--font-body);
-  color: var(--text-muted);
-}
-
-.main-menu__tutorial-intro[hidden] {
-  display: none;
-}
-
-.main-menu__tutorial-intro strong {
-  font-size: calc(var(--u) * 22);
-  color: var(--accent-bright);
+/* How many maps of a tab the search finds. */
+.main-menu__seg-found:not(:empty) {
+  margin-left: calc(var(--u) * 7);
+  font-size: 0.85em;
+  opacity: 0.75;
 }
 
 .main-menu__map-body {
   flex: 1;
-  display: flex;
-  gap: calc(var(--u) * 56);
+  display: grid;
+  grid-template-columns: calc(var(--u) * 256) minmax(0, 1fr) calc(var(--u) * 416);
+  gap: calc(var(--u) * 26);
   min-height: 0;
+  color: var(--text);
+  font: calc(var(--u) * 17) / 1.35 var(--font-body);
 }
 
-/* `display: flex` above outweighs the UA's `[hidden]`; a content tab hides the list this way. */
+/* `display` above outweighs the UA's `[hidden]`; a content tab hides the list this way. */
 .main-menu__map-body[hidden] {
   display: none;
 }
 
-.main-menu__map-list-col {
-  width: calc(var(--u) * 620);
-  flex: none;
+/* Lessons have nothing to filter: their course takes the filters' room. */
+.main-menu__map-body:has(> .main-menu__map-rail[hidden]) {
+  grid-template-columns: minmax(0, 1fr) calc(var(--u) * 416);
+}
+
+/* ---- Filters ---- */
+
+.main-menu__map-rail {
   display: flex;
   flex-direction: column;
+  gap: calc(var(--u) * 16);
   min-height: 0;
+  /* Room for a focus ring at the edge the scroll clips. */
+  margin: calc(var(--u) * -3);
+  padding: calc(var(--u) * 3);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.main-menu__map-rail[hidden] {
+  display: none;
+}
+
+.main-menu__map-body .main-menu__map-search {
+  flex: none;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  height: calc(var(--u) * 42);
+  padding: 0 calc(var(--u) * 12) 0 calc(var(--u) * 38);
+  border: 1px solid var(--bronze-lo);
+  border-radius: 3px;
+  background:
+    var(--deep)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='8.5' cy='8.5' r='5.5' fill='none' stroke='%23c1baa8' stroke-width='1.8'/%3E%3Cpath d='M12.6 12.6 17 17' stroke='%23c1baa8' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E")
+    calc(var(--u) * 12) 50% / calc(var(--u) * 17) no-repeat;
+  color: var(--text);
+  font: calc(var(--u) * 16) / 1 var(--font-body);
+}
+
+.main-menu__map-body .main-menu__map-search::placeholder {
+  color: var(--muted);
+  opacity: 0.8;
+}
+
+.main-menu__map-body .main-menu__map-search:focus {
+  border-color: var(--bronze-hi);
+  outline: none;
+}
+
+.main-menu__map-filters,
+.main-menu__map-filters-more {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 16);
+}
+
+.main-menu__map-filters[hidden],
+.main-menu__map-filters-more[hidden],
+.main-menu__facet[hidden],
+.main-menu__facet-count[hidden] {
+  display: none;
+}
+
+.main-menu__facet-caption {
+  margin-bottom: calc(var(--u) * 6);
+  color: var(--bronze);
+  font: 700 calc(var(--u) * 16) / 1.2 var(--font-caps);
+  letter-spacing: 0.05em;
+}
+
+.main-menu__facet-option {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  cursor: var(--cursor-pointer, pointer);
+  transition:
+    background-color 120ms ease-out,
+    color 120ms ease-out;
+}
+
+.main-menu__facet-option:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.main-menu__facet-option:disabled {
+  opacity: 0.35;
+  cursor: var(--cursor-default, default);
+}
+
+/* A scale: its steps in one strip, each a toggle of its own. */
+.main-menu__facet-scale {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  border: 1px solid var(--bronze-lo);
+  border-radius: 3px;
+  background: var(--bronze-lo);
+  overflow: hidden;
+}
+
+.main-menu__facet-scale .main-menu__facet-option {
+  flex: 1 0 auto;
+  justify-content: center;
+  min-width: calc(var(--u) * 28);
+  height: calc(var(--u) * 34);
+  padding-inline: calc(var(--u) * 4);
+  background: var(--deep);
+  font: 500 calc(var(--u) * 16) / 1 var(--font-body);
+}
+
+/* The strip clips an outline outside a step. */
+.main-menu__facet-scale .main-menu__facet-option:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Dimmed through its text, or the strip's own ground would show through the step. */
+.main-menu__facet-scale .main-menu__facet-option:disabled {
+  opacity: 1;
+  color: rgb(from var(--muted) r g b / 0.35);
+}
+
+.main-menu__facet-scale .main-menu__facet-option:hover:not(:disabled) {
+  background: var(--fill);
+}
+
+.main-menu__facet-scale .main-menu__facet-option[aria-pressed="true"] {
+  background: var(--bronze);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.main-menu__facet-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.main-menu__facet-list .main-menu__facet-option {
+  gap: calc(var(--u) * 10);
+  padding: calc(var(--u) * 4) calc(var(--u) * 6);
+  border-radius: 3px;
+  font: 400 calc(var(--u) * 16) / 1.2 var(--font-body);
+}
+
+.main-menu__facet-list .main-menu__facet-option::before {
+  content: "";
+  box-sizing: border-box;
+  flex: none;
+  width: calc(var(--u) * 15);
+  height: calc(var(--u) * 15);
+  border: 1px solid var(--bronze);
+  border-radius: 2px;
+}
+
+.main-menu__facet-list .main-menu__facet-option:hover:not(:disabled) {
+  background: #c9a2621f;
+}
+
+.main-menu__facet-list .main-menu__facet-option[aria-pressed="true"] {
+  color: var(--bronze-hi);
+  font-weight: 700;
+}
+
+.main-menu__facet-list .main-menu__facet-option[aria-pressed="true"]::before {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='m2.5 6 2.5 2.7L9.5 3.4' fill='none' stroke='%232b2317' stroke-width='2'/%3E%3C/svg%3E")
+    center / contain no-repeat,
+    var(--bronze);
+}
+
+.main-menu__facet-text {
+  flex: 1;
+}
+
+.main-menu__facet-scale .main-menu__facet-text {
+  flex: none;
+}
+
+.main-menu__facet-count {
+  color: var(--muted);
+  font-size: 0.85em;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- The maps ---- */
+
+.main-menu__map-list-col {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 10);
+  min-width: 0;
+  min-height: 0;
+}
+
+.main-menu__map-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 14);
+  min-height: calc(var(--u) * 42);
+}
+
+.main-menu__map-count {
+  color: var(--text-hi);
+  font: 700 calc(var(--u) * 18) / 1.2 var(--font-body);
+}
+
+.main-menu__map-clear {
+  all: unset;
+  color: var(--bronze-hi);
+  font: 500 calc(var(--u) * 16) / 1.2 var(--font-body);
+  cursor: var(--cursor-pointer, pointer);
+}
+
+.main-menu__map-clear:is(:hover, :focus-visible) {
+  text-decoration: underline;
+}
+
+.main-menu__map-clear[hidden],
+.main-menu__map-sort[hidden] {
+  display: none;
+}
+
+.main-menu__map-sort {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 10);
+  margin-left: auto;
+  color: var(--muted);
+  font-size: calc(var(--u) * 16);
+}
+
+.main-menu__map-sort .main-menu__dropdown-btn {
+  width: auto;
 }
 
 /* The scrollbar stays visible as a lit rail, so a long list reads as scrollable at a glance.
@@ -138,7 +304,7 @@
   flex: 1;
   overflow-y: auto;
   min-height: 0;
-  padding-right: calc(var(--u) * 12);
+  padding-right: calc(var(--u) * 10);
 }
 
 @supports (-moz-appearance: none) {
@@ -163,19 +329,14 @@
 }
 
 .main-menu__map-list {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--u) * 10);
-}
-
-/* Sticky overlay at the scroll edge, so long lists fade out instead of clipping. */
-.main-menu__map-fade {
-  position: sticky;
-  bottom: 0;
-  height: calc(var(--u) * 70);
-  margin-top: calc(var(--u) * -70);
-  pointer-events: none;
-  background: linear-gradient(180deg, rgba(12, 20, 32, 0), rgba(12, 20, 32, 0.9));
+  position: relative;
+  display: grid;
+  /* Two still fit beside the panels at the largest interface scale. */
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--u) * 208), 1fr));
+  grid-auto-rows: max-content;
+  gap: calc(var(--u) * 16);
+  /* Room for the chosen card's frame, which the scroll clips. */
+  padding: 2px 2px calc(var(--u) * 8);
 }
 
 .main-menu__map-row {
@@ -183,99 +344,51 @@
   box-sizing: border-box;
   cursor: var(--cursor-pointer, pointer);
   display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 20);
-  padding: calc(var(--u) * 16) calc(var(--u) * 22);
-  border-radius: 6px;
-  border-left: 4px solid transparent;
-  transition:
-    background-color 150ms ease-out,
-    border-color 150ms ease-out;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--wood-hi);
+  border-radius: 4px;
+  background: var(--deep);
+  overflow: hidden;
+  transition: border-color 150ms ease-out;
 }
 
-.main-menu__map-row:hover,
-.main-menu__map-row:focus-visible {
-  background: rgb(var(--accent-rgb) / 0.06);
+.main-menu__map-row:is(:hover, :focus-visible) {
+  border-color: var(--bronze);
 }
 
 .main-menu__map-row.is-selected {
-  border-left-color: var(--accent);
-  background: rgb(var(--accent-rgb) / 0.12);
+  border-color: var(--bronze-hi);
+  box-shadow: 0 0 0 1px var(--bronze-hi);
 }
 
-/* A map the game will not play: a dashed edge and a darker ground under text of full contrast. */
+.main-menu__map-row.is-selected:focus-visible {
+  box-shadow:
+    0 0 0 1px var(--bronze-hi),
+    0 0 calc(var(--u) * 14) #efd28f73;
+}
+
+/* A map the game will not play: a dashed edge and a dimmed picture under text of full contrast. */
 .main-menu__map-row.is-refused {
-  outline: 1px dashed rgb(var(--accent-rgb) / 0.6);
-  outline-offset: -1px;
-  background: rgba(4, 8, 14, 0.55);
-}
-
-.main-menu__map-row.is-refused.is-selected {
-  background: rgba(4, 8, 14, 0.7);
-}
-
-/* The warning line under a refused map's meta line: why the game will not play it. */
-.main-menu__map-row-reason {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 8);
-  margin-top: calc(var(--u) * 4);
-  font: 500 calc(var(--u) * 18) / 1.3 var(--font-body);
-  color: var(--danger-text);
-}
-
-.main-menu__map-row-reason > span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.main-menu__map-row-reason .on-glyph {
-  flex: none;
-  width: calc(var(--u) * 20);
-  height: calc(var(--u) * 20);
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.9;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-/* The version its author named, right after a map's name and quieter than it. */
-.main-menu__map-version {
-  margin-left: calc(var(--u) * 10);
-  font-weight: 400;
-  color: rgba(180, 205, 200, 0.75);
-}
-
-/* A word after a map's name: „Z edytora”, and why a refused map does not play. */
-.main-menu__map-tag {
-  display: inline-block;
-  margin-left: calc(var(--u) * 10);
-  padding: calc(var(--u) * 2) calc(var(--u) * 9);
-  border: 1px solid rgb(var(--accent-rgb) / 0.45);
-  border-radius: 999px;
-  font: 600 calc(var(--u) * 15) / 1.2 var(--font-body);
-  color: var(--text-body);
-}
-
-.main-menu__map-tag--refused {
   border-style: dashed;
-  border-color: var(--danger-border);
-  color: var(--danger-text);
+}
+
+.main-menu__map-row.is-refused .main-menu__map-thumb img {
+  opacity: 0.45;
 }
 
 .main-menu__map-thumb {
-  width: calc(var(--u) * 84);
-  height: calc(var(--u) * 56);
+  position: relative;
   flex: none;
-  border-radius: 4px;
   overflow: hidden;
-  background: linear-gradient(160deg, #37424f, #232c36);
+  background: linear-gradient(160deg, #273832, #121b18);
 }
 
-.main-menu__map-thumb img {
+.main-menu__map-row .main-menu__map-thumb {
+  aspect-ratio: 16 / 9;
+}
+
+.main-menu__map-thumb > img {
   display: block;
   width: 100%;
   height: 100%;
@@ -286,20 +399,38 @@
 /* The terrain minimap is a fixed preview of at most `mapPreviewSize` (720x420) and scales smoothly;
  * only the small authored illustration reads better with hard pixels. */
 .main-menu__map-thumb img[data-view="map"],
-.main-menu__map-preview img[data-view="map"] {
+.main-menu__map-preview-picture[data-view="map"] {
   image-rendering: auto;
 }
 
+/* The original game a map comes from: its logo in the picture's corner. */
+.main-menu__game-logo {
+  position: absolute;
+  right: calc(var(--u) * 6);
+  bottom: calc(var(--u) * 6);
+  height: calc(var(--u) * 30);
+  filter: drop-shadow(0 1px 2px #000) drop-shadow(0 0 calc(var(--u) * 5) #000c);
+}
+
+.main-menu__game-logo img {
+  display: block;
+  height: 100%;
+  width: auto;
+}
+
 .main-menu__map-row-text {
-  flex: 1;
   min-width: 0;
+}
+
+.main-menu__map-row > .main-menu__map-row-text {
+  padding: calc(var(--u) * 9) calc(var(--u) * 13) calc(var(--u) * 11);
 }
 
 .main-menu__map-row-name {
   display: flex;
   align-items: center;
-  font: 500 calc(var(--u) * 25) / 1.2 var(--font-body);
-  color: var(--text-body);
+  color: var(--text-hi);
+  font: 700 calc(var(--u) * 17) / 1.25 var(--font-body);
   white-space: nowrap;
 }
 
@@ -323,44 +454,75 @@
   text-overflow: ellipsis;
 }
 
-/* The original game a map comes from: its logo at the row's end, across both lines, so the marks
-   line up in a column the eye can run down. */
-.main-menu__game-logo {
-  display: inline-flex;
+.main-menu__map-row.is-selected .main-menu__map-row-name {
+  color: var(--bronze-hi);
+}
+
+.main-menu__map-row-meta {
+  overflow: hidden;
+  color: var(--muted);
+  font: 400 calc(var(--u) * 15) / 1.3 var(--font-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.main-menu__map-row .main-menu__map-row-meta {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 8);
+}
+
+.main-menu__map-row-meta > :first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Three marks, as many filled as the map is hard; past them all, an extreme one burns red. */
+.main-menu__difficulty {
   flex: none;
-  align-items: center;
-  align-self: center;
-  height: calc(var(--u) * 44);
-  opacity: 0.9;
-}
-
-.main-menu__game-logo img {
-  display: block;
-  height: 100%;
-  width: auto;
-}
-
-.main-menu__map-row.is-selected .main-menu__game-logo,
-.main-menu__map-row:hover .main-menu__game-logo {
-  opacity: 1;
-}
-
-/* The narrated-briefing mark: the accent pill of the row's other marks, holding a line glyph. */
-.main-menu__narrator-badge {
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin-left: calc(var(--u) * 10);
-  width: calc(var(--u) * 34);
-  height: calc(var(--u) * 26);
-  border-radius: 999px;
-  background: rgb(var(--accent-rgb) / 0.18);
-  color: var(--accent-bright);
+  gap: calc(var(--u) * 4);
 }
 
-.main-menu__narrator-glyph {
-  width: calc(var(--u) * 20);
-  height: calc(var(--u) * 20);
+.main-menu__difficulty > span {
+  box-sizing: border-box;
+  width: calc(var(--u) * 7);
+  height: calc(var(--u) * 7);
+  border: 1px solid var(--bronze);
+  rotate: 45deg;
+}
+
+.main-menu__difficulty > .is-on {
+  background: var(--bronze);
+}
+
+.main-menu__difficulty.is-extreme > .is-on {
+  border-color: #e0674e;
+  background: #e0674e;
+}
+
+/* The warning line under a refused map's meta line: why the game will not play it. */
+.main-menu__map-row-reason {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 6);
+  margin-top: calc(var(--u) * 3);
+  color: var(--danger);
+  font: 500 calc(var(--u) * 14) / 1.3 var(--font-body);
+}
+
+.main-menu__map-row-reason > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.main-menu__map-row-reason .on-glyph {
+  flex: none;
+  width: calc(var(--u) * 16);
+  height: calc(var(--u) * 16);
   fill: none;
   stroke: currentColor;
   stroke-width: 1.9;
@@ -368,84 +530,146 @@
   stroke-linejoin: round;
 }
 
-.main-menu__map-narration {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 8);
-  font: 500 calc(var(--u) * 20) / 1.2 var(--font-body);
-  color: var(--accent-bright);
+/* The version its author named, right after a map's name and quieter than it. */
+.main-menu__map-version {
+  margin-left: calc(var(--u) * 8);
+  color: var(--muted);
+  font-weight: 400;
 }
 
-.main-menu__map-narration[hidden] {
-  display: none;
+/* A word after a map's name: „Z edytora”, and why a refused map does not play. */
+.main-menu__map-tag,
+.main-menu__tutorial-start {
+  display: inline-block;
+  margin-left: calc(var(--u) * 8);
+  padding: calc(var(--u) * 1) calc(var(--u) * 7);
+  border: 1px solid var(--bronze-lo);
+  border-radius: 2px;
+  color: var(--parchment);
+  font: 500 calc(var(--u) * 13) / 1.35 var(--font-body);
 }
 
-.main-menu__map-narration .main-menu__narrator-glyph {
-  width: calc(var(--u) * 24);
-  height: calc(var(--u) * 24);
+.main-menu__map-tag--refused {
+  border-style: dashed;
+  border-color: var(--wax-danger);
+  color: var(--danger);
 }
 
 .main-menu__tutorial-start {
-  display: inline-block;
-  margin-left: calc(var(--u) * 12);
-  padding: calc(var(--u) * 3) calc(var(--u) * 9);
-  border-radius: 999px;
-  background: rgb(var(--accent-rgb) / 0.18);
-  font-size: calc(var(--u) * 16);
+  border-color: var(--bronze);
+  background: var(--bronze);
+  color: var(--ink);
   font-weight: 700;
-  line-height: 1.2;
-  color: var(--accent-bright);
-  vertical-align: 0.12em;
 }
 
-.main-menu__map-row.is-selected .main-menu__map-row-name {
-  font-weight: 700;
-  color: var(--accent-bright);
+/* The narrated-briefing mark. */
+.main-menu__narrator-badge {
+  display: inline-flex;
+  margin-left: calc(var(--u) * 8);
+  color: var(--bronze-hi);
 }
 
-.main-menu__map-row-meta {
-  font: 400 calc(var(--u) * 19) / 1.3 var(--font-body);
-  color: rgba(180, 205, 200, 0.7);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.main-menu__map-count {
-  padding-top: calc(var(--u) * 16);
-  font: 400 calc(var(--u) * 20) / 1 var(--font-body);
-  color: rgba(180, 205, 200, 0.6);
+.main-menu__narrator-glyph {
+  flex: none;
+  width: calc(var(--u) * 18);
+  height: calc(var(--u) * 18);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .main-menu__map-empty {
-  margin: calc(var(--u) * 8) 0 0;
-  font: 400 calc(var(--u) * 22) / 1.5 var(--font-body);
-  color: var(--text-muted);
+  grid-column: 1 / -1;
+  margin: calc(var(--u) * 48) 0;
+  color: var(--muted);
+  text-align: center;
 }
 
-.main-menu__map-preview-col {
+/* ---- Lessons and test scenes: a line each, read from the top down ---- */
+
+.main-menu__map-list.is-lines {
+  grid-template-columns: minmax(0, 1fr);
+  gap: calc(var(--u) * 8);
+}
+
+.main-menu__map-row.is-line {
+  flex-direction: row;
+  align-items: center;
+  gap: calc(var(--u) * 18);
+  padding: calc(var(--u) * 7) calc(var(--u) * 18) calc(var(--u) * 7) calc(var(--u) * 7);
+}
+
+/* A lesson's place in the course, the medallion of a campaign mission. */
+.main-menu__lesson-number {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 34);
+  height: calc(var(--u) * 34);
+  margin-left: calc(var(--u) * 9);
+  border: 1px solid var(--bronze-lo);
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, var(--wood-hi), var(--wood-lo) 75%);
+  color: var(--bronze-hi);
+  font: 700 calc(var(--u) * 16) / 1 var(--font-title);
+  box-shadow: inset 0 1px #fff3;
+}
+
+.main-menu__map-row.is-selected .main-menu__lesson-number {
+  border-color: var(--bronze-hi);
+  background: linear-gradient(var(--bronze-hi), var(--bronze));
+  color: var(--ink);
+}
+
+.main-menu__map-row.is-line .main-menu__map-thumb {
+  width: calc(var(--u) * 118);
+  border-radius: 3px;
+}
+
+.main-menu__map-row.is-line > .main-menu__map-row-text {
   flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--u) * 26);
+  padding: 0;
+}
+
+.main-menu__map-row.is-line .main-menu__map-row-name {
+  font-size: calc(var(--u) * 19);
+}
+
+.main-menu__map-row.is-line .main-menu__map-row-meta {
+  font-size: calc(var(--u) * 16);
+}
+
+/* A description may take a second line before it is cut. */
+.main-menu__map-row.is-line .main-menu__map-row-meta > :first-child {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+}
+
+/* ---- The map details card (New Game's right column, the lobby's and a room's side column) ---- */
+
+.main-menu__map-preview-col {
+  min-width: 0;
   min-height: 0;
 }
 
-/* ---- The map details card (shared: map select's right column and the lobby's side column) ---- */
-
-/* One bordered card: preview section on top, details below. Vertically centered in the column. */
 .main-menu__map-card {
   /* Anchors the language menu. */
   position: relative;
-  margin: auto 0;
   display: flex;
   flex-direction: column;
-  max-height: 100%;
-  border: 2px solid rgb(var(--accent-rgb) / 0.35);
-  border-radius: 8px;
-  background: rgba(16, 29, 44, 0.6);
-  box-shadow: 0 0 34px rgb(var(--accent-rgb) / 0.15);
+  min-height: 0;
   overflow: hidden;
+  color: var(--text);
+  font: calc(var(--u) * 16) / 1.4 var(--font-body);
+}
+
+/* The panel keeps one size, so the way on stays in place from map to map. */
+.main-menu__map-preview-col > .main-menu__map-card {
+  height: 100%;
 }
 
 /* `display: flex` above outweighs the UA's `[hidden]`; restate it for the no-selection state. */
@@ -453,43 +677,56 @@
   display: none;
 }
 
-/* The card's preview section. The image keeps a bounded upscale: the authored illustrations are
- * 160-330 px sources, so a full-column stretch turns to mush. */
+.main-menu__map-card-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-color: var(--wood-hi) transparent;
+  scrollbar-width: thin;
+}
+
 .main-menu__map-preview {
-  flex: 0 1 auto;
-  min-height: calc(var(--u) * 200);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: calc(var(--u) * 14);
-  padding: calc(var(--u) * 20);
-  background: rgba(10, 18, 30, 0.55);
-  border-bottom: 1px solid rgb(var(--accent-rgb) / 0.25);
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: calc(var(--u) * 224);
+  border-bottom: 1px solid var(--bronze-lo);
+  background: #0a0f0d;
   overflow: hidden;
 }
 
-.main-menu__map-preview img {
-  display: block;
-  flex: 0 1 auto;
+.main-menu__map-preview > img {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
   min-height: 0;
-  height: calc(var(--u) * 300);
-  max-height: 100%;
-  width: auto;
-  max-width: 100%;
+}
+
+.main-menu__map-preview-picture {
+  position: relative;
   object-fit: contain;
   image-rendering: pixelated;
 }
 
-/* `display: block` above outweighs the UA's `[hidden] { display: none }`; restate it so the
- * imageless states (scenes, a preview still rasterizing) collapse to the min frame. */
-.main-menu__map-preview img[hidden] {
+.main-menu__map-preview-fill {
+  object-fit: cover;
+  filter: blur(calc(var(--u) * 14)) brightness(0.45);
+  scale: 1.15;
+}
+
+.main-menu__map-preview > img[hidden] {
   display: none;
 }
 
+.main-menu__map-preview .main-menu__map-preview-switch {
+  position: absolute;
+  right: calc(var(--u) * 10);
+  bottom: calc(var(--u) * 10);
+}
+
 .main-menu__map-preview-switch .main-menu__seg-btn {
-  padding: calc(var(--u) * 7) calc(var(--u) * 16);
-  font-size: calc(var(--u) * 18);
+  padding: calc(var(--u) * 5) calc(var(--u) * 10);
+  font-size: calc(var(--u) * 14);
 }
 
 /* `display: flex` from the shared segment outweighs the UA's `[hidden]`. */
@@ -498,164 +735,188 @@
 }
 
 .main-menu__map-preview-label {
-  font: 400 calc(var(--u) * 19) / 1 var(--font-body);
-  color: rgba(190, 215, 225, 0.5);
+  color: var(--muted);
+  font-size: calc(var(--u) * 15);
 }
 
-/* An empty label would still take a gap in the column. */
+/* An empty label would still take a cell of the frame. */
 .main-menu__map-preview-label:empty {
   display: none;
 }
 
 .main-menu__map-details {
-  flex: none;
   display: flex;
   flex-direction: column;
-  gap: calc(var(--u) * 14);
+  gap: calc(var(--u) * 11);
   min-width: 0;
-  padding: calc(var(--u) * 26) calc(var(--u) * 30) calc(var(--u) * 30);
+  padding: calc(var(--u) * 16) calc(var(--u) * 20) calc(var(--u) * 20);
 }
 
-.main-menu__map-seats {
+.main-menu__map-details > [hidden] {
+  display: none;
+}
+
+.main-menu__map-name {
+  color: var(--text-hi);
+  font: 700 calc(var(--u) * 24) / 1.2 var(--font-title);
+  overflow-wrap: anywhere;
+}
+
+.main-menu__map-name .main-menu__map-version {
+  font: 400 calc(var(--u) * 16) / 1.2 var(--font-body);
+}
+
+.main-menu__map-meta,
+.main-menu__map-credit {
+  color: var(--muted);
+}
+
+.main-menu__map-credit {
+  margin-top: calc(var(--u) * -6);
+}
+
+/* What the map is like, each fact its caption over its value. */
+.main-menu__map-facts {
   display: flex;
   flex-wrap: wrap;
-  gap: calc(var(--u) * 10);
-  padding-top: calc(var(--u) * 4);
+  gap: 1px;
+  margin: 0;
+  border: 1px solid #7a5f4070;
+  border-radius: 3px;
+  background: #7a5f4070;
+  overflow: hidden;
 }
 
-.main-menu__seat-chip {
+.main-menu__map-fact {
+  flex: 1 1 auto;
+  padding: calc(var(--u) * 6) calc(var(--u) * 12);
+  background: #1c2a25;
+}
+
+.main-menu__map-fact dt {
+  color: var(--muted);
+  font-size: calc(var(--u) * 13);
+  line-height: 1.3;
+}
+
+.main-menu__map-fact dd {
+  margin: 0;
+  color: var(--text-hi);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.main-menu__map-desc {
+  margin: 0;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+/* The peoples the map itself plays. */
+.main-menu__map-tribes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--u) * 4) calc(var(--u) * 14);
+}
+
+.main-menu__map-tribes > :first-child,
+.main-menu__map-tribe-count {
+  color: var(--muted);
+}
+
+.main-menu__map-tribe {
   display: inline-flex;
   align-items: center;
-  gap: calc(var(--u) * 9);
-  padding: calc(var(--u) * 5) calc(var(--u) * 14);
-  border: 1px solid rgb(var(--accent-rgb) / 0.25);
-  border-radius: 999px;
-  font: 400 calc(var(--u) * 18) / 1.2 var(--font-body);
-  color: rgba(180, 205, 200, 0.8);
+  gap: calc(var(--u) * 5);
 }
 
-.main-menu__seat-dot {
-  width: calc(var(--u) * 11);
-  height: calc(var(--u) * 11);
-  flex: none;
-  border-radius: 50%;
-  box-shadow: 0 0 calc(var(--u) * 6) rgba(0, 0, 0, 0.5);
+.main-menu__map-tribe-emblem {
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 28);
+  height: calc(var(--u) * 28);
+  color: var(--bronze-hi);
+  font-weight: 700;
 }
 
-.main-menu__map-actions {
+.main-menu__map-tribe-emblem > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.main-menu__map-narration {
   display: flex;
-  justify-content: flex-end;
-  gap: calc(var(--u) * 16);
-  padding-top: calc(var(--u) * 8);
-}
-
-/* The play button of a map the game will not play: disabled with a dashed edge. */
-.main-menu__map-actions .main-menu__primary.is-refused:disabled {
-  opacity: 0.6;
-  background: transparent;
-  color: var(--text-body);
-  outline: 2px dashed rgb(var(--accent-rgb) / 0.7);
-  outline-offset: -2px;
-}
-
-/* Two buttons stand side by side here: the one the keyboard holds shows a ring, beyond the glow a
- * hover gives either. */
-.main-menu__map-actions .main-menu__primary:focus-visible {
-  outline: 2px solid var(--accent-bright);
-  outline-offset: 3px;
-}
-
-.main-menu__map-actions .main-menu__primary[hidden] {
-  display: none;
+  align-items: center;
+  gap: calc(var(--u) * 7);
+  color: var(--bronze-hi);
 }
 
 .main-menu__map-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: calc(var(--u) * 8);
+  gap: calc(var(--u) * 6);
 }
 
 .main-menu__map-tags .main-menu__map-tag {
   margin-left: 0;
 }
 
-.main-menu__map-tags[hidden],
-.main-menu__map-refusal[hidden] {
-  display: none;
+/* The rules the card's map plays by, or the game types a base map offers. */
+.main-menu__map-mode-tag {
+  align-self: flex-start;
+  padding: calc(var(--u) * 3) calc(var(--u) * 10);
+  border: 1px solid var(--bronze-lo);
+  border-radius: 2px;
+  background: #c9a26224;
+  color: var(--bronze-hi);
+  font-weight: 700;
 }
 
 /* Why the game will not load the shown map, and what to do about it. */
 .main-menu__map-refusal {
-  padding: calc(var(--u) * 12) calc(var(--u) * 16);
-  border-left: 3px solid var(--danger-border);
-  border-radius: 4px;
-  background: rgba(0, 0, 0, 0.3);
-  font: 400 calc(var(--u) * 20) / 1.4 var(--font-body);
-  color: var(--text-body);
+  padding: calc(var(--u) * 9) calc(var(--u) * 12);
+  border-left: 3px solid var(--wax-danger);
+  background: #0000004d;
 }
 
 .main-menu__map-refusal strong {
-  color: var(--text-primary);
+  color: var(--text-hi);
 }
 
-/* The lobby appends nothing here; collapse the row instead of leaving stray padding. */
-.main-menu__map-actions:empty {
-  display: none;
-}
-
-.main-menu__map-name {
-  font: 700 calc(var(--u) * 34) / 1.1 var(--font-body);
-  color: var(--text-primary);
-}
-
-.main-menu__map-meta {
-  font: 400 calc(var(--u) * 22) / 1 var(--font-body);
-  color: rgba(180, 205, 200, 0.65);
-}
-
-.main-menu__map-credit {
-  font: 400 calc(var(--u) * 20) / 1 var(--font-body);
-  color: rgba(180, 205, 200, 0.65);
-}
-
-/* What the map is like: its labels, each a quiet caption and its value. */
-.main-menu__map-traits {
+.main-menu__map-actions {
+  flex: none;
   display: flex;
-  flex-wrap: wrap;
-  gap: calc(var(--u) * 8) calc(var(--u) * 22);
-  font: 400 calc(var(--u) * 20) / 1.1 var(--font-body);
-  color: rgba(180, 205, 200, 0.65);
+  gap: calc(var(--u) * 10);
+  padding: calc(var(--u) * 15) calc(var(--u) * 20);
+  border-top: 1px solid var(--bronze-lo);
 }
 
-.main-menu__map-trait b {
-  font-weight: 600;
-  color: var(--text-body);
-}
-
-/* The rules the card's map plays by, or the game types a base map offers: the accent of the lobby's
-   game type panel, so a mode never passes as just another line of the meta. */
-.main-menu__map-mode-tag {
-  align-self: flex-start;
-  padding: calc(var(--u) * 5) calc(var(--u) * 14);
-  border: 1px solid rgb(var(--accent-rgb) / 0.45);
-  border-radius: 999px;
-  background: rgb(var(--accent-rgb) / 0.14);
-  font: 600 calc(var(--u) * 19) / 1.2 var(--font-body);
-  color: var(--accent-bright);
-}
-
-.main-menu__map-credit[hidden],
-.main-menu__map-traits[hidden],
-.main-menu__map-mode-tag[hidden] {
+/* The lobby and a room append nothing here. */
+.main-menu__map-actions:empty,
+.main-menu__map-actions > [hidden] {
   display: none;
+}
+
+.main-menu__map-body .main-menu__map-play {
+  flex: 1;
+}
+
+/* The play button of a map the game will not play: disabled with a dashed edge. */
+.main-menu__map-actions .main-menu__map-play.is-refused:disabled {
+  border-style: dashed;
+  background: none;
+  color: var(--text);
+  opacity: 0.6;
 }
 
 /* The language menu (hud/dom/map-text-language-menu.ts) in the card's top-right corner, over
    the preview: a quiet round glyph that stands out on hover or while its list is open. */
 .main-menu__map-translate {
   position: absolute;
-  top: calc(var(--u) * 12);
-  right: calc(var(--u) * 12);
+  top: calc(var(--u) * 10);
+  right: calc(var(--u) * 10);
 }
 
 .main-menu__map-translate[hidden] {
@@ -665,26 +926,26 @@
 .main-menu__map-translate-btn {
   display: grid;
   place-items: center;
-  width: calc(var(--u) * 38);
-  height: calc(var(--u) * 38);
+  width: calc(var(--u) * 30);
+  height: calc(var(--u) * 30);
   padding: 0;
-  border: 1px solid rgb(var(--accent-rgb) / 0.35);
+  border: 1px solid var(--bronze-lo);
   border-radius: 50%;
-  background: rgba(10, 18, 30, 0.6);
-  color: var(--text-muted);
-  opacity: 0.7;
+  background: #182521b3;
+  color: var(--muted);
+  opacity: 0.8;
   cursor: var(--cursor-pointer, pointer);
 }
 
 .main-menu__map-translate-btn:is(:hover, :focus-visible, [aria-expanded="true"]) {
   opacity: 1;
-  border-color: rgb(var(--accent-rgb) / 0.8);
-  color: var(--text-primary);
+  border-color: var(--bronze-hi);
+  color: var(--text-hi);
 }
 
 .main-menu__map-translate-btn svg {
-  width: calc(var(--u) * 22);
-  height: calc(var(--u) * 22);
+  width: calc(var(--u) * 18);
+  height: calc(var(--u) * 18);
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
@@ -699,14 +960,14 @@
   /* With the dropdown's own 4px, the list hangs six units under the glyph. */
   margin: calc(var(--u) * 6 - 4px) 0 0;
   box-sizing: border-box;
-  min-width: calc(var(--u) * 230);
-  max-height: calc(var(--u) * 430);
-  padding: calc(var(--u) * 6);
+  min-width: calc(var(--u) * 180);
+  max-height: calc(var(--u) * 330);
+  padding: calc(var(--u) * 5);
   overflow-y: auto;
-  border: 1px solid rgb(var(--accent-rgb) / 0.45);
-  border-radius: 6px;
-  background: rgb(12, 22, 34);
-  box-shadow: 0 calc(var(--u) * 12) calc(var(--u) * 28) rgba(0, 0, 0, 0.7);
+  border: 1px solid var(--bronze-lo);
+  border-radius: 3px;
+  background: var(--deep);
+  box-shadow: 0 calc(var(--u) * 10) calc(var(--u) * 22) #000b;
 }
 
 .main-menu__map-translate-list:popover-open {
@@ -718,24 +979,24 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: calc(var(--u) * 12);
-  padding: calc(var(--u) * 8) calc(var(--u) * 12);
+  gap: calc(var(--u) * 10);
+  padding: calc(var(--u) * 6) calc(var(--u) * 10);
   border: 0;
-  border-radius: 4px;
+  border-radius: 2px;
   background: none;
-  font: 700 calc(var(--u) * 19) / 1.2 var(--font-body);
-  color: var(--text-muted);
+  color: var(--muted);
+  font: 500 calc(var(--u) * 15) / 1.2 var(--font-body);
   text-align: left;
   cursor: var(--cursor-pointer, pointer);
 }
 
 .main-menu__map-translate-option:is(:hover, :focus-visible) {
-  background: rgb(var(--accent-rgb) / 0.18);
-  color: var(--text-primary);
+  background: #c9a26229;
+  color: var(--text-hi);
 }
 
 .main-menu__map-translate-option[aria-selected="true"] {
-  color: var(--text-primary);
+  color: var(--text-hi);
 }
 
 .main-menu__map-translate-option[aria-selected="true"]::after {
@@ -745,25 +1006,29 @@
 /* The original, set apart from the languages. */
 .main-menu__map-translate-option:last-of-type {
   margin-top: calc(var(--u) * 4);
-  border-top: 1px solid rgb(var(--accent-rgb) / 0.2);
-  border-radius: 0 0 4px 4px;
+  border-top: 1px solid #7a5f4070;
+  border-radius: 0 0 2px 2px;
 }
 
 .main-menu__map-translate-note {
   margin: 2px 4px 0;
   padding-top: calc(var(--u) * 6);
-  border-top: 1px solid rgb(var(--accent-rgb) / 0.25);
-  color: var(--text-muted);
-  font-size: calc(var(--u) * 11);
+  border-top: 1px solid #7a5f4070;
+  color: var(--muted);
+  font-size: calc(var(--u) * 12);
   font-style: italic;
 }
 
-.main-menu__map-desc {
-  margin: 0;
-  font: 400 calc(var(--u) * 20) / 1.4 var(--font-body);
-  color: var(--text-muted);
-  display: -webkit-box;
-  -webkit-line-clamp: 4;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+/* A window too narrow for three columns scrolls them one under another. */
+@media (max-width: 900px) {
+  .main-menu__map-body,
+  .main-menu__map-body:has(> .main-menu__map-rail[hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: max-content;
+    overflow-y: auto;
+  }
+
+  .main-menu__map-list-col {
+    height: 60vh;
+  }
 }

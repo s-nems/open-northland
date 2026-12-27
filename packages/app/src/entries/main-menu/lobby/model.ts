@@ -25,6 +25,7 @@ import {
   LOBBY_FOG_MODES,
   type LobbyFogModeName,
 } from '@open-northland/world/game/fog';
+import { initialMapOptions } from '@open-northland/world/game/match/map-options';
 import {
   customRuleParams,
   dayNightModeParam,
@@ -132,6 +133,42 @@ export function localLobbyOptions(params: URLSearchParams, mapTypes: readonly nu
   const multiplayer = isMultiplayerMapType(mapTypes);
   const options = initialLobbyOptions(params);
   return multiplayer ? options : { ...options, fog: CLASSIC_MAP_FOG[options.fog] };
+}
+
+/** What the player set up in the lobbies of one visit to the menu, by the id of the map played: leaving a
+ *  lobby keeps it for the way back in and for a start from the map list. */
+export interface LobbyMemory {
+  readonly rosters: Map<string, RosterState>;
+  /** The rules of a map without modes; a mode brings rules of its own. */
+  readonly options: Map<string, LobbyOptions>;
+}
+
+export function initialLobbyMemory(): LobbyMemory {
+  return { rosters: new Map(), options: new Map() };
+}
+
+/** Whether `item` starts from the map list: one person plays it as its author made it, so its lobby only
+ *  changes the settings. */
+export function startsFromList(item: MapSelectItem): boolean {
+  return item.kind === 'map' && !isMultiplayerMapType(item.types) && item.modes.length === 0;
+}
+
+/** The entry that starts `item` without opening its lobby: as the player left that, else as it opens. */
+export function listStartEntry(
+  item: MapSelectItem,
+  memory: LobbyMemory,
+  params: URLSearchParams,
+  seed: number,
+): string {
+  const options = memory.options.get(item.id) ?? localLobbyOptions(params, item.types);
+  const roster = memory.rosters.get(item.id) ?? initialLobbyState(item.players, item.types);
+  const start: LobbyOptions = {
+    ...options,
+    // The ore richness the lobby would start at, which the game menu counts as the map's standard.
+    oreYield: options.oreYield ?? mapOreYield(item.roomDefaults),
+    mapOptions: initialMapOptions(item.options, options.mapOptions),
+  };
+  return lobbyStartEntry(item.id, roster, item.players, start, seed);
 }
 
 /** A fresh lobby pre-seats the player in the first claimable listed slot; all-AI maps stay seatless. */

@@ -1,10 +1,10 @@
 @import "@open-northland/ui/theme.css";
 
-/* The bronze look the multiplayer, catalogue and campaign screens share: the HUD palette of theme.css
+/* The bronze look the New Game, lobby, multiplayer and catalogue screens share: the HUD palette of theme.css
    in place of the menu's accent, its own scale, and the head, buttons and panels in it. Loaded between
    menu.css, which it overrides, and the screens' sheets, which override it. */
 
-:is(.network-menu, .catalogue-screen, .campaign-screen) {
+:is(.network-menu, .catalogue-screen, .new-game) {
   --u-unscaled: clamp(1px, 100vh / 1440, 1.3px);
   /* The most a taller interface scale may raise the unit to. */
   --u-dense-cap: var(--u-dense-width-cap);
@@ -24,36 +24,37 @@
   font: calc(var(--u) * 17) / 1.4 var(--font-body);
 }
 
-:is(.network-menu, .catalogue-screen, .campaign-screen) *,
-:is(.network-menu, .catalogue-screen, .campaign-screen) *::before,
-:is(.network-menu, .catalogue-screen, .campaign-screen) *::after {
+:is(.network-menu, .catalogue-screen, .new-game) *,
+:is(.network-menu, .catalogue-screen, .new-game) *::before,
+:is(.network-menu, .catalogue-screen, .new-game) *::after {
   box-sizing: border-box;
 }
 
-.main-menu__screen:is(.network-menu, .catalogue-screen) {
+.main-menu__screen:is(.network-menu, .catalogue-screen, .new-game) {
   margin-inline: auto;
   padding: calc(var(--u) * 32);
   gap: calc(var(--u) * 20);
 }
 
-:is(.network-menu, .catalogue-screen) .main-menu__screen-head {
+:is(.network-menu, .catalogue-screen, .new-game) .main-menu__screen-head {
   flex-wrap: wrap;
   margin: 0;
   gap: calc(var(--u) * 24);
 }
 
-:is(.network-menu, .catalogue-screen) .main-menu__screen-title {
+:is(.network-menu, .catalogue-screen, .new-game) .main-menu__screen-title {
   font-size: calc(var(--u) * 30);
   line-height: 1.2;
 }
 
-:is(.network-menu, .catalogue-screen) .main-menu__back {
+:is(.network-menu, .catalogue-screen, .new-game) .main-menu__back {
   font: inherit;
   color: var(--muted);
   padding-block: calc(var(--u) * 10);
 }
 
-:is(.network-menu, .catalogue-screen) :is(.main-menu__primary, .main-menu__ghost, .network-room__button) {
+:is(.network-menu, .catalogue-screen, .new-game)
+  :is(.main-menu__primary, .main-menu__ghost, .network-room__button) {
   display: inline-flex;
   justify-content: center;
   align-items: center;
@@ -71,7 +72,7 @@
   transform: none;
 }
 
-:is(.network-menu, .catalogue-screen) :is(.main-menu__primary, .network-room__button--primary) {
+:is(.network-menu, .catalogue-screen, .new-game) :is(.main-menu__primary, .network-room__button--primary) {
   color: var(--ink);
   border-color: var(--bronze-hi);
   background: linear-gradient(var(--bronze-hi), var(--bronze));
@@ -86,9 +87,172 @@
   box-shadow: none;
 }
 
-:is(.network-menu, .catalogue-screen) button:where(:not(.on-hud *)):disabled {
+:is(.network-menu, .catalogue-screen, .new-game) button:where(:not(.on-hud *)):disabled {
   opacity: 0.45;
   cursor: var(--cursor-default, default);
+}
+
+/* ---- New Game and its lobby ---- */
+
+/* Drawn on a 1280x900 frame: a taller window enlarges it, a wider one gives the maps more columns. */
+.new-game {
+  --u-unscaled: min(100vh / 900, 100vw / 1280);
+  --u-dense-cap: calc(100vw / 1280);
+  --text-label: var(--muted);
+}
+
+.main-menu__screen.new-game {
+  width: min(100%, calc(var(--u) * 2200));
+  padding: calc(var(--u) * 26) calc(var(--u) * 44) calc(var(--u) * 30);
+}
+
+.new-game .main-menu__screen-head {
+  flex: none;
+  align-items: center;
+  min-height: calc(var(--u) * 44);
+}
+
+.new-game .main-menu__screen-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.new-game .main-menu__back:is(:hover, :focus-visible) {
+  color: var(--bronze-hi);
+}
+
+.new-game .main-menu__primary {
+  min-height: calc(var(--u) * 52);
+  font-size: calc(var(--u) * 20);
+}
+
+.new-game :is(.main-menu__primary, .main-menu__ghost):is(:hover, :focus-visible):not(:disabled) {
+  border-color: var(--bronze-hi);
+  filter: brightness(1.1);
+  transform: none;
+  box-shadow: none;
+}
+
+.new-game :is(.main-menu__primary, .main-menu__ghost, .main-menu__seg-btn):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.new-game .main-menu__seg {
+  border: 1px solid var(--bronze-lo);
+  border-radius: 3px;
+  background: var(--deep);
+}
+
+.new-game .main-menu__seg-btn {
+  padding: calc(var(--u) * 6) calc(var(--u) * 12);
+  font: 500 calc(var(--u) * 15) / 1.25 var(--font-body);
+  color: var(--muted);
+  text-align: center;
+}
+
+.new-game .main-menu__seg-btn.is-active {
+  background: var(--bronze);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.new-game .main-menu__dropdown-btn {
+  min-width: 0;
+  min-height: calc(var(--u) * 36);
+  padding: calc(var(--u) * 6) calc(var(--u) * 32) calc(var(--u) * 6) calc(var(--u) * 12);
+  border: 1px solid var(--wood-hi);
+  border-radius: 3px;
+  background: var(--deep);
+  font: 500 calc(var(--u) * 16) / 1.2 var(--font-body);
+}
+
+.new-game .main-menu__dropdown-btn::after {
+  right: calc(var(--u) * 13);
+  width: calc(var(--u) * 7);
+  height: calc(var(--u) * 7);
+}
+
+.new-game .main-menu__dropdown-list {
+  border: 1px solid var(--bronze-lo);
+  border-radius: 3px;
+  background: var(--deep);
+}
+
+.new-game .main-menu__dropdown-option {
+  padding: calc(var(--u) * 7) calc(var(--u) * 10);
+  font: 500 calc(var(--u) * 16) / 1.2 var(--font-body);
+}
+
+.new-game .main-menu__dropdown-option[aria-selected="true"] {
+  color: var(--ink);
+}
+
+.new-game .main-menu__toggle {
+  width: calc(var(--u) * 46);
+  height: calc(var(--u) * 24);
+}
+
+.new-game .main-menu__toggle::after {
+  left: calc(var(--u) * 3);
+  top: calc(var(--u) * 3);
+  width: calc(var(--u) * 18);
+  height: calc(var(--u) * 18);
+}
+
+.new-game .main-menu__toggle.is-on::after {
+  left: calc(var(--u) * 25);
+}
+
+.new-game .main-menu__tip-host[data-tip]::after {
+  padding: calc(var(--u) * 8) calc(var(--u) * 12);
+  border: 1px solid var(--bronze-lo);
+  border-radius: 3px;
+  background: var(--deep);
+  font-size: calc(var(--u) * 15);
+}
+
+/* A line that folds the less used part of a list. */
+.main-menu__fold {
+  all: unset;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 6);
+  padding: calc(var(--u) * 5) calc(var(--u) * 2);
+  color: var(--muted);
+  font: 500 calc(var(--u) * 16) / 1.25 var(--font-body);
+  cursor: var(--cursor-pointer, pointer);
+}
+
+.main-menu__fold::before {
+  content: "";
+  flex: none;
+  width: calc(var(--u) * 6);
+  height: calc(var(--u) * 6);
+  margin-inline: calc(var(--u) * 2) calc(var(--u) * 4);
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  rotate: -45deg;
+  transition: rotate 150ms ease-out;
+}
+
+.main-menu__fold[aria-expanded="true"]::before {
+  rotate: 45deg;
+}
+
+.main-menu__fold:is(:hover, :focus-visible) {
+  color: var(--bronze-hi);
+}
+
+.main-menu__fold:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.main-menu__fold[hidden] {
+  display: none;
 }
 
 /* A panel: deep green, a bronze line and an inset rule. */
@@ -100,7 +264,9 @@
 .network-hall__card,
 .catalogue-detail,
 .catalogue-installed,
-.campaign-screen__side {
+.main-menu__map-card,
+.campaign-screen__side,
+.main-menu__lobby-side {
   border: 1px solid var(--bronze-lo);
   border-radius: 4px;
   background: linear-gradient(135deg, #273832f5, #182521fa);

@@ -37,6 +37,7 @@ import { menuSettings, onSettingsChange } from '../settings/state.js';
 import { campaignMap } from './map.js';
 import {
   campaignFilms,
+  campaignPassed,
   campaignResetQuestion,
   forgetRevealedRoutes,
   initialCampaign,
@@ -90,6 +91,15 @@ function takeRequestedCampaign(): string | null {
   return requested;
 }
 
+/** How many of the campaign's missions are passed; none where the storage cannot be read. */
+function passedMissions(campaign: Campaign, storage: ProgressStorage): number {
+  try {
+    return campaignPassed(campaign, readCampaignProgress(campaign, storage));
+  } catch {
+    return 0;
+  }
+}
+
 /** Where focus sat in the tab, by what it names rather than by node, so a re-render can put it back. */
 type FocusPlace = { readonly selector: string; readonly index: number };
 
@@ -109,11 +119,17 @@ function restoreFocus(section: HTMLElement, place: FocusPlace | undefined): void
   section.querySelectorAll<HTMLElement>(place.selector)[place.index]?.focus();
 }
 
-/** The campaign's title artwork, or its localized title where there is none or it fails to load. */
-function campaignTab(campaign: Campaign, language: MapTextLanguage): HTMLButtonElement {
+/** The campaign's title artwork, or its localized title where there is none or it fails to load, over its own
+ *  map; the line at its foot is how far the player has come. */
+function campaignTab(campaign: Campaign, language: MapTextLanguage, passed: number): HTMLButtonElement {
   const title = localizedText(campaign.title, language);
   const button = node('button', 'campaign-screen__campaign');
   button.type = 'button';
+  button.style.setProperty('--art', `url("${contentUrl(campaign.background)}")`);
+  const total = campaign.stages.length;
+  button.style.setProperty('--passed', String(passed / total));
+  button.classList.toggle('is-completed', passed === total);
+  button.title = `${messages().campaign.missions}: ${passed}/${total}`;
   const text = (): HTMLElement => node('span', 'campaign-screen__campaign-title', title);
   const url = campaignLogo(campaign, language);
   if (url === undefined) {
@@ -186,7 +202,8 @@ export function campaignTabBody(launch: LaunchEntry, silenceMusic: MusicSilencer
     standardOreYield: () => CAMPAIGN_ORE_YIELD,
     onChange: () => rememberCampaignRules(storage, rules),
   });
-  // The selected mission's own options, which its map's index row lists, and what was picked per mission.
+  // The selected mission's text and own options, which its map's index row lists, and what was picked per
+  // mission.
   let listed: readonly MapsIndexEntry[] = [];
   const picked = new Map<string, MapOptionChoices>();
   const missionOptions = mapOptionsPanel((choices) => {
@@ -194,19 +211,21 @@ export function campaignTabBody(launch: LaunchEntry, silenceMusic: MusicSilencer
   });
   // One item per mission, so showing a mission again leaves its dropdowns as they stand.
   const items = new Map<string, MapSelectItem>();
-  const optionsOf = (mapId: string | undefined): MapSelectItem | null => {
+  const itemOf = (mapId: string | undefined): MapSelectItem | null => {
     const entry = listed.find(({ id }) => id === mapId);
     if (entry === undefined || current === undefined) return null;
     const item = items.get(entry.id) ?? mapItem(entry, campaignLanguage(current, currentLocale()));
     items.set(entry.id, item);
     return item;
   };
-  const showOptions = (): void =>
-    missionOptions.update(
-      optionsOf(selected),
-      selected === undefined ? undefined : picked.get(selected),
-      busy,
-    );
+  const missionTitle = node('h2', 'campaign-screen__mission-name');
+  const missionText = node('p', 'campaign-screen__mission-text');
+  /** What the selected mission's map says of itself, once the index has answered. */
+  const showMission = (): void => {
+    const item = itemOf(selected);
+    missionText.textContent = item?.description?.text ?? '';
+    missionOptions.update(item, selected === undefined ? undefined : picked.get(selected), busy);
+  };
 
   const setBusy = (next: boolean): void => {
     busy = next;
@@ -216,7 +235,8 @@ export function campaignTabBody(launch: LaunchEntry, silenceMusic: MusicSilencer
   const renderTabs = (): void => {
     tabs.replaceChildren(
       ...campaigns.map((campaign) => {
-        const tab = campaignTab(campaign, campaignLanguage(campaign, currentLocale()));
+        const passed = passedMissions(campaign, progressStorage);
+        const tab = campaignTab(campaign, campaignLanguage(campaign, currentLocale()), passed);
         tab.setAttribute('aria-pressed', String(campaign === current));
         tab.addEventListener('click', () => {
           if (campaign === current) return;
@@ -251,39 +271,37 @@ export function campaignTabBody(launch: LaunchEntry, silenceMusic: MusicSilencer
     if (reveal !== undefined) rememberRevealedRoute(storage, campaign, reveal);
 
     const map = campaignMap(campaign, stages, language, reveal, body, (mapId) => choose(mapId));
-    const aside = node('div', 'campaign-screen__aside');
     const { intro, finale } = campaignFilms(campaign, language, progress);
     const films = [
       ...(intro === undefined ? [] : [{ label: copy.watchIntro, movie: intro }]),
       ...(finale === undefined ? [] : [{ label: copy.watchFinale, movie: finale }]),
     ];
-    if (films.length > 0) {
-      const row = node('div', 'campaign-screen__films');
-      for (const { label, movie } of films) {
-        const button = node('button', 'campaign-screen__film', label);
-        button.type = 'button';
-        button.addEventListener('click', () => {
-          if (busy || asking) return;
-          setBusy(true);
-          void playFilm({
-            ...campaignFilm(movie, mapTextLanguage(currentLocale())),
-            host: { kind: 'page', scale: menuHudScale() },
-            size: 'full',
-            title: localizedText(campaign.title, language),
-            sound: filmSoundSource({ current: menuSettings, onChange: onSettingsChange }),
-            silenceMusic,
-            signal: scope.signal,
-          }).then(() => {
-            if (scope.signal.aborted) return;
-            setBusy(false);
-            start.disabled = selected === undefined;
-          });
+    // The quiet ways off the mission stand under the map, far from its start.
+    const foot = node('div', 'campaign-screen__foot');
+    for (const { label, movie } of films) {
+      const button = node('button', 'campaign-screen__film', label);
+      button.type = 'button';
+      button.addEventListener('click', () => {
+        if (busy || asking) return;
+        setBusy(true);
+        void playFilm({
+          ...campaignFilm(movie, mapTextLanguage(currentLocale())),
+          host: { kind: 'page', scale: menuHudScale() },
+          size: 'full',
+          title: localizedText(campaign.title, language),
+          sound: filmSoundSource({ current: menuSettings, onChange: onSettingsChange }),
+          silenceMusic,
+          signal: scope.signal,
+        }).then(() => {
+          if (scope.signal.aborted) return;
+          setBusy(false);
+          start.disabled = selected === undefined;
         });
-        row.append(button);
-      }
-      aside.append(row);
+      });
+      foot.append(button);
     }
     const side = node('aside', 'campaign-screen__side');
+    const scroll = node('div', 'campaign-screen__side-scroll');
     const heading = node('h2', 'campaign-screen__side-title', copy.missions);
     heading.id = 'campaign-screen-missions';
     const list = node('ol', 'campaign-screen__missions');
@@ -314,7 +332,7 @@ export function campaignTabBody(launch: LaunchEntry, silenceMusic: MusicSilencer
       const mapId = selected;
       if (mapId === undefined || busy || asking) return;
       const chosen = launchTribe(tribe);
-      const options = initialMapOptions(optionsOf(mapId)?.options ?? [], picked.get(mapId));
+      const options = initialMapOptions(itemOf(mapId)?.options ?? [], picked.get(mapId));
       launch(
         missionTargetSearch(
           campaignMissionQuery({
@@ -328,11 +346,14 @@ export function campaignTabBody(launch: LaunchEntry, silenceMusic: MusicSilencer
       );
     });
 
-    side.append(heading, list, missionOptions.root, rulesCard.element, start);
-    aside.append(side);
+    scroll.append(heading, list, missionTitle, missionText, missionOptions.root, tribeChoice.root);
+    const launchFoot = node('div', 'campaign-screen__launch');
+    launchFoot.append(rulesCard.element, start);
+    side.append(scroll, launchFoot);
     const mapColumn = node('div', 'campaign-screen__map-column');
-    mapColumn.append(map.root, tribeChoice.root);
-    const asideFoot = node('div', 'campaign-screen__aside-foot');
+    const mapSpace = node('div', 'campaign-screen__map-space');
+    mapSpace.append(map.root);
+    mapColumn.append(mapSpace, foot);
 
     if (readable && hasCampaignProgress(campaign, progress)) {
       const reset = node('button', 'campaign-screen__reset', copy.reset);
@@ -359,7 +380,7 @@ export function campaignTabBody(launch: LaunchEntry, silenceMusic: MusicSilencer
           body.querySelector<HTMLElement>('.campaign-screen__mission[aria-pressed="true"]')?.focus();
         });
       });
-      asideFoot.append(reset);
+      foot.append(reset);
     }
 
     if (readable && canSkipCampaignStage(campaign, progress)) {
@@ -393,14 +414,15 @@ export function campaignTabBody(launch: LaunchEntry, silenceMusic: MusicSilencer
           body.querySelector<HTMLElement>('.campaign-screen__mission[aria-pressed="true"]')?.focus();
         });
       });
-      asideFoot.append(skip);
+      foot.append(skip);
     }
 
-    // Scrolls the list alone, so a long campaign keeps the chosen row in sight without moving the screen.
+    // Scrolls the panel alone, so a long campaign keeps the chosen row in sight without moving the screen.
     const keepInView = (item: HTMLElement): void => {
       const bottom = item.offsetTop + item.offsetHeight;
-      if (item.offsetTop < list.scrollTop) list.scrollTop = item.offsetTop;
-      else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+      if (item.offsetTop < scroll.scrollTop) scroll.scrollTop = item.offsetTop;
+      else if (bottom > scroll.scrollTop + scroll.clientHeight)
+        scroll.scrollTop = bottom - scroll.clientHeight;
     };
     const choose = (mapId: string): void => {
       selected = mapId;
@@ -410,12 +432,11 @@ export function campaignTabBody(launch: LaunchEntry, silenceMusic: MusicSilencer
         if (id === mapId && row.parentElement !== null) keepInView(row.parentElement);
       }
       start.disabled = busy;
-      showOptions();
+      const chosen = stages.find(({ stage }) => stage.mapId === mapId);
+      missionTitle.textContent = chosen === undefined ? '' : localizedText(chosen.stage.title, language);
+      showMission();
     };
-    aside.append(asideFoot);
-    const stage = node('div', 'campaign-screen__stage');
-    stage.append(mapColumn, aside);
-    body.replaceChildren(stage);
+    body.replaceChildren(mapColumn, side);
     if (selected !== undefined) choose(selected);
     else start.disabled = true;
   };
@@ -423,7 +444,7 @@ export function campaignTabBody(launch: LaunchEntry, silenceMusic: MusicSilencer
   void loadMapList().then((maps) => {
     if (scope.signal.aborted) return;
     listed = maps;
-    showOptions();
+    showMission();
   });
   void loadCampaigns()
     .then((loaded) => {

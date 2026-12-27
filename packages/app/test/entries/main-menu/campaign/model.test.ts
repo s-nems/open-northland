@@ -8,6 +8,7 @@ import {
 } from '../../../../src/campaign/progress.js';
 import {
   campaignFilms,
+  campaignPassed,
   forgetRevealedRoutes,
   initialCampaign,
   readRevealedRoutes,
@@ -27,6 +28,14 @@ describe('campaign screen stages', () => {
         ({ number }) => number,
       ),
     ).toEqual([1, 2]);
+  });
+
+  it('counts the missions behind the player, the newest open one among them only once completed', () => {
+    const campaign = campaignFixture();
+    const passed = (unlocked: readonly string[], completed: boolean): number =>
+      campaignPassed(campaign, { unlocked, completed });
+    expect([passed(['first'], false), passed(['first', 'second'], false)]).toEqual([0, 1]);
+    expect(passed(['first', 'second'], true)).toBe(campaign.stages.length);
   });
 });
 

@@ -56,7 +56,6 @@ export const itSurfaces = {
     mapSelect: {
       searchPlaceholder: 'Cerca mappe…',
       filters: {
-        all: 'Tutte',
         campaign: 'Campagna',
         tutorial: 'Tutorial',
         free: 'Partita libera',
@@ -89,11 +88,6 @@ export const itSurfaces = {
         few: '{count} scene',
         many: '{count} scene',
       },
-      countLine: '{maps} · scorri o cerca',
-      tutorialCountLine: '{maps} · impara con i tuoi tempi',
-      tutorialIntroTitle: 'Non hai mai giocato?',
-      tutorialIntroBody:
-        'Inizia dalla lezione 1 e prosegui in ordine. Ogni mappa insegna un gruppo di regole.',
       tutorialRecommended: 'Inizia da qui',
       tutorialStep: 'lezione {step}',
       narrated: 'Briefing narrato: {languages}',
@@ -102,6 +96,8 @@ export const itSurfaces = {
       modeTag: 'Tipo di partita: {mode}',
       modeTags: 'Tipi di partita: {modes}',
       versionChanged: '{label} + modifiche',
+      moreFilters: 'Altri filtri',
+      mapTribes: 'Sulla mappa',
       traitCaptions: {
         players: 'Giocatori',
         lineup: 'Schieramento',
@@ -111,9 +107,7 @@ export const itSurfaces = {
         resources: 'Risorse',
         terrain: 'Terreno',
         nation: 'Nazione consigliata',
-        year: 'Anno',
       },
-      traitAny: 'Qualsiasi',
       traits: {
         style: {
           story: 'storia',
@@ -178,23 +172,18 @@ export const itSurfaces = {
       run: 'Avvia',
     },
     lobby: {
-      kicker: 'Partita locale',
-      slotHeader: 'Posto',
-      controlHeader: 'Controllo',
       playerSlotLabel: 'Giocatore {n}',
       freeSlot: 'Posto libero',
       human: 'Umano',
-      scenarioControl: 'IA della mappa, riservato',
       vacantMapAi: 'IA della mappa',
       vacantComputer: 'Computer',
       vacantIdle: 'Inattivo',
       vacantAbsent: 'Nessuno',
       vacantToggleTitle:
         "«IA della mappa» segue le impostazioni dell'autore della mappa; «Computer» attiva tutti i moduli IA disponibili; «Inattivo» lascia il posto senza controllo IA. «Nessuno» toglie le unità e gli edifici iniziali del giocatore.",
+      setEveryone: 'Imposta tutti',
+      mapTribes: 'Tribù della mappa: {count}',
       sit: 'Siediti qui',
-      footnote:
-        'La mappa stabilisce i posti: non se ne possono aggiungere né togliere. Puoi spostarti sedendoti in un posto libero.',
-      watchTitle: 'In osservazione',
       choose: 'Seleziona',
       observerName: 'Spettatore',
       observerDetail: 'Guarda la partita: esamina qualsiasi unità o edificio, ma senza dare ordini',
@@ -204,8 +193,6 @@ export const itSurfaces = {
       teamColourTaken: 'preso dal giocatore {seat}',
       tribe: 'Tribù',
       difficultyHeader: 'Livello',
-      difficultyTitle:
-        'Quanto gioca bene il computer in questo posto: Facile e Medio costruiscono più lentamente, hanno meno figli e smettono prima di espandersi; Difficile è la strategia completa.',
       difficulty: { easy: 'Facile', medium: 'Medio', hard: 'Difficile' },
       tribeMapDefault: 'predefinita della mappa',
       tribeMapChoice: 'La mappa consiglia: {tribe}',

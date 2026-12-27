@@ -1,114 +1,229 @@
-/* Lobby. Shared tokens and controls live in menu.css; the map details card in
-   the side column is styled in map-select.css (its shared-component home). */
-
-/* The side column cannot scroll its Start button into view, so the unit also yields to the window's
-   height; the slot grid beside that column needs a frame 1840 design px wide. */
-.main-menu__screen.main-menu__lobby {
-  --u-lobby-height: 1080;
-  --u: min(calc(var(--u-base) * 0.8), calc(100vw / 1840), calc(100vh / var(--u-lobby-height)));
-}
-
-/* The game type and the peace choice make the options card taller. */
-.main-menu__screen.main-menu__lobby.has-match-options {
-  --u-lobby-height: 1300;
-}
-
-.main-menu__kicker {
-  margin-left: auto;
-  align-self: center;
-  font: 500 calc(var(--u) * 22) / 1 var(--font-body);
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: var(--text-label);
-}
+/* The lobby in the look of bronze.css: the seats, and the panel with the map, its rules and Start. The map
+   details card on the panel is styled in map-select.css (its shared-component home). */
 
 .main-menu__lobby-body {
   flex: 1;
-  display: flex;
-  gap: calc(var(--u) * 56);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(var(--u) * 416);
+  gap: calc(var(--u) * 26);
   min-height: 0;
 }
 
 .main-menu__lobby-main {
-  flex: 1;
   min-width: 0;
   min-height: 0;
+  padding: 2px calc(var(--u) * 10) calc(var(--u) * 8) 2px;
   overflow-y: auto;
+  scrollbar-color: var(--wood-hi) transparent;
+  scrollbar-width: thin;
+}
+
+.main-menu__lobby-main > [hidden] {
+  display: none;
+}
+
+.main-menu__lobby-bar {
   display: flex;
-  flex-direction: column;
-  gap: calc(var(--u) * 16);
-  padding-right: calc(var(--u) * 12);
-}
-
-/* The same always-visible rail as the map list (see map-select.css for the Chromium/Firefox
- * split rationale); big rosters plus the spectator section overflow at the design height. */
-@supports (-moz-appearance: none) {
-  .main-menu__lobby-main {
-    scrollbar-width: thin;
-    scrollbar-color: rgb(var(--accent-rgb) / 0.65) rgb(var(--accent-rgb) / 0.18);
-  }
-}
-
-.main-menu__lobby-main::-webkit-scrollbar {
-  width: 8px;
-}
-
-.main-menu__lobby-main::-webkit-scrollbar-track {
-  border-radius: 4px;
-  background: rgb(var(--accent-rgb) / 0.18);
-}
-
-.main-menu__lobby-main::-webkit-scrollbar-thumb {
-  border-radius: 4px;
-  background: rgb(var(--accent-rgb) / 0.65);
-}
-
-/* Header row and slot rows share one grid: chip | name | civilization | control | level | action. The
-   controls keep their own width at the start of their column instead of stretching across it. */
-.main-menu__lobby-cols,
-.main-menu__lobby-row {
-  display: grid;
-  grid-template-columns:
-    calc(var(--u) * 56)
-    minmax(0, 1fr)
-    calc(var(--u) * 72)
-    calc(var(--u) * 330)
-    calc(var(--u) * 300)
-    calc(var(--u) * 72);
-  gap: calc(var(--u) * 24);
   align-items: center;
-  justify-items: start;
+  gap: calc(var(--u) * 14);
+  min-height: calc(var(--u) * 42);
+  margin-bottom: calc(var(--u) * 10);
 }
 
-.main-menu__lobby-cols {
-  padding: 0 calc(var(--u) * 26);
-  font: 500 calc(var(--u) * 19) / 1 var(--font-body);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: rgba(143, 184, 173, 0.7);
+.main-menu__lobby-heading {
+  flex: 1;
+  margin: 0;
+  color: var(--text-hi);
+  font: 700 calc(var(--u) * 20) / 1.2 var(--font-title);
+}
+
+.main-menu__lobby-everyone .main-menu__dropdown-btn {
+  width: auto;
 }
 
 .main-menu__lobby-list {
   display: flex;
   flex-direction: column;
-  gap: calc(var(--u) * 16);
+  gap: calc(var(--u) * 8);
 }
 
+/* A seat: its colour, its name, its people, who plays it, and the way into it. */
 .main-menu__lobby-row {
-  padding: calc(var(--u) * 20) calc(var(--u) * 26);
-  border: 2px solid rgb(var(--accent-rgb) / 0.2);
-  border-radius: 8px;
-  background: rgba(16, 29, 44, 0.4);
+  display: grid;
+  grid-template-columns:
+    calc(var(--u) * 36)
+    minmax(0, 1fr)
+    calc(var(--u) * 46)
+    calc(var(--u) * 220)
+    calc(var(--u) * 132);
+  gap: calc(var(--u) * 14);
+  align-items: center;
+  min-height: calc(var(--u) * 62);
+  padding: calc(var(--u) * 7) calc(var(--u) * 14);
+  border: 1px solid var(--wood-hi);
+  border-radius: 4px;
+  background: linear-gradient(135deg, #273832f5, #182521fa);
 }
 
 .main-menu__lobby-row.is-yours {
-  border-color: rgb(var(--accent-rgb) / 0.4);
-  background: rgba(20, 38, 54, 0.75);
+  border-color: var(--bronze);
+  box-shadow: inset 3px 0 var(--bronze-hi);
 }
 
 .main-menu__lobby-row.is-scenario {
-  border-color: rgb(var(--accent-rgb) / 0.12);
-  opacity: 0.75;
+  background: #182521b3;
+}
+
+.main-menu__lobby-label {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 3);
+  min-width: 0;
+}
+
+.main-menu__lobby-name {
+  overflow: hidden;
+  color: var(--text-hi);
+  font: 700 calc(var(--u) * 18) / 1.2 var(--font-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.main-menu__lobby-row.is-yours .main-menu__lobby-name {
+  color: var(--bronze-hi);
+}
+
+.main-menu__lobby-sub {
+  color: var(--muted);
+  font: 400 calc(var(--u) * 15) / 1.2 var(--font-body);
+}
+
+.main-menu__lobby-sub:empty {
+  display: none;
+}
+
+.main-menu__lobby-control .main-menu__dropdown-btn {
+  width: 100%;
+}
+
+/* A seat nothing is chosen for says who plays it where the others offer the choice. */
+.main-menu__lobby-human,
+.main-menu__lobby-locked {
+  padding-inline: calc(var(--u) * 13);
+  color: var(--muted);
+  font: 500 calc(var(--u) * 16) / 1.2 var(--font-body);
+}
+
+.main-menu__lobby-human {
+  color: var(--bronze-hi);
+  font-weight: 700;
+}
+
+.new-game .main-menu__lobby-sit {
+  width: 100%;
+  min-height: calc(var(--u) * 36);
+  padding: calc(var(--u) * 5) calc(var(--u) * 8);
+  font-size: calc(var(--u) * 15);
+}
+
+.new-game .main-menu__lobby-chip {
+  width: calc(var(--u) * 34);
+  height: calc(var(--u) * 34);
+  border-radius: 4px;
+  font-size: calc(var(--u) * 17);
+}
+
+.new-game .main-menu__lobby-chip:focus-visible,
+.new-game .main-menu__lobby-swatch:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.new-game .main-menu__lobby-picker {
+  padding: calc(var(--u) * 2) calc(var(--u) * 14) calc(var(--u) * 6);
+}
+
+.new-game .main-menu__lobby-swatch {
+  width: calc(var(--u) * 28);
+  height: calc(var(--u) * 28);
+  border-radius: 4px;
+}
+
+.main-menu__lobby-row .lobby-tribe__label {
+  display: none;
+}
+
+.new-game .lobby-tribe__button {
+  border: 1px solid var(--wood-hi);
+  border-radius: 4px;
+  background: var(--deep);
+}
+
+.new-game .lobby-tribe__button:is(:hover, :focus-visible, [aria-expanded="true"]):not(:disabled) {
+  border-color: var(--bronze-hi);
+}
+
+.new-game .lobby-tribe__button .lobby-tribe__emblem {
+  width: calc(var(--u) * 38);
+  height: calc(var(--u) * 38);
+}
+
+.new-game .lobby-tribe__menu {
+  border: 1px solid var(--bronze-lo);
+  background: var(--deep);
+}
+
+.new-game .lobby-tribe__option .lobby-tribe__emblem {
+  width: calc(var(--u) * 44);
+  height: calc(var(--u) * 44);
+}
+
+.new-game .lobby-tribe__name {
+  font-size: calc(var(--u) * 17);
+}
+
+.new-game .lobby-tribe__note {
+  font-size: calc(var(--u) * 13);
+}
+
+.new-game .lineup-title {
+  margin-block: calc(var(--u) * 10) 0;
+  color: var(--bronze);
+  font: 700 calc(var(--u) * 16) / 1.2 var(--font-caps);
+  letter-spacing: 0.05em;
+  text-transform: none;
+}
+
+.new-game .lineup-title:first-child {
+  margin-top: 0;
+}
+
+/* The map's own seats, folded behind their colours. */
+.main-menu__lobby-tribes {
+  margin-top: calc(var(--u) * 12);
+}
+
+.main-menu__lobby-tribe-dot {
+  width: calc(var(--u) * 12);
+  height: calc(var(--u) * 12);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #0009;
+}
+
+.main-menu__lobby-tribe-dot:first-of-type {
+  margin-left: calc(var(--u) * 6);
+}
+
+.main-menu__lobby-tribes + .main-menu__lobby-list {
+  margin-top: calc(var(--u) * 6);
+}
+
+.new-game .main-menu__lobby-observer {
+  margin-top: calc(var(--u) * 12);
+  padding: calc(var(--u) * 10) calc(var(--u) * 14);
+  border: 1px solid var(--wood-hi);
+  border-radius: 4px;
+  background: #182521b3;
 }
 
 /* The team-colour chip doubles as the picker trigger; the number keeps slots addressable. */
@@ -131,48 +246,11 @@
   cursor: var(--cursor-default, default);
 }
 
-.main-menu__lobby-row.is-yours .main-menu__lobby-chip {
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.2);
-}
-
-.main-menu__lobby-label {
-  justify-self: stretch;
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--u) * 6);
-  min-width: 0;
-}
-
-.main-menu__lobby-name {
-  font: 700 calc(var(--u) * 27) / 1 var(--font-body);
-  color: var(--text-body);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.main-menu__lobby-row.is-yours .main-menu__lobby-name {
-  color: var(--text-primary);
-}
-
-.main-menu__lobby-sub:empty {
-  display: none;
-}
-
-.main-menu__lobby-sub {
-  font: 400 calc(var(--u) * 20) / 1 var(--font-body);
-  color: rgba(143, 184, 173, 0.75);
-}
-
 /* A seat's civilization picker, shared with the network room: a button showing the chosen people's
    headquarters, opening a list of all of them. The map's own carries a star. */
 .lobby-tribe {
   position: relative;
   min-width: 0;
-}
-
-.main-menu__lobby-row .lobby-tribe__label {
-  display: none;
 }
 
 .lobby-tribe__button {
@@ -299,76 +377,6 @@
   color: var(--text-primary);
 }
 
-/* Control cell states: your static "Human", a locked scenario seat, or the vacant-mode segment. */
-.main-menu__lobby-human,
-.main-menu__lobby-locked {
-  box-sizing: border-box;
-  text-align: center;
-  padding: calc(var(--u) * 12) calc(var(--u) * 28);
-  border: 2px solid rgb(var(--accent-rgb) / 0.5);
-  border-radius: 6px;
-  font: 500 calc(var(--u) * 23) / 1 var(--font-body);
-  color: var(--accent-bright);
-}
-
-.main-menu__lobby-locked {
-  border-color: rgb(var(--accent-rgb) / 0.15);
-  color: rgba(143, 184, 173, 0.6);
-}
-
-.main-menu__lobby-vacant:has(> :nth-child(4)) {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  box-sizing: border-box;
-  width: 100%;
-}
-
-.main-menu__lobby-vacant .main-menu__seg-btn {
-  text-align: center;
-  padding: calc(var(--u) * 12) calc(var(--u) * 18);
-}
-
-.main-menu__lobby-sit {
-  all: unset;
-  box-sizing: border-box;
-  cursor: var(--cursor-pointer, pointer);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: calc(var(--u) * 72);
-  height: calc(var(--u) * 72);
-  padding: calc(var(--u) * 4);
-  text-align: center;
-  border: 2px dashed rgb(var(--accent-rgb) / 0.35);
-  border-radius: 6px;
-  font: 500 calc(var(--u) * 19) / 1.1 var(--font-body);
-  color: var(--text-body);
-  transition:
-    color 150ms ease-out,
-    border-color 150ms ease-out;
-}
-
-.main-menu__lobby-sit:hover:not(:disabled),
-.main-menu__lobby-sit:focus-visible:not(:disabled) {
-  border-style: solid;
-  border-color: var(--accent);
-  color: var(--accent-bright);
-}
-
-.main-menu__lobby-sit.is-watch {
-  width: auto;
-  height: auto;
-  flex: none;
-  padding: calc(var(--u) * 12) calc(var(--u) * 28);
-}
-
-.main-menu__lobby-sit:disabled {
-  cursor: var(--cursor-default, default);
-  border-style: solid;
-  border-color: rgb(var(--accent-rgb) / 0.5);
-  color: var(--accent-bright);
-}
-
 .main-menu__lobby-picker {
   display: flex;
   flex-wrap: wrap;
@@ -415,118 +423,73 @@
   opacity: 0.4;
 }
 
-.main-menu__lobby-footnote {
-  font: 400 calc(var(--u) * 20) / 1.5 var(--font-body);
-  color: rgba(180, 205, 200, 0.6);
-  padding-top: calc(var(--u) * 6);
-}
-
-/* Spectator modes: session kinds, not map slots, so they sit apart under their own eyebrow. */
-.main-menu__lobby-watch {
-  margin-top: calc(var(--u) * 18);
-  padding-top: calc(var(--u) * 22);
-  border-top: 1px solid rgb(var(--accent-rgb) / 0.15);
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--u) * 12);
-}
-
-.main-menu__lobby-watch-title {
-  font: 500 calc(var(--u) * 19) / 1 var(--font-body);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: rgba(143, 184, 173, 0.7);
-}
-
-.main-menu__lobby-watch-list {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--u) * 12);
-}
-
-.main-menu__watch-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: calc(var(--u) * 24);
-  padding: calc(var(--u) * 14) calc(var(--u) * 26);
-  border: 1px dashed rgb(var(--accent-rgb) / 0.25);
-  border-radius: 8px;
-  background: rgba(16, 29, 44, 0.25);
-}
-
-.main-menu__watch-row.is-active {
-  border-style: solid;
-  border-color: rgb(var(--accent-rgb) / 0.5);
-  background: rgba(20, 38, 54, 0.6);
-}
-
-.main-menu__watch-name {
-  font: 700 calc(var(--u) * 23) / 1 var(--font-body);
-  color: var(--text-body);
-}
-
-/* ---- Side column: the shared map card, then game options and Start pinned to the bottom ---- */
+/* ---- The panel: the map and its rules scroll, Start stays under them ---- */
 
 .main-menu__lobby-side {
-  width: calc(var(--u) * 420);
-  flex: none;
-  min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: calc(var(--u) * 22);
-}
-
-/* The card centers itself in map select's tall column; here it hugs the top and goes compact
- * (design 4b: preview, name, meta, change link), or the options card below would not fit the
- * design height - the slot list already shows every seat and tribe. */
-.main-menu__lobby-side .main-menu__map-card {
-  margin: 0;
-  flex: 0 1 auto;
   min-height: 0;
+  overflow: hidden;
 }
 
-.main-menu__lobby-side .main-menu__map-seats,
-.main-menu__lobby-side .main-menu__map-desc {
-  display: none;
+.main-menu__lobby-side-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-color: var(--wood-hi) transparent;
+  scrollbar-width: thin;
+}
+
+.main-menu__lobby-side .main-menu__map-card {
+  border: 0;
+  background: none;
+  box-shadow: none;
 }
 
 .main-menu__lobby-side .main-menu__map-preview {
-  min-height: calc(var(--u) * 160);
+  height: calc(var(--u) * 190);
 }
 
-.main-menu__lobby-side .main-menu__map-preview img {
-  height: calc(var(--u) * 260);
+/* The screen's own title and the seats beside the panel say these already. */
+.main-menu__lobby-side
+  :is(.main-menu__map-name, .main-menu__map-desc, .main-menu__map-tribes, .main-menu__map-facts),
+.main-menu__lobby-side.has-mode-panel .main-menu__map-mode-tag {
+  display: none;
+}
+
+.main-menu__lobby-side .main-menu__map-details {
+  padding-block: calc(var(--u) * 12) 0;
+}
+
+.main-menu__lobby-side .main-menu__map-credit {
+  margin-top: 0;
 }
 
 .main-menu__lobby-launch {
-  margin-top: auto;
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--u) * 20);
   flex: none;
+  padding: calc(var(--u) * 15) calc(var(--u) * 20);
+  border-top: 1px solid var(--bronze-lo);
+}
+
+.main-menu__lobby-start {
+  width: 100%;
 }
 
 .main-menu__lobby-card {
   display: flex;
   flex-direction: column;
-  gap: calc(var(--u) * 16);
-  padding: calc(var(--u) * 20) calc(var(--u) * 24);
-  border: 2px solid rgb(var(--accent-rgb) / 0.2);
-  border-radius: 8px;
-  background: rgba(16, 29, 44, 0.5);
+  gap: calc(var(--u) * 11);
+  padding: calc(var(--u) * 14) calc(var(--u) * 20) calc(var(--u) * 18);
 }
 
 .main-menu__lobby-card-title {
-  font: 500 calc(var(--u) * 19) / 1 var(--font-body);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: rgba(143, 184, 173, 0.7);
+  color: var(--bronze);
+  font: 700 calc(var(--u) * 16) / 1.2 var(--font-caps);
+  letter-spacing: 0.05em;
 }
 
 .main-menu__lobby-map .main-menu__seg-btn {
   text-align: center;
-  padding: calc(var(--u) * 10) calc(var(--u) * 12);
 }
 
 .main-menu__lobby-option-row[data-tip]::after {
@@ -537,57 +500,54 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: calc(var(--u) * 20);
-  font: 500 calc(var(--u) * 24) / 1 var(--font-body);
-  color: var(--text-body);
+  gap: calc(var(--u) * 14);
+  color: var(--text);
+  font: 500 calc(var(--u) * 16) / 1.2 var(--font-body);
 }
 
-/* A row's dropdown stays as narrow as the segment strips beside it. */
-.main-menu__lobby-option-row .main-menu__dropdown-btn {
-  min-width: calc(var(--u) * 170);
-}
-
-/* On the settings card the game type leads as its own accented band, the caption beside the
-   dropdown like the other rows. */
-.main-menu__lobby-card > .main-menu__mode-panel {
-  margin: 0 calc(var(--u) * -10);
-  padding: calc(var(--u) * 12) calc(var(--u) * 14);
-  border-width: 1px;
+/* The game type leads the card as a band of its own, its caption beside the dropdown. */
+.new-game .main-menu__mode-panel {
+  padding: calc(var(--u) * 10) calc(var(--u) * 14);
+  border: 1px solid var(--bronze-lo);
+  border-radius: 3px;
+  background: #c9a26217;
   box-shadow: none;
+}
+
+.new-game .main-menu__mode-panel-title {
+  color: var(--bronze-hi);
+  font: 700 calc(var(--u) * 16) / 1.2 var(--font-body);
+  letter-spacing: normal;
+  text-transform: none;
 }
 
 .main-menu__lobby-card > .main-menu__mode-panel .main-menu__mode-panel-row {
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  gap: calc(var(--u) * 20);
 }
 
-.main-menu__lobby-card > .main-menu__mode-panel .main-menu__dropdown-btn {
+.new-game .main-menu__mode-panel .main-menu__dropdown-btn {
   width: auto;
-  min-width: calc(var(--u) * 230);
-  padding-top: calc(var(--u) * 6);
-  padding-bottom: calc(var(--u) * 6);
-  font-size: calc(var(--u) * 24);
+  min-width: calc(var(--u) * 150);
+  border-color: var(--bronze-lo);
+  font: 700 calc(var(--u) * 16) / 1.2 var(--font-body);
 }
 
-.main-menu__lobby-card > .main-menu__mode-panel .main-menu__mode-panel-title {
-  font: 700 calc(var(--u) * 24) / 1 var(--font-body);
-  letter-spacing: normal;
-  text-transform: none;
-  white-space: nowrap;
+.main-menu__lobby-side .main-menu__map-options {
+  margin: calc(var(--u) * 12) calc(var(--u) * 20) 0;
 }
 
-/* The panel on the settings card below names the game type, so the map card leaves its tag out. */
-.main-menu__lobby-side.has-mode-panel .main-menu__map-mode-tag {
-  display: none;
+.new-game .main-menu__map-options-row {
+  font-size: calc(var(--u) * 16);
 }
 
-.main-menu__lobby-start {
-  flex: none;
-  width: 100%;
-  box-sizing: border-box;
-  text-align: center;
+@media (max-width: 900px) {
+  .main-menu__lobby-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: max-content;
+    overflow-y: auto;
+  }
 }
 
 /* ---- Advanced rules: the card's entry and its window (lobby-controls/advanced.ts) ---- */
@@ -597,6 +557,7 @@
   box-sizing: border-box;
   cursor: var(--cursor-pointer, pointer);
   display: flex;
+  width: 100%;
   align-items: center;
   gap: calc(var(--u) * 12);
   padding: calc(var(--u) * 12) calc(var(--u) * 16);

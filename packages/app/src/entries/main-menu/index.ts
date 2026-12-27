@@ -6,7 +6,12 @@ import { initialSettingsMemory } from '@open-northland/client-shell/settings/pag
 import type { MenuSettings } from '@open-northland/client-shell/settings/store';
 import { targetSearch } from '@open-northland/client-shell/target-search';
 import { apiBaseUrl, listedMapSources } from '@open-northland/content/map-source/index';
-import { lobbyItemOf, type MapSelectItem } from '@open-northland/content/map-source/listing';
+import {
+  lobbyItemOf,
+  type MapSelectItem,
+  mapCategory,
+  mapSourceItem,
+} from '@open-northland/content/map-source/listing';
 import { diag } from '@open-northland/platform/log';
 import { warmGraphicsInBackground } from '@open-northland/world-view/graphics/shader-warmup';
 import { type LaunchEntry, swapToEntry } from '../../launch.js';
@@ -20,7 +25,7 @@ import { homeScreen } from './home/screen.js';
 import { walkByArrow } from './home/walk.js';
 import { knowledgeScreen } from './knowledge.js';
 import { lobbyScreen } from './lobby/index.js';
-import type { RosterState } from './lobby/roster-state.js';
+import { initialLobbyMemory } from './lobby/model.js';
 import { initialMapSelectMemory } from './map-select/model.js';
 import { mapSelectScreen } from './map-select/screen.js';
 import { backTarget, deepLinkScreen, type MenuScreen, type MountedScreen } from './model.js';
@@ -108,9 +113,16 @@ export async function renderMainMenu(canvas: HTMLCanvasElement, params: URLSearc
   const mapSelectMemory = initialMapSelectMemory('free');
   const catalogueMemory = initialCatalogueMemory();
   const settingsMemory = initialSettingsMemory();
-  const rosters = new Map<string, RosterState>();
+  const lobbies = initialLobbyMemory();
   let lobbyMap: MapSelectItem | null = null;
+  /** New Game shows the tab of `item` with it selected, for the way back from a lobby opened elsewhere. */
+  const showInNewGame = (item: MapSelectItem): void => {
+    mapSelectMemory.content = null;
+    mapSelectMemory.filter = mapCategory(item);
+    mapSelectMemory.selectedId = item.id;
+  };
   const openLobby = (item: MapSelectItem): void => {
+    if (screen !== 'newGame') showInNewGame(item);
     lobbyMap = item;
     show('lobby');
   };
@@ -123,7 +135,15 @@ export async function renderMainMenu(canvas: HTMLCanvasElement, params: URLSearc
       case 'main':
         return homeScreen({ open: show, launch, news, params });
       case 'newGame':
-        return mapSelectScreen(show, mapSelectMemory, openLobby, launch, sound.silenceMusic);
+        return mapSelectScreen({
+          open: show,
+          memory: mapSelectMemory,
+          lobbies,
+          openLobby,
+          launch,
+          silenceMusic: sound.silenceMusic,
+          back: editorReturn,
+        });
       case 'catalogue':
         return catalogueScreen(show, catalogueBack, catalogueMemory, openLobby, (entry) =>
           launch(targetSearch(entry)),
@@ -138,7 +158,7 @@ export async function renderMainMenu(canvas: HTMLCanvasElement, params: URLSearc
         // Only `openLobby` leads here, with its map already set.
         return lobbyMap === null
           ? screenFor('newGame')
-          : lobbyScreen(lobbyMap, show, rosters, launch, editorReturn);
+          : lobbyScreen(lobbyMap, show, lobbies, launch, editorReturn);
       case 'settings':
         return settingsScreen(show, settingsMemory, scope.signal, sound);
       case 'credits':
@@ -173,12 +193,6 @@ export async function renderMainMenu(canvas: HTMLCanvasElement, params: URLSearc
   };
   const deepLink = deepLinkScreen(params.get('menu'));
   mapSelectMemory.content = deepLink.content;
-  // „Zagraj” of the editor opens the lobby on its map; the lobby's way back lists every map, the edited
-  // one selected.
-  if (editorReturn !== null) {
-    mapSelectMemory.filter = 'all';
-    mapSelectMemory.selectedId = editorReturn.mapId;
-  }
   const openFirst = (): void => {
     if (editorReturn === null) {
       show(deepLink.screen);
@@ -191,6 +205,8 @@ export async function renderMainMenu(canvas: HTMLCanvasElement, params: URLSearc
         const item = lobbyItemOf(sources, mapId, apiBaseUrl());
         // A map New Game would not start shows there, its row saying why.
         if (item === null) {
+          const source = sources.find(({ entry }) => entry.id === mapId);
+          if (source !== undefined) showInNewGame(mapSourceItem(source, apiBaseUrl()));
           show('newGame');
           return;
         }

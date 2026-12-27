@@ -311,46 +311,10 @@
   }
 }
 
-.network-menu .main-menu__map-body {
-  gap: calc(var(--u) * 24);
-}
-.network-menu .main-menu__map-list-col {
-  width: 46%;
-  min-width: 0;
-}
-.network-menu .main-menu__map-preview-col {
-  min-width: 0;
-}
-.network-menu .main-menu__map-row {
-  padding: calc(var(--u) * 12);
-  gap: calc(var(--u) * 12);
-}
-.network-menu .main-menu__map-row-name {
-  font-size: calc(var(--u) * 19);
-}
-.network-menu .main-menu__map-row-meta,
-.network-menu .main-menu__map-count {
-  font-size: calc(var(--u) * 15);
-  color: var(--muted);
-}
 .network-menu .main-menu__map-card {
   background: var(--deep);
   border-radius: 3px;
   box-shadow: none;
-}
-@media (max-width: 800px) {
-  .network-menu .main-menu__map-body {
-    flex-direction: column;
-    overflow-y: auto;
-  }
-  .network-menu .main-menu__map-list-col {
-    width: 100%;
-    height: 40vh;
-    min-height: 220px;
-  }
-  .network-menu .main-menu__map-preview-col {
-    flex: none;
-  }
 }
 
 /* A player's flag before their nick (flags/catalog.ts), at the 4:3 of the flag set. */

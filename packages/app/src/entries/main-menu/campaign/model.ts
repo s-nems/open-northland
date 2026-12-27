@@ -26,6 +26,12 @@ export function unlockedStages(campaign: Campaign, progress: CampaignProgress): 
     .filter(({ stage }) => unlocked.has(stage.mapId));
 }
 
+/** How many of the campaign's stages are behind the player: the newest open one is still ahead. */
+export function campaignPassed(campaign: Campaign, progress: CampaignProgress): number {
+  if (progress.completed) return campaign.stages.length;
+  return Math.max(0, unlockedStages(campaign, progress).length - 1);
+}
+
 /** The films the screen replays: the intro when there is one, the finale once the campaign is completed. */
 export function campaignFilms(
   campaign: Campaign,
