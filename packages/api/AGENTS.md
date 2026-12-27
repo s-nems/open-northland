@@ -16,7 +16,8 @@ Configuration, endpoints, limits, storage and report rules are in [`API.md`](../
 - Matches come from the operator's relays alone, over `ranked/link/`: signature first, body after. A route there
   answers a repeated call as the first.
 - A recording is evidence for the operator: no route gives it out. A new kind of line needs a case in
-  `ranked/recordings/recording-lines.ts`, or a deleted account stays in it.
+  `ranked/recordings/recording-lines.ts`: a recording with a line unknown there is dropped whole once a player of
+  it deletes the account.
 - A recording is also a stranger's file, so the server never runs the simulation. `ranked/rerun/child/` does, in a process
   of its own: only that folder imports `sim`, `world` and `content`, and nothing outside imports from it.
 - A released migration never changes: add the next one. Write what belongs together in one `transaction`, and check

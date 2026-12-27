@@ -65,8 +65,7 @@ export class RecordingLines extends Transform {
     }
   }
 
-  // A recording cut short with its relay ends inside a line. A reader leaves that line out of a frame, and
-  // the rest of any other, still held here, is not passed on.
+  // No `_flush`: the unfinished last line of a recording cut short is left out, a frame's by its reader.
 
   private passLines(data: Buffer): void {
     /** Where the frames not handed on yet begin: they go in one piece, not line by line. */
@@ -124,6 +123,7 @@ export class RecordingLines extends Transform {
       case 'frame':
         return line;
       default:
+        line satisfies never;
         // A line this build does not know may name a player.
         throw new Error('the recording holds a line of an unknown kind');
     }
