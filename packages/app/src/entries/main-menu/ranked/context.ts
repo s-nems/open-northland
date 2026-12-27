@@ -1,6 +1,7 @@
 import type { RankedApi } from '@open-northland/client-shell/api/ranked';
 import type { MapSelectItem } from '@open-northland/content/map-source/listing';
 import type { RankedMatch } from '@open-northland/data';
+import { nameFromMapId } from '../network/model.js';
 
 /** Where the window can stand. */
 export type RankingPlace =
@@ -36,4 +37,4 @@ export interface RankingPage {
 }
 
 export const mapTitle = (maps: ReadonlyMap<string, MapSelectItem>, id: string): string =>
-  maps.get(id)?.title ?? id;
+  maps.get(id)?.title ?? nameFromMapId(id);

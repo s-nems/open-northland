@@ -62,6 +62,11 @@ describe('a match page', () => {
     expect(view.text('.network-duel__note')[0]).toContain('50%');
   });
 
+  it('names a map no list has by its id, as the lobby does', async () => {
+    const view = open({ ...MATCH, map: 'bogata_kotlina' });
+    await vi.waitFor(() => expect(view.text('.main-menu__screen-title')).toEqual(['Bogata Kotlina']));
+  });
+
   it('asks anew for a match that was not settled when a list had it', async () => {
     const running: RankedMatch = { ...MATCH, state: 'running', winner: null, ending: null };
     const from = (known: RankedMatch) =>

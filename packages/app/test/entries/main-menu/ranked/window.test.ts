@@ -37,7 +37,7 @@ describe('the ranking window', () => {
     await vi.waitFor(() => expect(title()).toContain('Ogar'));
     expect(view.text('.main-menu__back')).toEqual([`← ${copy.title}`]);
     view.root.querySelector<HTMLElement>('.ranking-table--matches .ranking-open')?.click();
-    await vi.waitFor(() => expect(title()).toBe('forest'));
+    await vi.waitFor(() => expect(title()).toBe('Forest'));
     // The menu below never hears the key.
     const below = vi.fn();
     window.addEventListener('keydown', below);
