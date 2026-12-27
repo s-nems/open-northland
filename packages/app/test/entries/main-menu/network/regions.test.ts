@@ -6,6 +6,7 @@ import type { RemoteRoom, RoomSummary } from '@open-northland/net-protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { entryTicketFor } from '../../../../src/entries/main-menu/network/entry/ticket.js';
 import { rankedPlay } from '../../../../src/entries/main-menu/network/ranked/play.js';
+import { ticketFor } from '../../../../src/entries/main-menu/network/ranked/ticket.js';
 import type { NetworkScreenServices } from '../../../../src/entries/main-menu/network/services.js';
 import { pageIdentity } from '../../../../src/entries/relay/identity.js';
 import * as roomReturn from '../../../../src/net/room-return.js';
@@ -263,6 +264,27 @@ describe('the way into the lobby', () => {
       entryTicket: (address) => entryTicketFor(address, { account: player, api }),
     });
     await enter(screen);
+    await vi.waitFor(() => expect(text()).toContain(network.entry.why));
+    expect(text()).toContain(account.errors.signedOut);
+    screen.dispose();
+  });
+
+  it('says so too where a ranked room is asked for from the lobby', async () => {
+    const { account: player, client } = playerOver(
+      { '/v1/auth/me': () => ok({ account: OGAR }), '/v1/ranked/tickets': () => refuse('signedOut') },
+      null,
+      OGAR,
+    );
+    const api = new RankedApi(client);
+    const america = fakeConnection(NA);
+    const { screen, text } = lobby([america], {
+      account: () => player,
+      ticket: (address, region) => ticketFor(address, region, api),
+    });
+    await enter(screen);
+    await reached(america);
+    await america.letIn({ relay: 'na', rooms: [rankedRoom('r9')] });
+    button(screen.element, network.join).click();
     await vi.waitFor(() => expect(text()).toContain(network.entry.why));
     expect(text()).toContain(account.errors.signedOut);
     screen.dispose();

@@ -701,11 +701,11 @@ export function networkScreen(
     void question.ask(true);
     return true;
   };
-  // Nobody stays in the hall of an official relay after signing out, nor goes on to one. On the way it is mostly
-  // the session that ended.
+  // Nobody stays in the hall of an official relay after signing out, nor goes on to one. On the way there or into a
+  // room it is mostly the session that ended.
   const stopFollowing = player.subscribe(() => {
     if (player.current === null && travels.byAccount && room === null)
-      dropConnection(travels.underWay ? messages().account.errors.signedOut : '');
+      dropConnection(travels.underWay || wait.busy ? messages().account.errors.signedOut : '');
   });
   const left = takeRoomReturn();
   const place = left === null ? reloadedPlace() : null;
