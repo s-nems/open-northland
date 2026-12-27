@@ -15,7 +15,7 @@ function shipRow(view: Partial<TraderView>) {
   const route: TraderView = {
     stops: [],
     current: 0,
-    agreement: 0,
+    offer: { source: 'map', id: 0 },
     agreementHolds: false,
     given: 0,
     received: 0,

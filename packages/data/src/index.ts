@@ -10,6 +10,7 @@ export * from './catalog/legacy-house-names.js';
 export * from './catalog/legacy-unit-names.js';
 export * from './catalog/person-identities.js';
 export * from './catalog/resource-yield-goods.js';
+export * from './catalog/trade-limits.js';
 export * from './catalog/wall-families.js';
 export * from './catalog/wall-pieces.js';
 export * from './content-joins.js';

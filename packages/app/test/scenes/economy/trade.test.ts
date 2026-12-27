@@ -44,12 +44,12 @@ it('a trader with no agreement chosen carts nothing across', () => {
   const trader = sceneTrader(sim);
   expect(trader).toBeDefined();
   if (trader === undefined) return;
-  sim.enqueue(playerCommand(HUMAN_PLAYER, { kind: 'setTradeAgreement', entity: trader, agreement: -1 }));
+  sim.enqueue(playerCommand(HUMAN_PLAYER, { kind: 'setTradeOffer', entity: trader, offer: null }));
   sim.run(tradeScene.runTicks);
 
   expect(ironAtHome(sim)).toBe(0);
   const view = sim.traderView(trader);
-  expect(view?.agreement).toBe(-1);
+  expect(view?.offer).toBeNull();
   expect(view?.cargo.some((line) => line.good === GOOD_COIN)).toBe(false);
 });
 

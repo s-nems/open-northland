@@ -508,6 +508,11 @@ export const itContent = {
         '20': 'Con una lancia',
       },
     },
+    'trade-player-offers': {
+      title: 'Offerte commerciali dei giocatori',
+      summary:
+        "Il magazzino di una nazione amica offre quattro ferro per una moneta, due volte, come offerta pubblicata da un giocatore. Il tuo mercante porta le monete con il carretto a mano e riporta il ferro a casa; l'offerta scala e scompare dopo il secondo scambio. Seleziona il magazzino per le sue offerte e apri la finestra della diplomazia per vedere l'offerta accanto alla sua casa.",
+    },
     tribute: {
       title: 'Tributi',
       summary:

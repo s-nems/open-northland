@@ -1,3 +1,4 @@
+import type { TradeOfferChoice } from '../../components/trade.js';
 import type { Entity } from '../../ecs/world.js';
 
 /**
@@ -51,11 +52,10 @@ export type TradeCommand =
       readonly entity: Entity;
     }
   | {
-      /** Trade on the map's agreement `agreement` (an index into the table) at the route's foreign
-       *  stop. -1 drops the choice. */
-      readonly kind: 'setTradeAgreement';
+      /** Trade on `offer` at the route's foreign stop; null drops the choice. */
+      readonly kind: 'setTradeOffer';
       readonly entity: Entity;
-      readonly agreement: number;
+      readonly offer: TradeOfferChoice | null;
     }
   | {
       /** Limit the chosen agreement, in units: keep `giveKeep` of the give good at home and start no
@@ -70,6 +70,26 @@ export type TradeCommand =
       readonly kind: 'setTradeShip';
       readonly entity: Entity;
       readonly ship: Entity | null;
+    };
+
+/** One of a seat's own storehouses posts a trade offer, or takes one back. */
+export type TradeOfferCommand =
+  | {
+      /** Post an offer at the seat's finished storehouse `house`: it gives `giveAmount` of `giveGood`
+       *  for `takeAmount` of `takeGood`, up to `count` full exchanges (`0` unlimited). */
+      readonly kind: 'postTradeOffer';
+      readonly house: Entity;
+      readonly giveGood: number;
+      readonly giveAmount: number;
+      readonly takeGood: number;
+      readonly takeAmount: number;
+      readonly count: number;
+    }
+  | {
+      /** Withdraw offer `offer` from the seat's storehouse `house`. */
+      readonly kind: 'withdrawTradeOffer';
+      readonly house: Entity;
+      readonly offer: number;
     };
 
 /** Register one of the map's `tradeagreement` rows (trusted setup). The houses it applies to are the

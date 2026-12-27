@@ -28,7 +28,7 @@ function route(a: TradeStopView['imports'] = [], b: TradeStopView['imports'] = [
   return {
     stops: [stop(HOUSE_A, 0, a), stop(HOUSE_B, 1, b)],
     current: 0,
-    agreement: -1,
+    offer: null,
     agreementHolds: false,
     given: 0,
     received: 0,

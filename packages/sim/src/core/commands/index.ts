@@ -7,7 +7,7 @@ import type { MatchCommand } from './match.js';
 import type { PlacementCommand } from './placement.js';
 import type { QuestionCommand } from './question.js';
 import type { SpawnCommand } from './spawn.js';
-import type { TradeAgreementCommand, TradeCommand } from './trade.js';
+import type { TradeAgreementCommand, TradeCommand, TradeOfferCommand } from './trade.js';
 import type { TributeCommand } from './tribute.js';
 import type { UnitOrderCommand } from './unit-orders.js';
 
@@ -59,5 +59,6 @@ export type Command =
   | DiplomacyCommand
   | MatchCommand
   | TradeCommand
+  | TradeOfferCommand
   | TradeAgreementCommand
   | DebugCommand;

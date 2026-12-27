@@ -64,6 +64,7 @@ const LIFECYCLE: Readonly<Record<UserMessageTypeName, NoticeLifecycle>> = {
   assistantSwitchOff: 'state',
   familyMovedOut: 'event',
   storeSharing: 'event',
+  tradeOfferPosted: 'event',
 };
 
 const LIFECYCLE_BY_TYPE: ReadonlyMap<UserMessageType, NoticeLifecycle> = new Map(

@@ -4594,6 +4594,29 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
   margin: 0 2px;
   stroke-width: 2.4;
 }
+.on-hud .on-offer-row {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.on-hud .on-offer__rest {
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.on-hud .on-offer-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+.on-hud .on-offer-add,
+.on-hud .on-offer-withdraw {
+  height: 24px;
+  min-height: 24px;
+  padding: 0 8px;
+  font-size: 11.5px;
+}
 .on-hud .on-offer__meter {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -5381,6 +5404,192 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
 .on-hud .on-window--trade > .on-window__body {
   padding-top: 24px;
 }
+/* ---------- trade offer window: two stock columns like the trade window, amounts below ---------- */
+.on-hud .on-window--trade-offer > .on-window__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 8px 0 0;
+}
+.on-hud .on-trade-offer-badge {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 4px;
+  border: 1px solid var(--wood-hi);
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, var(--wood-hi), var(--wood-lo) 80%);
+  box-shadow:
+    inset 0 0 0 1px var(--bronze-lo),
+    0 2px 5px #0007;
+  color: var(--text-hi);
+}
+.on-hud .on-trade-offer-badge .on-glyph {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2;
+}
+.on-hud .on-trade-offer-column__title {
+  margin: 0;
+  min-width: 0;
+  padding: 0 2px;
+  font: 600 15px / 1.2 var(--font-title);
+  letter-spacing: 0.02em;
+  color: var(--text-hi);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.on-hud .on-trade-house--mirrored .on-trade-offer-column__title {
+  text-align: right;
+}
+/* The offer's bottom panel: the two chosen goods with their counters over the exchange count and
+   the actions, framed in one card like the trade window's own controls. The 16 px side margins keep
+   the summary an even design width (672 px), so both goods' boxes share one subpixel edge. */
+.on-hud .on-trade-offer-details {
+  margin: 2px 16px 8px;
+  padding: 0;
+  border: 1px solid #c9a26240;
+  border-radius: 8px;
+  background: linear-gradient(#1a2620, #131c17);
+  box-shadow:
+    inset 0 1px #fff1,
+    0 1px 2px #0008;
+}
+.on-hud .on-trade-offer-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+}
+.on-hud .on-trade-offer-side {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.on-hud .on-trade-offer-side--take {
+  justify-content: flex-end;
+}
+.on-hud .on-trade-offer-good {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--wood-lo);
+  border-radius: 5px;
+  background: linear-gradient(#d8c092, #a88a5a);
+  box-shadow:
+    inset 0 1px #fff5,
+    inset 0 0 0 1px #8d754966,
+    0 2px 4px #0008;
+}
+.on-hud .on-trade-offer-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.on-hud .on-trade-offer-side--take .on-trade-offer-pick {
+  text-align: right;
+}
+.on-hud .on-trade-offer-pick__kind {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.on-hud .on-trade-offer-pick__good {
+  font: 700 15px / 1.15 var(--font-title);
+  color: var(--text-hi);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.on-hud .on-trade-offer-swap {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--bronze-hi);
+}
+.on-hud .on-trade-offer-swap .on-glyph {
+  width: 26px;
+  height: 26px;
+  stroke-width: 1.8;
+}
+.on-hud .on-trade-offer-details .on-trade-offer-count {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.on-hud .on-trade-offer-details .on-counter {
+  grid-template-columns: 28px 40px 28px;
+  border-radius: 15px;
+  background: #0d130f;
+}
+.on-hud .on-trade-offer-ledger {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  /* The actions sit close to the card's right border, like the mockup's bottom panel. */
+  padding: 8px 4px 8px 16px;
+  border-top: 1px solid #c9a26226;
+}
+.on-hud .on-trade-offer-exchanges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.on-hud .on-trade-offer-exchanges__label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-hi);
+  white-space: nowrap;
+}
+.on-hud .on-trade-offer-unlimited {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--wood-lo);
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, var(--wood-hi), var(--wood-lo) 80%);
+  color: var(--bronze-hi);
+  box-shadow:
+    inset 0 1px #fff2,
+    0 1px 2px #000a;
+}
+.on-hud .on-trade-offer-unlimited .on-glyph {
+  width: 15px;
+  height: 15px;
+  stroke-width: 2;
+}
+.on-hud .on-trade-offer-unlimited--on {
+  border-color: var(--bronze-lo);
+  background: linear-gradient(#e8c479, #b58a3f);
+  color: var(--ink);
+}
+.on-hud .on-trade-offer-status {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: 12px;
+  color: #ffd28a;
+  text-align: right;
+}
+.on-hud .on-trade-offer-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+  /* The status is hidden while the draft is valid; keep the buttons on the right edge then too. */
+  margin: 0 0 0 auto;
+}
+
 /* A left, B right; B mirrors A, so the portraits sit at the outer edges and the row arrows flank the
    gap between the two lists. */
 .on-hud .on-trade-houses {
@@ -5519,6 +5728,11 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
   flex: 0 1 auto;
   height: calc(var(--stock-rows) * var(--stock-row));
   min-height: calc(var(--stock-rows-least) * var(--stock-row));
+}
+/* The offer window shows the same nine rows as the trade window; its header and bottom card take the
+   height the trade window's transfer list holds. */
+.on-hud .on-trade-offer-column .on-stock {
+  --stock-rows: 9;
 }
 .on-hud .on-stock__list {
   position: relative;
@@ -7614,7 +7828,7 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
 }
 
 /* ---------- building panel: order tiles, alarm bar, staff wells, household wares, stock ---------- */
-/* Up to four labelled tiles in two rows fill the column beside the portrait, each in a fixed place. */
+/* Up to five labelled tiles in two columns fill the column beside the portrait, each in a fixed place. */
 .on-hud .on-orders--tiles {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px;
@@ -8819,6 +9033,11 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
 .on-hud .on-dip-exchange {
   display: grid;
   place-items: center;
+  color: var(--ink-muted);
+}
+.on-hud .on-dip-offer__meta {
+  grid-column: 1 / -1;
+  font-size: 11.5px;
   color: var(--ink-muted);
 }
 /* Offers a stance on either side shuts: the lock note says which, the parchment stays legible but reads inert. */

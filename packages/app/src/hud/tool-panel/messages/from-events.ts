@@ -510,6 +510,33 @@ export function messagesFromEvents(
         if (e !== undefined) raiser.settler(RIDER_REFUSAL_MESSAGE[ev.reason], e);
         break;
       }
+      case 'tradeOfferPosted': {
+        if (ev.player !== localPlayer) break;
+        const house = entityById(snapshot, ev.house);
+        const type = USER_MESSAGE_TYPE.tradeOfferPosted;
+        raiser.raise(
+          `${type}|offer:${ev.offer}`,
+          {
+            type,
+            subject: house === undefined ? null : { kind: 'building', entity: house.id },
+            at: null,
+            about: null,
+            goodType: null,
+            technologies: null,
+            jobType: null,
+          },
+          () =>
+            naming.text(type, {
+              subjectName: null,
+              jobLabel: null,
+              goodName: null,
+              stanceName: null,
+              otherPlayer: naming.player(ev.from),
+              houseName: house === undefined ? '' : naming.building(house),
+            }),
+        );
+        break;
+      }
       case 'peaceEnding':
       case 'peaceEnded': {
         // Every seat hears the peace: a seat outside it is a map AI camp, which no person plays.
