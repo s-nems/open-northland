@@ -116,9 +116,11 @@ const ORNAMENT = `<table role="presentation" align="center" width="220" cellpadd
 </tr></table>`;
 
 function codeBlock({ digits, validity }: NonNullable<Letter['code']>): string {
-  // The space after the last digit is made up for on the left, so the code stands in the middle.
+  const half = digits.length / 2;
+  // A gap and no space, so a copied code is digits alone and a phone that offers to type it in finds it. What
+  // stands after the last digit is made up for on the left. As wide as a phone of 320 px has room for.
   return `<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:6px auto 14px"><tr>
-<td align="center" bgcolor="${COLOUR.parchment}" style="border:2px solid ${COLOUR.gold};border-radius:4px;padding:15px 18px 15px 28px;font:bold 38px/1.1 ${DIGITS};letter-spacing:10px;color:${COLOUR.ink};white-space:nowrap">${digits}</td>
+<td align="center" bgcolor="${COLOUR.parchment}" style="border:2px solid ${COLOUR.gold};border-radius:4px;padding:15px 14px 15px 18px;font:bold 30px/1.1 ${DIGITS};letter-spacing:4px;color:${COLOUR.ink};white-space:nowrap">${digits.slice(0, half)}<span style="padding-left:12px">${digits.slice(half)}</span></td>
 </tr></table>
 ${paragraph(escaped(validity), `margin:0 0 24px;font-size:15px;color:${COLOUR.brightGold};text-align:center`)}`;
 }

@@ -36,7 +36,7 @@ export const chsAccount = {
   },
   code: {
     title: '请查看邮箱',
-    sent: '我们已向 {email} 发送六位验证码，{minutes} 分钟内有效。如果没有收到，请查看垃圾邮件。',
+    sent: '我们已向 {email} 发送验证码，{minutes} 分钟内有效。如果没有收到，请查看垃圾邮件。',
     again: '重新发送',
     sentAgain: '新的验证码已发送，旧的已失效。',
     otherEmail: '更改邮箱',
@@ -45,7 +45,7 @@ export const chsAccount = {
   },
   lost: {
     title: '忘记密码',
-    mailHint: '你账号的邮箱。我们会向它发送六位验证码。',
+    mailHint: '你账号的邮箱。我们会向它发送验证码。',
     send: '发送验证码',
     set: '设置密码',
     others: '其他设备会退出登录，Google 和 Discord 也会取消关联，之后可以重新关联。',

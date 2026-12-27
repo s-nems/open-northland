@@ -11,7 +11,7 @@ export const OGAR: Account = {
   nextEmail: null,
   logins: ['password'],
 };
-export const CODE = '123456';
+export const CODE = '12345678';
 
 type Body = Readonly<Record<string, unknown>>;
 type Answers = Readonly<Record<string, (body: Body) => ApiReply | Promise<ApiReply>>>;

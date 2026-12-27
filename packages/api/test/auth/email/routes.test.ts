@@ -391,7 +391,7 @@ describe('the address of an account', () => {
         await written('email/reset', { email: ADDRESS }),
       ];
       for (const mail of withCode) {
-        expect(codeOf(mail)).toHaveLength(6);
+        expect(codeOf(mail)).toHaveLength(8);
         expect(mail.html).toContain(codeOf(mail));
       }
       for (const { text, html } of withCode) expect(text + html).not.toMatch(/https?:|href|\{\{/);

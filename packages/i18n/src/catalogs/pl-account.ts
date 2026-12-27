@@ -36,7 +36,7 @@ export const plAccount = {
   },
   code: {
     title: 'Sprawdź pocztę',
-    sent: 'Wysłaliśmy sześciocyfrowy kod na adres {email}. Działa przez {minutes} minut. Jeśli go nie widzisz, zajrzyj do spamu.',
+    sent: 'Wysłaliśmy kod na adres {email}. Działa przez {minutes} minut. Jeśli go nie widzisz, zajrzyj do spamu.',
     again: 'Wyślij ponownie',
     sentAgain: 'Wysłaliśmy nowy kod. Poprzedni już nie działa.',
     otherEmail: 'Zmień adres',
@@ -45,7 +45,7 @@ export const plAccount = {
   },
   lost: {
     title: 'Nie pamiętam hasła',
-    mailHint: 'Adres twojego konta. Wyślemy na niego sześciocyfrowy kod.',
+    mailHint: 'Adres twojego konta. Wyślemy na niego kod.',
     send: 'Wyślij kod',
     set: 'Ustaw hasło',
     others:

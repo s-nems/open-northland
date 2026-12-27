@@ -36,7 +36,7 @@ export const chtAccount = {
   },
   code: {
     title: '請查看信箱',
-    sent: '我們已將六位數驗證碼寄到 {email}，{minutes} 分鐘內有效。如果沒有收到，請查看垃圾郵件。',
+    sent: '我們已將驗證碼寄到 {email}，{minutes} 分鐘內有效。如果沒有收到，請查看垃圾郵件。',
     again: '重新寄出',
     sentAgain: '新的驗證碼已寄出，舊的已失效。',
     otherEmail: '變更地址',
@@ -45,7 +45,7 @@ export const chtAccount = {
   },
   lost: {
     title: '忘記密碼',
-    mailHint: '你帳號的電子郵件地址。我們會寄出六位數驗證碼。',
+    mailHint: '你帳號的電子郵件地址。我們會寄出驗證碼。',
     send: '寄出驗證碼',
     set: '設定密碼',
     others: '其他裝置會登出，Google 和 Discord 也會取消連結，之後可以重新連結。',

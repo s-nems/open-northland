@@ -4,7 +4,8 @@ import { accountRefused } from '../refusals.js';
 import { sameSecret } from '../secrets.js';
 
 const LIFETIME_MS = MAILED_CODE_MINUTES * 60_000;
-/** Wrong tries at one code: five in a million each time somebody has one sent. */
+/** Wrong tries at one code. Only the digits stand against guessing from many addresses: nothing limits how many
+ *  codes all of them have sent together. */
 const MAX_TRIES = 5;
 /** Codes held at once; past it the oldest go, so a flood cannot fill the memory. None has a subject of more
  *  than a kilobyte. */
@@ -23,7 +24,7 @@ interface Sent<Subject> {
 
 /**
  * Short codes sent by mail, each for one subject. They stay in memory: whoever read them in the database could
- * have a reset sent and take any account, and a hash of six digits hides nothing. A restart ends them, and the
+ * have a reset sent and take any account, and a hash of so few digits hides nothing. A restart ends them, and the
  * player asks for another.
  */
 export class MailedCodes<Subject> {

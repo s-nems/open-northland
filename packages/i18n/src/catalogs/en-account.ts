@@ -36,7 +36,7 @@ export const enAccount = {
   },
   code: {
     title: 'Check your e-mail',
-    sent: 'We sent a six-digit code to {email}. It works for {minutes} minutes. If it is not there, look in your spam folder.',
+    sent: 'We sent a code to {email}. It works for {minutes} minutes. If it is not there, look in your spam folder.',
     again: 'Send again',
     sentAgain: 'We sent a new code. The old one no longer works.',
     otherEmail: 'Change the address',
@@ -45,7 +45,7 @@ export const enAccount = {
   },
   lost: {
     title: 'Forgotten password',
-    mailHint: 'The address of your account. We will send a six-digit code to it.',
+    mailHint: 'The address of your account. We will send a code to it.',
     send: 'Send the code',
     set: 'Set the password',
     others:

@@ -115,9 +115,10 @@ export async function startAuthServer(options: Partial<AuthOptions> = {}): Promi
 export const bearer = (token: string): Record<string, string> => ({ authorization: `Bearer ${token}` });
 
 /** The code a mail brings. */
-export const codeOf = (mail: Mail | undefined): string => /^\d{6}$/m.exec(mail?.text ?? '')?.[0] ?? '';
+export const codeOf = (mail: Mail | undefined): string => /^\d+$/m.exec(mail?.text ?? '')?.[0] ?? '';
 /** Another code than the right one. */
-export const wrong = (code: string): string => String((Number(code) + 1) % 1_000_000).padStart(6, '0');
+export const wrong = (code: string): string =>
+  String((Number(code) + 1) % 10 ** code.length).padStart(code.length, '0');
 
 /** The cookie pair a browser would send back after this answer. */
 export const cookieOf = (answer: Answer): Record<string, string> => ({
