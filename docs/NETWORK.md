@@ -1350,7 +1350,7 @@ one and one issued with no world are refused locally with `rejected { of: "comma
 again, also when the return is served a snapshot or a desync rebuilds the world, since the restored world
 is the same game further on. Leaving the room drops the outbox.
 
-What a [ranked room](#ranked-rooms) said is folded into one `RankedSession` (`src/ranked/session.ts`), whose
+What a [ranked room](#ranked-rooms) said is folded into one `RankedSession` (`src/ranked-session.ts`), whose
 reveal, verdict and result outlive the room until the next reveal. No message says that a countdown is over: a
 `frame` the clock ran after the last `clock` ends the countdown and the absences. A ranked client sends a surrender
 as `resign`, never as a command, and its world stays at the tick that decided the duel.

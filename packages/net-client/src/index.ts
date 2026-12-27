@@ -9,7 +9,7 @@ export type {
   RankedResult,
   RankedReveal,
   RankedSession,
-} from './ranked/session.js';
+} from './ranked-session.js';
 export { type AdoptedWorld, type OpenedWorld, RelayClient, type WorldPort } from './relay-client.js';
 export { isLobbyAction, type LobbyAction, type RelayClientView } from './relay-client-view.js';
 export { RelayRefusal } from './relay-refusal.js';

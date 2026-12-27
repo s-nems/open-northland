@@ -18,7 +18,7 @@ import {
   type SignalNode,
   withFlag,
 } from '@open-northland/net-protocol';
-import type { RankedSession } from './ranked/session.js';
+import type { RankedSession } from './ranked-session.js';
 import { RelayState } from './relay-state.js';
 
 type SeatChange = Omit<Extract<ClientMessage, { kind: 'setSeat' }>, 'kind' | 'player'>;

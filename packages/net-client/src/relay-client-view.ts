@@ -14,7 +14,7 @@ import type {
 } from '@open-northland/net-protocol';
 import type { CommandEnvelope } from '@open-northland/sim';
 import type { RelayLobby } from './lobby.js';
-import type { RankedSession } from './ranked/session.js';
+import type { RankedSession } from './ranked-session.js';
 import type { ClockState } from './relay-state.js';
 
 /** The lobby requests a display makes of the client, by the `RelayLobby` method that sends each. */

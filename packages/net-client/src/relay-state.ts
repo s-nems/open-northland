@@ -15,14 +15,7 @@ import {
   type WaitedMember,
   withFlag,
 } from '@open-northland/net-protocol';
-import {
-  clockRan,
-  NO_RANKED_SESSION,
-  outsideRoom,
-  type RankedSession,
-  rankedAfter,
-  unlinked,
-} from './ranked/session.js';
+import { clockRan, NO_RANKED_SESSION, type RankedSession, rankedAfter, unlinked } from './ranked-session.js';
 
 export type ClockState = Extract<ServerMessage, { kind: 'clock' }>;
 
@@ -211,7 +204,6 @@ export class RelayState {
     this.delayTicks = null;
     this.chat = [];
     this.outOfSync = false;
-    this.ranked = outsideRoom(this.ranked);
   }
 }
 
