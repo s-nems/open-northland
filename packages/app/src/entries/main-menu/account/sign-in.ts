@@ -178,6 +178,10 @@ export function signInSteps(win: AccountWindow, account: PlayerAccount, { title,
       return asked.ok ? null : refusedNewAccount(asked.error);
     };
 
+    /** Whether the code made the account before, and only the answer was lost: then it lets its player in. */
+    const madeBefore = async (login: string): Promise<boolean> =>
+      password.input.value !== '' && (await account.signIn({ login, password: password.input.value })).ok;
+
     const confirmAccount = (): void => {
       const sent = account.mailedCode;
       if (sent?.for !== 'signUp') {
@@ -191,7 +195,7 @@ export function signInSteps(win: AccountWindow, account: PlayerAccount, { title,
         submit: copy.code.confirm,
         async send(code) {
           const made = await account.confirmSignUp(code);
-          if (made.ok) {
+          if (made.ok || (made.error.error === 'codeEnded' && (await madeBefore(sent.name)))) {
             win.close();
             return null;
           }

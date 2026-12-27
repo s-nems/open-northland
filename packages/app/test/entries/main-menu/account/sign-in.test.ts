@@ -207,6 +207,42 @@ describe('a new account', () => {
     screen.button(copy.close).click();
   });
 
+  it('signs in by the password still in the form when the answer to the right code was lost', async () => {
+    let made = false;
+    const { result, sent } = await action({
+      '/v1/auth/register': registered,
+      '/v1/auth/register/confirm': () => {
+        if (made) return refuse('codeEnded');
+        made = true;
+        throw new Error('the line fell');
+      },
+      '/v1/auth/login': () => signedIn(),
+    });
+    screen.button(copy.create).click();
+    screen.send('Ogar', ADDRESS, PASSWORD);
+    await vi.waitFor(() => expect(screen.title()).toBe(copy.code.title));
+    screen.send(CODE);
+    await vi.waitFor(() => expect(screen.text()).toContain(copy.errors.unreachable));
+    screen.send(CODE);
+    await expect(result).resolves.toEqual(OGAR);
+    expect(sent('/v1/auth/login')).toMatchObject([{ login: 'Ogar', password: PASSWORD }]);
+  });
+
+  it('says that the code has ended when the password lets nobody in either', async () => {
+    await action({
+      '/v1/auth/register': registered,
+      '/v1/auth/register/confirm': () => refuse('codeEnded'),
+      '/v1/auth/login': () => refuse('wrongCredentials'),
+    });
+    screen.button(copy.create).click();
+    screen.send('Ogar', ADDRESS, PASSWORD);
+    await vi.waitFor(() => expect(screen.title()).toBe(copy.code.title));
+    screen.send(CODE);
+    await vi.waitFor(() => expect(screen.text()).toContain(copy.errors.codeEnded));
+    expect(screen.text()).not.toContain(copy.errors.wrongCredentials);
+    screen.button(copy.close).click();
+  });
+
   it('is sent again under the terms that came into force meanwhile', async () => {
     let terms = 1;
     const { sent } = await action({
