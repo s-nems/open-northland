@@ -11,8 +11,8 @@ const PRIVATE_DIR = 0o700;
 const PRIVATE_FILE = 0o600;
 const PERMISSIONS = 0o777;
 /** How long a write waits for another process, such as an operator command. The whole server waits with
- *  it, so such a command keeps its transactions short. */
-const BUSY_TIMEOUT_MS = 5000;
+ *  it, so it is short, and such a command keeps its transactions shorter. */
+const BUSY_TIMEOUT_MS = 2000;
 
 /**
  * One SQLite connection. Calls are synchronous, so nothing runs between two statements of one function
