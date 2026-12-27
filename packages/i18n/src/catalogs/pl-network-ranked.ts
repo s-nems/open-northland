@@ -30,7 +30,7 @@ export const plNetworkRanked = {
   },
   entering: {
     account: 'Sprawdzanie konta…',
-    banned: 'To konto ma blokadę gier rankingowych. Rozegrane mecze nadal się liczą.',
+    banned: 'To konto ma blokadę gier rankingowych.',
     matchRunning: 'Twój mecz jeszcze trwa (region: {region}). Dokończ go, zanim zagrasz następny.',
     backToMatch: 'Wróć do meczu',
   },

@@ -25,7 +25,6 @@ export const itAccount = {
   or: 'oppure',
   noSignUp: 'Al momento non si possono creare account su questo server.',
   create: 'Crea un account',
-  createNow: 'Crea account',
   haveAccount: 'Ho già un account',
   forgotten: 'Password dimenticata?',
   terms: {
@@ -81,21 +80,18 @@ export const itAccount = {
     disconnectHint: 'Non accederai più con {service}. Gli altri dispositivi verranno disconnessi.',
     emailNone: 'Non aggiunta',
     nextEmail: 'Nuovo indirizzo',
-    emailWhy:
-      "Puoi accedere anche con l'indirizzo e-mail e una password. Ti scriviamo solo per questioni di account.",
+    emailWhy: "Puoi accedere anche con l'indirizzo e-mail e una password.",
     add: 'Aggiungi',
     change: 'Cambia',
     addEmail: 'Aggiungi un indirizzo e-mail',
     changeEmail: "Cambia l'indirizzo e-mail",
-    passwordEmail:
-      'Per impostare una password aggiungi prima un indirizzo e-mail. Ti servirà se la dimentichi.',
+    passwordEmail: 'Per impostare una password aggiungi prima un indirizzo e-mail.',
     enterCode: 'Inserisci il codice',
     devices: "Dove hai effettuato l'accesso",
     desktop: 'Gioco per computer',
     browser: 'Browser',
     here: 'questo dispositivo',
     lastUsed: 'Ultimo uso: {ago}',
-    justNow: 'proprio ora',
     endOthers: 'Esci da tutti gli altri',
     confirmAgain: 'Per confermare che sei tu, accedi di nuovo con {service}.',
     otherAccount: "Hai effettuato l'accesso a un altro account: {name}.",
@@ -110,14 +106,14 @@ export const itAccount = {
     title: 'Eliminare il tuo account?',
     goes: "Il tuo nome, la password, l'indirizzo e-mail e i servizi collegati spariranno per sempre.",
     recordings:
-      'Dalle registrazioni delle partite classificate che conserviamo per i controlli il tuo nome e i tuoi messaggi spariranno dopo 30 giorni, da quella di una partita contestata non prima che sia decisa. Dalle copie di sicurezza spariranno più tardi. Il replay registrato dal gioco del tuo avversario resta a lui.',
+      'Dalle registrazioni che conserviamo per i controlli il tuo nome e i tuoi messaggi spariranno, di solito dopo 30 giorni.',
     stays:
       'Le tue partite classificate resteranno nella cronologia degli avversari come «Giocatore eliminato».',
     typeName: 'Per confermare, scrivi il tuo nome: {name}',
     notYourName: 'Questo non è il tuo nome.',
     now: 'Elimina per sempre',
     doneTitle: 'Account eliminato',
-    done: 'Il tuo account non esiste più. Per giocare di nuovo sui server ufficiali, creane uno nuovo.',
+    done: 'Per giocare di nuovo sui server ufficiali, crea un nuovo account.',
   },
   errors: {
     nameShort: 'Troppo corto: servono almeno 3 caratteri.',

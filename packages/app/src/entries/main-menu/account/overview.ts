@@ -154,7 +154,8 @@ async function showDevices(player: PlayerAccount, section: HTMLElement): Promise
   const list = node('ul', 'account-section__rows');
   for (const session of sessions) {
     const place = session.transport === 'token' ? manage.desktop : manage.browser;
-    const ago = formatAgo(Date.parse(session.lastSeenAt), Date.now(), bcp47Tag()) ?? manage.justNow;
+    const ago =
+      formatAgo(Date.parse(session.lastSeenAt), Date.now(), bcp47Tag()) ?? messages().network.justNow;
     const used = session.current ? manage.here : formatMessage(manage.lastUsed, { ago });
     const end = smallButton(copy.signOut, () => void endAll([session], end));
     list.append(row(place, used, session.current ? [] : [end]));

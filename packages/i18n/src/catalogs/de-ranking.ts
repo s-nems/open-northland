@@ -8,7 +8,6 @@ export const deRanking = {
     running: 'läuft',
     closing: 'letzte Ergebnisse offen',
   },
-  region: 'Region',
   wholeWorld: 'Ganze Welt',
   search: 'Spieler suchen',
   inTable: 'In der Tabelle',
@@ -56,9 +55,7 @@ export const deRanking = {
   },
   failures: {
     unreachable: 'Der Server antwortet nicht',
-    unreachableHint: 'Prüfe deine Verbindung und versuche es erneut.',
     failed: 'Der Server hat ein Problem',
-    failedHint: 'Versuche es gleich noch einmal.',
     noPlayer: 'Diesen Spieler gibt es nicht',
     noMatch: 'Diese Partie gibt es nicht',
     part: 'Dieser Teil wurde nicht geladen.',
@@ -117,8 +114,6 @@ export const deRanking = {
     bonus: 'Bonus {points}',
     winner: 'Sieger',
     clock: 'Spielzeit',
-    speed: 'Tempo',
-    server: 'Server',
   },
   replay: {
     watch: 'Replay ansehen',

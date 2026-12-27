@@ -149,17 +149,9 @@
   flex-direction: column;
   gap: calc(var(--u) * 6);
 }
-.network-region-choice__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0 calc(var(--u) * 12);
+.network-region-choice__label {
   color: var(--muted);
   font-size: calc(var(--u) * 15);
-}
-.network-region-choice__hint {
-  font-size: calc(var(--u) * 14);
 }
 .network-region-choice__row {
   display: grid;

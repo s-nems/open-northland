@@ -8,7 +8,6 @@ export const ruRanking = {
     running: 'идёт',
     closing: 'ждёт последних результатов',
   },
-  region: 'Регион',
   wholeWorld: 'Весь мир',
   search: 'Найти игрока',
   inTable: 'Показать в таблице',
@@ -56,9 +55,7 @@ export const ruRanking = {
   },
   failures: {
     unreachable: 'Сервер не отвечает',
-    unreachableHint: 'Проверьте соединение и попробуйте снова.',
     failed: 'На сервере неполадка',
-    failedHint: 'Попробуйте снова чуть позже.',
     noPlayer: 'Такого игрока нет',
     noMatch: 'Такого матча нет',
     part: 'Эта часть не загрузилась.',
@@ -116,8 +113,6 @@ export const ruRanking = {
     bonus: 'Бонус {points}',
     winner: 'Победитель',
     clock: 'Время игры',
-    speed: 'Скорость',
-    server: 'Сервер',
   },
   replay: {
     watch: 'Смотреть повтор',

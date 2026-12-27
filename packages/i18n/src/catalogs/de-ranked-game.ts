@@ -68,7 +68,6 @@ export const deRankedGame = {
     over: 'Die Partie ist vorbei',
     show: 'Ergebnis zeigen',
     you: 'du',
-    place: 'Platz {place}',
     placeMoved: 'Platz {place}, vorher {before}',
     placeNew: 'Neu in der Tabelle: Platz {place}',
     before: 'Vorher: {points}',

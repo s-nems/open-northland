@@ -8,7 +8,6 @@ export const itRanking = {
     running: 'in corso',
     closing: 'in attesa degli ultimi risultati',
   },
-  region: 'Regione',
   wholeWorld: 'Tutto il mondo',
   search: 'Cerca un giocatore',
   inTable: 'Mostra in tabella',
@@ -56,9 +55,7 @@ export const itRanking = {
   },
   failures: {
     unreachable: 'Il server non risponde',
-    unreachableHint: 'Controlla la connessione e riprova.',
     failed: 'Il server ha un problema',
-    failedHint: 'Riprova tra un momento.',
     noPlayer: 'Questo giocatore non esiste',
     noMatch: 'Questa partita non esiste',
     part: 'Questa parte non si è caricata.',
@@ -117,8 +114,6 @@ export const itRanking = {
     bonus: 'Bonus {points}',
     winner: 'Vincitore',
     clock: 'Tempo di gioco',
-    speed: 'Velocità',
-    server: 'Server',
   },
   replay: {
     watch: 'Guarda il replay',

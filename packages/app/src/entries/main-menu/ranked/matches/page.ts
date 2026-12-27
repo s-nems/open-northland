@@ -39,8 +39,8 @@ export function matchPage(context: RankingContext, id: string, known?: RankedMat
     fact(copy.columns.played, formatMoment(match.startedAt));
     fact(copy.columns.length, formatLength(match));
     fact(copy.match.clock, match.tick === null ? null : formatSimClock(match.tick));
-    fact(copy.match.speed, `×${match.speed}`);
-    fact(copy.match.server, regionName(match.relay));
+    fact(messages().networkRanked.room.speed, `×${match.speed}`);
+    fact(messages().network.region, regionName(match.relay));
     return list;
   };
   /** One of the two, as the room before the match showed them. */

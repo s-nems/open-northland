@@ -69,7 +69,6 @@ export const enRankedGame = {
     over: 'The match is over',
     show: 'Show result',
     you: 'you',
-    place: 'Place {place}',
     placeMoved: 'Place {place}, was {before}',
     placeNew: 'New in the table: place {place}',
     before: 'Before: {points}',

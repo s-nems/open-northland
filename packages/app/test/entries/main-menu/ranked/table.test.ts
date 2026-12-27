@@ -96,7 +96,8 @@ describe('the season table', () => {
 
   it('asks for a region only where the players come from several', async () => {
     const region = (view: ReturnType<typeof openWindow>) =>
-      view.root.querySelector(`button[aria-label="${copy.region}"]`)?.closest('[hidden]') ?? null;
+      view.root.querySelector(`button[aria-label="${messages().network.region}"]`)?.closest('[hidden]') ??
+      null;
     const near = openWindow(
       { kind: 'table' },
       shows(() => ladder(ROWS)),

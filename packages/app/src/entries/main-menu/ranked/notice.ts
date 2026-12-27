@@ -31,9 +31,7 @@ export function failureNotice(error: Failure, retry: () => void, missing?: strin
   const copy = messages().ranking.failures;
   if (error.error === 'notFound' && missing !== undefined) return notice(missing);
   const again = { label: copy.retry, run: retry };
-  return error.error === 'unreachable'
-    ? notice(copy.unreachable, copy.unreachableHint, again)
-    : notice(copy.failed, copy.failedHint, again);
+  return notice(error.error === 'unreachable' ? copy.unreachable : copy.failed, '', again);
 }
 
 export function waiting(): HTMLElement {

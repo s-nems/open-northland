@@ -8,7 +8,6 @@ export const chtRanking = {
     running: '進行中',
     closing: '等待最後的結果',
   },
-  region: '地區',
   wholeWorld: '全世界',
   search: '搜尋玩家',
   inTable: '在排名中顯示',
@@ -56,9 +55,7 @@ export const chtRanking = {
   },
   failures: {
     unreachable: '伺服器沒有回應',
-    unreachableHint: '請檢查網路連線後重試。',
     failed: '伺服器出現問題',
-    failedHint: '請稍後重試。',
     noPlayer: '沒有這名玩家',
     noMatch: '沒有這場比賽',
     part: '這一部分沒有載入。',
@@ -116,8 +113,6 @@ export const chtRanking = {
     bonus: '獎勵 {points}',
     winner: '勝者',
     clock: '遊戲時間',
-    speed: '速度',
-    server: '伺服器',
   },
   replay: {
     watch: '觀看錄影',

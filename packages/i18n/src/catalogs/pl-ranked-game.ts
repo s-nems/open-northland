@@ -65,7 +65,6 @@ export const plRankedGame = {
     over: 'Koniec meczu',
     show: 'Pokaż wynik',
     you: 'ty',
-    place: 'Miejsce {place}',
     placeMoved: 'Miejsce {place}, było {before}',
     placeNew: 'Nowe miejsce w tabeli: {place}',
     before: 'Przed meczem: {points}',

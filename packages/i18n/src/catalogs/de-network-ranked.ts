@@ -30,7 +30,7 @@ export const deNetworkRanked = {
   },
   entering: {
     account: 'Konto wird geprüft…',
-    banned: 'Dieses Konto ist für Ranglistenspiele gesperrt. Gespielte Partien zählen weiter.',
+    banned: 'Dieses Konto ist für Ranglistenspiele gesperrt.',
     matchRunning: 'Deine Partie läuft noch (Region: {region}). Beende sie, bevor du die nächste beginnst.',
     backToMatch: 'Zurück zur Partie',
   },

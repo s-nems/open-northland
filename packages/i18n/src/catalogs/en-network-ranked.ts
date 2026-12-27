@@ -31,7 +31,7 @@ export const enNetworkRanked = {
   },
   entering: {
     account: 'Checking your account…',
-    banned: 'This account is banned from ranked games. The matches it has played still count.',
+    banned: 'This account is banned from ranked games.',
     matchRunning: 'Your match is still being played (region: {region}). Finish it before you start another.',
     backToMatch: 'Back to the match',
   },

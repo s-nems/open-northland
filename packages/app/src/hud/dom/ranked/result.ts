@@ -293,6 +293,6 @@ function placeText({ before, after }: RankedResultRow): string {
   const place = formatNumber(after.place);
   if (before.place === null) return formatMessage(copy.placeNew, { place });
   return before.place === after.place
-    ? formatMessage(copy.place, { place })
+    ? formatMessage(messages().networkRanked.own.place, { place })
     : formatMessage(copy.placeMoved, { place, before: formatNumber(before.place) });
 }

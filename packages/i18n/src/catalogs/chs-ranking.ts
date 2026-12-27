@@ -8,7 +8,6 @@ export const chsRanking = {
     running: '进行中',
     closing: '等待最后的结果',
   },
-  region: '地区',
   wholeWorld: '全世界',
   search: '搜索玩家',
   inTable: '在排名中显示',
@@ -56,9 +55,7 @@ export const chsRanking = {
   },
   failures: {
     unreachable: '服务器没有响应',
-    unreachableHint: '请检查网络连接后重试。',
     failed: '服务器出现问题',
-    failedHint: '请稍后重试。',
     noPlayer: '没有这名玩家',
     noMatch: '没有这场比赛',
     part: '这一部分没有加载。',
@@ -116,8 +113,6 @@ export const chsRanking = {
     bonus: '奖励 {points}',
     winner: '胜者',
     clock: '游戏时间',
-    speed: '速度',
-    server: '服务器',
   },
   replay: {
     watch: '观看录像',

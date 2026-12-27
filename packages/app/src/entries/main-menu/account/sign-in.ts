@@ -148,7 +148,7 @@ export function signInSteps(win: AccountWindow, account: PlayerAccount, { title,
       const form = accountForm(win, {
         fields: [name, email, password],
         notes: [acceptedTerms()],
-        submit: copy.createNow,
+        submit: copy.create,
         below: [links],
         async send() {
           const refused = await askForAccount(name.input.value, email.input.value.trim());
@@ -229,7 +229,7 @@ export function signInSteps(win: AccountWindow, account: PlayerAccount, { title,
       const form = accountForm(win, {
         fields: [chosen],
         notes: [acceptedTerms()],
-        submit: copy.createNow,
+        submit: copy.create,
         async send() {
           const made = await outside.complete(chosen.input.value, terms);
           if (made.ok) win.close();

@@ -30,7 +30,7 @@ export const chsNetworkRanked = {
   },
   entering: {
     account: '正在检查账号…',
-    banned: '此账号已被禁止参加排位赛。已完成的比赛仍然有效。',
+    banned: '此账号已被禁止参加排位赛。',
     matchRunning: '你的比赛仍在进行（地区：{region}）。请先完成它。',
     backToMatch: '返回比赛',
   },

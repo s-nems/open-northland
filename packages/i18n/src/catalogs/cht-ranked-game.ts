@@ -65,7 +65,6 @@ export const chtRankedGame = {
     over: '比賽已結束',
     show: '查看結果',
     you: '你',
-    place: '第 {place} 名',
     placeMoved: '第 {place} 名，之前第 {before} 名',
     placeNew: '新上榜：第 {place} 名',
     before: '賽前：{points}',

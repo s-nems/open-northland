@@ -8,7 +8,6 @@ export const enRanking = {
     running: 'in progress',
     closing: 'last results pending',
   },
-  region: 'Region',
   wholeWorld: 'Whole world',
   search: 'Search for a player',
   inTable: 'Show in the table',
@@ -56,9 +55,7 @@ export const enRanking = {
   },
   failures: {
     unreachable: 'The server does not answer',
-    unreachableHint: 'Check your connection and try again.',
     failed: 'The server has a problem',
-    failedHint: 'Try again in a moment.',
     noPlayer: 'There is no such player',
     noMatch: 'There is no such match',
     part: 'This part did not load.',
@@ -116,8 +113,6 @@ export const enRanking = {
     bonus: 'Bonus {points}',
     winner: 'Winner',
     clock: 'Game time',
-    speed: 'Speed',
-    server: 'Server',
   },
   replay: {
     watch: 'Watch replay',

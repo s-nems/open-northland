@@ -8,20 +8,14 @@ let groups = 0;
 
 /** The region a new room is played over: the one with the lowest ping, until the player chooses. */
 export function regionChoice(pings: RegionPings) {
-  const copy = messages().network;
   const group = `network-region-${++groups}`;
   const element = node('div', 'network-region-choice');
   element.setAttribute('role', 'radiogroup');
-  const label = node('span', 'network-region-choice__label', copy.region);
+  const label = node('span', 'network-region-choice__label', messages().network.region);
   label.id = `${group}-label`;
-  const hint = node('span', 'network-region-choice__hint', copy.regionHint);
-  hint.id = `${group}-hint`;
   element.setAttribute('aria-labelledby', label.id);
-  element.setAttribute('aria-describedby', hint.id);
-  const head = node('div', 'network-region-choice__head');
-  head.append(label, hint);
   const row = node('div', 'network-region-choice__row');
-  element.append(head, row);
+  element.append(label, row);
 
   /** The id of the region the player asked for. It is shown while it answers, and comes back when it does again. */
   let wanted: string | null = null;

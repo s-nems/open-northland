@@ -76,7 +76,7 @@ function window(over: Partial<RankedResultDeps> = {}) {
 describe('the result of a ranked match', () => {
   it('fills the points in by itself once the server counted them', () => {
     const { at, open, points, standings } = window();
-    const { counting, pending, later, place, placeMoved } = messages().rankedGame.result;
+    const { counting, pending, later, placeMoved } = messages().rankedGame.result;
     const part = open();
     expect([part.outcome(), points()]).toEqual(['victory', ['1500', '1500']]);
     expect(standings()).toEqual([counting, counting]);
@@ -92,7 +92,7 @@ describe('the result of a ranked match', () => {
     expect(points()).toEqual(['1514', '1487']);
     expect(standings()).toEqual([
       formatMessage(placeMoved, { place: '2', before: '3' }),
-      formatMessage(place, { place: '5' }),
+      formatMessage(messages().networkRanked.own.place, { place: '5' }),
     ]);
   });
 

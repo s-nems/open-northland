@@ -8,7 +8,6 @@ export const plRanking = {
     running: 'trwa',
     closing: 'czeka na ostatnie wyniki',
   },
-  region: 'Region',
   wholeWorld: 'Cały świat',
   search: 'Szukaj gracza',
   inTable: 'Pokaż w tabeli',
@@ -56,9 +55,7 @@ export const plRanking = {
   },
   failures: {
     unreachable: 'Serwer nie odpowiada',
-    unreachableHint: 'Sprawdź połączenie i spróbuj ponownie.',
     failed: 'Serwer ma problem',
-    failedHint: 'Spróbuj ponownie za chwilę.',
     noPlayer: 'Nie ma takiego gracza',
     noMatch: 'Nie ma takiego meczu',
     part: 'Ta część się nie wczytała.',
@@ -116,8 +113,6 @@ export const plRanking = {
     bonus: 'Premia {points}',
     winner: 'Zwycięzca',
     clock: 'Czas gry',
-    speed: 'Prędkość',
-    server: 'Serwer',
   },
   replay: {
     watch: 'Obejrzyj powtórkę',

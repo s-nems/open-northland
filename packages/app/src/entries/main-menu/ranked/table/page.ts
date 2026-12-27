@@ -74,7 +74,7 @@ export function tablePage(context: RankingContext): RankingPage {
   };
 
   const region = dropdownControl<RankedRegion | typeof EVERYWHERE>({
-    label: copy.region,
+    label: messages().network.region,
     className: 'main-menu__dropdown',
     entries: [
       { id: EVERYWHERE, label: copy.wholeWorld },

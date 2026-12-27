@@ -65,7 +65,6 @@ export const ruRankedGame = {
     over: 'Матч окончен',
     show: 'Показать результат',
     you: 'вы',
-    place: 'Место {place}',
     placeMoved: 'Место {place}, было {before}',
     placeNew: 'Новое место в таблице: {place}',
     before: 'До матча: {points}',

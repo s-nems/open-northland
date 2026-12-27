@@ -66,7 +66,6 @@ export const itRankedGame = {
     over: 'La partita è finita',
     show: 'Mostra il risultato',
     you: 'tu',
-    place: 'Posto {place}',
     placeMoved: 'Posto {place}, prima {before}',
     placeNew: 'Nuovo in classifica: posto {place}',
     before: 'Prima: {points}',

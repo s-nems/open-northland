@@ -30,7 +30,7 @@ export const itNetworkRanked = {
   },
   entering: {
     account: "Verifica dell'account…",
-    banned: 'Questo account è escluso dalle partite classificate. Quelle già giocate contano ancora.',
+    banned: 'Questo account è escluso dalle partite classificate.',
     matchRunning:
       "La tua partita è ancora in corso (regione: {region}). Finiscila prima di iniziarne un'altra.",
     backToMatch: 'Torna alla partita',

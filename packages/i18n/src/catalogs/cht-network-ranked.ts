@@ -30,7 +30,7 @@ export const chtNetworkRanked = {
   },
   entering: {
     account: '正在檢查帳號…',
-    banned: '此帳號已被禁止參加排名賽。已完成的比賽仍然有效。',
+    banned: '此帳號已被禁止參加排名賽。',
     matchRunning: '你的比賽仍在進行（地區：{region}）。請先完成它。',
     backToMatch: '返回比賽',
   },
