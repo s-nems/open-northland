@@ -14,7 +14,6 @@ import {
   components,
   FOG_MODE,
   parseCommandEnvelope,
-  playerCommand,
   SYNC_DOMAINS as SIM_SYNC_DOMAINS,
   TICKS_PER_SECOND as SIM_TICKS_PER_SECOND,
 } from '@open-northland/sim';
@@ -62,12 +61,15 @@ it('takes the deepest order of the game with room to spare, and none that nests 
   const depth = (value: unknown): number =>
     typeof value !== 'object' || value === null ? 0 : 1 + Math.max(0, ...Object.values(value).map(depth));
   const sent = (envelope: unknown) => parseClientMessage({ kind: 'command', envelope, fromTick: 0 });
-  const deepest = parseCommandEnvelope(
-    playerCommand(0, {
+  const deepest = parseCommandEnvelope({
+    v: COMMAND_ENVELOPE_VERSION,
+    origin: 'player',
+    player: 0,
+    command: {
       kind: 'unitOrdersGroup',
       members: [{ entity: 1, actions: [{ kind: 'setJob', jobType: 2, goods: [3] }] }],
-    }),
-  );
+    },
+  });
   expect(sent(deepest)).toMatchObject({ envelope: deepest });
   expect(MAX_COMMAND_DEPTH).toBeGreaterThanOrEqual(2 * depth(deepest.command));
 
