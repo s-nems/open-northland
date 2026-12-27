@@ -27,10 +27,10 @@ type AccountResult<Answer> = ApiResult<Answer, AccountError>;
 
 export type KnownAccount = Pick<Account, 'id' | 'name'>;
 
-/** The account last signed in on this machine, shown before the server is asked. */
-export interface RememberedAccount {
-  read(): KnownAccount | null;
-  write(account: KnownAccount | null): void;
+/** A value kept beyond this page. */
+export interface Kept<Value> {
+  read(): Value | null;
+  write(value: Value | null): void;
 }
 
 /** What the code mailed last is for: a new account, or a new password for an account that may not exist. */
@@ -40,9 +40,19 @@ export type MailedCode =
 
 const MAILED_CODE_MS = MAILED_CODE_MINUTES * 60_000;
 
+/** A code on its way, with what the server knows it by. The key opens nothing without the code. */
+export interface AwaitedCode {
+  readonly code: MailedCode;
+  readonly key: string;
+  readonly endsAt: number;
+}
+
 export interface PlayerAccountDeps {
   readonly client: ApiClient;
-  readonly remembered: RememberedAccount;
+  /** The account last signed in on this machine, shown before the server is asked. */
+  readonly remembered: Kept<KnownAccount>;
+  /** The code a reload of the page goes on waiting for. */
+  readonly awaited: Kept<AwaitedCode>;
   /** Null where this page cannot use another service to sign in. */
   readonly outside: () => Promise<OutsideDoor | null>;
 }
@@ -59,11 +69,12 @@ export class PlayerAccount {
   private asking: Promise<ApiResult<Account | null>> | null = null;
   private ways: AuthFeatures | null = null;
   private askingFeatures: Promise<ApiResult<AuthFeatures>> | null = null;
-  /** With what the server knows the code by. */
-  private awaited: { readonly code: MailedCode; readonly key: string; readonly endsAt: number } | null = null;
+  private awaited: AwaitedCode | null;
 
   constructor(private readonly deps: PlayerAccountDeps) {
     this.client = deps.client;
+    this.awaited = deps.awaited.read();
+    if (this.mailedCode === null) this.keepAwaited(null);
     this.client.onRefusal('signedOut', () => this.become(null));
     this.client.onRefusal('notOffered', () => this.askAgain());
   }
@@ -308,16 +319,21 @@ export class PlayerAccount {
 
   /** What a code brought; one that works no more is not waited for. */
   private redeemed<Answer>(result: AccountResult<Answer>): AccountResult<Answer> {
-    if (!result.ok && result.error.error === 'codeEnded') this.awaited = null;
+    if (!result.ok && result.error.error === 'codeEnded') this.keepAwaited(null);
     return result;
   }
 
   private awaitCode(code: MailedCode, key: string): void {
-    this.awaited = { code, key, endsAt: Date.now() + MAILED_CODE_MS };
+    this.keepAwaited({ code, key, endsAt: Date.now() + MAILED_CODE_MS });
+  }
+
+  private keepAwaited(awaited: AwaitedCode | null): void {
+    this.awaited = awaited;
+    this.deps.awaited.write(awaited);
   }
 
   private become(account: Account | null): Account | null {
-    if (account !== null) this.awaited = null;
+    if (account !== null) this.keepAwaited(null);
     this.known = account;
     this.deps.remembered.write(account);
     this.tell();

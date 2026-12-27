@@ -1,6 +1,6 @@
 import { type Account, RequestError } from '@open-northland/data';
 import { describe, expect, it, vi } from 'vitest';
-import { type KnownAccount, PlayerAccount } from '../../src/api/account.js';
+import { type AwaitedCode, type KnownAccount, PlayerAccount } from '../../src/api/account.js';
 import { ApiClient, type ApiReply, type ApiRequest, NO_ANSWER } from '../../src/api/client.js';
 import { browserDoor } from '../../src/api/outside.js';
 
@@ -13,8 +13,24 @@ const OGAR: Account = {
   logins: ['password'],
 };
 
+/** What the page keeps, over a reload too. */
+function keeps<Value>(last: Value | null = null) {
+  const kept = {
+    last,
+    read: () => kept.last,
+    write(next: Value | null) {
+      kept.last = next;
+    },
+  };
+  return kept;
+}
+
 /** An account over a server that answers by `answer`. */
-function player(answer: (request: ApiRequest) => ApiReply | null, last: KnownAccount | null = null) {
+function player(
+  answer: (request: ApiRequest) => ApiReply | null,
+  last: KnownAccount | null = null,
+  awaited = keeps<AwaitedCode>(),
+) {
   const asked: ApiRequest[] = [];
   const send = async (request: ApiRequest): Promise<ApiReply> => {
     asked.push(request);
@@ -23,15 +39,9 @@ function player(answer: (request: ApiRequest) => ApiReply | null, last: KnownAcc
     return reply;
   };
   const client = new ApiClient({ send, read: send, transport: async () => 'token' });
-  const remembered = {
-    last,
-    read: () => remembered.last,
-    write(next: KnownAccount | null) {
-      remembered.last = next;
-    },
-  };
-  const account = new PlayerAccount({ client, remembered, outside: async () => null });
-  return { account, client, asked, remembered };
+  const remembered = keeps(last);
+  const account = new PlayerAccount({ client, remembered, awaited, outside: async () => null });
+  return { account, client, asked, remembered, awaited };
 }
 
 describe('a call to the game server', () => {
@@ -95,6 +105,35 @@ describe('the account of the player', () => {
       expect(account.mailedCode).not.toBeNull();
       vi.setSystemTime(15 * 60_000);
       expect(account.mailedCode).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('waits for the code over a reload too, until it ends or somebody is signed in', async () => {
+    vi.useFakeTimers({ now: 0 });
+    try {
+      const answer = ({ path }: ApiRequest): ApiReply =>
+        path.endsWith('/register')
+          ? { status: 200, body: { registration: 'registration-1' } }
+          : path === '/v1/auth/me'
+            ? { status: 401, body: { error: 'signedOut' } }
+            : { status: 200, body: { account: OGAR } };
+      const { account, awaited } = player(answer);
+      const typed = { name: 'Ogar', email: 'ogar@mail.example', password: 'a long password' };
+      await account.register(typed);
+      expect(JSON.stringify(awaited.last)).not.toContain(typed.password);
+      const reloaded = player(answer, null, awaited);
+      // The server says first that nobody is signed in.
+      await reloaded.account.signedIn();
+      expect(reloaded.account.mailedCode).toEqual({ for: 'signUp', name: typed.name, email: typed.email });
+      const late = keeps(awaited.last);
+      await reloaded.account.confirmSignUp('123456');
+      expect(reloaded.asked.at(-1)?.body).toEqual({ registration: 'registration-1', code: '123456' });
+      expect(awaited.last).toBeNull();
+      vi.setSystemTime(15 * 60_000);
+      expect(player(answer, null, late).account.mailedCode).toBeNull();
+      expect(late.last).toBeNull();
     } finally {
       vi.useRealTimers();
     }

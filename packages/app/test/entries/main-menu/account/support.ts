@@ -44,7 +44,8 @@ export function playerOver(
   };
   const client = new ApiClient({ send, read: send, transport: async () => 'cookie' });
   const remembered = { read: () => last, write: () => undefined };
-  const account = new PlayerAccount({ client, remembered, outside: async () => door });
+  const awaited = { read: () => null, write: () => undefined };
+  const account = new PlayerAccount({ client, remembered, awaited, outside: async () => door });
   const sent = (path: string): unknown[] => asked.filter((one) => one.path === path).map(({ body }) => body);
   return { account, client, asked, sent };
 }

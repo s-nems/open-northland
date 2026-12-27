@@ -1,7 +1,8 @@
-import { type KnownAccount, PlayerAccount, type RememberedAccount } from './account.js';
+import { PlayerAccount } from './account.js';
 import { browserLink } from './browser-link.js';
 import { ApiClient } from './client.js';
 import { desktopLink } from './desktop-link.js';
+import { awaitedCode as awaited, rememberedAccount as remembered } from './kept.js';
 import { browserDoor, desktopDoor, landingDoor } from './outside.js';
 import { landingPort } from './sign-in-landing.js';
 
@@ -12,32 +13,6 @@ export interface PageApi {
   readonly account: PlayerAccount;
 }
 
-const ACCOUNT_KEY = 'open-northland.account';
-
-const remembered: RememberedAccount = {
-  read() {
-    try {
-      const { id, name }: Partial<Record<keyof KnownAccount, unknown>> = Object(
-        JSON.parse(window.localStorage.getItem(ACCOUNT_KEY) ?? 'null'),
-      );
-      return typeof id === 'string' && typeof name === 'string' ? { id, name } : null;
-    } catch {
-      return null;
-    }
-  },
-  write(account) {
-    try {
-      if (account === null) window.localStorage.removeItem(ACCOUNT_KEY);
-      else {
-        const { id, name } = account;
-        window.localStorage.setItem(ACCOUNT_KEY, JSON.stringify({ id, name }));
-      }
-    } catch {
-      // Denied or full: the menu learns the name from the server at the next need.
-    }
-  },
-};
-
 function openPageApi(): PageApi {
   const shell = window.desktop?.account;
   if (shell !== undefined) {
@@ -45,7 +20,7 @@ function openPageApi(): PageApi {
     const door = desktopDoor(client, shell);
     return {
       client,
-      account: new PlayerAccount({ client, remembered, outside: async () => door }),
+      account: new PlayerAccount({ client, remembered, awaited, outside: async () => door }),
     };
   }
   const link = browserLink();
@@ -58,7 +33,7 @@ function openPageApi(): PageApi {
     const port = landingPort(window.location.href);
     return transport === 'token' && port !== null ? landingDoor(client, port) : null;
   };
-  return { client, account: new PlayerAccount({ client, remembered, outside }) };
+  return { client, account: new PlayerAccount({ client, remembered, awaited, outside }) };
 }
 
 let page: PageApi | null = null;
