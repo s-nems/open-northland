@@ -158,19 +158,6 @@
   height: calc(var(--u) * 38);
 }
 
-.new-game .lobby-tribe__option .lobby-tribe__emblem {
-  width: calc(var(--u) * 44);
-  height: calc(var(--u) * 44);
-}
-
-.new-game .lobby-tribe__name {
-  font-size: calc(var(--u) * 17);
-}
-
-.new-game .lobby-tribe__note {
-  font-size: calc(var(--u) * 13);
-}
-
 .new-game .lineup-title {
   margin-block: calc(var(--u) * 10) 0;
   color: var(--bronze);
@@ -263,12 +250,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: calc(var(--u) * 64);
-  height: calc(var(--u) * 64);
+  width: calc(var(--u) * 44);
+  height: calc(var(--u) * 44);
   border-radius: 4px;
   overflow: hidden;
   background: radial-gradient(circle at 50% 40%, var(--fill), var(--deep));
-  font: 700 calc(var(--u) * 26) / 1 var(--font-body);
+  font: 700 calc(var(--u) * 20) / 1 var(--font-body);
   color: var(--accent-bright);
 }
 
@@ -285,7 +272,7 @@
   min-width: 0;
 }
 .lobby-tribe__name {
-  font: 700 calc(var(--u) * 24) / 1.1 var(--font-body);
+  font: 700 calc(var(--u) * 17) / 1.1 var(--font-body);
   color: var(--text-body);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -296,7 +283,7 @@
   display: flex;
   align-items: center;
   gap: calc(var(--u) * 5);
-  font: 400 calc(var(--u) * 16) / 1 var(--font-body);
+  font: 400 calc(var(--u) * 13) / 1 var(--font-body);
   color: #e8c46a;
   white-space: nowrap;
 }
