@@ -1,5 +1,5 @@
 import { messages } from '@open-northland/i18n';
-import type { RankedResultModel, RankedVerdict } from '../../../../../hud/ranked/model.js';
+import type { RankedResultModel, RankedVerdict } from '../../../../../hud/ranked/result.js';
 import { node } from '../../../dom.js';
 
 /** How the match of this room ended, for the players who still talk in it. */

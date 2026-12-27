@@ -9,7 +9,7 @@ import {
   type StartCardContent,
   type StartCardPlayer,
 } from '../../hud/dom/ranked/start-card.js';
-import { countdownOwed, rankedHold, secondsUntil } from '../../hud/ranked/model.js';
+import { countdownOwed, rankedHold, secondsUntil } from '../../hud/ranked/hold.js';
 import type { StartRoster, StartRosterRow } from '../../view/net/start-roster.js';
 import { waitsForWorldOf } from './net-panel-feed.js';
 

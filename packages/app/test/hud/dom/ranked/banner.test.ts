@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRankedBanner, holdBanner } from '../../../../src/hud/dom/ranked/banner.js';
-import type { RankedHold } from '../../../../src/hud/ranked/model.js';
+import type { RankedHold } from '../../../../src/hud/ranked/hold.js';
 
 afterEach(() => document.body.replaceChildren());
 

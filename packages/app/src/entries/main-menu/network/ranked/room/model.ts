@@ -8,7 +8,6 @@ import {
   type RankedStake,
   type RoomView,
 } from '@open-northland/net-protocol';
-import { opponentGone } from '../../../../../hud/ranked/model.js';
 import { isolated, signedPoints } from '../../../../../hud/ranked/words.js';
 import { compatibilityIssueText, relayReasonText } from '../../../../../net/relay-reason.js';
 
@@ -124,13 +123,19 @@ export function roomBar(at: RoomMoment): RoomBar {
     case 'playing':
       if (at.left) return leftBar(at);
       break;
-    case 'decided':
+    case 'decided': {
+      const { opponent } = at.session;
       return {
-        title: opponentGone(at.session) ?? copy.match.talk,
+        // Nobody reads the chat of an opponent who left.
+        title:
+          opponent === null || opponent.inside
+            ? copy.match.talk
+            : formatMessage(messages().rankedGame.result.gone, { nick: isolated(opponent.name) }),
         detail: copy.match.closes,
         warns: false,
         offers: [offer('hall', copy.match.toHall, { primary: true })],
       };
+    }
     default:
       break;
   }

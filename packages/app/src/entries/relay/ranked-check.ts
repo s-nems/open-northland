@@ -1,6 +1,6 @@
 import type { ApiResult } from '@open-northland/client-shell/api/client';
 import type { RankedMatch, RankedMatchAnswer } from '@open-northland/data';
-import type { MatchSession } from '../../hud/ranked/model.js';
+import type { MatchSession } from '../../hud/ranked/session.js';
 
 /** How often the server is asked what the check came to; its answers are ten seconds old at most. */
 export const CHECK_EVERY_MS = 10_000;

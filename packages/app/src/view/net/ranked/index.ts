@@ -13,18 +13,16 @@ import {
   rankedResultSource,
 } from '../../../hud/dom/ranked/result.js';
 import type { WayOut } from '../../../hud/dom/system/menu.js';
+import { exitQuestion, rankedExit } from '../../../hud/ranked/exit.js';
 import {
   countdownOwed,
-  exitQuestion,
-  type MatchSession,
   ordersWait,
   type RankedHold,
-  rankedExit,
   rankedHold,
-  rankedOutcome,
-  rankedResult,
   shortTime,
-} from '../../../hud/ranked/model.js';
+} from '../../../hud/ranked/hold.js';
+import { rankedOutcome, rankedResult } from '../../../hud/ranked/result.js';
+import type { MatchSession } from '../../../hud/ranked/session.js';
 import { presetAtOrBelow, type RunningGameSpeed } from '../../../hud/tool-panel/game-speed.js';
 import type { SpeedChange } from '../../../hud/tool-panel/speed-control.js';
 

@@ -1,7 +1,8 @@
 import { RANKED_BONUS_GAMES } from '@open-northland/data';
 import { formatMessage, messages, tribeName } from '@open-northland/i18n';
 import type { RankedPhase, RankedPlayerView, RankedStake } from '@open-northland/net-protocol';
-import { bonusOfNext, type RankedResultRow } from '../../../../../hud/ranked/model.js';
+import { bonusOfNext } from '../../../../../hud/ranked/exit.js';
+import type { RankedResultRow } from '../../../../../hud/ranked/result.js';
 import { isolated, signedPoints } from '../../../../../hud/ranked/words.js';
 import { node, textButton } from '../../../dom.js';
 import { formatChange, formatPoints, formatRecord, formatShare } from '../../../ranking/format.js';

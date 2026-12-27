@@ -1,12 +1,8 @@
 import { formatMessage, formatNumber, messages, tribeName } from '@open-northland/i18n';
 import { button, element, setAttribute, setChildren, setHidden, write } from '@open-northland/ui/parts/dom';
 import { formatRoomSpeed } from '../../network/text.js';
-import {
-  type MatchSession,
-  type RankedResultModel,
-  type RankedResultRow,
-  rankedResult,
-} from '../../ranked/model.js';
+import { type RankedResultModel, type RankedResultRow, rankedResult } from '../../ranked/result.js';
+import type { MatchSession } from '../../ranked/session.js';
 import { bonusText, isolated, signedPoints } from '../../ranked/words.js';
 import { type ResultHead, resultFacts } from '../match-result-window.js';
 import './ranked.css';
