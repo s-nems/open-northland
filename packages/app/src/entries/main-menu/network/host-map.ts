@@ -6,14 +6,15 @@ import { initialMapSelectMemory } from '../map-select/model.js';
 import { roomGamePick } from './game-pick.js';
 import { type MapChangeOptions, roomMapChange } from './map-change.js';
 import type { ScreenNotice } from './notice.js';
-import type { RoomScreen } from './room/types.js';
+import type { HostedRoom } from './room/types.js';
 
 interface HostMapDeps extends Pick<MapChangeOptions, 'params' | 'send'> {
   /** The screen the maps are listed on, and the part of it they cover. */
   readonly screen: HTMLElement;
   readonly covered: HTMLElement;
   readonly connection: () => NetworkConnection | null;
-  readonly room: () => RoomScreen | null;
+  /** Null while no ordinary room is on the screen. */
+  readonly room: () => HostedRoom | null;
   readonly notice: ScreenNotice;
 }
 

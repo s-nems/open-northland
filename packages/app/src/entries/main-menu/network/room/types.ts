@@ -21,6 +21,14 @@ export interface RoomScreen {
   showChat(lines: readonly ChatLine[]): void;
   /** The relay refused the request `of`. */
   rejected(of: string): void;
+  /** What leaving costs now, where that is more than the seat; null otherwise. */
+  leavePrompt(): MenuConfirmCopy | null;
+  notice(text: string): void;
+  dispose(): void;
+}
+
+/** An ordinary room, whose host picks what it plays. */
+export interface HostedRoom extends RoomScreen {
   /** The rules a map change carries on, with every edit the host made; no edit goes out after it until
    *  the room shows the new map or `showMapChange(false)`. */
   handOverRules(): SessionRules | null;
@@ -29,10 +37,6 @@ export interface RoomScreen {
   focusMapChange(): void;
   /** Closes what stands open over the room; false when nothing did. */
   closePalette(): boolean;
-  /** What leaving costs now, where that is more than the seat; null otherwise. */
-  leavePrompt(): MenuConfirmCopy | null;
-  notice(text: string): void;
-  dispose(): void;
 }
 
 export interface NetworkRoomDeps {

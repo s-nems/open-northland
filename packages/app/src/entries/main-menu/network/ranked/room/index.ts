@@ -284,10 +284,6 @@ export function mountRankedRoom(deps: RankedRoomDeps): RoomScreen {
       else if (of === 'veto') map.strikesRefused();
       else if (of === 'setReady') readyFor = null;
     },
-    handOverRules: () => null,
-    showMapChange: () => undefined,
-    focusMapChange: () => undefined,
-    closePalette: () => false,
     leavePrompt: () => (phase === 'playing' ? givingUp(client) : null),
     notice: showNotice,
     dispose(): void {

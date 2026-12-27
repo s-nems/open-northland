@@ -10,13 +10,13 @@ import { roomMapItem, roomMapTitle, roomPermissions } from './model.js';
 import { roomObservers } from './observers.js';
 import { roomSeats } from './seats.js';
 import { roomSettings } from './settings.js';
-import type { NetworkRoomDeps, RoomScreen } from './types.js';
+import type { HostedRoom, NetworkRoomDeps } from './types.js';
 
 export type { NetworkRoomDeps } from './types.js';
 
 import type { MapSelectItem } from '@open-northland/content/map-source/listing';
 
-export function mountNetworkRoom(deps: NetworkRoomDeps): RoomScreen {
+export function mountNetworkRoom(deps: NetworkRoomDeps): HostedRoom {
   const { client, copy } = deps;
   let current: RoomView | null = null;
   let connected = false;
@@ -83,7 +83,7 @@ export function mountNetworkRoom(deps: NetworkRoomDeps): RoomScreen {
     noticeLine.textContent = text;
     noticeLine.hidden = text === '';
   };
-  const view: RoomScreen = {
+  const view: HostedRoom = {
     element,
     update(room: RoomView, online: boolean): void {
       if (current !== null && current.mapRevision !== room.mapRevision) {
