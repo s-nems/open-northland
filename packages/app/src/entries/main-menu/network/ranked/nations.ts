@@ -91,7 +91,7 @@ export function nationCard(change: (nations: readonly number[]) => void) {
         input.name = RADIO_GROUP;
         input.addEventListener('change', () => pick(nation));
         inputs.set(nation, input);
-        const tile = node('label', 'network-nations__nation');
+        const tile = node('label', 'network-choice network-nations__nation');
         tile.append(
           input,
           tribeEmblem(nation, 'network-nations__emblem'),

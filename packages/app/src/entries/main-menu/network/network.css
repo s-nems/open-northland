@@ -142,7 +142,35 @@
   background: var(--signal);
 }
 
-/* The region of a new room: one card a region, over a radio button that fills it. */
+/* A card to choose, over the radio button or the check box that fills it. */
+.network-choice {
+  position: relative;
+  background: var(--deep);
+  cursor: var(--cursor-pointer, pointer);
+}
+.network-choice:has(> input:checked) {
+  border-color: var(--bronze-hi);
+}
+.network-choice:has(> input:disabled) {
+  cursor: var(--cursor-default, default);
+}
+.network-choice:has(> input:not(:disabled)):hover {
+  border-color: var(--bronze);
+}
+.network-choice:has(> input:focus-visible) {
+  outline: 2px solid var(--bronze-hi);
+  outline-offset: 2px;
+}
+.network-menu .network-choice > input {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+/* The region of a new room. */
 .network-region-choice {
   container-type: inline-size;
   display: flex;
@@ -159,12 +187,9 @@
   gap: calc(var(--u) * 10);
 }
 .network-region-choice__option {
-  position: relative;
   padding: calc(var(--u) * 6) calc(var(--u) * 12);
   border: 1px solid var(--wood-hi);
   border-radius: 3px;
-  background: var(--deep);
-  cursor: var(--cursor-pointer, pointer);
 }
 .network-region-choice__option .network-region__name {
   font-weight: 700;
@@ -182,30 +207,11 @@
   }
 }
 .network-region-choice__option:has(> input:checked) {
-  border-color: var(--bronze-hi);
   background: linear-gradient(135deg, #3a3a28, #23281d);
   box-shadow: inset 0 0 0 1px var(--bronze-hi);
 }
-.network-region-choice__option:has(> input:disabled) {
-  cursor: default;
-}
-.network-region-choice__option:has(> input:not(:disabled)):hover {
-  border-color: var(--bronze);
-}
 .network-region-choice__option:has(> .network-region[data-quality="silent"]) > .network-region {
   opacity: 0.6;
-}
-.network-region-choice__option:has(> input:focus-visible) {
-  outline: 2px solid var(--bronze-hi);
-  outline-offset: 2px;
-}
-.network-menu .network-region-choice__option > input {
-  position: absolute;
-  inset: 0;
-  min-height: 0;
-  margin: 0;
-  opacity: 0;
-  cursor: inherit;
 }
 .network-menu__account,
 .network-menu__section-head {

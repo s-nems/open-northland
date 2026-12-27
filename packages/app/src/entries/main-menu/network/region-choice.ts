@@ -28,7 +28,7 @@ export function regionChoice(pings: RegionPings) {
     return pings.fastest() ?? null;
   };
   const option = (region: RelayRegion): Option => {
-    const card = node('label', 'network-region-choice__option');
+    const card = node('label', 'network-choice network-region-choice__option');
     const input = node('input');
     input.type = 'radio';
     input.name = group;
