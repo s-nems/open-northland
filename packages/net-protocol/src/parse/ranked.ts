@@ -12,6 +12,7 @@ import {
 } from '../limits.js';
 import type {
   AccountId,
+  AccountStanding,
   DuelEnd,
   RankedChange,
   RankedMapChoice,
@@ -24,7 +25,6 @@ import type {
   RankedSeat,
   RankedStake,
   RankedStakes,
-  RankedStanding,
 } from '../ranked.js';
 import {
   asBoolean,
@@ -193,7 +193,7 @@ export function parseChange(value: unknown, at: string): Omit<RankedChange, 'nic
   };
 }
 
-export function parseStanding(value: unknown, at: string): Omit<RankedStanding, 'account' | 'name'> {
+export function parseStanding(value: unknown, at: string): Omit<AccountStanding, 'account' | 'name'> {
   const raw = asRecord(value, at);
   return {
     rating: asInteger(raw.rating, `${at}.rating`),

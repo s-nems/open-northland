@@ -1,8 +1,8 @@
 import type {
   AccountId,
+  AccountStanding,
   OfficialOutcome,
   OfficialSettings,
-  RankedStanding,
 } from '@open-northland/net-protocol';
 import type { OfficialHost, TicketRefusal } from '../../src/relay/official-host.js';
 import type { RankedMatch } from '../../src/relay/ranked/match.js';
@@ -34,7 +34,7 @@ export const RANKED_SETTINGS: OfficialSettings = {
   speeds: [3, 2],
 };
 
-export function standing(name: string, change: Partial<RankedStanding> = {}): RankedStanding {
+export function standing(name: string, change: Partial<AccountStanding> = {}): AccountStanding {
   const account = `account-${name.toLowerCase()}`;
   return { account, name, rating: 1500, games: 0, won: 0, lost: 0, ...change };
 }
@@ -52,7 +52,7 @@ export class FakeOfficialHost implements OfficialHost {
   draws: number[] = [];
   /** The bound of every draw so far. */
   readonly drawnBelow: number[] = [];
-  private readonly standings = new Map<string, RankedStanding>();
+  private readonly standings = new Map<string, AccountStanding>();
   private readonly spent = new Set<string>();
   private issued = 0;
 
@@ -60,7 +60,7 @@ export class FakeOfficialHost implements OfficialHost {
   accounts: boolean | null = false;
 
   /** A fresh ticket of the account `who`, for the relay and for a ranked room alike. */
-  ticket(who: string | RankedStanding): string {
+  ticket(who: string | AccountStanding): string {
     const account = typeof who === 'string' ? standing(who) : who;
     const ticket = `${account.account}.${this.issued++}`;
     this.standings.set(ticket, account);
@@ -76,9 +76,9 @@ export class FakeOfficialHost implements OfficialHost {
 
   readonly needsAccount = (): boolean | null => this.accounts;
 
-  readonly verifyEntry = (ticket: string): RankedStanding | TicketRefusal => this.verifyTicket(ticket);
+  readonly verifyEntry = (ticket: string): AccountStanding | TicketRefusal => this.verifyTicket(ticket);
 
-  readonly verifyTicket = (ticket: string): RankedStanding | TicketRefusal => {
+  readonly verifyTicket = (ticket: string): AccountStanding | TicketRefusal => {
     const account = this.standings.get(ticket);
     if (account === undefined) return { code: 'ticketInvalid' };
     if (this.spent.has(ticket)) return { code: 'ticketUsed' };

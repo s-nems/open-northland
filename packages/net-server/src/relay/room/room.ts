@@ -1,4 +1,5 @@
 import {
+  type AccountStanding,
   type Allowance,
   type BlobUpload,
   type ChatLine,
@@ -9,7 +10,6 @@ import {
   type LobbySettings,
   type PlayerWireEnvelope,
   RANKED_PLAYERS,
-  type RankedStanding,
   type ResponsivenessMode,
   type RoomSeatSetup,
   type RoomSettings,
@@ -199,7 +199,7 @@ export class Room {
   }
 
   /** `standing` is that of the account the member plays a ranked room as, null in any other. */
-  join(member: Member, standing: RankedStanding | null): Refusal {
+  join(member: Member, standing: AccountStanding | null): Refusal {
     if (this.game !== null) return { code: 'gameStarted' };
     this.admit(member, standing);
     this.log('room joined', { nick: member.nick, members: this.members.size });
@@ -650,7 +650,7 @@ export class Room {
     }
   }
 
-  private admit(member: Member, standing: RankedStanding | null): void {
+  private admit(member: Member, standing: AccountStanding | null): void {
     member.joinOrder = this.joined++;
     this.members.set(member.token, member);
     if (standing !== null) this.ranked?.join(member, standing);

@@ -2,7 +2,7 @@ import { MAX_NICK_LENGTH, MAX_TICKET_LENGTH } from '../limits.js';
 import { parseRankedId, parseStanding } from '../parse/ranked.js';
 import { parseRelayId } from '../parse/room.js';
 import { asTimestamp, parseLine } from '../parse/text.js';
-import type { AccountId, RankedStanding } from '../ranked.js';
+import type { AccountId, AccountStanding } from '../ranked.js';
 import { asOneOf, asRecord, keysOf } from '../untrusted.js';
 
 /** Bumped with any change to the payload; a relay refuses every other version. */
@@ -11,7 +11,7 @@ export const TICKET_VERSION = 4;
 export const TICKET_LIFETIME_MS = 2 * 60_000;
 
 /** The account a ticket proves, by the name it has. */
-export type TicketAccount = Pick<RankedStanding, 'account' | 'name'>;
+export type TicketAccount = Pick<AccountStanding, 'account' | 'name'>;
 
 /**
  * What a ticket says: `<payload>.<signature>`, both base64url, the payload this object as JSON and the
@@ -36,7 +36,7 @@ export interface EntryTicket extends TicketBase {
 
 /** Lets its player into one ranked room, where the standing is shown. An account kept from ranked games gets
  *  none, so it is never taken for the other kind. */
-export interface RankedTicket extends TicketBase, RankedStanding {
+export interface RankedTicket extends TicketBase, AccountStanding {
   readonly for: 'ranked';
 }
 
@@ -71,7 +71,7 @@ export function parseTicketPayload(value: unknown): OfficialTicket {
 }
 
 /** The standing a ticket brings into a room. */
-export function ticketStanding(ticket: RankedTicket): RankedStanding {
+export function ticketStanding(ticket: RankedTicket): AccountStanding {
   const { account, name, rating, games, won, lost } = ticket;
   return { account, name, rating, games, won, lost };
 }

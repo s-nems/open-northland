@@ -2,11 +2,11 @@ import type { PeaceMinutes } from '@open-northland/lockstep';
 import type { HallChatLine, OnlinePlayer, RecentPlayer, RemoteRoom, RoomSummary } from '../messages.js';
 import type {
   AccountId,
+  AccountStanding,
   RankedChange,
   RankedReason,
   RankedResultState,
   RankedStakes,
-  RankedStanding,
 } from '../ranked.js';
 
 /** The most rooms one relay tells the others of. */
@@ -148,7 +148,7 @@ export interface OfficialStakesRequest {
 }
 
 /** How an account stands in the season that runs now. */
-export type OfficialStanding = Omit<RankedStanding, 'account' | 'name'>;
+export type OfficialStanding = Omit<AccountStanding, 'account' | 'name'>;
 
 export interface OfficialStakesAnswer {
   /** What a match of the two moves; null for one account. */

@@ -6,8 +6,8 @@ import {
   rankedRelayAt,
 } from '@open-northland/data';
 import {
+  type OfficialStanding,
   type OfficialTicket,
-  type RankedStanding,
   TICKET_LIFETIME_MS,
   TICKET_VERSION,
 } from '@open-northland/net-protocol';
@@ -25,7 +25,6 @@ const NONCE_BYTES = 16;
 /** A player who looks around asks for one per relay and ranked room. */
 const TICKETS: Budget = { name: 'tickets', amount: 60, windowMs: 10 * 60_000 };
 
-type Shown = Omit<RankedStanding, 'account' | 'name'>;
 type OwnRefusal = Exclude<RankedTicketError, { error: 'rateLimited' | 'busy' }>;
 const STATUS = {
   relayUnknown: 404,
@@ -55,7 +54,10 @@ export function ticketRoute({ auth, ranked, relays, key, steadyNow }: TicketRout
     const relay = rankedRelayAt(relays, body.address);
     if (relay === null) throw ticketRefused({ error: 'relayUnknown' });
     const { players, matches } = ranked;
-    const issue = (account: string, use: { for: 'entry' } | ({ for: 'ranked' } & Shown)): JsonAnswer => {
+    const issue = (
+      account: string,
+      use: { for: 'entry' } | ({ for: 'ranked' } & OfficialStanding),
+    ): JsonAnswer => {
       const name = players.name(account) ?? '';
       const ticket: OfficialTicket = {
         v: TICKET_VERSION,

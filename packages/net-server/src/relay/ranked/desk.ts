@@ -1,8 +1,8 @@
 import type {
   AccountId,
+  AccountStanding,
   ClientMessage,
   OfficialSettings,
-  RankedStanding,
   RelayReason,
   RoomSettings,
 } from '@open-northland/net-protocol';
@@ -19,7 +19,7 @@ export interface RankedOpening {
   readonly terms: OfficialSettings;
   /** The room's settings until its creator changes them or its map is drawn. */
   readonly settings: RoomSettings;
-  readonly standing: RankedStanding;
+  readonly standing: AccountStanding;
 }
 
 /** The way into a relay's ranked rooms: whether they take anyone now, and which account comes. A ticket
@@ -49,7 +49,7 @@ export class RankedDesk {
     return { host, terms, settings: rankedRoomSettings(name, terms.speeds[0], null), standing };
   }
 
-  join(lobby: RankedLobby, { ticket }: Join): RankedStanding | RelayReason {
+  join(lobby: RankedLobby, { ticket }: Join): AccountStanding | RelayReason {
     if (lobby.full) return { code: 'rankedFull' };
     if (ticket === undefined) return { code: 'ticketRequired' };
     if (this.host === null) return { code: 'rankedUnavailable' };
@@ -57,7 +57,7 @@ export class RankedDesk {
     return 'code' in terms ? terms : this.enter(this.host, ticket);
   }
 
-  private enter(host: OfficialHost, ticket: string): RankedStanding | RelayReason {
+  private enter(host: OfficialHost, ticket: string): AccountStanding | RelayReason {
     const standing = host.verifyTicket(ticket);
     if ('code' in standing) return standing;
     return this.holds(standing.account) ? { code: 'accountInRoom' } : standing;

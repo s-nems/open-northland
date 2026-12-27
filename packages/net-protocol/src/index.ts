@@ -56,6 +56,7 @@ export { asTimestamp, parseFlag, parseLine, parseNick, parseRelayBuild } from '.
 export { parseBlobBytes, SYNC_DOMAINS } from './parse/wire.js';
 export {
   type AccountId,
+  type AccountStanding,
   type DuelEnd,
   type RankedChange,
   type RankedMapChoice,
@@ -69,7 +70,6 @@ export {
   type RankedSeat,
   type RankedStake,
   type RankedStakes,
-  type RankedStanding,
   UNDRAWN_MAP_ID,
 } from './ranked.js';
 export type { ClosingCode, ClosingReason, RelayReason, RelayReasonCode } from './reasons.js';

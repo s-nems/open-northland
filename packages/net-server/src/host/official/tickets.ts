@@ -1,8 +1,8 @@
 import { createPublicKey, type KeyObject, verify } from 'node:crypto';
 import {
+  type AccountStanding,
   type OfficialTicket,
   parseTicketPayload,
-  type RankedStanding,
   splitTicket,
   type TicketAccount,
   type TicketUse,
@@ -44,7 +44,7 @@ export class Tickets {
   }
 
   /** The same of a ticket for a ranked room, with the account's standing. */
-  takeRanked(ticket: string): RankedStanding | TicketRefusal {
+  takeRanked(ticket: string): AccountStanding | TicketRefusal {
     const payload = this.spend(ticket, 'ranked');
     return 'code' in payload ? payload : ticketStanding(payload);
   }

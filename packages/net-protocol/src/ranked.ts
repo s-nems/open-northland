@@ -52,7 +52,7 @@ export interface RankedStake {
 export type RankedStakes = Readonly<Record<AccountId, RankedStake>>;
 
 /** What the ladder says about an account this season, as its ticket brought it. */
-export interface RankedStanding {
+export interface AccountStanding {
   readonly account: AccountId;
   /** The account's name: the player is called so whatever nick the relay had to give it. */
   readonly name: string;
@@ -62,7 +62,7 @@ export interface RankedStanding {
   readonly lost: number;
 }
 
-export interface RankedPlayerView extends RankedStanding {
+export interface RankedPlayerView extends AccountStanding {
   /** The nick the room, its chat and its game know the player by. */
   readonly nick: string;
   /** False for one who left the room after the start, and so hears no more of its chat. */

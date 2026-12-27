@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import {
   type AccountId,
+  type AccountStanding,
   type ChatLine,
   compatibilityIssues,
   type OfficialMap,
@@ -16,7 +17,6 @@ import {
   type RankedRoomView,
   type RankedRules,
   type RankedStakes,
-  type RankedStanding,
   type RelayReason,
   type RoomSettings,
   type ServerMessage,
@@ -55,7 +55,7 @@ export interface RankedRoom {
 interface Player {
   readonly member: Member;
   /** As the ticket brought it, then as the accounts server last told. */
-  standing: RankedStanding;
+  standing: AccountStanding;
   /** False for a player who left after the start, but still belongs to the match. */
   inside: boolean;
   /** What its nation is drawn from, never empty. */
@@ -119,13 +119,13 @@ export class RankedLobby {
   }
 
   /** The account `member` plays as, by the name its ticket gave. */
-  standingOf(member: Member): RankedStanding | null {
+  standingOf(member: Member): AccountStanding | null {
     return this.players.get(member)?.standing ?? null;
   }
 
   /** `standing` was checked at the relay's desk; the room shows itself to the newcomer, who plays any nation
    *  and strikes no map until it chooses. */
-  join(member: Member, standing: RankedStanding): void {
+  join(member: Member, standing: AccountStanding): void {
     const { nations } = this.terms;
     this.players.set(member, { member, standing, nations, inside: true, struck: [], setup: null });
     this.unready();

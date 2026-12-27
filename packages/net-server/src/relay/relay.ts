@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import {
   type AccountId,
+  type AccountStanding,
   Allowance,
   type ClientMessage,
   type ClosingCode,
@@ -14,7 +15,6 @@ import {
   PROTOCOL_VERSION,
   parseClientMessage,
   parseRelayBuild,
-  type RankedStanding,
   type RelayReason,
   type RoomSeatSetup,
   type RoomSettings,
@@ -792,7 +792,7 @@ export class Relay {
 
   /** `standing` is that of the account the client plays a ranked room as, by whose name it goes there; null in
    *  any other room. */
-  private newMember(client: Client, standing: RankedStanding | null): Member {
+  private newMember(client: Client, standing: AccountStanding | null): Member {
     if (client.token === null) throw new Error('a member needs an introduced client');
     const { ticks: delayTicks, roundTripMs, jitterMs, samples } = client.probe.delay;
     return createMember(
@@ -841,7 +841,7 @@ export class Relay {
   }
 
   /** `standing` as for `newMember`. */
-  private join(client: Client, room: Room, standing: RankedStanding | null): Refusal {
+  private join(client: Client, room: Room, standing: AccountStanding | null): Refusal {
     const member = this.newMember(client, standing);
     const refusal = room.join(member, standing);
     if (refusal === null) this.enter(client, room, member);

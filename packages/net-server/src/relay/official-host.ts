@@ -1,8 +1,8 @@
 import type {
   AccountId,
+  AccountStanding,
   OfficialOutcome,
   OfficialSettings,
-  RankedStanding,
   RelayReason,
   TicketAccount,
 } from '@open-northland/net-protocol';
@@ -33,7 +33,7 @@ export interface OfficialHost {
   /** The account a ticket for coming here proves, which spends the ticket, or why it proves none. */
   readonly verifyEntry: (ticket: string) => TicketAccount | TicketRefusal;
   /** The same of a ticket for one ranked room, with the account's standing. */
-  readonly verifyTicket: (ticket: string) => RankedStanding | TicketRefusal;
+  readonly verifyTicket: (ticket: string) => AccountStanding | TicketRefusal;
   /** A whole number from 0 up to but not `below`, no player able to foresee it. */
   readonly random: (below: number) => number;
   /** Ask how the accounts of a room stand now and, of two, what a match between them is worth to each. */

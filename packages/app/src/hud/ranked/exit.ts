@@ -1,6 +1,6 @@
 import { rankedBonus } from '@open-northland/data';
 import { formatMessage, messages } from '@open-northland/i18n';
-import type { RankedStanding } from '@open-northland/net-protocol';
+import type { AccountStanding } from '@open-northland/net-protocol';
 import type { MatchSession } from './session.js';
 import { isolated, signedPoints } from './words.js';
 
@@ -27,7 +27,7 @@ export function rankedExit(
 }
 
 /** What the player's next game of the season adds whatever its result. */
-export const bonusOfNext = ({ games }: Pick<RankedStanding, 'games'>): number =>
+export const bonusOfNext = ({ games }: Pick<AccountStanding, 'games'>): number =>
   rankedBonus(games + 1) - rankedBonus(games);
 
 /** The question before leaving, and whether its answer gives the match away. */

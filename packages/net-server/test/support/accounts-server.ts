@@ -2,6 +2,7 @@ import { createHash, createPublicKey, generateKeyPairSync, randomUUID, sign, ver
 import { createServer, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import {
+  type AccountStanding,
   type EntryTicket,
   OFFICIAL_CLOCK_TOLERANCE_MS,
   OFFICIAL_HEADERS,
@@ -12,7 +13,6 @@ import {
   type OfficialTicket,
   officialSignedText,
   parseSyncRequest,
-  type RankedStanding,
   type RankedTicket,
   TICKET_LIFETIME_MS,
   TICKET_VERSION,
@@ -112,7 +112,7 @@ export class AccountsServer {
   }
 
   /** A ticket for a ranked room, `change`d where a test wants another. */
-  ticket(standing: RankedStanding, change: Partial<RankedTicket> = {}): string {
+  ticket(standing: AccountStanding, change: Partial<RankedTicket> = {}): string {
     return this.seal({ ...this.stamp(), for: 'ranked', ...standing, ...change });
   }
 
