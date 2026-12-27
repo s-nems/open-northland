@@ -1,9 +1,10 @@
 /* The menu's "polar night" look. Sizes marked with --u are
    design pixels at the 1920x1080 reference frame, scaling with viewport height times the player's
    interface scale (--ui-factor, set by the menu from its settings).
-   This file holds the tokens, the main screen and the controls every sub-screen shares; the backdrop
-   is menu-backdrop.css's, and each sub-screen adds its own sheet (map-select.css, lobby.css,
-   settings.css, credits.css), the multiplayer, catalogue and campaign ones over bronze.css.
+   This file holds the tokens and the controls every sub-screen shares; the backdrop is
+   menu-backdrop.css's, the main screen is home/home.css's, and each sub-screen adds its own sheet
+   (map-select.css, lobby.css, settings.css, credits.css), the multiplayer, catalogue and campaign ones
+   over bronze.css.
    The typefaces and their tokens come from fonts.css. */
 
 .main-menu {
@@ -28,9 +29,6 @@
     max(var(--u-base-width-cap), var(--u-frame))
   );
   --u: var(--u-base);
-  /* The screen margins' unit: --u without the factor's growth above 1, so a larger factor leaves the
-     margins' room to the content (the fullscreen control and the news panel on the main screen). */
-  --u-edge: min(var(--u-base), var(--u-frame));
   --bg-base: #0c1420;
   --accent-rgb: 201 114 90;
   --accent: rgb(var(--accent-rgb));
@@ -54,12 +52,6 @@
 .main-menu__content {
   position: absolute;
   inset: 0;
-}
-
-/* The main screen keeps its tall nav and the news panel above it inside the window at every
-   interface scale. */
-.main-menu__main {
-  --u: min(var(--u-base), calc(100vh / 900));
 }
 
 /* Sub-screens darken the backdrop (menu-backdrop.css) harder for content legibility and keep only the
@@ -109,92 +101,6 @@
   from {
     opacity: 0;
   }
-}
-
-/* ---- Main screen ---- */
-
-.main-menu__home {
-  position: absolute;
-  left: calc(var(--u) * 120);
-  right: calc(var(--u) * 120);
-  bottom: calc(var(--u) * 96);
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: calc(var(--u) * 80);
-}
-
-.main-menu__brand {
-  max-width: calc(var(--u) * 900);
-}
-
-.main-menu__eyebrow {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 16);
-  margin-bottom: calc(var(--u) * 20);
-  font: 500 calc(var(--u) * 19) / 1 var(--font-body);
-  letter-spacing: 0.34em;
-  text-transform: uppercase;
-  color: var(--text-label);
-}
-
-.main-menu__eyebrow::before {
-  content: "";
-  flex: none;
-  width: calc(var(--u) * 9);
-  height: calc(var(--u) * 9);
-  background: var(--accent);
-  transform: rotate(45deg);
-}
-
-.main-menu__logo {
-  margin: 0;
-  line-height: 0;
-}
-
-.main-menu__logo img {
-  width: calc(var(--u) * 360);
-  height: auto;
-  filter: drop-shadow(0 calc(var(--u) * 8) calc(var(--u) * 24) rgba(0, 0, 0, 0.55));
-}
-
-.main-menu__version {
-  margin-top: calc(var(--u) * 28);
-  font: 400 calc(var(--u) * 18) / 1 var(--font-body);
-  color: var(--text-muted);
-}
-
-.main-menu__nav {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: calc(var(--u) * 22);
-  flex: none;
-}
-
-.main-menu__nav-item {
-  all: unset;
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 14);
-  cursor: var(--cursor-pointer, pointer);
-  font: 500 calc(var(--u) * 30) / 1 var(--font-body);
-  letter-spacing: 0.04em;
-  color: var(--text-body);
-  padding: calc(var(--u) * 6) 0;
-  border-bottom: 2px solid transparent;
-  transition:
-    color 150ms ease-out,
-    border-color 150ms ease-out,
-    letter-spacing 150ms ease-out;
-}
-
-.main-menu__nav-item:hover,
-.main-menu__nav-item:focus-visible {
-  color: var(--accent-bright);
-  border-bottom-color: var(--accent);
-  letter-spacing: 0.07em;
 }
 
 /* ---- Sub-screen scaffold (shared header of frames 4a/4b/3c/5a) ---- */

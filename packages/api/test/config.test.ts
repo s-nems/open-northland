@@ -40,6 +40,7 @@ describe('apiConfigFromEnvironment', () => {
         HOST: '127.0.0.1',
         ON_API_DATA_DIR: '/data',
         ON_API_UPSTREAM: 'http://localhost:1337/',
+        API_RELAYS: 'wss://relay.example, ws://127.0.0.1:8787',
         API_BUILD: 'abc',
         API_GAME_VERSION: '0.8.0',
         API_CONVERT_CONCURRENCY: '3',
@@ -52,11 +53,15 @@ describe('apiConfigFromEnvironment', () => {
       host: '127.0.0.1',
       dataDir: resolve('/data'),
       upstream: 'http://localhost:1337',
+      relayHealthUrls: ['https://relay.example/healthz', 'http://127.0.0.1:8787/healthz'],
       build: 'abc',
       gameVersion: '0.8.0',
       convertConcurrency: 3,
       convertTimeoutMs: 30_000,
     });
+    expect(() => apiConfigFromEnvironment({ API_RELAYS: 'https://relay.example' }, '/')).toThrow(
+      /API_RELAYS/,
+    );
     expect(() => apiConfigFromEnvironment({ API_CONVERT_TIMEOUT_SECONDS: '0' }, '/')).toThrow(
       /API_CONVERT_TIMEOUT_SECONDS/,
     );

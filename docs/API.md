@@ -17,6 +17,7 @@ archives and converted maps, and stores the bug reports players send. It runs no
 | `API_BUILD` | unset | Build name in `/healthz` |
 | `API_GAME_VERSION` | unset | Game release, like `0.8.0`, whose IR the image converts for; sent with the catalogue so a game of another release names it to the player |
 | `ON_API_UPSTREAM` | `https://api.culturesnation.pl` | Upstream catalogue |
+| `API_RELAYS` | the official relays | Comma-separated `ws://` or `wss://` addresses of the relays whose players `/v1/online` counts |
 | `ON_API_DATA_DIR` | `.api-data` | Storage directory, relative to the working directory |
 | `API_SYNC_INTERVAL` | `6h` | Whole seconds or one `s`, `m`, `h`, `d` unit; 1 minute to 7 days |
 | `API_CONVERT_CONCURRENCY` | `1` | Concurrent download/conversion jobs; 1 to 8 |
@@ -105,6 +106,7 @@ All resource routes accept `GET` and `HEAD`; the report routes accept only `POST
 | `/v1/maps/<id>/file` | Original archive as an attachment, or 404 |
 | `/v1/content/<irVersion>/<mapFormat>/maps/<mapId><suffix>` | Converted map file; a request for another IR version or map format version answers 404 |
 | `/v1/news` | The main menu's news, `NewsDocument`; see [news](#news) |
+| `/v1/online` | `{ "players": 8 }`: the connections at the relays of `API_RELAYS`, summed over those whose `/healthz` answers within 3 seconds; `null` when none does. Asked on demand, at most every 30 seconds |
 | `POST /v1/reports`, `POST /v1/reports/<id>` | A bug report and its addendum; see [bug reports](#bug-reports) |
 
 Map suffixes: `.terrain.json`, `.meta.json`, `.texts.json`, `.script.json`, `.briefing.json`; per

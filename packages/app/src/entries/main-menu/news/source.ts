@@ -26,7 +26,7 @@ function siteBaseUrl(search: string): string {
   return apiBase(new URLSearchParams(search).get(SITE_PARAM)) ?? DEFAULT_SITE_URL;
 }
 
-export interface NewsSourceEnv {
+export interface MenuSourceEnv {
   readonly fetch: typeof fetch;
   readonly search: string;
   /** A browser under automation reads only the sources its URL names, so no harness reaches the live
@@ -34,16 +34,17 @@ export interface NewsSourceEnv {
   readonly automated: boolean;
 }
 
-const browserEnv = (): NewsSourceEnv => ({
+export const browserEnv = (): MenuSourceEnv => ({
   fetch: (input, init) => fetch(input, init),
   search: window.location.search,
   automated: navigator.webdriver,
 });
 
-async function fetchValidated<T>(
+/** What `url` serves, or null when it does not answer in time or answers something else. */
+export async function fetchValidated<T>(
   url: string,
   validate: (raw: unknown) => Validated<T>,
-  env: NewsSourceEnv,
+  env: MenuSourceEnv,
   signal: AbortSignal,
 ): Promise<T | null> {
   try {
@@ -56,7 +57,8 @@ async function fetchValidated<T>(
     return checked.value;
   } catch (error) {
     // A menu that closed before the answer has nobody to tell.
-    if (!signal.aborted) diag.warn('menu', 'news: a source is unavailable', { url, error: String(error) });
+    if (!signal.aborted)
+      diag.warn('menu', 'a source of the main screen is unavailable', { url, error: String(error) });
     return null;
   }
 }
@@ -64,7 +66,7 @@ async function fetchValidated<T>(
 /** Both sources at once; either one that fails is left out. */
 export async function loadMenuNews(
   signal: AbortSignal,
-  env: NewsSourceEnv = browserEnv(),
+  env: MenuSourceEnv = browserEnv(),
 ): Promise<MenuNews> {
   const named = (param: string): boolean => !automationWithoutServer(param, env.search, env.automated);
   const [news, feed] = await Promise.all([

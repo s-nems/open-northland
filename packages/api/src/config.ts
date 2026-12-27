@@ -4,6 +4,13 @@ import { REPORT_UPLOAD_LIMITS } from '@open-northland/data';
 export const DEFAULT_PORT = 8790;
 const MAX_PORT = 65535;
 const DEFAULT_UPSTREAM = 'https://api.culturesnation.pl';
+/** The official relays, which the game lists in `network/server/regions.ts`. */
+const DEFAULT_RELAYS = [
+  'wss://relay-eu.opennorthland.org',
+  'wss://relay-na.opennorthland.org',
+  'wss://relay-ap.opennorthland.org',
+] as const;
+const RELAY_HEALTH_PATH = '/healthz';
 /** Relative to the directory the server starts in, which `npm run api` makes the checkout root. */
 const DEFAULT_DATA_DIR = '.api-data';
 /** A separate volume from the data dir, so a deploy's data snapshot never copies player reports. */
@@ -93,6 +100,8 @@ export interface ApiConfig {
   readonly dataDir: string;
   /** Origin of the culturesnation.pl Strapi API, without a trailing slash. */
   readonly upstream: string;
+  /** The health addresses of the relays whose players `/v1/online` counts. */
+  readonly relayHealthUrls: readonly string[];
   readonly syncIntervalMs: number;
   /** Catalogue files downloaded and converted at once. */
   readonly convertConcurrency: number;
@@ -145,6 +154,18 @@ function upstreamSetting(env: Environment): string {
     throw new Error('ON_API_UPSTREAM must not contain credentials');
   }
   return url.origin;
+}
+
+/** Relays as the game addresses them, `ws:` or `wss:`; each serves its health over HTTP at the same host. */
+function relayHealthSetting(env: Environment): readonly string[] {
+  const raw = setting(env, 'API_RELAYS');
+  const relays = raw === null ? DEFAULT_RELAYS : raw.split(',').map((relay) => relay.trim());
+  return relays.map((relay) => {
+    const url = URL.canParse(relay) ? new URL(relay) : null;
+    if (url === null || (url.protocol !== 'ws:' && url.protocol !== 'wss:') || url.host === '')
+      throw new Error(`API_RELAYS must list ws:// or wss:// addresses, got ${relay}`);
+    return `${url.protocol === 'wss:' ? 'https' : 'http'}://${url.host}${RELAY_HEALTH_PATH}`;
+  });
 }
 
 function integerSetting(env: Environment, name: string, fallback: number, max: number): number {
@@ -230,6 +251,7 @@ export function apiConfigFromEnvironment(env: Environment, cwd: string): ApiConf
     host: setting(env, 'HOST'),
     dataDir: resolve(cwd, setting(env, 'ON_API_DATA_DIR') ?? DEFAULT_DATA_DIR),
     upstream: upstreamSetting(env),
+    relayHealthUrls: relayHealthSetting(env),
     syncIntervalMs:
       interval === null ? DEFAULT_SYNC_INTERVAL_SECONDS * MS_PER_SECOND : parseSyncInterval(interval),
     convertConcurrency: integerSetting(

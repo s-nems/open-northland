@@ -10,7 +10,6 @@ export const deSurfaces = {
     '42': 'Drache',
   },
   mainMenu: {
-    eyebrow: 'Eine Wirtschaftsstrategie zur Wikingerzeit',
     items: {
       replays: 'Replays',
       newGame: 'Neues Spiel starten',
@@ -21,21 +20,21 @@ export const deSurfaces = {
       knowledge: 'Wissen',
       settings: 'Einstellungen',
       credits: 'Über das Projekt',
+      fullscreen: 'Vollbild',
       exit: 'Beenden',
     },
-    fullscreenPrompt: 'Am besten spielst du im Vollbildmodus',
-    fullscreenButton: 'Vollbild',
+    continueGame: 'Fortsetzen',
+    /** A campaign mission by its place in the campaign, from 1. */
+    mission: 'Mission {n}: {title}',
+    /** How many people play on the official relays. */
+    online: '{count} online',
     news: {
       heading: 'Neuigkeiten',
-      updateAvailable: 'Neue Version {version} verfügbar',
+      updateAvailable: 'Neue Version {version}',
+      version: 'Version {version}',
       download: 'Herunterladen',
-      more: 'Mehr',
       live: 'Läuft gerade',
-      releases: 'Letzte Versionen',
       changelog: 'Änderungen',
-      collapse: 'Ausblenden',
-      expand: 'Einblenden',
-      unseen: 'Neu',
     },
     originalGame: {
       message: 'Zum Spielen muss eines dieser Spiele installiert sein:',

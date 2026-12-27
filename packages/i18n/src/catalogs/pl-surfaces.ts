@@ -11,7 +11,6 @@ export const plSurfaces = {
     42: 'Smok',
   } as Readonly<Record<number, string>>,
   mainMenu: {
-    eyebrow: 'Strategia ekonomiczna z czasów wikingów',
     items: {
       replays: 'Powtórki',
       newGame: 'Nowa gra',
@@ -22,21 +21,21 @@ export const plSurfaces = {
       knowledge: 'Wiedza',
       settings: 'Ustawienia',
       credits: 'Informacje',
+      fullscreen: 'Pełny ekran',
       exit: 'Wyjście',
     },
-    fullscreenPrompt: 'Włącz pełny ekran',
-    fullscreenButton: 'Pełny ekran',
+    continueGame: 'Kontynuuj',
+    /** A campaign mission by its place in the campaign, from 1. */
+    mission: 'Misja {n}: {title}',
+    /** How many people play on the official relays. */
+    online: '{count} online',
     news: {
       heading: 'Nowości',
-      updateAvailable: 'Dostępna nowa wersja {version}',
+      updateAvailable: 'Nowa wersja {version}',
+      version: 'Wersja {version}',
       download: 'Pobierz',
-      more: 'Więcej',
       live: 'Trwa teraz',
-      releases: 'Ostatnie wersje',
       changelog: 'Lista zmian',
-      collapse: 'Ukryj',
-      expand: 'Pokaż',
-      unseen: 'Nowe',
     },
     originalGame: {
       message: 'Do gry potrzebna jest zainstalowana jedna z gier:',

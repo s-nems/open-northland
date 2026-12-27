@@ -8,18 +8,21 @@ import { pathOf, send, sendError, V1_HEADERS } from './http/response.js';
 import type { ContentSource, KeptFileSource } from './http/sources.js';
 import type { Log } from './log.js';
 import type { NewsFile } from './news/news-file.js';
+import { ONLINE_MAX_AGE_SECONDS, type OnlineCount } from './online/online-count.js';
 import { type ReportEndpoint, type ReportsHealth, reportTargetOf } from './reports/endpoint.js';
 import type { DataStore } from './store.js';
 
 export const HEALTH_PATH = '/healthz';
 const CATALOG_PATH = '/v1/catalog';
 const NEWS_PATH = '/v1/news';
+const ONLINE_PATH = '/v1/online';
 const MAP_PATH = /^\/v1\/maps\/([^/]+)(?:\/(thumbnail|file))?$/;
 const CONTENT_PATH = /^\/v1\/content\/([^/]+)\/([^/]+)\/maps\/([^/]+)$/;
 const CATALOG_CACHE = 'public, max-age=300';
 const THUMBNAIL_CACHE = 'public, max-age=86400';
 const NEWS_MAX_AGE_SECONDS = 60;
 const NEWS_CACHE = `public, max-age=${NEWS_MAX_AGE_SECONDS}`;
+const ONLINE_CACHE = `public, max-age=${ONLINE_MAX_AGE_SECONDS}`;
 const MS_PER_SECOND = 1000;
 const REQUEST_TIMEOUT_MS = 10_000;
 const HEADERS_TIMEOUT_MS = 5000;
@@ -67,6 +70,8 @@ export interface ApiServerOptions {
   readonly reports?: ReportEndpoint;
   /** Serves `/v1/news`; without it that path answers like an unknown `/v1` route. */
   readonly news?: Pick<NewsFile, 'current'>;
+  /** Serves `/v1/online`; without it that path answers like an unknown `/v1` route. */
+  readonly online?: Pick<OnlineCount, 'current'>;
   readonly log?: Log;
   readonly now?: () => Date;
 }
@@ -132,6 +137,13 @@ export function startApiServer(options: ApiServerOptions): Promise<ApiServer> {
       send(request, response, OK, await options.news.current(), {
         ...V1_HEADERS,
         'cache-control': NEWS_CACHE,
+      });
+      return;
+    }
+    if (path === ONLINE_PATH && options.online !== undefined) {
+      send(request, response, OK, await options.online.current(), {
+        ...V1_HEADERS,
+        'cache-control': ONLINE_CACHE,
       });
       return;
     }

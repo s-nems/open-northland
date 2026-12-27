@@ -93,6 +93,9 @@ export const GLYPH = {
   next: '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg>',
   replay:
     '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.05-4.95M7 3v4h4"/></svg>',
+  /* A cog and a circled i: the menu's settings and what the program is. */
+  gear: '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>',
+  info: '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/></svg>',
   pen: '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="m4 20 4-1L19 8l-3-3L5 16zM14 7l3 3"/></svg>',
   arrow:
     '<svg aria-hidden="true" class="on-glyph" viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></svg>',

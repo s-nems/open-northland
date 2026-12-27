@@ -136,10 +136,6 @@ describe('parseStoredSettings', () => {
         },
       },
       editorWheelSizes: true,
-      menuNews: {
-        news: { collapsed: true, seen: ['0a1b2c3d'] },
-        versions: { collapsed: false, seen: ['89abcdef', '01234567'] },
-      },
       rulePresets: {
         version: RULE_PRESETS_VERSION,
         slots: [null, { name: 'Quick game', rules: { ...STANDARD_PRESET_RULES, buildingCost: 2 } }, null],
@@ -152,7 +148,7 @@ describe('parseStoredSettings', () => {
 
   it('falls back per field, not per blob', () => {
     const parsed = parseStoredSettings(
-      '{"language":"eng","uiScaleFactor":"big","displayMode":"borderless","renderScale":"max","backingDensity":"half","postFxEnabled":1,"fpsLimit":45,"minimapSize":"huge","constructionView":"tiles","menuNews":{"news":{"collapsed":true,"seen":["a long mark",7,"0a1b2c3d"]},"versions":"open"}}',
+      '{"language":"eng","uiScaleFactor":"big","displayMode":"borderless","renderScale":"max","backingDensity":"half","postFxEnabled":1,"fpsLimit":45,"minimapSize":"huge","constructionView":"tiles"}',
     );
     expect(parsed.language).toBe('eng');
     expect(parsed.uiScaleFactor).toBe(defaultSettings().uiScaleFactor);
@@ -165,10 +161,6 @@ describe('parseStoredSettings', () => {
     expect(parsed.keyBindings).toEqual(DEFAULT_KEY_BINDINGS);
     expect(parsed.minimapSize).toBe(defaultSettings().minimapSize);
     expect(parsed.constructionView).toBe(defaultSettings().constructionView);
-    expect(parsed.menuNews).toEqual({
-      news: { collapsed: true, seen: ['0a1b2c3d'] },
-      versions: defaultSettings().menuNews.versions,
-    });
   });
 
   it('clamps an out-of-range stored factor instead of dropping it', () => {

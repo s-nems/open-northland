@@ -54,7 +54,7 @@ import { contentUrl } from '@open-northland/content/url';
 import { campaignTribeChoice } from './tribe-choice.js';
 
 /** Window storage, or none where reading the accessor itself throws. */
-function viewerStorage(): Storage | undefined {
+export function viewerStorage(): Storage | undefined {
   try {
     return window.localStorage;
   } catch {

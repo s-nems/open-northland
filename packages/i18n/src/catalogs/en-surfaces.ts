@@ -11,7 +11,6 @@ export const enSurfaces = {
     42: 'Dragon',
   } as Readonly<Record<number, string>>,
   mainMenu: {
-    eyebrow: 'A Viking-era economic strategy game',
     items: {
       replays: 'Replays',
       newGame: 'New game',
@@ -22,21 +21,21 @@ export const enSurfaces = {
       knowledge: 'Knowledge',
       settings: 'Settings',
       credits: 'About',
+      fullscreen: 'Fullscreen',
       exit: 'Exit',
     },
-    fullscreenPrompt: 'For a better experience, play in fullscreen',
-    fullscreenButton: 'Fullscreen',
+    continueGame: 'Continue',
+    /** A campaign mission by its place in the campaign, from 1. */
+    mission: 'Mission {n}: {title}',
+    /** How many people play on the official relays. */
+    online: '{count} online',
     news: {
       heading: 'News',
-      updateAvailable: 'New version {version} available',
+      updateAvailable: 'New version {version}',
+      version: 'Version {version}',
       download: 'Download',
-      more: 'More',
       live: 'On now',
-      releases: 'Recent releases',
       changelog: 'Changelog',
-      collapse: 'Hide',
-      expand: 'Show',
-      unseen: 'New',
     },
     originalGame: {
       message: 'The game needs one of these games installed:',

@@ -13,6 +13,7 @@ import { WorkerArchiveConverter } from './conversion/worker-converter.js';
 import { errorMessage, logLine } from './log.js';
 import { NEWS_FILE_NAME } from './news/document.js';
 import { NewsFile } from './news/news-file.js';
+import { OnlineCount } from './online/online-count.js';
 import { ReportEndpoint } from './reports/endpoint.js';
 import { type ApiServer, startApiServer } from './server.js';
 import { DataStore } from './store.js';
@@ -48,6 +49,7 @@ try {
     files: conversions,
     reports,
     news: new NewsFile(join(config.dataDir, NEWS_FILE_NAME), logLine),
+    online: new OnlineCount(config.relayHealthUrls, fetch, logLine),
     log: logLine,
   });
   // The last good catalogue serves at once and converts from the kept archives; the first sync
@@ -74,6 +76,7 @@ try {
   logLine('started', {
     dataDir: config.dataDir,
     upstream: config.upstream,
+    relays: config.relayHealthUrls,
     syncIntervalMs: config.syncIntervalMs,
     convertConcurrency: config.convertConcurrency,
     reportsDir: config.reports.dir,

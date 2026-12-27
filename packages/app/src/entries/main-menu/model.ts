@@ -1,5 +1,4 @@
 import { editorEntry } from '@open-northland/client-shell/address/editor-address';
-import { GAME_VERSION } from '@open-northland/platform/build-version';
 import type { MapContentTab } from './map-select/model.js';
 
 export type MenuScreen =
@@ -23,8 +22,6 @@ export interface MountedScreen {
   readonly escape?: () => boolean;
 }
 
-export const VERSION_LINE = `${GAME_VERSION} · AGPL-3.0`;
-
 export type MainNavItem =
   | {
       readonly id: Extract<
@@ -35,28 +32,46 @@ export type MainNavItem =
     }
   /** Leaves the menu for the entry `entry` names. */
   | { readonly id: 'editor'; readonly kind: 'launch'; readonly entry: string }
+  | { readonly id: 'fullscreen'; readonly kind: 'fullscreen' }
   | { readonly id: 'exit'; readonly kind: 'exit' };
 
-/** Main-screen nav in display order. */
-export const MAIN_NAV: readonly MainNavItem[] = [
-  { id: 'newGame', kind: 'open' },
-  { id: 'load', kind: 'open' },
-  { id: 'replays', kind: 'open' },
-  { id: 'multiplayer', kind: 'open' },
-  { id: 'catalogue', kind: 'open' },
-  { id: 'editor', kind: 'launch', entry: editorEntry() },
-  { id: 'knowledge', kind: 'open' },
-  { id: 'settings', kind: 'open' },
-  { id: 'credits', kind: 'open' },
-  { id: 'exit', kind: 'exit' },
-];
+/** The main screen's entries in display order: the games, the rest there is to do, and the program's own. */
+export interface MainNav {
+  readonly play: readonly MainNavItem[];
+  readonly more: readonly MainNavItem[];
+  readonly foot: readonly MainNavItem[];
+}
+
+export interface MenuDevice {
+  readonly browser: boolean;
+  readonly touchOnly: boolean;
+  /** The page may ask for fullscreen, which only a browser's page has to. */
+  readonly fullscreenControllable: boolean;
+}
 
 /** A page cannot close the browser tab that opened it, so only the desktop shell offers an exit. The
  *  editor needs a mouse and a keyboard, so a touch-only device is not offered it. */
-export function mainNavFor(browser: boolean, touchOnly: boolean): readonly MainNavItem[] {
-  return MAIN_NAV.filter(
-    (item) => !(browser && item.kind === 'exit') && !(touchOnly && item.id === 'editor'),
-  );
+export function mainNavFor(device: MenuDevice): MainNav {
+  const editor: MainNavItem = { id: 'editor', kind: 'launch', entry: editorEntry() };
+  return {
+    play: [
+      { id: 'newGame', kind: 'open' },
+      { id: 'multiplayer', kind: 'open' },
+      { id: 'load', kind: 'open' },
+    ],
+    more: [
+      { id: 'catalogue', kind: 'open' },
+      ...(device.touchOnly ? [] : [editor]),
+      { id: 'replays', kind: 'open' },
+      { id: 'knowledge', kind: 'open' },
+    ],
+    foot: [
+      { id: 'settings', kind: 'open' },
+      { id: 'credits', kind: 'open' },
+      ...(device.fullscreenControllable ? [{ id: 'fullscreen', kind: 'fullscreen' } as const] : []),
+      ...(device.browser ? [] : [{ id: 'exit', kind: 'exit' } as const]),
+    ],
+  };
 }
 
 /** Where Esc and the back link lead; `null` on the main screen. */
@@ -64,12 +79,6 @@ export function backTarget(screen: MenuScreen): MenuScreen | null {
   if (screen === 'main') return null;
   if (screen === 'lobby') return 'newGame';
   return 'main';
-}
-
-/** Moves focus by `delta` (+1 down, -1 up) over the rows, wrapping at the ends. */
-export function moveFocus(items: readonly unknown[], from: number, delta: 1 | -1): number {
-  if (items.length === 0) return from;
-  return (((from + delta) % items.length) + items.length) % items.length;
 }
 
 /** The first screen a `?menu=` deep link asks for: `campaign` is New Game on its Campaign tab, where

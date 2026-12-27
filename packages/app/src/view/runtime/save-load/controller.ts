@@ -217,6 +217,7 @@ export function saveLoadSession(deps: SaveLoadDeps): SaveLoadSession {
           savedAt: file.header.savedAt,
           seed: file.header.seed,
           thumbnail,
+          writtenBy: { formatVersion: file.header.formatVersion, irVersion: file.header.irVersion },
         });
         return { kind: 'saved' };
       } catch (err) {

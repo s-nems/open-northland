@@ -10,7 +10,6 @@ export const ruSurfaces = {
     '42': 'Дракон',
   },
   mainMenu: {
-    eyebrow: 'Экономическая стратегия эпохи викингов',
     items: {
       replays: 'Повторы',
       newGame: 'Начать новую игру',
@@ -21,21 +20,21 @@ export const ruSurfaces = {
       knowledge: 'Знания',
       settings: 'Настройки',
       credits: 'Информация',
+      fullscreen: 'Полный экран',
       exit: 'Выйти',
     },
-    fullscreenPrompt: 'Для удобства играйте в полноэкранном режиме',
-    fullscreenButton: 'Полный экран',
+    continueGame: 'Продолжить',
+    /** A campaign mission by its place in the campaign, from 1. */
+    mission: 'Миссия {n}: {title}',
+    /** How many people play on the official relays. */
+    online: '{count} онлайн',
     news: {
       heading: 'Новости',
-      updateAvailable: 'Доступна новая версия {version}',
+      updateAvailable: 'Новая версия {version}',
+      version: 'Версия {version}',
       download: 'Скачать',
-      more: 'Подробнее',
       live: 'Идёт сейчас',
-      releases: 'Последние версии',
       changelog: 'Список изменений',
-      collapse: 'Скрыть',
-      expand: 'Показать',
-      unseen: 'Новое',
     },
     originalGame: {
       message: 'Для игры должна быть установлена одна из этих игр:',

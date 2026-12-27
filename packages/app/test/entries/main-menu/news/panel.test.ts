@@ -1,20 +1,20 @@
 // @vitest-environment jsdom
 
-import type { MenuNewsColumns } from '@open-northland/client-shell/settings/store';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import type { MenuNews } from '../../../../src/entries/main-menu/news/model.js';
-import { mountNewsPanel, type NewsColumnStore } from '../../../../src/entries/main-menu/news/panel.js';
+import { mountNewsPanel } from '../../../../src/entries/main-menu/news/panel.js';
 
-const NOW = Date.parse('2026-11-25T12:00:00Z');
+const START = '2026-11-25T19:00:00+01:00';
+const BEFORE = Date.parse('2026-11-25T12:00:00Z');
 const NEWS: MenuNews = {
   news: {
     schema: 1,
     entries: [
-      { title: { eng: 'Notes', pol: 'Notatki' } },
+      { title: { eng: 'Notes', pol: 'Notatki' }, text: { eng: 'More', pol: 'Szczegóły' } },
       {
         title: { eng: 'Showmatch', pol: 'Pokaz' },
         link: { url: 'https://stream.test/' },
-        startsAt: '2026-11-25T19:00:00+01:00',
+        startsAt: START,
       },
     ],
   },
@@ -25,86 +25,34 @@ const NEWS: MenuNews = {
   },
 };
 
-class NoResizes {
-  observe(): void {}
-  unobserve(): void {}
-  disconnect(): void {}
-}
-
-beforeEach(() => {
-  vi.stubGlobal('ResizeObserver', NoResizes);
-});
+const scope = new AbortController();
 afterEach(() => {
   vi.useRealTimers();
-  vi.unstubAllGlobals();
   document.body.replaceChildren();
 });
 
-const EXPANDED: MenuNewsColumns = {
-  news: { collapsed: false, seen: [] },
-  versions: { collapsed: false, seen: [] },
-};
+const lines = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('.main-menu__news-line')];
 
-function memoryStore(initial: MenuNewsColumns): NewsColumnStore & { columns: MenuNewsColumns } {
-  const store = {
-    columns: initial,
-    read: () => store.columns,
-    write: (columns: MenuNewsColumns) => {
-      store.columns = columns;
-    },
-  };
-  return store;
-}
+it('names the version alone until the news come, then lists them with links that leave the game', async () => {
+  vi.useFakeTimers();
+  let now = BEFORE;
+  mountNewsPanel(document.body, Promise.resolve(NEWS), scope.signal, () => now);
+  expect(lines().map((line) => line.textContent)).toEqual(['Wersja dev']);
 
-async function mounted(
-  news: MenuNews,
-  store = memoryStore(EXPANDED),
-): Promise<{ host: HTMLElement; dispose: () => void }> {
-  const host = document.createElement('div');
-  document.body.append(host);
-  const dispose = mountNewsPanel(host, Promise.resolve(news), () => NOW, store);
-  await Promise.resolve();
-  return { host, dispose };
-}
+  await vi.advanceTimersByTimeAsync(0);
+  const [showmatch, notes, version] = lines();
+  expect(showmatch?.textContent).toMatch(/ · Pokaz$/);
+  expect([notes?.textContent, notes?.title, notes?.tagName]).toEqual(['Notatki', 'Szczegóły', 'SPAN']);
+  expect(version?.textContent).toBe('Wersja dev · Lista zmian');
+  const links = [...document.querySelectorAll('a')];
+  expect(links.map((link) => link.href)).toEqual([
+    'https://stream.test/',
+    'https://site.test/releases/0.7.0/',
+  ]);
+  for (const link of links) expect([link.target, link.rel]).toEqual(['_blank', 'noopener noreferrer']);
 
-function heading(host: HTMLElement, column: string): HTMLButtonElement {
-  const button = host.querySelector(`.main-menu__news-${column} > .main-menu__news-heading`);
-  if (!(button instanceof HTMLButtonElement)) throw new Error(`no ${column} heading`);
-  return button;
-}
-
-const dotShown = (button: HTMLElement): boolean =>
-  button.querySelector<HTMLElement>('.main-menu__news-unseen')?.hidden === false;
-
-describe('news panel', () => {
-  it('lists the entries and the releases under their headings and opens every link outside the game', async () => {
-    const { host, dispose } = await mounted(NEWS);
-    const titles = [...host.querySelectorAll('.main-menu__news-title')].map((node) => node.textContent);
-    expect(titles).toEqual(['Pokaz', 'Notatki']);
-    const headings = [...host.querySelectorAll('.main-menu__news-column > .main-menu__news-heading')];
-    expect(headings.map((shown) => shown.textContent)).toEqual(['Nowości', 'Ostatnie wersje']);
-    const links = [...host.querySelectorAll('a')];
-    expect(links.map((link) => link.textContent)).toEqual(['Więcej', 'Lista zmian']);
-    for (const link of links) expect([link.target, link.rel]).toEqual(['_blank', 'noopener noreferrer']);
-    dispose();
-  });
-
-  it('folds a column from its heading and remembers it, keeping what the player saw', async () => {
-    const store = memoryStore(EXPANDED);
-    const { host, dispose } = await mounted(NEWS, store);
-    const news = heading(host, 'entries');
-    const body = document.getElementById(news.getAttribute('aria-controls') ?? '');
-    expect([news.getAttribute('aria-expanded'), body?.hidden]).toEqual(['true', false]);
-    const seen = store.columns.news.seen;
-    expect(seen).toHaveLength(NEWS.news?.entries.length ?? 0);
-
-    news.click();
-    expect([news.getAttribute('aria-expanded'), body?.hidden, news.title]).toEqual(['false', true, 'Pokaż']);
-    expect(store.columns.news).toEqual({ collapsed: true, seen });
-    expect(store.columns.versions.collapsed).toBe(false);
-    expect(dotShown(news)).toBe(false);
-    news.click();
-    expect([body?.hidden, store.columns.news.collapsed]).toEqual([false, false]);
-    dispose();
-  });
+  now = Date.parse(START);
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(lines()[0]?.textContent).toBe('Trwa teraz · Pokaz');
+  scope.abort();
 });

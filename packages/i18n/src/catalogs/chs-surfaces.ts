@@ -11,7 +11,6 @@ export const chsSurfaces = {
     42: '龙',
   } as Readonly<Record<number, string>>,
   mainMenu: {
-    eyebrow: '一款维京时代的经济策略游戏',
     items: {
       replays: '录像',
       newGame: '新游戏',
@@ -22,21 +21,21 @@ export const chsSurfaces = {
       knowledge: '知识',
       settings: '设置',
       credits: '关于',
+      fullscreen: '全屏',
       exit: '退出',
     },
-    fullscreenPrompt: '全屏游玩，体验更佳',
-    fullscreenButton: '全屏',
+    continueGame: '继续游戏',
+    /** A campaign mission by its place in the campaign, from 1. */
+    mission: '任务 {n}：{title}',
+    /** How many people play on the official relays. */
+    online: '{count} 人在线',
     news: {
       heading: '新闻',
-      updateAvailable: '新版本 {version} 已发布',
+      updateAvailable: '新版本 {version}',
+      version: '版本 {version}',
       download: '下载',
-      more: '详情',
       live: '正在进行',
-      releases: '最近版本',
       changelog: '更新日志',
-      collapse: '隐藏',
-      expand: '显示',
-      unseen: '新',
     },
     originalGame: {
       message: '本游戏需要已安装以下任意一款游戏：',

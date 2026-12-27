@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadMenuNews, type NewsSourceEnv } from '../../../../src/entries/main-menu/news/source.js';
+import { loadMenuNews, type MenuSourceEnv } from '../../../../src/entries/main-menu/news/source.js';
 
 const NEWS = { schema: 1, entries: [{ title: { eng: 'Showmatch', pol: 'Pokaz' } }] };
 const FEED = {
@@ -12,7 +12,7 @@ const HTTP_NOT_FOUND = 404;
 function env(
   answers: Readonly<Record<string, () => Response>>,
   options: { readonly search?: string; readonly automated?: boolean } = {},
-): NewsSourceEnv & { readonly asked: string[] } {
+): MenuSourceEnv & { readonly asked: string[] } {
   const asked: string[] = [];
   return {
     asked,

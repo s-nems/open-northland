@@ -1,21 +1,14 @@
-import { listedMapChanged } from '@open-northland/client-shell/runtime/save-load/map-rules';
-import { targetSearch } from '@open-northland/client-shell/target-search';
-import { servedMap } from '@open-northland/content/map-source/index';
-import { IR_VERSION } from '@open-northland/data/ir-version';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { GLYPH } from '@open-northland/ui/icons';
 import { button } from '@open-northland/ui/parts/dom';
-import { decodeSaveText, type SaveBytes } from '@open-northland/world/session/save-files/codec';
 import type { LaunchEntry } from '../../../launch.js';
 import { downloadStoredSave } from '../../../view/runtime/save-load/controller.js';
-import { evaluateSaveDocument } from '../../../view/runtime/save-load/evaluate.js';
 import { type PickedSaveFile, pickSaveFile } from '../../../view/runtime/save-load/file-access.js';
-import { storePendingLoad } from '../../../view/runtime/save-load/pending-store.js';
-import { relaunchSearch } from '../../../view/runtime/save-load/relaunch.js';
 import { node } from '../dom.js';
 import type { MenuScreen, MountedScreen } from '../model.js';
 import { screenHead } from '../screen-head.js';
 import { createSaveHandoff } from './handoff.js';
+import { launchSaveText, launchStoredSave } from './launch-save.js';
 import { menuSavesPanel } from './panel.js';
 
 /** The main menu's load screen: the save store's slots, launched into their own worlds. */
@@ -47,39 +40,14 @@ export function loadScreen(open: (screen: MenuScreen) => void, launch: LaunchEnt
 
   const handOff = createSaveHandoff(launch, panel.signal);
 
-  /** Validate, stage, and hand the document to the save's own entry; a returned string is the
-   *  rejection to show. */
-  const stageAndLaunch = async (contents: string, raw: SaveBytes): Promise<string | null> => {
-    const evaluated = evaluateSaveDocument(contents);
-    if (!evaluated.ok) return errors[evaluated.reason];
-    const { header } = evaluated.save;
-    // The entry boots on this build's content, which no other content version restores onto.
-    if (header.irVersion !== IR_VERSION) return errors.wrongContent;
-    const mapRules = header.mapId === null ? null : (await servedMap(header.mapId)).rules;
-    if (listedMapChanged(header, mapRules)) return errors.mapChanged;
-    const search = relaunchSearch(header);
-    if (search === null) return errors.corrupt;
-    return handOff(() => storePendingLoad(raw), targetSearch(search));
-  };
-
   function loadSelected(): void {
     run(async (progress) => {
       const slot = browser.sheet.selected();
       if (slot === null) return null;
-      const bytes = await store.read(slot.id).catch(() => null);
-      if (bytes === null) {
-        // A slot that vanished under the screen must leave the list with its message.
-        await panel.refresh();
-        return errors.missing;
-      }
-      progress(copy.loading);
-      let contents: string;
-      try {
-        contents = await decodeSaveText(bytes);
-      } catch {
-        return errors.corrupt;
-      }
-      return stageAndLaunch(contents, bytes);
+      const refused = await launchStoredSave(handOff, store, slot.id, () => progress(copy.loading));
+      // A slot that vanished under the screen must leave the list with its message.
+      if (refused === errors.missing) await panel.refresh();
+      return refused;
     });
   }
   load.addEventListener('click', loadSelected);
@@ -94,7 +62,7 @@ export function loadScreen(open: (screen: MenuScreen) => void, launch: LaunchEnt
       }
       if (picked === null) return null;
       progress(copy.loading);
-      return stageAndLaunch(picked.contents, picked.raw);
+      return launchSaveText(handOff, picked.contents, picked.raw);
     }),
   );
 

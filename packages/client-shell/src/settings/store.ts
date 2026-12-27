@@ -113,29 +113,6 @@ export const SCROLL_SPEED_MIN = 0.5;
 export const SCROLL_SPEED_MAX = 3;
 const DEFAULT_SCROLL_SPEED = 1.5;
 
-/** The main menu's two news columns. */
-export type MenuNewsColumn = 'news' | 'versions';
-
-export interface MenuNewsColumnState {
-  readonly collapsed: boolean;
-  /** Marks of the items the player last saw in the column expanded (`news/model.ts`
-   *  `newsColumnMarks`, `versionsColumnMarks`). */
-  readonly seen: readonly string[];
-}
-
-export type MenuNewsColumns = Readonly<Record<MenuNewsColumn, MenuNewsColumnState>>;
-
-/** More marks than a column can show at once are never stored. */
-const MAX_SEEN_MARKS = 8;
-/** A mark is a 32-bit hash in hex. */
-export const SEEN_MARK_DIGITS = 8;
-const SEEN_MARK = new RegExp(`^[0-9a-f]{${SEEN_MARK_DIGITS}}$`);
-
-const DEFAULT_MENU_NEWS: MenuNewsColumns = {
-  news: { collapsed: false, seen: [] },
-  versions: { collapsed: false, seen: [] },
-};
-
 export interface MenuSettings {
   /** Fullscreen preference, written by whatever changes the window; `page/fullscreen.ts` owns how a
    *  document gets back into it. */
@@ -270,8 +247,6 @@ export interface MenuSettings {
   readonly editorMinimapFilters: MinimapFilters;
   /** The wheel over the map editor's map sizes the armed brush rather than zooming. */
   readonly editorWheelSizes: boolean;
-  /** Which main-menu news columns the player folded, and what each last showed them. */
-  readonly menuNews: MenuNewsColumns;
   /** The match rules the player keeps under their own names, which the match settings apply. */
   readonly rulePresets: RulePresets;
 }
@@ -372,7 +347,6 @@ export function defaultSettings(): MenuSettings {
     editorMinimapSize: 's',
     editorMinimapFilters: EDITOR_MINIMAP_FILTERS,
     editorWheelSizes: false,
-    menuNews: DEFAULT_MENU_NEWS,
     rulePresets: NO_RULE_PRESETS,
   };
 }
@@ -475,23 +449,6 @@ function parseVolumes(value: unknown): MixerVolumes {
   };
 }
 
-function parseMenuNewsColumn(value: unknown): MenuNewsColumnState {
-  if (typeof value !== 'object' || value === null) return { collapsed: false, seen: [] };
-  const record = value as Record<string, unknown>;
-  const seen = Array.isArray(record.seen) ? record.seen : [];
-  return {
-    collapsed: record.collapsed === true,
-    seen: seen
-      .filter((mark): mark is string => typeof mark === 'string' && SEEN_MARK.test(mark))
-      .slice(0, MAX_SEEN_MARKS),
-  };
-}
-
-function parseMenuNews(value: unknown): MenuNewsColumns {
-  const record = typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
-  return { news: parseMenuNewsColumn(record.news), versions: parseMenuNewsColumn(record.versions) };
-}
-
 /** Every switch as `record` holds it; a missing or deformed one keeps its default. */
 function parseSwitches(
   record: Readonly<Record<string, unknown>>,
@@ -564,7 +521,6 @@ export function parseStoredSettings(raw: string | null): MenuSettings {
     netCustomRelayUrl: optionalText(record.netCustomRelayUrl),
     originalGameLabel: optionalText(record.originalGameLabel),
     originalGameFolder: optionalText(record.originalGameFolder),
-    menuNews: parseMenuNews(record.menuNews),
     rulePresets: parseRulePresets(record.rulePresets),
   };
 }

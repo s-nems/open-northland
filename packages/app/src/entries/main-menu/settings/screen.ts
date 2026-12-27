@@ -16,7 +16,6 @@ export function settingsScreen(
   open: (screen: MenuScreen) => void,
   memory: SettingsMemory,
   signal: AbortSignal,
-  onLanguageChange: () => void,
   sound: MenuSound,
 ): MountedScreen {
   const section = document.createElement('section');
@@ -38,7 +37,6 @@ export function settingsScreen(
     const title = head.querySelector<HTMLElement>('.main-menu__screen-title');
     if (back !== null) back.textContent = `← ${copy.backLabels.main}`;
     if (title !== null) title.textContent = copy.screenTitles.settings;
-    onLanguageChange();
   };
   const page = createSettingsPage({
     settings,

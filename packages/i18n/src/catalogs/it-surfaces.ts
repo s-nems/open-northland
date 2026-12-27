@@ -10,7 +10,6 @@ export const itSurfaces = {
     42: 'Drago',
   } as Readonly<Record<number, string>>,
   mainMenu: {
-    eyebrow: "Un gioco di strategia economica nell'epoca vichinga",
     items: {
       replays: 'Replay',
       newGame: 'Nuova partita',
@@ -21,21 +20,21 @@ export const itSurfaces = {
       knowledge: 'Sapere',
       settings: 'Impostazioni',
       credits: 'Informazioni',
+      fullscreen: 'Schermo intero',
       exit: 'Esci',
     },
-    fullscreenPrompt: "Per un'esperienza migliore, gioca a schermo intero",
-    fullscreenButton: 'Schermo intero',
+    continueGame: 'Continua',
+    /** A campaign mission by its place in the campaign, from 1. */
+    mission: 'Missione {n}: {title}',
+    /** How many people play on the official relays. */
+    online: '{count} online',
     news: {
       heading: 'Novità',
-      updateAvailable: 'Nuova versione {version} disponibile',
+      updateAvailable: 'Nuova versione {version}',
+      version: 'Versione {version}',
       download: 'Scarica',
-      more: 'Altro',
       live: 'In corso',
-      releases: 'Ultime versioni',
       changelog: 'Note di rilascio',
-      collapse: 'Nascondi',
-      expand: 'Mostra',
-      unseen: 'Novità',
     },
     originalGame: {
       message: 'Il gioco richiede che sia installato uno di questi giochi:',

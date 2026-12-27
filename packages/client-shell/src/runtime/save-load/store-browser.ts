@@ -4,7 +4,13 @@ import { completed, openDb } from '@open-northland/platform/idb';
 import { isSaveBytes, type SaveBytes } from '@open-northland/world/session/save-files/codec';
 import { autosaveNumber } from './autosave-slots.js';
 import { QUICKSAVE_SLOT } from './quicksave-slot.js';
-import { newestFirst, type SaveSlotInfo, type SaveSlotMeta, type SaveStore } from './store.js';
+import {
+  newestFirst,
+  type SaveSlotInfo,
+  type SaveSlotMeta,
+  type SaveStore,
+  type SaveWriter,
+} from './store.js';
 
 const DB_NAME = 'open-northland-saves';
 /** Metadata sits apart from the payloads so a list never materializes megabytes of save bytes. */
@@ -89,5 +95,14 @@ function storedMetaOf(value: unknown): Omit<SaveSlotInfo, 'id' | 'name'> {
     seed: typeof raw.seed === 'number' && Number.isInteger(raw.seed) ? raw.seed : null,
     // IndexedDB hands a Blob back as a handle, so listing never reads the picture's bytes.
     thumbnail: raw.thumbnail instanceof Blob ? raw.thumbnail : null,
+    writtenBy: writerOf(raw.writtenBy),
   };
+}
+
+function writerOf(value: unknown): SaveWriter | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const { formatVersion, irVersion } = value as Record<string, unknown>;
+  return typeof formatVersion === 'number' && typeof irVersion === 'number'
+    ? { formatVersion, irVersion }
+    : null;
 }

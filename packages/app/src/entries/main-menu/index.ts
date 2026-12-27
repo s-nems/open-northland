@@ -1,5 +1,4 @@
 import { editorReturnOf } from '@open-northland/client-shell/address/editor-address';
-import { BRAND_LOGO_STACKED, BRAND_LOGO_STACKED_SIZE } from '@open-northland/client-shell/boot/brand-art';
 import { mountMenuBackdrop } from '@open-northland/client-shell/boot/menu-backdrop';
 import { bindDisplayMode } from '@open-northland/client-shell/page/fullscreen';
 import { originalGameCheckOwed } from '@open-northland/client-shell/page/original-game-check';
@@ -8,108 +7,31 @@ import type { MenuSettings } from '@open-northland/client-shell/settings/store';
 import { targetSearch } from '@open-northland/client-shell/target-search';
 import { apiBaseUrl, listedMapSources } from '@open-northland/content/map-source/index';
 import { lobbyItemOf, type MapSelectItem } from '@open-northland/content/map-source/listing';
-import { messages } from '@open-northland/i18n';
-import { servedByBrowser } from '@open-northland/platform/host';
 import { diag } from '@open-northland/platform/log';
 import { warmGraphicsInBackground } from '@open-northland/world-view/graphics/shader-warmup';
 import { type LaunchEntry, swapToEntry } from '../../launch.js';
 import { abandonNetworkHandover } from '../../net/handover.js';
-import { touchOnlyDevice } from '../../view/platform/device-notice.js';
 import { clearPendingLoad } from '../../view/runtime/save-load/pending-store.js';
 import { catalogueScreen } from './catalogue/screen.js';
 import { initialCatalogueMemory } from './catalogue/view.js';
 import { creditsScreen } from './credits.js';
 import { holdsText } from './dom.js';
-import { mountFullscreenPrompt } from './fullscreen-prompt.js';
+import { homeScreen } from './home/screen.js';
+import { walkByArrow } from './home/walk.js';
 import { knowledgeScreen } from './knowledge.js';
 import { lobbyScreen } from './lobby/index.js';
 import type { RosterState } from './lobby/roster-state.js';
 import { initialMapSelectMemory } from './map-select/model.js';
 import { mapSelectScreen } from './map-select/screen.js';
-import {
-  backTarget,
-  deepLinkScreen,
-  type MainNavItem,
-  type MenuScreen,
-  type MountedScreen,
-  mainNavFor,
-  moveFocus,
-  VERSION_LINE,
-} from './model.js';
+import { backTarget, deepLinkScreen, type MenuScreen, type MountedScreen } from './model.js';
 import { startMenuMusic } from './music.js';
 import { networkScreen } from './network/index.js';
-import type { MenuNews } from './news/model.js';
-import { mountNewsPanel } from './news/panel.js';
 import { loadMenuNews } from './news/source.js';
 import { originalGameGateScreen } from './original-game/gate-screen.js';
 import { loadScreen } from './saves/load-screen.js';
 import { replaysScreen } from './saves/replays-screen.js';
 import { settingsScreen } from './settings/screen.js';
 import { adoptStoredSettings, menuSettings, onSettingsChange, updateSettings } from './settings/state.js';
-
-function navButton(
-  item: MainNavItem,
-  open: (screen: MenuScreen) => void,
-  launch: LaunchEntry,
-): HTMLButtonElement {
-  const copy = messages().mainMenu;
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'main-menu__nav-item';
-  button.dataset.navId = item.id;
-  const label = document.createElement('span');
-  label.textContent = copy.items[item.id];
-  button.append(label);
-  if (item.kind === 'exit') {
-    // Quits without confirmation.
-    button.addEventListener('click', () => window.close());
-  } else if (item.kind === 'launch') {
-    button.addEventListener('click', () => launch(targetSearch(item.entry)));
-  } else {
-    button.addEventListener('click', () => open(item.id));
-  }
-  return button;
-}
-
-function mainScreen(
-  open: (screen: MenuScreen) => void,
-  launch: LaunchEntry,
-  news: Promise<MenuNews>,
-): MountedScreen {
-  const copy = messages().mainMenu;
-  const screen = document.createElement('div');
-  screen.className = 'main-menu__main';
-  const home = document.createElement('div');
-  home.className = 'main-menu__home';
-
-  const brand = document.createElement('div');
-  brand.className = 'main-menu__brand';
-  const eyebrow = document.createElement('div');
-  eyebrow.className = 'main-menu__eyebrow';
-  eyebrow.textContent = copy.eyebrow;
-  const logo = document.createElement('h1');
-  logo.className = 'main-menu__logo';
-  const logoArt = document.createElement('img');
-  logoArt.src = BRAND_LOGO_STACKED;
-  logoArt.alt = 'Open Northland';
-  logoArt.width = BRAND_LOGO_STACKED_SIZE.width;
-  logoArt.height = BRAND_LOGO_STACKED_SIZE.height;
-  logoArt.decoding = 'async';
-  logo.append(logoArt);
-  const version = document.createElement('div');
-  version.className = 'main-menu__version';
-  version.textContent = VERSION_LINE;
-  brand.append(eyebrow, logo, version);
-
-  const nav = document.createElement('nav');
-  nav.className = 'main-menu__nav';
-  for (const item of mainNavFor(servedByBrowser(), touchOnlyDevice()))
-    nav.append(navButton(item, open, launch));
-
-  home.append(brand, nav);
-  screen.append(home);
-  return { element: screen, dispose: mountNewsPanel(screen, news) };
-}
 
 export async function renderMainMenu(canvas: HTMLCanvasElement, params: URLSearchParams): Promise<void> {
   // Runs before anything reads the locale or the URL.
@@ -148,7 +70,6 @@ export async function renderMainMenu(canvas: HTMLCanvasElement, params: URLSearc
   applyUiFactor(menuSettings());
   onSettingsChange(applyUiFactor, scope.signal);
   const sound = startMenuMusic(scope.signal);
-  const fullscreenPrompt = mountFullscreenPrompt(root, params, scope.signal);
   let disposeScreen = (): void => undefined;
   let screenEscape: (() => boolean) | undefined;
 
@@ -200,7 +121,7 @@ export async function renderMainMenu(canvas: HTMLCanvasElement, params: URLSearc
   const screenFor = (next: MenuScreen): MountedScreen => {
     switch (next) {
       case 'main':
-        return mainScreen(show, launch, news);
+        return homeScreen({ open: show, launch, news, params });
       case 'newGame':
         return mapSelectScreen(show, mapSelectMemory, openLobby, launch, sound.silenceMusic);
       case 'catalogue':
@@ -219,7 +140,7 @@ export async function renderMainMenu(canvas: HTMLCanvasElement, params: URLSearc
           ? screenFor('newGame')
           : lobbyScreen(lobbyMap, show, rosters, launch, editorReturn);
       case 'settings':
-        return settingsScreen(show, settingsMemory, scope.signal, fullscreenPrompt.relabel, sound);
+        return settingsScreen(show, settingsMemory, scope.signal, sound);
       case 'credits':
         return { element: creditsScreen(show) };
       case 'knowledge':
@@ -249,8 +170,6 @@ export async function renderMainMenu(canvas: HTMLCanvasElement, params: URLSearc
     // `replaceChildren` drops focus to <body>; the back link takes it so Esc and Enter keep working.
     // The main screen stays unfocused until an arrow key.
     if (next !== 'main') content.querySelector<HTMLButtonElement>('.main-menu__back')?.focus();
-    // The prompt sits outside `content`, so a language change reaches it only from here.
-    fullscreenPrompt.relabel();
   };
   const deepLink = deepLinkScreen(params.get('menu'));
   mapSelectMemory.content = deepLink.content;
@@ -298,15 +217,7 @@ export async function renderMainMenu(canvas: HTMLCanvasElement, params: URLSearc
       if (target !== null) show(target);
       return;
     }
-    if (screen !== 'main' || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')) return;
-    event.preventDefault();
-    const buttons = [...content.querySelectorAll<HTMLButtonElement>('.main-menu__nav-item')];
-    const delta = event.key === 'ArrowDown' ? 1 : -1;
-    const active = document.activeElement;
-    const focused = active instanceof HTMLButtonElement ? buttons.indexOf(active) : -1;
-    // With nothing focused yet, Down enters at the first interactive item, Up at the last.
-    const from = focused >= 0 ? focused : delta === 1 ? -1 : 0;
-    buttons[moveFocus(buttons, from, delta)]?.focus();
+    if (screen === 'main' && walkByArrow(content, event.key)) event.preventDefault();
   };
   window.addEventListener('keydown', onKeydown, { signal: scope.signal });
 }

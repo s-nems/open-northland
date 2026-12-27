@@ -1,260 +1,95 @@
-import type { MenuNewsColumn, MenuNewsColumns } from '@open-northland/client-shell/settings/store';
 import { bcp47Tag, currentLocale, formatMessage, messages } from '@open-northland/i18n';
 import { GAME_VERSION } from '@open-northland/platform/build-version';
 import { servedByBrowser } from '@open-northland/platform/host';
 import { node } from '../dom.js';
-import { menuSettings, updateSettings } from '../settings/state.js';
-import { fitPanel } from './fit.js';
-import {
-  hasUnseen,
-  type MenuNews,
-  type NewsEntryView,
-  type NewsPanelModel,
-  newsColumnMarks,
-  newsPanelModel,
-  panelIsEmpty,
-  type ReleaseView,
-  type UpdateNotice,
-  versionsColumnMarks,
-} from './model.js';
-import { formatCalendarDate, formatEventStart, formatUntilStart } from './when.js';
-import './news.css';
+import { type MenuNews, type NewsEntryView, newsPanelModel } from './model.js';
+import { formatEventStart } from './when.js';
 
-/** How often the relative start labels ("in 5 minutes") move on while the main screen shows. */
-const RELABEL_INTERVAL_MS = 60_000;
+/** How often an event that began or ended changes its line while the main screen shows. */
+const REFRESH_INTERVAL_MS = 60_000;
+/** What the panel knows before the answers come, and offline. */
+const NOTHING_FETCHED: MenuNews = { news: null, feed: null };
 
-/** Opens in the player's browser; the desktop shell hands the link to the system. */
-function externalLink(className: string, url: string, label: string): HTMLAnchorElement {
-  const link = node('a', className, label);
-  link.href = url;
-  link.target = '_blank';
-  link.rel = 'noopener noreferrer';
-  return link;
+interface NewsLine {
+  readonly text: string;
+  /** Opens in the player's browser; the desktop shell hands the link to the system. */
+  readonly url: string | null;
+  /** The entry's longer text, for the pointer's tip. */
+  readonly tip?: string | null;
+  /** What following the link does, set apart in the line. */
+  readonly action?: string;
 }
 
-function whenLabel(startsAt: number, nowMs: number, tag: string): string {
-  const relative = startsAt <= nowMs ? messages().mainMenu.news.live : formatUntilStart(startsAt, nowMs, tag);
-  return `${formatEventStart(startsAt, tag)} · ${relative}`;
+function entryLine(entry: NewsEntryView, nowMs: number): NewsLine {
+  const { live } = messages().mainMenu.news;
+  const when =
+    entry.startsAt === null
+      ? []
+      : [entry.startsAt <= nowMs ? live : formatEventStart(entry.startsAt, bcp47Tag())];
+  return { text: [...when, entry.title].join(' · '), url: entry.url, tip: entry.text };
 }
 
-function entryElement(entry: NewsEntryView, nowMs: number, tag: string): HTMLElement {
+function newsLines(data: MenuNews, nowMs: number): readonly NewsLine[] {
   const copy = messages().mainMenu.news;
-  const article = node('article', 'main-menu__news-entry');
-  if (entry.startsAt !== null) {
-    const when = node('div', 'main-menu__news-when', whenLabel(entry.startsAt, nowMs, tag));
-    when.dataset.startsAt = String(entry.startsAt);
-    article.append(when);
+  const { notice, entries, changelogUrl } = newsPanelModel(data, nowMs, currentLocale(), {
+    version: GAME_VERSION,
+    browser: servedByBrowser(),
+  });
+  const version = formatMessage(copy.version, { version: GAME_VERSION });
+  return [
+    ...(notice === null
+      ? []
+      : [
+          {
+            text: formatMessage(copy.updateAvailable, { version: notice.version }),
+            url: notice.url,
+            action: copy.download,
+          },
+        ]),
+    ...entries.map((entry) => entryLine(entry, nowMs)),
+    { text: changelogUrl === null ? version : `${version} · ${copy.changelog}`, url: changelogUrl },
+  ];
+}
+
+function lineElement({ text, url, tip, action }: NewsLine): HTMLElement {
+  const line = node(url === null ? 'span' : 'a', 'main-menu__news-line', text);
+  if (line instanceof HTMLAnchorElement && url !== null) {
+    line.href = url;
+    line.target = '_blank';
+    line.rel = 'noopener noreferrer';
   }
-  article.append(node('div', 'main-menu__news-title', entry.title));
-  if (entry.text !== null) article.append(node('p', 'main-menu__news-text', entry.text));
-  if (entry.link !== null) {
-    article.append(externalLink('main-menu__news-link', entry.link.url, entry.link.label ?? copy.more));
+  if (tip !== undefined && tip !== null) line.title = tip;
+  if (action !== undefined) {
+    line.classList.add('is-update');
+    line.append(' ', node('span', 'main-menu__news-action', action));
   }
-  return article;
+  return line;
 }
 
-function noticeElement(notice: UpdateNotice): HTMLElement {
-  const copy = messages().mainMenu.news;
-  const row = node('div', 'main-menu__news-notice');
-  row.append(
-    node(
-      'span',
-      'main-menu__news-notice-text',
-      formatMessage(copy.updateAvailable, { version: notice.version }),
-    ),
-    externalLink('main-menu__news-download', notice.url, copy.download),
-  );
-  return row;
-}
-
-function releasesElement(releases: readonly ReleaseView[], tag: string): HTMLElement {
-  const copy = messages().mainMenu.news;
-  const list = node('ul', 'main-menu__news-release-list');
-  for (const release of releases) {
-    const row = node('li', 'main-menu__news-release');
-    row.append(
-      node('span', 'main-menu__news-version', release.version),
-      node('span', 'main-menu__news-date', formatCalendarDate(release.date, tag)),
-      externalLink('main-menu__news-changelog', release.url, copy.changelog),
-    );
-    list.append(row);
-  }
-  return list;
-}
-
-/** Where the panel keeps each column's fold and what the player saw in it; the menu settings by
- *  default. */
-export interface NewsColumnStore {
-  readonly read: () => MenuNewsColumns;
-  readonly write: (columns: MenuNewsColumns) => void;
-}
-
-const menuSettingsColumns: NewsColumnStore = {
-  read: () => menuSettings().menuNews,
-  write: (columns) => void updateSettings({ menuNews: columns }),
-};
-
-interface ColumnSpec {
-  readonly id: MenuNewsColumn;
-  readonly className: string;
-  readonly heading: string;
-  readonly blocks: readonly HTMLElement[];
-  readonly marks: readonly string[];
-}
-
-function sameMarks(a: readonly string[], b: readonly string[]): boolean {
-  return a.length === b.length && a.every((mark, i) => mark === b[i]);
-}
-
-/** A column whose heading folds and unfolds its blocks. Shown unfolded, the column records its items
- *  as seen; folded, its heading carries a dot while it holds an item the player has not seen. */
-function columnElement(spec: ColumnSpec, store: NewsColumnStore): HTMLElement {
-  const copy = messages().mainMenu.news;
-  const column = node('div', `main-menu__news-column ${spec.className}`);
-  const body = node('div', 'main-menu__news-body');
-  body.id = `main-menu-news-${spec.id}`;
-  body.append(...spec.blocks);
-  const heading = node('button', 'main-menu__news-heading');
-  heading.type = 'button';
-  heading.setAttribute('aria-controls', body.id);
-  const unseen = node('span', 'main-menu__news-unseen');
-  unseen.setAttribute('role', 'img');
-  unseen.setAttribute('aria-label', copy.unseen);
-  unseen.title = copy.unseen;
-  const chevron = node('span', 'main-menu__news-chevron');
-  chevron.setAttribute('aria-hidden', 'true');
-  heading.append(node('span', 'main-menu__news-label', spec.heading), unseen, chevron);
-  column.append(heading, body);
-
-  const show = (collapsed: boolean): void => {
-    const state = store.read()[spec.id];
-    if (state.collapsed !== collapsed || (!collapsed && !sameMarks(state.seen, spec.marks))) {
-      store.write({
-        ...store.read(),
-        [spec.id]: { collapsed, seen: collapsed ? state.seen : spec.marks },
-      });
-    }
-    body.hidden = collapsed;
-    column.classList.toggle('is-collapsed', collapsed);
-    heading.setAttribute('aria-expanded', String(!collapsed));
-    heading.title = collapsed ? copy.expand : copy.collapse;
-    unseen.hidden = !collapsed || !hasUnseen(spec.marks, state.seen);
-    // Folding one column gives the other its full size again; the panel fits once it is shown.
-    if (column.parentElement !== null) fitPanel(column.parentElement);
-  };
-  heading.addEventListener('click', () => show(heading.getAttribute('aria-expanded') === 'true'));
-  show(store.read()[spec.id].collapsed);
-  return column;
-}
-
-function panelElement(model: NewsPanelModel, nowMs: number, store: NewsColumnStore): HTMLElement {
-  const copy = messages().mainMenu.news;
-  const tag = bcp47Tag();
-  const versions: HTMLElement[] = [];
-  if (model.notice !== null) versions.push(noticeElement(model.notice));
-  if (model.releases.length > 0) versions.push(releasesElement(model.releases, tag));
-  const panel = node('section', 'main-menu__news');
-  panel.setAttribute('aria-label', copy.heading);
-  // A column without blocks is left out.
-  if (model.entries.length > 0) {
-    panel.append(
-      columnElement(
-        {
-          id: 'news',
-          className: 'main-menu__news-entries',
-          heading: copy.heading,
-          blocks: model.entries.map((entry) => entryElement(entry, nowMs, tag)),
-          marks: newsColumnMarks(model),
-        },
-        store,
-      ),
-    );
-  }
-  if (versions.length > 0) {
-    panel.append(
-      columnElement(
-        {
-          id: 'versions',
-          className: 'main-menu__news-versions',
-          heading: copy.releases,
-          blocks: versions,
-          marks: versionsColumnMarks(model),
-        },
-        store,
-      ),
-    );
-  }
-  return panel;
-}
-
-const entryKeys = (model: NewsPanelModel): string => model.entries.map((entry) => entry.key).join(',');
-
-/**
- * Shows the panel in `host` once `news` arrives, nothing before and nothing when it has nothing to
- * show. Returns the teardown the main screen runs when it leaves.
- */
+/** The news, the update notice and the version as quiet lines in a corner of `host`, until `signal`. */
 export function mountNewsPanel(
   host: HTMLElement,
   news: Promise<MenuNews>,
+  signal: AbortSignal,
   now: () => number = Date.now,
-  store: NewsColumnStore = menuSettingsColumns,
-): () => void {
-  let disposed = false;
-  let timer: ReturnType<typeof setInterval> | undefined;
-  let shown: HTMLElement | null = null;
-  let shownKeys = '';
-  const refit = (): void => {
-    if (!disposed && shown !== null) fitPanel(shown);
-  };
-  const anchors = (): HTMLElement[] => [
-    ...host.querySelectorAll<HTMLElement>('.main-menu__brand, .main-menu__nav'),
-  ];
-  // The columns' room: the panel covers the screen, the brand block and the nav bound it from below.
-  // A fit changes none of them. A hovered nav item animates the nav's width, which is no new room.
-  const room = (): string =>
-    [shown?.clientWidth, shown?.clientHeight, ...anchors().map((anchor) => anchor.offsetHeight)].join();
-  let fittedRoom = '';
-  const resizes = new ResizeObserver(() => {
-    const next = room();
-    if (next === fittedRoom) return;
-    fittedRoom = next;
-    refit();
-  });
-  const modelAt = (data: MenuNews, nowMs: number): NewsPanelModel =>
-    newsPanelModel(data, nowMs, currentLocale(), { version: GAME_VERSION, browser: servedByBrowser() });
+): void {
+  const panel = node('aside', 'main-menu__news');
+  panel.setAttribute('aria-label', messages().mainMenu.news.heading);
+  host.append(panel);
+  let shown = '';
   const render = (data: MenuNews): void => {
-    const nowMs = now();
-    const model = modelAt(data, nowMs);
-    const keys = entryKeys(model);
-    if (shown !== null && keys === shownKeys) {
-      const tag = bcp47Tag();
-      for (const when of shown.querySelectorAll<HTMLElement>('.main-menu__news-when')) {
-        when.textContent = whenLabel(Number(when.dataset.startsAt), nowMs, tag);
-      }
-      return;
-    }
-    const next = panelIsEmpty(model) ? null : panelElement(model, nowMs, store);
-    if (shown === null && next !== null) next.classList.add('is-entering');
-    resizes.disconnect();
-    shown?.remove();
-    if (next !== null) {
-      host.append(next);
-      fittedRoom = '';
-      for (const bound of [next, ...anchors()]) resizes.observe(bound);
-    }
-    shown = next;
-    shownKeys = keys;
+    const lines = newsLines(data, now());
+    const key = JSON.stringify(lines);
+    // Lines that stay keep their elements, and with them the focus.
+    if (key === shown) return;
+    shown = key;
+    panel.replaceChildren(...lines.map(lineElement));
   };
+  render(NOTHING_FETCHED);
   void news.then((data) => {
-    if (disposed) return;
+    if (signal.aborted) return;
     render(data);
-    timer = setInterval(() => render(data), RELABEL_INTERVAL_MS);
-    // A web font that arrives later changes the text's size, not the panel's.
-    void document.fonts.ready.then(refit);
+    const timer = setInterval(() => render(data), REFRESH_INTERVAL_MS);
+    signal.addEventListener('abort', () => clearInterval(timer), { once: true });
   });
-  return () => {
-    disposed = true;
-    clearInterval(timer);
-    resizes.disconnect();
-  };
 }

@@ -11,7 +11,6 @@ export const chtSurfaces = {
     42: '龍',
   } as Readonly<Record<number, string>>,
   mainMenu: {
-    eyebrow: '維京時代的經濟策略遊戲',
     items: {
       replays: '錄影',
       newGame: '新遊戲',
@@ -22,21 +21,21 @@ export const chtSurfaces = {
       knowledge: '知識',
       settings: '設定',
       credits: '關於',
+      fullscreen: '全螢幕',
       exit: '離開',
     },
-    fullscreenPrompt: '切換至全螢幕，享受更好的遊戲體驗',
-    fullscreenButton: '全螢幕',
+    continueGame: '繼續遊戲',
+    /** A campaign mission by its place in the campaign, from 1. */
+    mission: '任務 {n}：{title}',
+    /** How many people play on the official relays. */
+    online: '{count} 人線上',
     news: {
       heading: '新聞',
-      updateAvailable: '新版本 {version} 已發布',
+      updateAvailable: '新版本 {version}',
+      version: '版本 {version}',
       download: '下載',
-      more: '詳情',
       live: '正在進行',
-      releases: '最近版本',
       changelog: '更新日誌',
-      collapse: '隱藏',
-      expand: '顯示',
-      unseen: '新',
     },
     originalGame: {
       message: '本遊戲需要安裝以下其中一款遊戲：',

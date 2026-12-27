@@ -1,6 +1,4 @@
-import { SEEN_MARK_DIGITS } from '@open-northland/client-shell/settings/store';
 import {
-  type FeedRelease,
   LANGUAGE_INFO,
   type Language,
   type NewsDocument,
@@ -17,7 +15,6 @@ const HOUR_MS = 60 * MINUTE_MS;
 /** How long an event with a start and no end stays on the menu after it starts. */
 export const EVENT_DEFAULT_SHOWN_MS = 3 * HOUR_MS;
 const MAX_SHOWN_ENTRIES = 3;
-export const MAX_SHOWN_RELEASES = 3;
 
 /** What the menu fetched this session; a part that failed to load is null. */
 export interface MenuNews {
@@ -26,23 +23,11 @@ export interface MenuNews {
 }
 
 export interface NewsEntryView {
-  /** The entry's place in the document, which stays the same for one session. */
-  readonly key: number;
   readonly title: string;
   readonly text: string | null;
-  readonly link: { readonly url: string; readonly label: string | null } | null;
+  readonly url: string | null;
   /** Epoch ms; null for an undated entry. */
   readonly startsAt: number | null;
-  /** The same in every language and session, while the owner leaves the entry's English title and
-   *  start alone. */
-  readonly identity: string;
-}
-
-export interface ReleaseView {
-  readonly version: string;
-  /** `YYYY-MM-DD`, the release's calendar date. */
-  readonly date: string;
-  readonly url: string;
 }
 
 export interface UpdateNotice {
@@ -53,7 +38,8 @@ export interface UpdateNotice {
 export interface NewsPanelModel {
   readonly notice: UpdateNotice | null;
   readonly entries: readonly NewsEntryView[];
-  readonly releases: readonly ReleaseView[];
+  /** What changed in this build's release, or in the newest one for a build that is none of them. */
+  readonly changelogUrl: string | null;
 }
 
 /** Where this build runs and what it is, for the update notice. */
@@ -71,17 +57,12 @@ function shownUntil(entry: NewsEntry): number {
 }
 
 /** Entries still showing at `nowMs`: dated ones by start, then undated ones in file order, capped. */
-export function visibleEntries(
-  entries: readonly NewsEntry[],
-  nowMs: number,
-): readonly { readonly entry: NewsEntry; readonly key: number }[] {
-  const showing = entries
-    .map((entry, key) => ({ entry, key }))
-    .filter(({ entry }) => nowMs < shownUntil(entry));
+export function visibleEntries(entries: readonly NewsEntry[], nowMs: number): readonly NewsEntry[] {
+  const showing = entries.filter((entry) => nowMs < shownUntil(entry));
   const dated = showing
-    .filter(({ entry }) => entry.startsAt !== undefined)
-    .sort((a, b) => Date.parse(a.entry.startsAt ?? '') - Date.parse(b.entry.startsAt ?? ''));
-  const undated = showing.filter(({ entry }) => entry.startsAt === undefined);
+    .filter((entry) => entry.startsAt !== undefined)
+    .sort((a, b) => Date.parse(a.startsAt ?? '') - Date.parse(b.startsAt ?? ''));
+  const undated = showing.filter((entry) => entry.startsAt === undefined);
   return [...dated, ...undated].slice(0, MAX_SHOWN_ENTRIES);
 }
 
@@ -129,80 +110,26 @@ export function updateNotice(feed: ReleaseFeed, build: BuildFacts, lang: Languag
   return { version: newest.version, url: siteLink(feed.download, lang) };
 }
 
-function releaseView(release: FeedRelease, lang: Language): ReleaseView {
-  return { version: release.version, date: release.date, url: siteLink(release.url, lang) };
-}
-
-function entryView(entry: NewsEntry, key: number, lang: Language): NewsEntryView {
-  const { link } = entry;
+function entryView(entry: NewsEntry, lang: Language): NewsEntryView {
+  const url = entry.link?.url;
   return {
-    key,
     title: pickText(entry.title, lang),
     text: entry.text === undefined ? null : pickText(entry.text, lang),
-    link:
-      link === undefined
-        ? null
-        : {
-            url: typeof link.url === 'string' ? link.url : pickText(link.url, lang),
-            label: link.label === undefined ? null : pickText(link.label, lang),
-          },
+    url: url === undefined ? null : typeof url === 'string' ? url : pickText(url, lang),
     startsAt: entry.startsAt === undefined ? null : Date.parse(entry.startsAt),
-    identity: `${entry.title.eng}\n${entry.startsAt ?? ''}`,
   };
 }
 
 export function newsPanelModel(
-  data: MenuNews,
+  { news, feed }: MenuNews,
   nowMs: number,
   lang: Language,
   build: BuildFacts,
 ): NewsPanelModel {
+  const release = feed?.releases.find(({ version }) => version === build.version) ?? feed?.releases[0];
   return {
-    notice: data.feed === null ? null : updateNotice(data.feed, build, lang),
-    entries:
-      data.news === null
-        ? []
-        : visibleEntries(data.news.entries, nowMs).map(({ entry, key }) => entryView(entry, key, lang)),
-    releases:
-      data.feed === null
-        ? []
-        : data.feed.releases.slice(0, MAX_SHOWN_RELEASES).map((release) => releaseView(release, lang)),
+    notice: feed === null ? null : updateNotice(feed, build, lang),
+    entries: news === null ? [] : visibleEntries(news.entries, nowMs).map((entry) => entryView(entry, lang)),
+    changelogUrl: release === undefined ? null : siteLink(release.url, lang),
   };
-}
-
-export function panelIsEmpty(model: NewsPanelModel): boolean {
-  return model.notice === null && model.entries.length === 0 && model.releases.length === 0;
-}
-
-const FNV_OFFSET_BASIS = 0x811c9dc5;
-const FNV_PRIME = 0x01000193;
-const HEX = 16;
-
-/** A short FNV-1a hash of `text`, kept to mark what a column showed. */
-function seenMark(text: string): string {
-  let hash = FNV_OFFSET_BASIS;
-  for (let i = 0; i < text.length; i++) {
-    hash ^= text.charCodeAt(i);
-    hash = Math.imul(hash, FNV_PRIME);
-  }
-  return (hash >>> 0).toString(HEX).padStart(SEEN_MARK_DIGITS, '0');
-}
-
-/** One mark per item the news column shows. */
-export function newsColumnMarks(model: NewsPanelModel): readonly string[] {
-  return model.entries.map((entry) => seenMark(entry.identity));
-}
-
-/** The versions column changes for the player when a newer release or update notice comes. */
-export function versionsColumnMarks(model: NewsPanelModel): readonly string[] {
-  const newest = model.releases[0];
-  return [
-    ...(newest === undefined ? [] : [seenMark(`release ${newest.version}`)]),
-    ...(model.notice === null ? [] : [seenMark(`notice ${model.notice.version}`)]),
-  ];
-}
-
-/** Something in the column the player has not seen yet; an item that left does not count. */
-export function hasUnseen(marks: readonly string[], seen: readonly string[]): boolean {
-  return marks.some((mark) => !seen.includes(mark));
 }

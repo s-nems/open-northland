@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { backTarget, MAIN_NAV, mainNavFor, moveFocus } from '../../../src/entries/main-menu/model.js';
+import { backTarget, type MenuDevice, mainNavFor } from '../../../src/entries/main-menu/model.js';
 
 describe('backTarget', () => {
   it('returns one level: lobby to map select, every other sub-screen to main', () => {
@@ -13,16 +13,23 @@ describe('backTarget', () => {
   });
 });
 
-describe('MAIN_NAV', () => {
-  it('offers the exit only in the desktop shell, since a page cannot close its browser tab', () => {
-    expect(mainNavFor(false, false).map((item) => item.id)).toContain('exit');
-    expect(mainNavFor(true, false).map((item) => item.id)).not.toContain('exit');
-  });
-});
+describe('mainNavFor', () => {
+  const DESKTOP: MenuDevice = { browser: false, touchOnly: false, fullscreenControllable: false };
+  const ids = (device: MenuDevice): readonly string[] => {
+    const { play, more, foot } = mainNavFor(device);
+    return [...play, ...more, ...foot].map((item) => item.id);
+  };
 
-describe('moveFocus', () => {
-  it('wraps at both ends', () => {
-    expect(moveFocus(MAIN_NAV, MAIN_NAV.length - 1, 1)).toBe(0);
-    expect(moveFocus(MAIN_NAV, 0, -1)).toBe(MAIN_NAV.length - 1);
+  it('offers the exit only in the desktop shell and fullscreen only where a page may ask for it', () => {
+    expect(ids(DESKTOP)).toContain('exit');
+    expect(ids(DESKTOP)).not.toContain('fullscreen');
+    const browser = { ...DESKTOP, browser: true, fullscreenControllable: true };
+    expect(ids(browser)).not.toContain('exit');
+    expect(ids(browser)).toContain('fullscreen');
+  });
+
+  it('keeps the editor from a device without a mouse', () => {
+    expect(ids(DESKTOP)).toContain('editor');
+    expect(ids({ ...DESKTOP, touchOnly: true })).not.toContain('editor');
   });
 });

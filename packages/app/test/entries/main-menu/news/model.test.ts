@@ -2,7 +2,6 @@ import type { NewsEntry, ReleaseFeed } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   EVENT_DEFAULT_SHOWN_MS,
-  MAX_SHOWN_RELEASES,
   newsPanelModel,
   updateNotice,
   visibleEntries,
@@ -16,7 +15,7 @@ const entry = (title: string, dates: Pick<NewsEntry, 'startsAt' | 'until'> = {})
   ...dates,
 });
 const titles = (entries: readonly NewsEntry[], nowMs = NOW): readonly string[] =>
-  visibleEntries(entries, nowMs).map(({ entry: shown }) => shown.title.eng);
+  visibleEntries(entries, nowMs).map((shown) => shown.title.eng);
 
 const release = (version: string, date: string) => ({
   version,
@@ -57,12 +56,12 @@ describe('release versions', () => {
 });
 
 describe('news panel model', () => {
-  it('lists the first releases with the language page and leaves out a part that failed', () => {
-    const feed = { ...FEED, releases: [release('0.8.0', '2026-11-30'), ...FEED.releases] };
-    const model = newsPanelModel({ news: null, feed }, NOW, 'eng', DESKTOP);
-    expect(model.releases.map((shown) => shown.version)).toEqual(['0.8.0', '0.7.0', '0.6.0']);
-    expect(model.releases).toHaveLength(MAX_SHOWN_RELEASES);
-    expect(model.releases[0]?.url).toBe('https://site.test/releases/0.8.0/');
-    expect(model.entries).toEqual([]);
+  const changelog = (version: string, feed: ReleaseFeed | null = FEED): string | null =>
+    newsPanelModel({ news: null, feed }, NOW, 'pol', { version, browser: true }).changelogUrl;
+
+  it("links the build's own changelog, else the newest one, else none", () => {
+    expect(changelog('0.6.0')).toBe('https://site.test/pl/releases/0.6.0/');
+    expect(changelog('dev')).toBe('https://site.test/pl/releases/0.7.0/');
+    expect(changelog('0.6.0', null)).toBeNull();
   });
 });
