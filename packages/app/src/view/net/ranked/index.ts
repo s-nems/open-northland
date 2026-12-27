@@ -118,7 +118,6 @@ export function mountRankedMatch(deps: RankedMatchDeps): RankedMatch {
     resume: act(source.resume),
     takeWin: act(source.claimWin),
     keepWaiting: act(source.keepWaiting),
-    showResult: act(deps.showResult),
   };
   const hold = (): RankedHold | null =>
     rankedHold(session(), source.clock(), now(), {
@@ -150,7 +149,7 @@ export function mountRankedMatch(deps: RankedMatchDeps): RankedMatch {
     title: copy.result.over,
     detail: null,
     seconds: null,
-    actions: [{ label: copy.result.show, primary: true, run: actions.showResult }],
+    actions: [{ label: copy.result.show, primary: true, run: act(deps.showResult) }],
   });
   const tellReturn = (): void => {
     const { ownAbsence, resyncing } = session();
