@@ -24,7 +24,7 @@ import { NEWS_FILE_NAME } from './news/document.js';
 import { NewsFile } from './news/news-file.js';
 import { OnlineCount } from './online/online-count.js';
 import { RANKED_MAX_AGE_SECONDS, RANKED_PREFIX, RANKED_READS, Ranked } from './ranked/ranked.js';
-import { rerunProgram } from './ranked/rerun/program.js';
+import { bundledRerunner } from './ranked/rerun/program.js';
 import { RankedService } from './ranked/service.js';
 import { closedSettings, RANKED_SETTINGS_NAME, RankedSettingsSource } from './ranked/settings.js';
 import { ReportEndpoint } from './reports/endpoint.js';
@@ -56,7 +56,7 @@ try {
     ranked: new Ranked({ database, settings: accounts ? settings : closedSettings(settings) }),
     auth,
     keyDir: config.accounts.dbDir,
-    rerunProgram: rerunProgram(),
+    rerunner: bundledRerunner(),
     fetch,
     log: logLine,
   });

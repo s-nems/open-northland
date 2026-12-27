@@ -18,7 +18,7 @@ import { RecordingStore } from './recordings/recording-store.js';
 import { StrayRecordings } from './recordings/stray-recordings.js';
 import { reportRoute } from './reports/route.js';
 import { Reruns } from './rerun/reruns.js';
-import { RERUN_LIMITS, RerunProcess, type RerunRunner } from './rerun/runner.js';
+import type { RerunRunner } from './rerun/runner.js';
 import { ticketRoute } from './tickets/route.js';
 import { openTicketKey, TICKET_KEY_NAME } from './tickets/ticket-key.js';
 
@@ -56,10 +56,8 @@ export interface RankedServiceOptions extends RankedServiceConfig {
   readonly log: Log;
   /** A clock that never goes back, in milliseconds. */
   readonly steadyNow?: () => number;
-  /** Absolute path of the program that runs a match again; null for a server built without it. */
-  readonly rerunProgram: string | null;
-  /** In place of a process of its own. */
-  readonly rerunner?: RerunRunner;
+  /** Null for a server built without the program that runs a match again. */
+  readonly rerunner: RerunRunner | null;
 }
 
 /** Ranked play in the health report: numbers, and no player's. */
@@ -204,9 +202,8 @@ export class RankedService {
   }
 
   private openReruns(): Reruns | null {
-    const { ranked, reruns: config, rerunProgram, rerunner, log } = this.options;
+    const { ranked, reruns: config, rerunner: runner, log } = this.options;
     if (config === null) return null;
-    const runner = rerunner ?? (rerunProgram === null ? null : new RerunProcess(rerunProgram, RERUN_LIMITS));
     if (runner === null) {
       log('match re-runs off', { reason: 'this server was built without the program that runs them' });
       return null;
