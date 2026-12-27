@@ -13,11 +13,20 @@ import {
 import { WEATHER_KINDS } from '../../../src/data/weather/types.js';
 
 describe('particle budget', () => {
-  it('never caps a full storm at any zoom up to 1440p', () => {
+  it('never caps a full storm at any zoom up to the cap screen', () => {
     const { width, height } = PARTICLE_CAP_SCREEN;
     for (const kind of WEATHER_KINDS) {
       for (const zoom of [0.1, 0.5, 1, 2]) {
         expect(particleCount(kind, width, height, 1, zoom, 1)).toBeLessThan(PARTICLE_CAP[kind]);
+      }
+    }
+  });
+
+  it('draws no more particles at another zoom than at zoom 1', () => {
+    for (const kind of WEATHER_KINDS) {
+      const atZoomOne = particleCount(kind, 1920, 1080, 1, 1, 1);
+      for (const zoom of [0.35, 0.5, 2, 8]) {
+        expect(particleCount(kind, 1920, 1080, 1, zoom, 1)).toBeLessThanOrEqual(atZoomOne);
       }
     }
   });

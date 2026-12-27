@@ -101,7 +101,8 @@ up to 0.3 ms at zoom 1 on the Vega 7 with nothing changed. On the GTX 1660 Ti th
 takes 1.3 ms of the 2.2 ms redraw at zoom 1 and 2.3 of 3.0 ms at zoom 0.5, and render scale 1.5 adds
 only half the frame, so the GPU work of a setting there hides under the frame's CPU work. On the
 Vega 7 the Quality frame takes 8.2 ms at zoom 1 in snow and 7.7 ms at zoom 0.5 at night, inside a
-60 fps frame's 16.7 ms.
+60 fps frame's 16.7 ms. The weather costs were measured with more particles than
+the weather draws now, so read them as an upper bound.
 
 The WebGL timer `npm run bench:gpu` reads on the Vega 7 takes one of two clock modes for seconds at a
 time, about 5 or 13 ms for the same view, so its per-scenario milliseconds there are not setting costs.

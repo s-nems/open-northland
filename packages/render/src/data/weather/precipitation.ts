@@ -112,9 +112,9 @@ function uncappedCapacity(kind: WeatherKind, screenW: number, screenH: number): 
 
 /** The largest screen the particle caps cover at every zoom and a full storm. On a larger screen the
  *  cap holds, and the density gate's ranks then shift as the on-screen amount changes. */
-export const PARTICLE_CAP_SCREEN = { width: 2560, height: 1440 } as const;
+export const PARTICLE_CAP_SCREEN = { width: 3840, height: 2160 } as const;
 
-/** Hard ceiling per kind, whatever the screen. Snow is densest: about 14 000 flakes at 1440p. */
+/** Hard ceiling per kind, whatever the screen. Snow is densest: about 28 000 flakes at 4K. */
 export const PARTICLE_CAP: Readonly<Record<WeatherKind, number>> = {
   rain: uncappedCapacity('rain', PARTICLE_CAP_SCREEN.width, PARTICLE_CAP_SCREEN.height),
   snow: uncappedCapacity('snow', PARTICLE_CAP_SCREEN.width, PARTICLE_CAP_SCREEN.height),
