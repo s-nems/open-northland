@@ -400,6 +400,24 @@ describe('the address of an account', () => {
     expect(logged.join('\n')).not.toMatch(/snems@|other@|\d{6}/);
   });
 
+  it('shows in the health report that the last mails failed, whoever waited for them', async () => {
+    const health = async () => (await server.call('GET', '/healthz')).body;
+    await set(ADDRESS);
+    sending = async () => {
+      throw new Error('mail.example answered 429 daily_quota_exceeded');
+    };
+    // The mail to the address before goes behind the answer.
+    expect((await confirm(code())).status).toBe(200);
+    await server.auth.outbox.idle();
+    await set('second@mail.example');
+    expect(await health()).toMatchObject({ mail: { failing: false } });
+    await set('third@mail.example');
+    expect(await health()).toMatchObject({ mail: { failing: true } });
+    sending = async () => undefined;
+    await set('fourth@mail.example');
+    expect(await health()).toMatchObject({ mail: { failing: false } });
+  });
+
   it('is offered only where mail can be sent', async () => {
     const mute = await startAuthServer({ mailer: null });
     try {

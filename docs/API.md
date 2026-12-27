@@ -128,7 +128,7 @@ Resource routes accept `GET` and `HEAD`, report routes only `POST`, and account 
 
 | Path | Response |
 | --- | --- |
-| `/healthz` | Build, game version, last sync time, staleness, entry count, conversion counts, whether the report store is `full` and whether the report decoder is failing (`decoderFailing`); under `ranked` the seconds since each relay spoke, the matches `running`, in `review` and left `forOperator`, and the recordings with whether their disk is `full`; 503 until a catalogue is loaded |
+| `/healthz` | Build, game version, last sync time, staleness, entry count, conversion counts, whether the report store is `full` and whether the report decoder is failing (`decoderFailing`); under `mail` whether the last three mails or more did not go out (`failing`), `null` on a server without mail; under `ranked` the seconds since each relay spoke, the matches `running`, in `review` and left `forOperator`, and the recordings with whether their disk is `full`; 503 until a catalogue is loaded |
 | `/v1/catalog` | Compact `CatalogBrowse` list, sorted by id; `X-Game-Version` names `API_GAME_VERSION` when set, and `X-Map-Format` the map format version the conversions are written in |
 | `/v1/maps/<id>` | Full `CatalogEntry`, including map indexes and lobby rosters |
 | `/v1/maps/<id>/thumbnail` | Screenshot or 404 |
@@ -422,7 +422,7 @@ one address, so its limits leave room for many players.
 
 There is no limit of mails for the whole server, but the plan at Resend has one: the free one sends 100 a day, resets
 included, and no paid one counts by the day. Past it players read that the mail did not go out, and the log says
-`mail not sent` with `daily_quota_exceeded` or `monthly_quota_exceeded`.
+`mail not sent` with `daily_quota_exceeded` or `monthly_quota_exceeded`; `/healthz` shows `mail.failing`.
 
 ### Stored accounts
 

@@ -19,6 +19,7 @@ import { PublicReads } from './http/public-reads.js';
 import { errorMessage, logLine } from './log.js';
 import { LogMailer } from './mail/log-mailer.js';
 import { ResendMailer } from './mail/resend.js';
+import { WatchedMailer } from './mail/watched-mailer.js';
 import { NEWS_FILE_NAME } from './news/document.js';
 import { NewsFile } from './news/news-file.js';
 import { OnlineCount } from './online/online-count.js';
@@ -38,10 +39,12 @@ try {
   const deletedAccounts = new DeletedAccounts(join(config.accounts.dbDir, DELETED_ACCOUNTS_NAME), logLine);
   deletedAccounts.catchUp(database);
   const { enabled: accounts, outside, mail } = config.accounts;
+  const sender = mail === 'log' ? new LogMailer(logLine) : mail && new ResendMailer(mail, fetch);
+  const mailer = sender && new WatchedMailer(sender);
   const auth = new Auth({
     ...config.accounts,
     providers: outsideProviders(outside, fetch),
-    mailer: mail === 'log' ? new LogMailer(logLine) : mail && new ResendMailer(mail, fetch),
+    mailer,
     database,
     deletedAccounts,
     log: logLine,
@@ -97,6 +100,7 @@ try {
     content: conversions,
     files: conversions,
     reports,
+    mail: mailer,
     news: new NewsFile(join(config.dataDir, NEWS_FILE_NAME), logLine),
     online: new OnlineCount(config.relayHealthUrls, fetch, logLine),
     routes,

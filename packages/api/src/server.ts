@@ -11,6 +11,7 @@ import type { PublicReads } from './http/public-reads.js';
 import { pathOf, send, sendError, V1_HEADERS } from './http/response.js';
 import type { ContentSource, KeptFileSource } from './http/sources.js';
 import type { Log } from './log.js';
+import type { MailHealth, WatchedMailer } from './mail/watched-mailer.js';
 import type { NewsFile } from './news/news-file.js';
 import { ONLINE_MAX_AGE_SECONDS, type OnlineCount } from './online/online-count.js';
 import type { RankedHealth, RankedService } from './ranked/service.js';
@@ -61,6 +62,8 @@ export interface ApiHealth {
   readonly failed: number;
   /** Bug report intake; null when the server takes no reports. */
   readonly reports: ReportsHealth | null;
+  /** Null when the server sends no mail. */
+  readonly mail: MailHealth | null;
   /** Ranked play; null when the server has none. */
   readonly ranked: RankedHealth | null;
 }
@@ -79,6 +82,8 @@ export interface ApiServerOptions {
   readonly files?: KeptFileSource;
   /** Takes `POST /v1/reports[/<id>]`; without it those paths answer like any other `/v1` route. */
   readonly reports?: ReportEndpoint;
+  /** What sends the accounts' mail, for the health report alone. */
+  readonly mail?: Pick<WatchedMailer, 'health'> | null;
   /** Serves `/v1/news`; without it that path answers like an unknown `/v1` route. */
   readonly news?: Pick<NewsFile, 'current'>;
   /** Serves `/v1/online`; without it that path answers like an unknown `/v1` route. */
@@ -135,6 +140,7 @@ export function startApiServer(options: ApiServerOptions): Promise<ApiServer> {
     pending: snapshot?.conversions.pending ?? 0,
     failed: snapshot?.conversions.failed ?? 0,
     reports: options.reports?.health() ?? null,
+    mail: options.mail?.health() ?? null,
     ranked: options.ranked?.health() ?? null,
   });
 

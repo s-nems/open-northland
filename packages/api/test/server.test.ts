@@ -81,6 +81,7 @@ describe('api server', () => {
       pending: 0,
       failed: 0,
       reports: null,
+      mail: null,
       ranked: null,
     });
     expect((await fetch(`${base}/v1/catalog`)).status).toBe(503);
@@ -98,6 +99,7 @@ describe('api server', () => {
       pending: 0,
       failed: 0,
       reports: null,
+      mail: null,
       ranked: null,
     });
   });

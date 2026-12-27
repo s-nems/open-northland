@@ -2,7 +2,8 @@ import { AUTH_PREFIX, Auth, type AuthOptions } from '../../src/auth/auth.js';
 import { PasswordHasher } from '../../src/auth/passwords.js';
 import { type Database, MEMORY_DATABASE, openDatabase } from '../../src/db/database.js';
 import { JsonRoutes } from '../../src/http/json-routes.js';
-import type { Mail } from '../../src/mail/mailer.js';
+import type { Mail, Mailer } from '../../src/mail/mailer.js';
+import { WatchedMailer } from '../../src/mail/watched-mailer.js';
 import { startApiServer } from '../../src/server.js';
 import { DataStore } from '../../src/store.js';
 
@@ -40,6 +41,13 @@ export async function startAuthServer(options: Partial<AuthOptions> = {}): Promi
   let steady = 0;
   const { database } = openDatabase(MEMORY_DATABASE);
   const mails: Mail[] = [];
+  const keeping: Mailer = {
+    send: async (mail) => {
+      mails.push(mail);
+    },
+  };
+  const { mailer = keeping } = options;
+  const watched = mailer && new WatchedMailer(mailer);
   const auth = new Auth({
     database,
     enabled: true,
@@ -48,12 +56,8 @@ export async function startAuthServer(options: Partial<AuthOptions> = {}): Promi
     now: () => now,
     steadyNow: () => steady,
     hasher: new PasswordHasher({ cost: CHEAP_COST }),
-    mailer: {
-      send: async (mail) => {
-        mails.push(mail);
-      },
-    },
     ...options,
+    mailer: watched,
   });
   const routes = new JsonRoutes({
     prefixes: [AUTH_PREFIX],
@@ -66,6 +70,7 @@ export async function startAuthServer(options: Partial<AuthOptions> = {}): Promi
     port: 0,
     host: '127.0.0.1',
     store: new DataStore('unused'),
+    mail: watched,
     routes,
   });
   const url = `http://127.0.0.1:${server.port}`;
