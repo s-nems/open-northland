@@ -4,6 +4,7 @@ import type { HallChatLine, OnlinePlayer, RemoteRoom, RoomSummary } from '@open-
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { networkHall } from '../../../../../src/entries/main-menu/network/hall/index.js';
 import type { HallClient, HallDeps } from '../../../../../src/entries/main-menu/network/hall/types.js';
+import { roomSummary } from '../rooms.js';
 import { EU, NA, regionsAt } from '../server/support.js';
 
 afterEach(() => {
@@ -50,19 +51,6 @@ function hallWith(
 }
 const hallOf = (lines: readonly HallChatLine[]) => hallWith({ hallChat: lines }).hall;
 
-function room(id: string, more: Partial<RoomSummary> = {}): RoomSummary {
-  return {
-    id,
-    name: id,
-    state: 'lobby',
-    members: ['Bjorn'],
-    seats: 4,
-    world: { kind: 'map', mapId: 'forest' },
-    locked: false,
-    playedMs: null,
-    ...more,
-  };
-}
 const RANKED = { choice: { kind: 'veto' }, speed: 3, rating: 1500, account: 'a' } as const;
 const overThere = (one: RoomSummary): RemoteRoom => ({ relay: NA.id, url: NA.url, room: one });
 
@@ -138,10 +126,10 @@ describe('the games of every region', () => {
   it('say their region and its ping alike, ordinary and ranked, open and running', () => {
     const { hall, measure } = hallWith(
       {
-        rooms: [room('plain'), room('duel', { ranked: RANKED, seats: 2 })],
+        rooms: [roomSummary('plain'), roomSummary('duel', { ranked: RANKED, seats: 2 })],
         remoteRooms: [
-          overThere(room('far', { state: 'running', playedMs: 5000 })),
-          overThere(room('far-duel', { ranked: RANKED, seats: 2 })),
+          overThere(roomSummary('far', { state: 'running', playedMs: 5000 })),
+          overThere(roomSummary('far-duel', { ranked: RANKED, seats: 2 })),
         ],
       },
       { pings: { eu: 23 } },
@@ -168,8 +156,8 @@ describe('the games of every region', () => {
 
   it('list the players of every region once, each with the region and the room they are in', () => {
     const { hall } = hallWith({
-      rooms: [room('Here')],
-      remoteRooms: [overThere(room('There'))],
+      rooms: [roomSummary('Here')],
+      remoteRooms: [overThere(roomSummary('There'))],
       online: [
         { nick: 'Ania', room: null },
         { nick: 'Quinn', relay: 'na', room: 'There' },
@@ -186,8 +174,8 @@ describe('the games of every region', () => {
   it("tell of no region on a server of one's own, nor of rooms it says are elsewhere", () => {
     const { hall } = hallWith(
       {
-        rooms: [room('mine')],
-        remoteRooms: [overThere(room('elsewhere'))],
+        rooms: [roomSummary('mine')],
+        remoteRooms: [overThere(roomSummary('elsewhere'))],
         online: [{ nick: 'Ania', room: null }],
       },
       { own: true, pings: { eu: 23, na: 126, ap: 269 } },
@@ -203,7 +191,7 @@ describe('the games of every region', () => {
 
   it('stand still while a ping goes to and fro over a bound or is lost, and move when a region got far', () => {
     const { hall, measure } = hallWith(
-      { rooms: [room('b')], remoteRooms: [overThere(room('a'))] },
+      { rooms: [roomSummary('b')], remoteRooms: [overThere(roomSummary('a'))] },
       { pings: { eu: 40, na: 199 } },
     );
     hall.showRooms();
@@ -223,12 +211,12 @@ describe('the games of every region', () => {
   });
 
   it('keep the button under the pointer while other rooms and the pings change', () => {
-    const { hall, client, join, measure } = hallWith({ rooms: [room('mine')] }, { pings: { eu: 23 } });
+    const { hall, client, join, measure } = hallWith({ rooms: [roomSummary('mine')] }, { pings: { eu: 23 } });
     hall.showRooms();
     const press = rowOf('mine').querySelector('button');
     press?.focus();
-    client.rooms = [room('another'), room('mine')];
-    client.remoteRooms = [overThere(room('far'))];
+    client.rooms = [roomSummary('another'), roomSummary('mine')];
+    client.remoteRooms = [overThere(roomSummary('far'))];
     hall.showRooms();
     measure({ eu: 25, na: 126 });
     expect(rowOf('mine').querySelector('button')).toBe(press);
@@ -238,7 +226,7 @@ describe('the games of every region', () => {
     measure({ eu: 25, na: 304 });
     expect(document.activeElement).toBe(press);
     // Its own room changed, so the row is a new one, and the keyboard goes on from it.
-    client.rooms = [room('mine', { members: ['Bjorn', 'Cola'] })];
+    client.rooms = [roomSummary('mine', { members: ['Bjorn', 'Cola'] })];
     hall.showRooms();
     const next = rowOf('mine').querySelector('button');
     expect(next).not.toBe(press);

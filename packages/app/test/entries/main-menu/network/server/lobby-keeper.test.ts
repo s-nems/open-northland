@@ -1,88 +1,68 @@
 // @vitest-environment jsdom
 
 import { formatMessage, messages } from '@open-northland/i18n';
-import type { HallChatLine, RemoteRoom, RoomSummary } from '@open-northland/net-protocol';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { HallChatLine } from '@open-northland/net-protocol';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NetworkScreenServices } from '../../../../../src/entries/main-menu/network/services.js';
-import { finishFakeFrame } from '../../../../support/fake-frames.js';
 import { OGAR } from '../../account/support.js';
+import { NICK, room, roomSummary } from '../rooms.js';
 import {
   button,
   EU,
   enter,
+  type FakeConnection,
   fakeConnection,
+  freshPage,
   lobby,
   NA,
   NEAR_AMERICA,
   NEAR_EUROPE,
-  NICK,
   pings,
-  room,
+  reached,
+  roomIn,
   settle,
 } from '../screen-support.js';
 
 const { network, networkRelay } = messages();
-type Fake = ReturnType<typeof fakeConnection>;
 
 const MOMENT_MS = 1000;
 /** Longer than the lobby waits for anything but a relay's answer and the next round of pings. */
 const FEW_SECONDS_MS = 6000;
 const HALF_MINUTE_MS = 30_000;
 
-const summary = (id: string, more: Partial<RoomSummary> = {}): RoomSummary => ({
-  id,
-  name: `Room ${id}`,
-  state: 'lobby',
-  members: ['Bjorn'],
-  seats: 4,
-  world: { kind: 'map', mapId: 'forest' },
-  locked: false,
-  playedMs: null,
-  ...more,
-});
-const inAmerica = (one: RoomSummary): RemoteRoom => ({ relay: 'na', url: `${NA}/`, room: one });
-const inEurope = (one: RoomSummary): RemoteRoom => ({ relay: 'eu', url: `${EU}/`, room: one });
 const CHAT: readonly HallChatLine[] = [{ from: 'Bjorn', text: 'who plays?', at: 1 }];
 
 /** How the relay at `url` meets each connection. */
-type Host = (relay: Fake, url: string) => void;
+type Host = (relay: FakeConnection, url: string) => void;
 const letsIn: Host = (relay, url) => void relay.letIn({ relay: url === EU ? 'eu' : 'na' });
 const isAway: Host = (relay) => relay.link({ state: 'reconnecting' });
 
+freshPage();
 beforeEach(() => {
   vi.useFakeTimers();
-  vi.stubGlobal('fetch', async () => {
-    throw new Error('no server in this test');
-  });
-});
-afterEach(() => {
-  finishFakeFrame();
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-  window.localStorage.clear();
-  window.sessionStorage.clear();
-  document.body.replaceChildren();
 });
 
 /** In the lobby by way of the first of `fakes`, with a room open in each region. */
-async function inLobby(fakes: readonly [Fake, ...Fake[]], services: Partial<NetworkScreenServices> = {}) {
+async function inLobby(
+  fakes: readonly [FakeConnection, ...FakeConnection[]],
+  services: Partial<NetworkScreenServices> = {},
+) {
   const made = lobby(fakes, { ping: NEAR_EUROPE, ...services });
   const [first] = fakes;
   await enter(made.screen);
-  await vi.waitFor(() => expect(first.listened()).toBe(true));
+  await reached(first);
   await first.letIn(
     first.connection.url === EU
       ? {
           relay: 'eu',
-          rooms: [summary('e')],
-          remote: [inAmerica(summary('a', { locked: true }))],
+          rooms: [roomSummary('e')],
+          remote: [roomIn('na', roomSummary('a', { locked: true }))],
           chat: CHAT,
         }
       : {
           relay: 'na',
-          rooms: [summary('a', { locked: true })],
-          remote: [inEurope(summary('e'))],
+          rooms: [roomSummary('a', { locked: true })],
+          remote: [roomIn('eu', roomSummary('e'))],
           chat: CHAT,
         },
   );
@@ -94,7 +74,7 @@ async function inLobby(fakes: readonly [Fake, ...Fake[]], services: Partial<Netw
   };
   const rowOf = (id: string): HTMLElement => {
     const rows = [...made.screen.element.querySelectorAll<HTMLElement>('.network-hall__room')];
-    const found = rows.find((row) => row.textContent?.includes(`Room ${id}`) === true);
+    const found = rows.find((row) => row.querySelector('.network-hall__room-name')?.textContent === id);
     if (found === undefined) throw new Error(`no room ${id}`);
     return found;
   };
@@ -107,11 +87,11 @@ async function inLobby(fakes: readonly [Fake, ...Fake[]], services: Partial<Netw
   };
 }
 /** The lobby as America's relay has it. */
-const letIntoAmerica = (america: Fake) =>
+const letIntoAmerica = (america: FakeConnection) =>
   america.letIn({
     relay: 'na',
-    rooms: [summary('a', { locked: true })],
-    remote: [inEurope(summary('e'))],
+    rooms: [roomSummary('a', { locked: true })],
+    remote: [roomIn('eu', roomSummary('e'))],
     chat: [...CHAT, { from: 'Quinn', text: 'me', at: 2 }],
   });
 
@@ -226,7 +206,7 @@ describe('when the region of the lobby falls away', () => {
   it('lets a join that is pressed meanwhile come first', async () => {
     const [europe, america, again] = [fakeConnection(EU), fakeConnection(NA), fakeConnection(NA)];
     const { screen, urls, rowOf } = await inLobby([europe, america, again]);
-    europe.relay({ kind: 'rooms', rooms: [], remote: [inAmerica(summary('a'))] });
+    europe.relay({ kind: 'rooms', rooms: [], remote: [roomIn('na', roomSummary('a'))] });
     europe.link({ state: 'closed', reason: 'serverRestart' });
     await settle();
     button(rowOf('a'), network.join).click();
@@ -343,7 +323,7 @@ describe('when the region of the lobby falls away', () => {
     entryTicket.mockImplementation(async (address) =>
       away || given === undefined ? noTicket : given(address),
     );
-    const forget = async (relay: Fake | undefined): Promise<void> => {
+    const forget = async (relay: FakeConnection | undefined): Promise<void> => {
       relay?.link({ state: 'closed', reason: 'ticketRequired' });
       await settle();
     };
@@ -405,7 +385,7 @@ describe('when the region of the lobby falls away', () => {
 
 describe('after a room in a far region', () => {
   /** Out of a room in America, with Europe nearer by what `ping` says. */
-  async function backInLobby(next: readonly Fake[], ping: NetworkScreenServices['ping']) {
+  async function backInLobby(next: readonly FakeConnection[], ping: NetworkScreenServices['ping']) {
     const america = fakeConnection(NA);
     // By America first, whose ping was the better one then.
     let measured = NEAR_AMERICA;
@@ -507,7 +487,7 @@ describe('what the trips cost', () => {
   const A_WHILE_MS = 2 * MOMENT_MS;
 
   const dropsAfter =
-    (report: Parameters<Fake['link']>[0]): Host =>
+    (report: Parameters<FakeConnection['link']>[0]): Host =>
     (relay, url) => {
       letsIn(relay, url);
       setTimeout(() => relay.link(report), A_WHILE_MS);

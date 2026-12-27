@@ -4,80 +4,26 @@ import * as mapsIndex from '@open-northland/content/map/maps-index';
 import type { MapSelectItem } from '@open-northland/content/map-source/listing';
 import type { VerifiedMapDocuments } from '@open-northland/content/transfer/index';
 import type { RankedSettings } from '@open-northland/data';
-import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
-import {
-  type HallChatLine,
-  type OnlinePlayer,
-  PROTOCOL_VERSION,
-  type RankedPhase,
-  type RecentPlayer,
-  type RemoteRoom,
-  type RoomSummary,
-  type RoomView,
-  type ServerMessage,
-  UNDRAWN_MAP_ID,
+import type {
+  HallChatLine,
+  OnlinePlayer,
+  RecentPlayer,
+  RemoteRoom,
+  RoomSummary,
+  RoomView,
+  ServerMessage,
 } from '@open-northland/net-protocol';
 import { RelayClientMirror } from '@open-northland/world/session/worker/net-worker-client';
-import { expect, vi } from 'vitest';
+import { afterEach, beforeEach, expect, vi } from 'vitest';
 import * as creation from '../../../../src/entries/main-menu/network/creation.js';
 import { networkScreen } from '../../../../src/entries/main-menu/network/index.js';
 import type { RankedPlay } from '../../../../src/entries/main-menu/network/ranked/play.js';
 import { RELAY_REGIONS } from '../../../../src/entries/main-menu/network/server/regions.js';
 import type { NetworkScreenServices } from '../../../../src/entries/main-menu/network/services.js';
 import type { ConnectionEvent, NetworkConnection, TimedLinkReport } from '../../../../src/net/connection.js';
+import { finishFakeFrame } from '../../../support/fake-frames.js';
 import { OGAR, ok, playerOver } from '../account/support.js';
-
-export const NICK = 'Astrid';
-
-export function room(state: RoomView['state']): RoomView {
-  return {
-    id: 'room1',
-    creator: NICK,
-    mapRevision: 0,
-    locked: false,
-    state,
-    settings: {
-      name: 'Expedition',
-      world: { kind: 'map', mapId: 'forest' },
-      seed: 1,
-      rules: NO_RULE_OVERRIDES,
-      speed: 1,
-      kickedSeatMode: 'idle',
-    },
-    seats: [{ player: 0, mode: 'human', claimable: true, offers: [], color: 0, nick: NICK, ready: true }],
-    members: [
-      {
-        nick: NICK,
-        seat: 0,
-        connected: true,
-        compatibility: { content: 'a', map: 'b', client: 'test', version: 'dev', protocol: PROTOCOL_VERSION },
-        load: null,
-        loading: null,
-        roundTripMs: null,
-        delayTicks: null,
-        behindTicks: 0,
-      },
-    ],
-  };
-}
-
-/** A ranked room that waits for nobody yet known. */
-export const duel = (phase: RankedPhase): RoomView => ({
-  ...room(phase === 'open' ? 'lobby' : 'running'),
-  ranked: {
-    phase,
-    choice: { kind: 'veto' },
-    rulesRevision: 0,
-    mapId: null,
-    mapPool: ['forest'],
-    speeds: [3],
-    nationPool: [1],
-    vetoes: 0,
-    players: [],
-    stakes: null,
-    setback: null,
-  },
-});
+import { NICK, room } from './rooms.js';
 
 /** What a relay lets the player in with. */
 export interface LetIn {
@@ -98,6 +44,25 @@ export async function settle(): Promise<void> {
 
 /** A server of somebody's own. */
 const OWN_SERVER = 'ws://relay.test/';
+
+/** Starts each test of a file on an empty page without a server, and leaves one. */
+export function freshPage(): void {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', async () => {
+      throw new Error('no server in this test');
+    });
+  });
+  afterEach(() => {
+    if (vi.isFakeTimers()) finishFakeFrame();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    document.body.replaceChildren();
+  });
+}
+
 /** A connection the test speaks for as the relay at `url`. */
 export function fakeConnection(url = OWN_SERVER) {
   let listener: ((event: ConnectionEvent) => void) | undefined;
@@ -188,6 +153,11 @@ export function fakeConnection(url = OWN_SERVER) {
   };
 }
 
+export type FakeConnection = ReturnType<typeof fakeConnection>;
+/** The screen has come to the relay of `fake`. */
+export const reached = (fake: FakeConnection): Promise<void> =>
+  vi.waitFor(() => expect(fake.listened()).toBe(true));
+
 /** An accounts server that says of ranked games what `play` does, a moment after it is asked. */
 export const answering =
   (play: RankedPlay): NetworkScreenServices['ranked'] =>
@@ -212,6 +182,13 @@ export const RELAYS = [
   { id: 'eu', url: EU },
   { id: 'na', url: NA },
 ];
+
+/** `room` as a relay tells of it that is not its own. */
+export const roomIn = (relay: 'eu' | 'na', room: RoomSummary): RemoteRoom => ({
+  relay,
+  url: `${relay === 'eu' ? EU : NA}/`,
+  room,
+});
 
 /** Every region answers with its ping in `table`. */
 export const pings =
@@ -262,7 +239,7 @@ export const signedIn = () =>
     .account;
 
 /** Connects to `fakes` in their order. */
-export function connecting(...fakes: ReturnType<typeof fakeConnection>[]) {
+export function connecting(...fakes: FakeConnection[]) {
   return vi.fn<NetworkScreenServices['connect']>(() => {
     const next = fakes.shift();
     if (next === undefined) throw new Error('one connection too many');
@@ -302,10 +279,7 @@ export function openScreen(
 }
 
 /** The screen of a player signed in, which connects to `fakes` in their order; America is the nearest. */
-export function lobby(
-  fakes: readonly ReturnType<typeof fakeConnection>[],
-  services: Partial<NetworkScreenServices> = {},
-) {
+export function lobby(fakes: readonly FakeConnection[], services: Partial<NetworkScreenServices> = {}) {
   patchStoredSettings({ netCustomRelayUrl: null });
   const connect = connecting(...fakes);
   const entryTicket = vi.fn<NetworkScreenServices['entryTicket']>(async () => ({
@@ -341,13 +315,13 @@ export async function enter(screen: ReturnType<typeof networkScreen>): Promise<v
 
 /** The multiplayer screen connected through `fake` and welcomed by the relay. */
 export async function connectedScreen(
-  fake: ReturnType<typeof fakeConnection>,
+  fake: FakeConnection,
   startGame: NetworkScreenServices['startGame'],
   services: Partial<NetworkScreenServices> = {},
 ): Promise<ReturnType<typeof networkScreen>> {
   const screen = openScreen({ connect: () => fake.connection, startGame, ...services }, fake.connection.url);
   await enter(screen);
-  await vi.waitFor(() => expect(fake.listened()).toBe(true));
+  await reached(fake);
   await fake.letIn();
   return screen;
 }
@@ -392,15 +366,3 @@ export const button = (within: ParentNode, label: string): HTMLButtonElement => 
   if (found === undefined) throw new Error(`no button "${label}"`);
   return found;
 };
-export const rankedRoom = (id: string, more: Partial<RoomSummary> = {}): RoomSummary => ({
-  id,
-  name: 'Duel',
-  state: 'lobby',
-  members: ['Bjorn'],
-  seats: 2,
-  world: { kind: 'map', mapId: UNDRAWN_MAP_ID },
-  locked: false,
-  playedMs: null,
-  ranked: { choice: { kind: 'veto' }, speed: 2, rating: 1523, account: 'b' },
-  ...more,
-});

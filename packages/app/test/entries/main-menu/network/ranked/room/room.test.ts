@@ -20,6 +20,7 @@ import {
 import type { RoomNews } from '../../../../../../src/entries/main-menu/network/ranked/room/news.js';
 import type { RoomScreen } from '../../../../../../src/entries/main-menu/network/room/types.js';
 import { finishFakeFrame } from '../../../../../support/fake-frames.js';
+import { rankedPlayer } from '../../rooms.js';
 
 const NO_RANKED_SESSION = new RelayClientMirror('Astrid', () => undefined).ranked;
 const POOL = ['forest', 'meadow', 'island'];
@@ -27,23 +28,8 @@ const copy = messages().networkRanked;
 const ordinary = messages().networkRoom;
 const game = messages().rankedGame;
 
-const player = (name: string, more: Partial<RankedPlayerView> = {}): RankedPlayerView => ({
-  account: name.toLowerCase(),
-  name,
-  nick: name,
-  rating: 1523,
-  games: 19,
-  won: 12,
-  lost: 7,
-  inside: true,
-  gaveUp: false,
-  ready: false,
-  pausesLeft: 3,
-  awayLeftMs: 0,
-  ...more,
-});
-const ASTRID = player('Astrid', { nations: [1], struck: [] });
-const BJORN = player('Bjorn');
+const ASTRID = rankedPlayer('Astrid', { nations: [1], struck: [] });
+const BJORN = rankedPlayer('Bjorn');
 
 const NO_NEWS: RoomNews = {
   season: null,

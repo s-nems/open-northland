@@ -6,19 +6,10 @@ import {
   onlineRows,
 } from '../../../../../src/entries/main-menu/network/hall/model.js';
 import { pingQuality } from '../../../../../src/entries/main-menu/network/server/region-mark.js';
+import { roomSummary } from '../rooms.js';
 
-function room(id: string, name: string, state: RoomState = 'lobby'): RoomSummary {
-  return {
-    id,
-    name,
-    state,
-    members: ['Ania'],
-    seats: 4,
-    world: { kind: 'map', mapId: 'magiczny_las' },
-    locked: false,
-    playedMs: null,
-  };
-}
+const room = (id: string, name: string, state: RoomState = 'lobby'): RoomSummary =>
+  roomSummary(id, { name, state });
 
 /** By her nick alone. */
 const ANIA = { nick: 'Ania', account: null };

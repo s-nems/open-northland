@@ -2,20 +2,19 @@
 
 import { messages } from '@open-northland/i18n';
 import type { RoomView, ServerMessage } from '@open-northland/net-protocol';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { networkScreen } from '../../../../src/entries/main-menu/network/index.js';
-import { button, connectedScreen, duel, fakeConnection, room, settle } from './screen-support.js';
+import { duel, room } from './rooms.js';
+import {
+  button,
+  connectedScreen,
+  type FakeConnection,
+  fakeConnection,
+  freshPage,
+  settle,
+} from './screen-support.js';
 
-beforeEach(() => {
-  vi.stubGlobal('fetch', async () => {
-    throw new Error('no server in this test');
-  });
-});
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-  document.body.replaceChildren();
-});
+freshPage();
 
 it('asks before Esc leaves a room, wherever the focus is, and a second Esc keeps the seat', async () => {
   const fake = fakeConnection();
@@ -46,12 +45,12 @@ it('asks before Esc leaves a room, wherever the focus is, and a second Esc keeps
 
 describe('the question whether to leave a room', () => {
   const { network } = messages();
-  const starts = (fake: ReturnType<typeof fakeConnection>, view: RoomView): void => {
+  const starts = (fake: FakeConnection, view: RoomView): void => {
     fake.relay({ kind: 'room', room: view });
     fake.relay({ kind: 'start' } as ServerMessage);
   };
   type Screen = ReturnType<typeof networkScreen>;
-  type Happens = (fake: ReturnType<typeof fakeConnection>, screen: Screen) => void;
+  type Happens = (fake: FakeConnection, screen: Screen) => void;
 
   it.each<[string, RoomView, Happens]>([
     ['a ranked match starts', duel('open'), (fake) => starts(fake, duel('playing'))],
