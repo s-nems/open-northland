@@ -5,6 +5,7 @@ import type {
   MapsIndexEntry,
   MapsIndexPlayerSlot,
   MapTextLanguage,
+  MapTraits,
   OriginalGame,
   RoomDefaults,
 } from '@open-northland/data';
@@ -78,6 +79,8 @@ export interface MapSelectItem {
   readonly version?: MapListedVersion;
   /** The room settings a lobby starts at when this map is chosen. */
   readonly roomDefaults?: RoomDefaults;
+  /** What the map is like, as labelled; empty when nobody labelled it. */
+  readonly traits: MapTraits;
   /** What the player picks of the map's own before the game, in the item's language. */
   readonly options: readonly MapSelectOption[];
   /** The modes {@link foldMapModes} attached to this base map, by name. */
@@ -137,6 +140,7 @@ export function mapItem(entry: MapsIndexEntry, lang: MapTextLanguage = currentLo
     ...(entry.author === undefined ? {} : { author: entry.author }),
     ...(entry.version === undefined ? {} : { version: entry.version }),
     ...(entry.roomDefaults === undefined ? {} : { roomDefaults: entry.roomDefaults }),
+    traits: entry.traits ?? {},
     options: (entry.options ?? []).map(({ counter, initial, title, choices }) => ({
       counter,
       initial,
@@ -245,6 +249,7 @@ export function sceneItem(id: string, title: string, summary: string): MapSelect
     narration: [],
     provenance: 'unknown',
     editor: false,
+    traits: {},
     options: [],
     modes: [],
   };

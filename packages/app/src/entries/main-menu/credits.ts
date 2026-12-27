@@ -133,7 +133,7 @@ function legalNotice(): HTMLElement {
     externalLink(copy.licenseLink, LICENSE_URL, 'main-menu__about-legal-link'),
     ' · ',
     externalLink(copy.thirdPartyLink, THIRD_PARTY_URL, 'main-menu__about-legal-link'),
-    ` · alpha ${GAME_VERSION}`,
+    ` · ${GAME_VERSION}`,
   );
   legal.append(license, node('p', '', copy.disclaimer));
   return legal;

@@ -107,8 +107,8 @@ export function createSharingFold(
           player: partner.name,
         });
         view.toggle.element.setAttribute('aria-label', words);
-        setTip(view.toggle.element, words);
-        view.toggle.update(partner.shared, true);
+        setTip(view.toggle.element, model.ordersRefused ?? words);
+        view.toggle.update(partner.shared, model.ordersRefused === undefined);
       });
     },
   };

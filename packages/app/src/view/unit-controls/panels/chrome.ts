@@ -161,7 +161,7 @@ export async function createUnitChrome(
   const pendingTrade = createPendingTradeMarks();
   const enqueue = (command: PlayerCommand): boolean => {
     opts.enqueue(command);
-    if (opts.readOnly?.() === true) return false;
+    if (opts.ordersRefusal() !== null) return false;
     const tick = opts.snapshot().tick;
     pendingTrade.record(command, tick);
     panel.commanded(tick);
@@ -531,6 +531,7 @@ export async function createUnitChrome(
   const panel = createUnitPanel({
     ...modelContext,
     screen: () => opts.app.screen,
+    ordersRefusal: opts.ordersRefusal,
     ...(opts.panelAnswersVersion !== undefined ? { answersVersion: opts.panelAnswersVersion } : {}),
     onModel: (model) => {
       settlerPanel.update(model);
@@ -570,6 +571,7 @@ export async function createUnitChrome(
       }),
       jobAnswersVersion: () => opts.jobChoicesVersion() + (opts.technologyVersion?.() ?? 0),
       onCommand: callbacks.ringCommand,
+      ordersRefusal: opts.ordersRefusal,
       cue: callbacks.cue,
       orderCue: callbacks.orderCue,
     });

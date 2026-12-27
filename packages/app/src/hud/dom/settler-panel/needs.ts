@@ -55,7 +55,7 @@ export function createNeedsSection(deps: SettlerPanelDeps, entity: () => number)
     element: root,
     update(model): void {
       title.update(messages().hud.settlerPanel.needs);
-      const orders = !model.foreign;
+      const orders = !model.foreign && model.ordersRefused === undefined;
       const key = model.bars.map((bar) => `${bar.label}${orders ? (bar.need ?? '') : ''}`).join(',');
       if (key !== shown) {
         shown = key;

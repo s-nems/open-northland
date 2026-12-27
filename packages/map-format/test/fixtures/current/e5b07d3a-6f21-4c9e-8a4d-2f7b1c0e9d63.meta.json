@@ -36,7 +36,10 @@
     "types": [
       "userSinglePlayer"
     ],
-    "roomDefaults": {}
+    "roomDefaults": {},
+    "traits": {
+      "nation": "egypt"
+    }
   },
   "subMaps": [
     {

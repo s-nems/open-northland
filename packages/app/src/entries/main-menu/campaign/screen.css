@@ -314,7 +314,7 @@
   gap: calc(var(--u) * 10);
 }
 
-/* The films and the panel sit in the middle of the map's height; the alpha recovery at its foot. */
+/* The films and the panel sit in the middle of the map's height; the mission skip at its foot. */
 .campaign-screen__films {
   grid-row: 2;
 }
@@ -573,7 +573,7 @@
   font: 400 calc(var(--u) * 12) / 1.35 var(--font-body);
 }
 
-/* ---- Under the map: the nation centred; the alpha recovery at the panel's foot, far right ---- */
+/* ---- Under the map: the nation centred; the mission skip at the panel's foot, far right ---- */
 
 .campaign-screen__map-column {
   display: flex;
@@ -705,7 +705,7 @@
   content: "\2605  ";
 }
 
-/* The alpha recovery and the reset: small, quiet and far from the primary action. */
+/* The mission skip and the reset: small, quiet and far from the primary action. */
 .campaign-screen__skip,
 .campaign-screen__reset {
   all: unset;

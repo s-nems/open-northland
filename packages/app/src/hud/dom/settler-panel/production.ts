@@ -23,6 +23,7 @@ import {
   type SettlerProductionModel,
   type SettlerProductionRow,
 } from '../../details-panel/model/index.js';
+import { counterRefusal } from '../refused-orders.js';
 import type { SettlerPanelDeps } from './actions.js';
 
 const COUNTER_RANGE = { max: PRODUCTION_COUNT_MAX, unlimited: PRODUCTION_UNLIMITED };
@@ -30,10 +31,15 @@ const COUNTER_RANGE = { max: PRODUCTION_COUNT_MAX, unlimited: PRODUCTION_UNLIMIT
 /** The good's button is "only this one", and with Ctrl it adds the good to what is made or takes it
  *  out (its counter to ∞ or 0, the other rows untouched): its wording names making for a craft and
  *  gathering for a gatherer, the orders are the same. */
-function goodButton(production: SettlerProductionModel, row: SettlerProductionRow): RoundButtonModel {
+function goodButton(
+  production: SettlerProductionModel,
+  row: SettlerProductionRow,
+  refused: string | undefined,
+): RoundButtonModel {
   const copy = messages().hud.settlerPanel;
   const face = { goodId: row.goodId };
-  if (row.locked !== null) return { face, label: row.label, tooltip: row.locked, enabled: false };
+  const barred = row.locked ?? refused;
+  if (barred !== undefined) return { face, label: row.label, tooltip: barred, enabled: false };
   const label = formatMessage(copy.onlyThisLabel, { good: row.label });
   const only = production.kind === 'craft' ? copy.onlyThis : copy.gatherOnly;
   const toggle = row.count === 0 ? copy.addProduct : copy.removeProduct;
@@ -145,7 +151,7 @@ export function createProductionSection(
       production.rows.forEach((row, index) => {
         const view = rows[index];
         if (view === undefined) return;
-        view.good.update(goodButton(production, row));
+        view.good.update(goodButton(production, row, model.ordersRefused));
         write(view.name, row.label);
         setClass(view.item, 'on-prod-row--locked', row.locked !== null);
         setClass(view.item, 'on-prod-row--stopped', row.count === 0);
@@ -162,6 +168,7 @@ export function createProductionSection(
           moreLabel: formatMessage(copy.settlerPanel.more, { good: row.label }),
           lessTooltip: copy.settlerPanel.lessTooltip,
           moreTooltip: copy.settlerPanel.moreTooltip,
+          ...counterRefusal(model.ordersRefused),
         });
       });
       return fresh || reshaped;

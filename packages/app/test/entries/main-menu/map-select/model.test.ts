@@ -4,10 +4,22 @@ import {
   mapItem,
   sceneItem,
 } from '@open-northland/content/map-source/listing';
-import { MAP_TYPE } from '@open-northland/data';
+import {
+  MAP_TYPE,
+  type MapsIndexEntry,
+  type MapsIndexPlayerSlot,
+  type MapTraits,
+} from '@open-northland/data';
+import { setActiveLocale } from '@open-northland/i18n';
 import { describe, expect, it } from 'vitest';
 import { MENU_PICTURE, TINY_FINGERPRINT } from '../../../../../content/test/support/catalog-maps.js';
+import {
+  type FacetFilter,
+  facetChoices,
+  type MapFacet,
+} from '../../../../src/entries/main-menu/map-select/facets.js';
 import { filterItems, mapPreviewViews } from '../../../../src/entries/main-menu/map-select/model.js';
+import { traitLines } from '../../../../src/entries/main-menu/map-select/traits.js';
 
 describe('map preview views', () => {
   const both = { fingerprint: TINY_FINGERPRINT, picture: MENU_PICTURE, minimap: true } as const;
@@ -173,5 +185,128 @@ describe('foldMapModes', () => {
     const imported = entry('fortress_ragnarok', 'user', 'Ragnarök');
     expect(foldMapModes([entry('fortress', 'mod'), imported])).toEqual([entry('fortress', 'mod'), imported]);
     expect(foldMapModes([imported]).map((item) => item.title)).toEqual(['fortress_ragnarok']);
+  });
+});
+
+describe('the filter bar', () => {
+  const seat = (player: number): MapsIndexPlayerSlot => ({
+    player,
+    type: 'human',
+    tribeId: 1,
+    colorId: player,
+    claimable: true,
+    hidden: false,
+    aiAllowed: true,
+    noneAllowed: true,
+    hasComputerControl: false,
+  });
+  const listed = (id: string, traits: MapTraits, over: Partial<MapsIndexEntry> = {}) =>
+    mapItem({
+      id,
+      fingerprint: TINY_FINGERPRINT,
+      minimap: false,
+      mapTypes: [MAP_TYPE.MULTI_PLAYER_FREE],
+      traits,
+      ...over,
+    });
+  // Two rivals and an observer, who is neutral to both.
+  const war = listed(
+    'war',
+    { style: 'military', resources: 'high' },
+    { players: [seat(0), seat(1), seat(2)], relations: [{ a: 0, b: 1, stance: 'enemy' }] },
+  );
+  const base = listed(
+    'base',
+    { style: 'economic', resources: 'low' },
+    { players: [seat(0), seat(1), seat(2)] },
+  );
+  const coop = listed(
+    'base_coop',
+    { style: 'coop', difficulty: 'hard' },
+    {
+      mode: { of: 'base', name: { eng: 'Together' } },
+      players: [seat(0), seat(1)],
+      relations: [{ a: 0, b: 1, stance: 'ally' }],
+    },
+  );
+  const bare = mapItem({ id: 'bare', fingerprint: TINY_FINGERPRINT, minimap: false });
+  const rows = foldMapModes([war, base, coop, bare]);
+  const choices = (facet: MapFacet) => facetChoices(rows, facet, undefined);
+  const idsOf = (filter: FacetFilter) =>
+    filterItems(rows, 'multiplayer', 'all', '', filter).map((item) => item.id);
+
+  it('keeps the maps with every chosen value, a base map also by a mode it offers', () => {
+    expect(idsOf({})).toEqual(['bare', 'base', 'war']);
+    expect(idsOf({ style: 'military' })).toEqual(['war']);
+    expect(idsOf({ style: 'coop', difficulty: 'hard' })).toEqual(['base']);
+    // No single map of the row is both.
+    expect(idsOf({ style: 'coop', resources: 'low' })).toEqual([]);
+  });
+
+  it('counts the seats that play, without an observer, and reads the lineup of a multiplayer map', () => {
+    expect(choices('players').map(({ value, count }) => [value, count])).toEqual([
+      ['2', 2],
+      ['3', 1],
+    ]);
+    expect(choices('lineup').map(({ value }) => value)).toEqual(['1v1', 'allied', 'neutral']);
+    expect(idsOf({ lineup: '1v1' })).toEqual(['war']);
+    expect(idsOf({ players: '2', lineup: 'allied' })).toEqual(['base']);
+  });
+
+  it('lists on the card the labels of the map and of its modes, each once', () => {
+    setActiveLocale('eng');
+    const [row] = filterItems(rows, 'multiplayer', 'all', '', { style: 'coop' });
+    if (row === undefined) throw new Error('no row');
+    expect(traitLines(row)).toEqual([
+      { caption: 'Style', value: 'economic, co-op' },
+      { caption: 'Difficulty', value: 'hard' },
+      { caption: 'Resources', value: 'scarce' },
+    ]);
+  });
+
+  it('leaves the lessons alone, whose tab shows no bar', () => {
+    const lesson = mapItem({
+      id: 'lesson',
+      fingerprint: TINY_FINGERPRINT,
+      minimap: false,
+      campaign: { campaignId: 100, missionId: 1 },
+      mapTypes: [MAP_TYPE.SINGLE_PLAYER_CAMPAIGN],
+    });
+    expect(filterItems([lesson], 'single', 'tutorial', '', { style: 'military' })).toEqual([lesson]);
+  });
+
+  it('offers the values some row has in their own order, and the chosen one when none does', () => {
+    expect(choices('style').map(({ value, count }) => [value, count])).toEqual([
+      ['military', 1],
+      ['economic', 1],
+      ['coop', 1],
+    ]);
+    expect(choices('nation')).toEqual([]);
+    setActiveLocale('eng');
+    expect(facetChoices(rows, 'nation', 'frank')).toEqual([{ value: 'frank', text: 'Franks', count: 0 }]);
+    expect(facetChoices(rows, 'lineup', '2v2')).toContainEqual({ value: '2v2', text: '2 vs 2', count: 0 });
+  });
+
+  it('takes uneven teams as one lineup whichever side sits first', () => {
+    const uneven = (id: string, alone: number) => {
+      const seats = [0, 1, 2, 3];
+      const pairs = seats.flatMap((a) => seats.filter((b) => b > a).map((b) => ({ a, b })));
+      return listed(
+        id,
+        {},
+        {
+          players: seats.map(seat),
+          relations: pairs.map(({ a, b }) => ({
+            a,
+            b,
+            stance: a === alone || b === alone ? 'enemy' : 'ally',
+          })),
+        },
+      );
+    };
+    setActiveLocale('eng');
+    expect(facetChoices([uneven('first', 0), uneven('last', 3)], 'lineup', undefined)).toEqual([
+      { value: '1v3', text: '1 vs 3', count: 2 },
+    ]);
   });
 });

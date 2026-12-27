@@ -77,7 +77,7 @@ export function completeCampaign(campaign: Campaign, storage: ProgressStorage): 
   return writeProgress(campaign, { ...progress, completed: true }, storage);
 }
 
-/** Alpha recovery unlocks one next stage; it does not forge a mission outcome or alter a save. */
+/** The stage a skip unlocks. Skipping does not forge a mission outcome or alter a save. */
 export function nextCampaignStage(campaign: Campaign, progress: CampaignProgress): string | undefined {
   return campaign.stages.find((stage) => !progress.unlocked.includes(stage.mapId))?.mapId;
 }
@@ -95,7 +95,7 @@ export function skipCampaignStage(campaign: Campaign, storage: ProgressStorage):
   );
 }
 
-/** Whether the alpha recovery has anything left to do: a locked stage, or an unfinished last one. */
+/** Whether a skip has anything left to do: a locked stage, or an unfinished last one. */
 export function canSkipCampaignStage(campaign: Campaign, progress: CampaignProgress): boolean {
   return nextCampaignStage(campaign, progress) !== undefined || !progress.completed;
 }

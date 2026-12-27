@@ -173,7 +173,7 @@ export const DRAFT: CorpusMap = {
     language: 'pol',
     checkedAgainst: { pack: PACK },
     origin: { kind: 'editor', copyOf: { map: SOURCE_MAP } },
-    listing: { types: ['userSinglePlayer'], roomDefaults: {} },
+    listing: { types: ['userSinglePlayer'], roomDefaults: {}, traits: { nation: 'egypt' } },
     subMaps: [{ id: SUB, title: { pol: 'Piwnica' } }],
     assets: [
       { id: png.id, type: 'image/png', bytes: png.bytes.length, width: PNG_SIDE, height: PNG_SIDE },

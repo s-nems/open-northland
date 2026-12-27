@@ -73,7 +73,7 @@ describe('trader agreement chips for player offers', () => {
     // The compact chip shows the same ∞ its own limits counters use.
     expect(rests[2]?.textContent).toBe('∞');
 
-    expect(chips()[2]?.disabled).toBe(true);
+    expect(chips()[2]?.getAttribute('aria-disabled')).toBe('true');
     expect(chips()[2]?.getAttribute(TIP_ATTRIBUTE)).toContain(messages().hud.settlerPanel.agreementTooSmall);
     chips()[2]?.click();
     expect(setTradeOffer).not.toHaveBeenCalled();

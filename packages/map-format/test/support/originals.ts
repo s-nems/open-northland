@@ -3,7 +3,7 @@ import { type CorpusMap, headerOf, smallScope } from './corpus.js';
 /**
  * Converted originals as the importer writes them, invented like the rest of the corpus: Cold Fjord
  * holds what only a converted original holds, a converted page and the original's origin and campaign
- * place; the three others vary its origin and listing.
+ * place; the others vary its origin and listing.
  */
 const CAMPAIGN_PLACE = { campaign: 2, mission: 5 } as const;
 const SOURCE_REVISION = 4;
@@ -32,7 +32,19 @@ const coldFjord: CorpusMap = {
       game: 'northland',
       copyOf: { map: 'old_fjord', revision: SOURCE_REVISION },
     },
-    listing: { types: ['campaign'], music: 'cultureFranken', campaignMission: CAMPAIGN_PLACE },
+    listing: {
+      types: ['campaign'],
+      music: 'cultureFranken',
+      campaignMission: CAMPAIGN_PLACE,
+      traits: {
+        style: 'story',
+        nation: 'viking',
+        difficulty: 'easy',
+        length: 'long',
+        resources: 'low',
+        terrain: 'land',
+      },
+    },
     subMaps: [],
     assets: [],
   },
@@ -87,8 +99,21 @@ function plainOriginal(
 
 export const ORIGINALS: readonly CorpusMap[] = [
   coldFjord,
-  plainOriginal('pale_fjord', { game: 'asgard' }, { types: ['singlePlayer'] }),
-  plainOriginal('wonder_fjord', { game: 'wonder' }, { types: ['demo'] }),
+  plainOriginal(
+    'pale_fjord',
+    { game: 'asgard' },
+    {
+      types: ['singlePlayer'],
+      traits: { style: 'economic', nation: 'saracen', length: 'short', resources: 'medium' },
+    },
+  ),
+  plainOriginal(
+    'wonder_fjord',
+    { game: 'wonder' },
+    { types: ['demo'], traits: { style: 'survival', nation: 'byzantine', difficulty: 'medium' } },
+  ),
+  plainOriginal('race_fjord', {}, { types: ['singlePlayer'], traits: { style: 'race' } }),
+  plainOriginal('swift_fjord', {}, { types: ['singlePlayer'], traits: { style: 'speedrun' } }),
   plainOriginal(
     'bare_fjord',
     {},

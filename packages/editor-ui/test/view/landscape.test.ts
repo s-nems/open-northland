@@ -381,10 +381,11 @@ describe.each(ROW_RUNS)(
       expect(order).toEqual([...order].sort((a, b) => a - b));
     });
 
-    it('picks a picture that reaches rows below its node', async () => {
+    it('picks a picture that reaches rows below its node, in a loop that opens on a pause too', async () => {
       const { terrain } = openMap();
       // Every object stands as a picture 20 px wide whose top lies 60 px below its feet.
       const below = { offsetX: -10, offsetY: 60, width: 20, height: 20, x: 0, y: 0 };
+      const pause = { ...below, width: 0, height: 0 };
       const loader = async (objects: MapObjectsData): Promise<LoadedLandscape> => {
         const entries: MapObjectSprite[] = [];
         for (let ordinal = 0; ordinal * 3 < objects.placements.length; ordinal++) {
@@ -394,7 +395,7 @@ describe.each(ROW_RUNS)(
             y: halfCellToScreenY(hy),
             scale: 1,
             lift: 0,
-            frames: [below],
+            frames: [pause, below],
             decor: false,
             phase: 0,
             source: { resource: null, pixelWidth: 0, pixelHeight: 0 },

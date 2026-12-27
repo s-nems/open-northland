@@ -62,6 +62,32 @@
   border-color: rgb(var(--accent-rgb) / 0.6);
 }
 
+/* The label filters under the search. */
+.main-menu__map-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 8);
+  margin-bottom: calc(var(--u) * 16);
+}
+
+.main-menu__map-filters[hidden],
+.main-menu__map-filters > [hidden] {
+  display: none;
+}
+
+/* New Game wears the menu's accent, where the shared pill is drawn in the bronze palette. */
+.main-menu__map-select .main-menu__map-filters {
+  --pill-text: 18;
+  --wood-hi: rgb(var(--accent-rgb) / 0.3);
+  --bronze: var(--accent);
+  --bronze-hi: var(--accent-bright);
+  --bronze-lo: rgb(var(--accent-rgb) / 0.3);
+  --deep: transparent;
+  --muted: var(--text-muted);
+  --parchment: var(--text-body);
+  --text-hi: var(--text-primary);
+}
+
 .main-menu__tutorial-intro {
   display: flex;
   flex-direction: column;
@@ -592,6 +618,20 @@
   color: rgba(180, 205, 200, 0.65);
 }
 
+/* What the map is like: its labels, each a quiet caption and its value. */
+.main-menu__map-traits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 8) calc(var(--u) * 22);
+  font: 400 calc(var(--u) * 20) / 1.1 var(--font-body);
+  color: rgba(180, 205, 200, 0.65);
+}
+
+.main-menu__map-trait b {
+  font-weight: 600;
+  color: var(--text-body);
+}
+
 /* The rules the card's map plays by, or the game types a base map offers: the accent of the lobby's
    game type panel, so a mode never passes as just another line of the meta. */
 .main-menu__map-mode-tag {
@@ -605,6 +645,7 @@
 }
 
 .main-menu__map-credit[hidden],
+.main-menu__map-traits[hidden],
 .main-menu__map-mode-tag[hidden] {
   display: none;
 }

@@ -347,7 +347,7 @@ export function createCrewSection(deps: CrewDeps, current: () => VehiclePanelMod
         pin.update({
           label: copy.tradeMerchant,
           value: [{ text: trader.name, link: true, tooltip: copy.tradeMerchantSelect }],
-          buttons: [{ face: { glyph: GLYPH.close }, label: unpin, tooltip: unpin }],
+          buttons: [seatButton(model.ordersRefused ?? true, GLYPH.close, unpin, unpin)],
         });
       }
     },

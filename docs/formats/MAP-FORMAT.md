@@ -26,7 +26,7 @@ game reads anywhere (place, weather rectangle, page view) is a 32-bit integer.
 
 `MAP_FORMAT_VERSION` (`packages/map-format/src/version.ts`) is 2, shared by every document of a
 map and independent of `IR_VERSION`. Release 0.9.0 froze version 1; "Migration" and "Changing the
-format" apply. Version 2 adds `showPage`'s `seat`, a rule's `objectiveSeat`, `sharedCounters`, a
+format" apply. Version 2 adds the labels of `listing.traits`, `showPage`'s `seat`, a rule's `objectiveSeat`, `sharedCounters`, a
 counter's `values` and `option`, numbers read from the map ("Numbers read from the map"), the casualty
 tallies among them, places that move ("Places that move"), films and subtitles ("Assets") with the page's `film` block, the
 `playVideo`, `removeObjectType`, `runRuleActions`, `revealAreaFor`, `limitSight`, `healPeopleInAreaBy`, `healPeople`,
@@ -1473,6 +1473,7 @@ Schema: `meta.ts`. Strict: an unknown field refuses the map.
 | `listing.music` | standard: the player's nation's music | a name of `MAP_MUSIC_NAMES` (`packages/data/src/schema/maps/meta.ts`): `cultureViking`, `attackFranken`, `missionByzanz1`, `addonMissionAsgard` and the other `DM_MUSIC_TYPE_*` pieces with segments of their own, by the define's tail in camelCase, and `colossalBossBattle`, music the game ships of its own (`OWN_MUSIC_NAMES`); or `{ recording }`, an `audio/ogg` asset of the map, which loops whatever music the player picked in the settings ("Rule semantics" 29) |
 | `listing.mode` | none | `{ of?, title, description? }`: this map as another map under other rules; without `of`, the base of its modes. A dangling `of` only warns |
 | `listing.roomDefaults` | standard | `{ oreYield?: 1..10 }`: factor on map-placed ore, 1 as authored; the lobby starts at its nearest offer, smaller on a tie (`mapOreYield`); never refuses a map |
+| `listing.traits` | none | what the map is like, each label optional: `style` (`'story' \| 'military' \| 'economic' \| 'coop' \| 'survival' \| 'race' \| 'speedrun'`), `difficulty` (`'easy' \| 'medium' \| 'hard' \| 'extreme'`), `length` (`'short' \| 'medium' \| 'long'`), `resources` (`'low' \| 'medium' \| 'high'`: the iron and gold a player can count on), `terrain` (`'land' \| 'islands'`: `islands` when water parts the players from each other or from their main goal, so ships are needed), `nation` (`'viking' \| 'frank' \| 'byzantine' \| 'saracen' \| 'egypt' \| 'several'`: the nation the map suggests) and `year` (2000..2100: when the map was made). The map lists show and filter by them; no rule reads them. An editor copy drops the year |
 | `subMaps` | required | `{ id, title, description?, music? }[]`, at most 256; lowered sub-map starts number them from 1 in this order; `music` as `listing.music`, never the main map's |
 | `assets` | required | at most 512 ("Assets") |
 

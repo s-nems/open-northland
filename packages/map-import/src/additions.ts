@@ -75,13 +75,14 @@ export function mapAdditionsGame(tree: MapTree, key: string): OriginalGame | und
 }
 
 /** The meta fields the file adds: the mode with its texts resolved and its map named by id, the
- *  original game, the author and the room defaults. Throws `decode-failed` on a mode text the map's string tables lack. */
+ *  original game, the author, the room defaults and the traits. Throws `decode-failed` on a mode text
+ *  the map's string tables lack. */
 export function additionsMeta(
   folder: MapFolder,
   additions: MapAdditionsFile,
   tables: MapStringTables,
-): Pick<MapMeta, 'mode' | 'game' | 'author' | 'roomDefaults'> {
-  const { mode, game, author, roomDefaults } = additions;
+): Pick<MapMeta, 'mode' | 'game' | 'author' | 'roomDefaults' | 'traits'> {
+  const { mode, game, author, roomDefaults, traits } = additions;
   const text = (id: number) => {
     const found = mapTextOf(tables, id);
     if (found === undefined) throw refusal(folder, `the map's string tables lack string ${id}`);
@@ -102,6 +103,7 @@ export function additionsMeta(
     ...(game === undefined ? {} : { game }),
     ...(author === undefined ? {} : { author }),
     ...(roomDefaults === undefined ? {} : { roomDefaults }),
+    ...(traits === undefined ? {} : { traits }),
   };
 }
 

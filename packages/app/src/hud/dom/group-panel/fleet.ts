@@ -18,7 +18,8 @@ import type { GroupPanelDeps } from './actions.js';
  *  the moored ones, with or without their commanders. */
 export interface GroupFleetSection {
   readonly element: HTMLElement;
-  update(scope: GroupScopeModel): void;
+  /** `refused` says why the seat gives no orders, while it gives none. */
+  update(scope: GroupScopeModel, refused: string | undefined): void;
   /** Once a frame: the dock tile lights while its pick waits for the shore. */
   refresh(): void;
 }
@@ -53,29 +54,32 @@ export function createGroupFleetSection(
     if (!isDisabled(unload.node)) deps.actions.unloadShips(ids('landable'), false);
   });
   let armed = false;
+  let refusal: string | undefined;
   const paintDock = (): void => {
     const copy = messages().hud.vehiclePanel;
     const order = copy.orders.dock;
     write(dock.label, order);
     setTip(
       dock.node,
-      formatMessage(armed ? copy.dockArmedTooltip : copy.dockTooltip, {
-        order,
-        key: deps.keyLabel('dockShips'),
-      }),
+      refusal ??
+        formatMessage(armed ? copy.dockArmedTooltip : copy.dockTooltip, {
+          order,
+          key: deps.keyLabel('dockShips'),
+        }),
     );
     setClass(dock.node, 'on-order--armed', armed);
   };
 
   return {
     element: root,
-    update(model): void {
+    update(model, refused): void {
+      refusal = refused;
       const fleet = model.fleet;
       setHidden(root, fleet === null);
       if (fleet === null) return;
       const copy = messages().hud;
       title.update(copy.groupPanel.fleet);
-      setDisabled(dock.node, fleet.ids.length === 0);
+      setDisabled(dock.node, fleet.ids.length === 0 || refused !== undefined);
       paintDock();
       const paintUnload = (
         node: HTMLButtonElement,
@@ -86,12 +90,13 @@ export function createGroupFleetSection(
         none: string,
       ): void => {
         write(label, text);
-        setDisabled(node, ships.length === 0);
+        setDisabled(node, ships.length === 0 || refused !== undefined);
         setTip(
           node,
-          ships.length === 0
-            ? none
-            : formatMessage(tooltip, { count: ships.length, total: fleet.ids.length }),
+          refused ??
+            (ships.length === 0
+              ? none
+              : formatMessage(tooltip, { count: ships.length, total: fleet.ids.length })),
         );
       };
       paintUnload(

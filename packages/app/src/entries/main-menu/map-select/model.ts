@@ -11,6 +11,7 @@ import {
 import { isMultiplayerMapType, MAP_TYPE } from '@open-northland/data';
 import { compareLabels } from '@open-northland/i18n';
 import { hasWords, searchWords } from '@open-northland/ui/parts/name-search';
+import { type FacetFilter, hasFacets } from './facets.js';
 
 /**
  * Pure state for the map list over the rows `map-source/listing.ts` of `@open-northland/content` makes:
@@ -71,12 +72,19 @@ export interface MapSelectMemory {
   /** The content tab shown in place of the map list, or `null` while a filter tab is. */
   content: MapContentTab | null;
   query: string;
+  /** The values chosen in the filter bar, which only a tab that shows the bar filters by. */
+  facets: FacetFilter;
   selectedId: string | null;
 }
 
 /** New Game opens on free play; a room shows no tab bar, so it keeps every map under `all`. */
 export function initialMapSelectMemory(filter: MapFilter): MapSelectMemory {
-  return { filter, content: null, query: '', selectedId: null };
+  return { filter, content: null, query: '', facets: {}, selectedId: null };
+}
+
+/** Lessons follow one course and scenes carry no labels, so their tabs show no filter bar. */
+export function filtersByFacets(filter: MapFilter): boolean {
+  return filter !== 'tutorial' && filter !== 'scenes';
 }
 
 function matchesFilter(item: MapSelectItem, filter: MapFilter): boolean {
@@ -106,17 +114,23 @@ function searchTextOf(item: MapSelectItem): string {
 /**
  * The rows a menu shows: those the listing takes, under the chosen tab (`all` is every map but the
  * tutorial lessons, never a scene). Search finds every typed word in the title, the id stem or the
- * name of a mode the row offers, its own included.
+ * name of a mode the row offers, its own included. The row's map or one of its modes must have all
+ * the chosen `facets`.
  */
 export function filterItems(
   items: readonly MapSelectItem[],
   listing: MapListing,
   filter: MapFilter,
   query: string,
+  facets: FacetFilter = {},
 ): readonly MapSelectItem[] {
   const words = searchWords(query);
   const matches = items.filter(
-    (item) => listedIn(item, listing) && matchesFilter(item, filter) && hasWords(searchTextOf(item), words),
+    (item) =>
+      listedIn(item, listing) &&
+      matchesFilter(item, filter) &&
+      hasWords(searchTextOf(item), words) &&
+      (!filtersByFacets(filter) || hasFacets(item, facets)),
   );
   if (filter === 'scenes') return matches;
   if (filter === 'tutorial') return matches.sort((a, b) => (a.tutorialStep ?? 0) - (b.tutorialStep ?? 0));

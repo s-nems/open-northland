@@ -4,8 +4,10 @@ import { type Counter, createCounter } from '@open-northland/ui/parts/counter';
 import {
   button,
   element,
+  isDisabled,
   setAttribute,
   setClass,
+  setDisabled,
   setHidden,
   setStyleVar,
   setTip,
@@ -20,6 +22,7 @@ import {
   type TradePanelModel,
   type TraderSubject,
 } from '../../details-panel/model/index.js';
+import { counterRefusal } from '../refused-orders.js';
 import { KEEP_RANGE, UP_TO_RANGE, UP_TO_UNLIMITED } from '../trade-window/model.js';
 import type { SettlerPanelDeps } from './actions.js';
 
@@ -154,6 +157,7 @@ export function createTradeAgreement(
       moreLabel: counterCopy.keepMore,
       lessTooltip: counterCopy.keepLessTooltip,
       moreTooltip: formatMessage(counterCopy.keepMoreTooltip, { max: TRADE_LIMIT_MAX }),
+      ...counterRefusal(trade.ordersRefused),
     });
     upTo.counter.update({
       value: trade.takeUpTo === TRADE_LIMIT_NONE ? UP_TO_UNLIMITED : trade.takeUpTo,
@@ -161,6 +165,7 @@ export function createTradeAgreement(
       moreLabel: counterCopy.upToMore,
       lessTooltip: counterCopy.upToLessTooltip,
       moreTooltip: counterCopy.upToMoreTooltip,
+      ...counterRefusal(trade.ordersRefused),
     });
   };
 
@@ -178,7 +183,7 @@ export function createTradeAgreement(
       deps.icons(takeFrame, offer.take.goodId, OFFER_ICON_PX);
     }
     chip.addEventListener('click', () => {
-      if (chip.disabled) return;
+      if (isDisabled(chip)) return;
       const live = current()?.trade?.offers.find(
         (candidate) => candidate.source === offer.source && candidate.id === offer.id,
       );
@@ -209,10 +214,10 @@ export function createTradeAgreement(
         if (view === undefined) return;
         setAttribute(view.chip, 'aria-pressed', String(offer.selected));
         setAttribute(view.chip, 'aria-label', offer.label);
-        setTip(view.chip, offerTooltip(trade, offer));
+        setDisabled(view.chip, trade.ordersRefused !== undefined || !offer.affordable);
+        setTip(view.chip, trade.ordersRefused ?? offerTooltip(trade, offer));
         setClass(view.slot, 'on-offer-slot--running', offer.progress !== null);
         setClass(view.slot, 'on-offer-slot--stalled', offer.progress !== null && !trade.agreementHolds);
-        if (view.chip.disabled !== !offer.affordable) view.chip.disabled = !offer.affordable;
         setHidden(view.rest, offer.source !== 'player');
         write(
           view.rest,

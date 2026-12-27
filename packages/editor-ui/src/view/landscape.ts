@@ -178,7 +178,7 @@ export function createDrawnLandscape(
     const frames = isDecorRow(drawn) ? drawn.look.frames : drawn.frames;
     if (isDecorRow(drawn) && reached.has(frames)) return;
     const sprite = isDecorRow(drawn) ? spriteOfRow(drawn) : drawn;
-    const bounds = mapObjectBounds(sprite, STILL_TICK);
+    const bounds = stillBounds(sprite);
     if (bounds === undefined) return;
     const feet = sprite.y - (sprite.lift ?? 0);
     reach.up = Math.max(reach.up, feet - bounds.minY);
@@ -527,24 +527,35 @@ export function createDrawnLandscape(
     },
     boundsAt(node) {
       const sprite = spriteAt(node);
-      return sprite === undefined ? undefined : mapObjectBounds(sprite, STILL_TICK);
+      return sprite === undefined ? undefined : stillBounds(sprite);
     },
   };
+}
+
+/** `sprite` without the blank frames its loop pauses on, so a still view of it always has a picture. */
+function withoutPauses(sprite: MapObjectSprite): MapObjectSprite {
+  const frames = sprite.frames.filter((frame) => frame.width > 0 && frame.height > 0);
+  return frames.length === sprite.frames.length ? sprite : { ...sprite, frames };
+}
+
+/** The world-px box of `sprite`'s picture in a still view. */
+function stillBounds(sprite: MapObjectSprite): ReturnType<typeof mapObjectBounds> {
+  return mapObjectBounds(withoutPauses(sprite), STILL_TICK);
 }
 
 /** Whether `sprite`'s picture holds world point `(wx, wy)`: a solid texel, or its box where the page's
  *  texels cannot be read. */
 function covers(sprite: MapObjectSprite, wx: number, wy: number): boolean {
-  const bounds = mapObjectBounds(sprite, STILL_TICK);
+  const bounds = stillBounds(sprite);
   if (bounds === undefined || wx < bounds.minX || wx >= bounds.maxX || wy < bounds.minY || wy >= bounds.maxY)
     return false;
-  return mapObjectPixelHit(sprite, STILL_TICK, wx, wy) ?? true;
+  return mapObjectPixelHit(withoutPauses(sprite), STILL_TICK, wx, wy) ?? true;
 }
 
 /** Whether the larger side of `sprite`'s picture is `least` world px or more. */
 function drawnAtLeast(sprite: MapObjectSprite, least: number): boolean {
   if (least <= 0) return true;
-  const bounds = mapObjectBounds(sprite, STILL_TICK);
+  const bounds = stillBounds(sprite);
   return bounds !== undefined && Math.max(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY) >= least;
 }
 

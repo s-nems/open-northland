@@ -16,6 +16,7 @@ export {
   setAuthor,
   setMusic,
   setText,
+  setTrait,
   type TextEdit,
   type TextStep,
   textStep,

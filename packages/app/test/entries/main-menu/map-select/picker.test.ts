@@ -134,3 +134,34 @@ describe('the map list with maps of the editor', () => {
     expect(played).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'mine' }));
   });
 });
+
+describe('the label filters of the map list', () => {
+  const shownTitles = (body: HTMLElement) =>
+    [...body.querySelectorAll('.main-menu__map-row-title')].map((title) => title.textContent);
+
+  it('shows a pill for each label some map carries, and lists the maps of the picked value until cleared', async () => {
+    const labelled = source('wojna', 'Wojna');
+    listed.sources = [
+      source('wyspa', 'Wyspa'),
+      { ...labelled, entry: { ...labelled.entry, traits: { style: 'military', year: 2012 } } },
+    ];
+    const { view } = await picker();
+    const pills = [...view.body.querySelectorAll<HTMLElement>('.main-menu__map-filters .main-menu__pill')];
+    const [style, ...others] = pills.filter((pill) => !pill.hidden);
+    if (style === undefined) throw new Error('no style pill');
+    expect(others).toEqual([]);
+    const option = [...style.querySelectorAll<HTMLButtonElement>('.main-menu__dropdown-option')].find(
+      (each) => text(each).startsWith('militarna'),
+    );
+    option?.click();
+    expect(shownTitles(view.body)).toEqual(['Wojna']);
+    expect(text(view.body.querySelector('.main-menu__map-traits'))).toBe('Typ: militarnaRok: 2012');
+    style.querySelector<HTMLButtonElement>('.main-menu__pill-clear')?.click();
+    expect(shownTitles(view.body)).toEqual(['Wojna', 'Wyspa']);
+  });
+
+  it('shows no filter bar over maps nobody labelled', async () => {
+    const { view } = await picker();
+    expect(view.body.querySelector<HTMLElement>('.main-menu__map-filters')?.hidden).toBe(true);
+  });
+});

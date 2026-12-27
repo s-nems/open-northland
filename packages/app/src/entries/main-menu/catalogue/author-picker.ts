@@ -53,8 +53,8 @@ function highlighted(name: string, words: readonly string[]): Node[] {
 export function authorPicker(onPick: (author: string | null) => void): AuthorPicker {
   const text = messages().mapCatalogue;
   const label = text.filterLabels.author;
-  const root = node('div', 'main-menu__dropdown catalogue-pill is-any');
-  const caption = node('span', 'catalogue-pill__caption', label);
+  const root = node('div', 'main-menu__dropdown main-menu__pill is-any');
+  const caption = node('span', 'main-menu__pill-caption', label);
   const button = node('button', 'main-menu__dropdown-btn');
   button.type = 'button';
   button.setAttribute('aria-haspopup', 'listbox');
@@ -62,7 +62,7 @@ export function authorPicker(onPick: (author: string | null) => void): AuthorPic
   button.setAttribute('aria-label', label);
   const value = node('span', 'main-menu__dropdown-btn-label');
   button.append(value);
-  const clear = node('button', 'catalogue-pill__clear');
+  const clear = node('button', 'main-menu__pill-clear');
   clear.type = 'button';
   clear.setAttribute('aria-label', formatMessage(text.clearFilter, { filter: label }));
   clear.addEventListener('click', () => onPick(null));
