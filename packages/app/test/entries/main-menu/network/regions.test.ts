@@ -843,7 +843,7 @@ describe('from the lobby of one region', () => {
     it('is made in the region chosen for it, its map given to the connection there', async () => {
       const america = fakeConnection(NA);
       const prepared: unknown[] = [];
-      const { screen, europe, card } = await filledIn([america], {
+      const { screen, europe, card, text } = await filledIn([america], {
         assets: ((client: unknown) =>
           assetsWith({ prepare: vi.fn(() => prepared.push(client)) })(
             ...([] as unknown as Parameters<NetworkScreenServices['assets']>),
@@ -852,10 +852,12 @@ describe('from the lobby of one region', () => {
       card.requestSubmit();
       await reached(america);
       expect(prepared).toEqual([]);
-      await america.letIn();
+      await america.letIn({ relay: 'na' });
       expect(prepared).toEqual([america.client]);
       expect(america.client.createRoom).toHaveBeenCalledExactlyOnceWith(room('lobby').settings, [], 'secret');
       expect(europe.client.createRoom).not.toHaveBeenCalled();
+      america.relay({ kind: 'rejected', of: 'createRoom', reason: { code: 'relayFull', rooms: 64 } });
+      expect(text()).toContain(formatMessage(network.entry.regionFull, { region: network.regions.na }));
       screen.dispose();
     });
 

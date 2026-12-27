@@ -14,6 +14,7 @@ export const plNetwork = {
     accountsOff: 'Konta są teraz wyłączone. Podaj pseudonim, pod którym chcesz grać.',
     moving: 'Łączenie z regionem: {region}…',
     regionSilent: 'Region nie odpowiada: {region}. Nadal jesteś w lobby.',
+    regionFull: 'Region {region} jest pełny. Wybierz inny.',
     gameElsewhere: 'Region nie odpowiada: {region}. Nadal masz tam miejsce w grze.',
     noRegion: 'Żaden region nie odpowiada. Sprawdź połączenie z internetem i za chwilę spróbuj ponownie.',
   },

@@ -13,6 +13,7 @@ export const chsNetwork = {
     accountsOff: '目前没有账号功能。请输入昵称来游玩。',
     moving: '正在连接地区：{region}…',
     regionSilent: '地区 {region} 没有响应。你仍在大厅里。',
+    regionFull: '地区 {region} 已满。请选择其他地区。',
     gameElsewhere: '地区 {region} 没有响应。你在那里的一局游戏中仍有席位。',
     noRegion: '没有地区响应。请检查网络连接，稍后重试。',
   },

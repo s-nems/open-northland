@@ -13,6 +13,7 @@ export const itNetwork = {
     accountsOff: 'Al momento gli account non sono disponibili. Inserisci un nickname per giocare.',
     moving: 'Connessione alla regione: {region}…',
     regionSilent: 'La regione {region} non risponde. Sei ancora nella lobby.',
+    regionFull: "La regione {region} è piena. Scegline un'altra.",
     gameElsewhere: 'La regione {region} non risponde. Lì hai ancora un posto in una partita.',
     noRegion: 'Nessuna regione risponde. Controlla la connessione a Internet e riprova tra poco.',
   },

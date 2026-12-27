@@ -547,13 +547,17 @@ export function networkScreen(
         room?.rejected(message.of);
         // A chat line is nothing the screen waits for the answer to.
         if (message.of !== 'hallChat') wait.answered();
-        const refusal = formatMessage(messages().net.refused, { reason: relayReasonText(message.reason) });
+        const region = here();
+        const refusal =
+          message.reason.code === 'relayFull' && region !== null && regions.regions.length > 1
+            ? formatMessage(copy.entry.regionFull, { region: regionName(region.id) })
+            : formatMessage(messages().net.refused, { reason: relayReasonText(message.reason) });
         sync();
         // A refusal the hall's password field shows stays there, beside what the player retypes.
         if (message.of === 'joinRoom' && hall.joinRefused(message.reason, refusal)) notice.tell('');
         else notice.tell(refusal);
         // With the way back into that room, where the page that played there is gone.
-        if (message.reason.code === 'accountInRoom') void asks.offerMatch(refusal, here()?.id);
+        if (message.reason.code === 'accountInRoom') void asks.offerMatch(refusal, region?.id);
         break;
       }
       case 'error':
