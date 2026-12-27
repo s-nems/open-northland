@@ -20,11 +20,18 @@ import {
 } from './threat.js';
 
 /**
- * How many archers the strategic seat walls into each tower it raises. A posted man leaves the field army
+ * The most archers the strategic seat walls into each tower it raises. A posted man leaves the field army
  * for good ({@link import('../census.js').takeCensus} drops him), so a seat with five soldiers and a
  * standing tower holds its wave back rather than leave the wall silent.
  */
 export const TOWER_GARRISON_ARCHERS = 3;
+
+/**
+ * The strategic seat's towers together hold at most one of this many men at home, the posted ones
+ * included (authored), so towers raised later do not wall in the army it marches with. One full tower is
+ * always allowed, and a tower without a man gets its first archer past the share.
+ */
+const MEN_PER_TOWER_ARCHER = 3;
 
 /** Archers on each post the scripted handler keeps in a tower while no raider is near it. Original
  *  behavior; it fills every post to its count while the tower is in defence mode. */
@@ -35,11 +42,12 @@ export const MAP_AI_PEACE_ARCHERS_PER_CLASS = 1;
 export const MAP_AI_DEFENCE_REACH_POINTS = 20;
 
 /**
- * Who decides how many archers a tower holds: the strategic seat ({@link TOWER_GARRISON_ARCHERS} in all),
- * or the scripted handler ({@link MAP_AI_PEACE_ARCHERS_PER_CLASS} per class, every slot while a raider
- * is near, the extra men sent back out once he is gone).
+ * Who decides how many archers a tower holds: the strategic seat ({@link TOWER_GARRISON_ARCHERS} in all,
+ * within {@link MEN_PER_TOWER_ARCHER}), its colony's garrison (as many, without that share: the garrison is
+ * itself a share of the army), or the scripted handler ({@link MAP_AI_PEACE_ARCHERS_PER_CLASS} per class,
+ * every slot while a raider is near, the extra men sent back out once he is gone).
  */
-export type TowerCrewRule = 'computer-player' | 'map-ai';
+export type TowerCrewRule = 'computer-player' | 'colony' | 'map-ai';
 
 /** The men a computer plan's held `manTowers` task keeps on each of the seat's finished towers under
  *  either rule: a count dealt over the tower's posts, or every post. */
@@ -82,17 +90,25 @@ export function towerPostOrders(
 ): PostOrders {
   const commands: PlayerCommand[] = [];
   const claimed = new Set<Entity>();
-  // Nobody to post, and the strategic rule sends nobody out.
-  if (rule === 'computer-player' && ready.length === 0) return { commands, claimed };
+  // Nobody to post, and only the scripted rule sends anybody out.
+  if (rule !== 'map-ai' && ready.length === 0) return { commands, claimed };
   const walls = standingWalls(world, ctx, terrain, owned, rule, planned, raiders);
   if (rule === 'map-ai') commands.push(...releaseOrders(walls));
+  let held = 0;
+  for (const wall of walls) held += crewSize(wall);
+  const share =
+    rule === 'computer-player' && planned === null
+      ? Math.max(TOWER_GARRISON_ARCHERS, Math.floor((ready.length + held) / MEN_PER_TOWER_ARCHER))
+      : Number.POSITIVE_INFINITY;
   let open = walls.filter(wantsMore);
   while (open.length > 0 && claimed.size < ready.length) {
     const next: Wall[] = [];
     for (const wall of open) {
+      if (held >= share && crewSize(wall) > 0) continue;
       const pick = nearestFreeArcher(world, ctx, terrain, ready, claimed, wall);
       if (pick === null) continue;
       claimed.add(pick.archer);
+      held++;
       wall.crew.set(pick.post, (wall.crew.get(pick.post) ?? 0) + 1);
       commands.push({
         kind: 'assignWorker',
@@ -195,7 +211,7 @@ function standingWalls(
     const door = interactionCell(world, ctx, terrain, tower);
     const posted = postedMen(world, ctx, tower);
     const crew = new Map([...posted].map(([job, men]) => [job, men.length]));
-    if (rule === 'computer-player') {
+    if (rule !== 'map-ai') {
       walls.push({
         tower,
         door,
@@ -288,6 +304,12 @@ function postedMen(world: World, ctx: SystemContext, tower: Entity): Map<number,
     else men.push(e);
   }
   return posted;
+}
+
+function crewSize(wall: Wall): number {
+  let men = 0;
+  for (const count of wall.crew.values()) men += count;
+  return men;
 }
 
 function wantsMore(wall: Wall): boolean {

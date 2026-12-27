@@ -431,6 +431,37 @@ describe('ai defence - the tower garrison', () => {
     expect(posted.every((p) => p.building === tower)).toBe(true);
     expect(new Set(posted.map((p) => p.entity)).size).toBe(TOWER_GARRISON_ARCHERS);
   });
+
+  /** Towers in a row along the south, apart from each other's reserved ground. */
+  function towerRow(sim: Simulation, count: number): Entity[] {
+    return Array.from({ length: count }, (_, i) =>
+      place(sim, TOWER_TYPE, { x: 14 + i * 18, y: SEAT_TOWER.y }),
+    );
+  }
+
+  it('leaves the field two men in three once every tower has its first archer', () => {
+    const sim = aiSim();
+    const towers = towerRow(sim, 6);
+    const army = spawn(sim, 24, { x: 24, y: 50 }, BOWMAN);
+
+    const posted = postings(run(sim));
+    expect(posted).toHaveLength(army.length / 3);
+    expect(new Set(posted.map((p) => p.building))).toEqual(new Set(towers));
+
+    // The men already on the walls count against the share, so the next decision sends nobody more.
+    apply(sim, run(sim));
+    expect(postings(run(sim))).toEqual([]);
+  });
+
+  it('gives a new tower its first archer though the older ones hold the whole share', () => {
+    const sim = aiSim();
+    place(sim, TOWER_TYPE, SEAT_TOWER);
+    spawn(sim, TOWER_GARRISON_ARCHERS + 2, { x: SEAT_TOWER.x + 6, y: SEAT_TOWER.y - 6 }, BOWMAN);
+    apply(sim, run(sim));
+
+    const raised = place(sim, TOWER_TYPE, { x: SEAT_TOWER.x + 40, y: SEAT_TOWER.y });
+    expect(postings(run(sim)).map((p) => p.building)).toEqual([raised]);
+  });
 });
 
 describe('ai defence - the sortie', () => {
