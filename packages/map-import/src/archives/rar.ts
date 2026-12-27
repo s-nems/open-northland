@@ -13,9 +13,10 @@ const ENTRY_PROBLEMS: { readonly [Reason in FailReason]?: ArchiveEntryProblem } 
 /**
  * Unpacks the kept entries of a RAR4 or RAR5 archive with the unrar wasm build, whose binary the caller
  * supplies so the package never reads it from disk. Every kept entry's declared size is reserved from
- * the header list before anything is extracted. A passworded kept entry, encrypted headers, an entry
- * whose extracted size differs from its declared one or an archive unrar cannot read are
- * `unsupported-archive`.
+ * the header list before anything is extracted, and in a solid archive every other entry's too, since
+ * the decoder unpacks each entry before a kept one to reach it. One part of a split archive, a
+ * passworded kept entry, encrypted headers, an entry whose extracted size differs from its declared one
+ * or an archive unrar cannot read are `unsupported-archive`.
  */
 export async function unpackRar(
   bytes: Uint8Array,
@@ -28,10 +29,16 @@ export async function unpackRar(
     const extractor = await createExtractorFromData({ wasmBinary, data: bytes.slice().buffer });
     const { arcHeader, fileHeaders } = extractor.getFileList();
     if (arcHeader.flags.headerEncrypted) throw new ArchiveEntryRefused('rar: the file list', 'encrypted');
+    // The listing leaves out an entry that began in an earlier part, so a part never reads as whole.
+    if (arcHeader.flags.volume) throw new Error('one part of a split archive');
     const declared = new Map<string, number>();
     for (const header of fileHeaders) {
       builder.list();
-      if (header.flags.directory || !keep(header.name, header.unpSize)) continue;
+      if (header.flags.directory) continue;
+      if (!keep(header.name, header.unpSize)) {
+        if (arcHeader.flags.solid) builder.reserve(header.name, header.unpSize);
+        continue;
+      }
       if (header.flags.encrypted) throw new ArchiveEntryRefused(`rar: ${header.name}`, 'encrypted');
       builder.reserve(header.name, header.unpSize);
       declared.set(header.name, header.unpSize);

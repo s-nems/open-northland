@@ -28,7 +28,7 @@ import type { ImportedMap } from '../library/protocol.js';
 import { chooseConvertedMaps } from './choose-dialog.js';
 import { keepConvertedNote } from './converted-note.js';
 import { type LoadedMap, loadOriginal, type OriginalLoadDeps } from './original.js';
-import { loadOwnMap, ownMapArchive } from './own-map.js';
+import { loadOwnMap, ownMapZip } from './own-map.js';
 import { importFailureText } from './refusal.js';
 import { showSeveralLoaded } from './several-dialog.js';
 import './map-file.css';
@@ -162,7 +162,7 @@ export function createMapFileLoad(deps: MapFileLoadDeps): MapFileLoad {
   async function loadOwn(input: LocalMapInput, copy: CopyStamp, signal: AbortSignal): Promise<void> {
     const ended = () => scope.signal.aborted;
     const result = await loadOwnMap(
-      await ownMapArchive(input),
+      await ownMapZip(input, signal),
       copy,
       { ...deps, saving: () => saving(input) },
       signal,

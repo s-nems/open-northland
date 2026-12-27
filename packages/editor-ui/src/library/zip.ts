@@ -37,10 +37,9 @@ import {
   storedMapOf,
   validateMap,
 } from '@open-northland/map-format';
-import { readMapArchive } from '@open-northland/map-import/map-archive';
 import { compareMapCopies } from '@open-northland/map-import/map-compare';
 import type { VersionKind } from '@open-northland/map-import/map-versions';
-import { MAX_MAP_ZIP_BYTES } from '@open-northland/map-import/map-zip';
+import { MAX_MAP_ZIP_BYTES, readMapZip } from '@open-northland/map-import/map-zip';
 import type { MissingFile } from '../map-file/refusal.js';
 import { copyTitle } from '../save/copy-name.js';
 import { loadMapDocuments } from '../save/documents.js';
@@ -142,21 +141,16 @@ const refuse = (failure: ImportFailure): never => {
 };
 
 /**
- * Reads the map of a zip or RAR into the library, the file read only when its size fits a map's zip,
- * the RAR decoder's binary coming from `unrarWasm`. An author's map keeps the file's id and identity
- * (`storeOwn`) while the library holds nothing under that id; a held map is answered as a question
- * instead (`heldMapOf`), which the author settles with `copy` or `replace`. A converted original, a map whose id is no editor map's (`isEditorMapId`), so
+ * Reads the map of a zip into the library, the file read only when its size fits a map's zip. An
+ * author's map keeps the file's id and identity (`storeOwn`) while the library holds nothing under
+ * that id; a held map is answered as a question instead (`heldMapOf`), which the author settles with
+ * `copy` or `replace`. A converted original, a map whose id is no editor map's (`isEditorMapId`), so
  * could stand in another namespace's place, the unsaved map open in the editor, and a map whose held
  * copy no comparison reads go in as a copy under `order.copy`'s id (`storeNewMap`).
  */
-export async function importMapZip(
-  into: ImportInto,
-  order: ImportOrder,
-  now: number,
-  unrarWasm: () => Promise<ArrayBuffer>,
-): Promise<ZipImport> {
+export async function importMapZip(into: ImportInto, order: ImportOrder, now: number): Promise<ZipImport> {
   if (order.file.size > MAX_MAP_ZIP_BYTES) refuse({ kind: 'zip', refusal: 'tooLarge' });
-  const zip = await readMapArchive(new Uint8Array(await order.file.arrayBuffer()), unrarWasm);
+  const zip = await readMapZip(new Uint8Array(await order.file.arrayBuffer()));
   if (!zip.ok) return refuse({ kind: 'zip', refusal: zip.refusal });
   const read = readFiles(into, zip);
   const imported = (map: ImportedMap): ZipImport => ({ kind: 'imported', map });

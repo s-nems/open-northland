@@ -15,11 +15,17 @@ const FILE_HEAD_FIXED_SIZE = 32;
 /** File header flags: data size field present (always set for files), entry encrypted with a password. */
 const FLAG_LONG_BLOCK = 0x8000;
 const FLAG_PASSWORD = 0x04;
+/** Archive header flags: one part of a split archive, entries packed as one stream. */
+const ARCHIVE_FLAG_VOLUME = 0x01;
+const ARCHIVE_FLAG_SOLID = 0x08;
 const END_FLAG_LONG_BLOCK = 0x4000;
 const HOST_WINDOWS = 2;
 /** Version 2.0 is enough to extract a stored entry; method 0x30 is "store". */
 const UNPACK_VERSION = 20;
 const METHOD_STORE = 0x30;
+/** "Normal" compression asking for version 9.9 of the unpacker. */
+const METHOD_NORMAL = 0x33;
+const LATER_UNPACK_VERSION = 99;
 const ATTR_ARCHIVE = 0x20;
 /** 1980-01-01 00:00 as an MS-DOS date and time. */
 const DOS_EPOCH = 0x00210000;
@@ -73,12 +79,22 @@ export interface RarEntry {
   readonly passworded?: boolean;
   /** The unpacked size the header declares; the stored bytes' own length by default. */
   readonly declaredSize?: number;
+  /** Marks the entry compressed by a later RAR than any reader knows; its data stays as given. */
+  readonly laterPacking?: boolean;
+}
+
+/** What the archive header says of the whole archive. */
+export interface RarOptions {
+  readonly volume?: boolean;
+  readonly solid?: boolean;
 }
 
 /** A RAR 4.x archive holding `entries` stored. */
-export function encodeRar4(entries: readonly RarEntry[]): Uint8Array {
+export function encodeRar4(entries: readonly RarEntry[], options: RarOptions = {}): Uint8Array {
   const out: number[] = [...MARKER];
-  out.push(...header(new Writer().u8(MAIN_HEAD).u16(0).u16(MAIN_HEAD_SIZE).u16(0).u32(0)));
+  const archiveFlags =
+    (options.volume === true ? ARCHIVE_FLAG_VOLUME : 0) | (options.solid === true ? ARCHIVE_FLAG_SOLID : 0);
+  out.push(...header(new Writer().u8(MAIN_HEAD).u16(archiveFlags).u16(MAIN_HEAD_SIZE).u16(0).u32(0)));
   for (const entry of entries) {
     const name = Uint8Array.from(entry.path.replace(/\//g, '\\'), (c) => c.charCodeAt(0));
     const flags = FLAG_LONG_BLOCK | (entry.passworded === true ? FLAG_PASSWORD : 0);
@@ -91,8 +107,8 @@ export function encodeRar4(entries: readonly RarEntry[]): Uint8Array {
       .u8(HOST_WINDOWS)
       .u32(crc32(entry.bytes))
       .u32(DOS_EPOCH)
-      .u8(UNPACK_VERSION)
-      .u8(METHOD_STORE)
+      .u8(entry.laterPacking === true ? LATER_UNPACK_VERSION : UNPACK_VERSION)
+      .u8(entry.laterPacking === true ? METHOD_NORMAL : METHOD_STORE)
       .u16(name.length)
       .u32(ATTR_ARCHIVE)
       .raw(name);

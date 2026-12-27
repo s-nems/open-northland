@@ -15,13 +15,11 @@ import {
 } from '@open-northland/map-format';
 import { MAX_MAP_ZIP_BYTES, mapZip, readMapZip } from '@open-northland/map-import/map-zip';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
-import { unzipSync } from 'fflate';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { silentOggOpus } from '../../../content/test/support/ogg-opus.js';
 import { SUB_MAP } from '../../../editor/test/fixtures/map.js';
 import { CONVERSION_VIEW, plaintextMap } from '../../../map-import/test/support/maps.js';
 import { testOpus } from '../../../map-import/test/support/opus.js';
-import { encodeRar4 } from '../../../map-import/test/support/rar.js';
 import { moveToBin } from '../../src/library/bin.js';
 import type { LibraryClient } from '../../src/library/client.js';
 import type { ConvertedFiles, HeldMap, ImportWay } from '../../src/library/protocol.js';
@@ -148,19 +146,6 @@ describe('a library map written to a zip and read into another library', () => {
     expect([...copy.files.keys()].some((suffix) => suffix.startsWith(`.sub-${SUB_MAP}`))).toBe(true);
     expect([...copy.files.keys()].filter((suffix) => suffix.startsWith('.asset-'))).toHaveLength(2);
     expect(record).toMatchObject({ source: 'editor', editor: { check: { refused: [] } } });
-  });
-
-  it('comes in from a RAR of its files as from its zip', async () => {
-    const zip = await exported((await library()).client);
-    const rar = encodeRar4(Object.entries(unzipSync(zip)).map(([path, bytes]) => ({ path, bytes })));
-    const stored = async (file: Uint8Array) => {
-      const into = emptyLibrary();
-      const outcome = await into.client.importZip(new Blob([new Uint8Array(file)]), OWN, COPY, []);
-      return { outcome, files: (await into.storage.readMap(COPY_ID)).files };
-    };
-    const fromZip = await stored(zip);
-    expect(fromZip.outcome).toMatchObject({ kind: 'imported', map: { mapId: COPY_ID, refused: null } });
-    expect(await stored(rar)).toEqual(fromZip);
   });
 
   it("keeps the file's editor document, and one this build leaves out as the file holds it", async () => {
