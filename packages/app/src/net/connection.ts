@@ -1,8 +1,8 @@
 import { errorText } from '@open-northland/client-shell/diag/error-text';
 import { holdRelayPlace, requestUpdateCheck } from '@open-northland/client-shell/update/watcher';
 import type { GameSession } from '@open-northland/lockstep';
-import type { DisputeRecord, TickDigest } from '@open-northland/net-client';
-import type { ClosingCode, PlayerFlag, RelayReason, ServerMessage } from '@open-northland/net-protocol';
+import type { ClientIdentity, DisputeRecord, TickDigest } from '@open-northland/net-client';
+import type { ClosingCode, RelayReason, ServerMessage } from '@open-northland/net-protocol';
 import { diag } from '@open-northland/platform/log';
 import type { MapWorldPlacements } from '@open-northland/world/game/world/map-world-inputs';
 import type { MapWorkerBoot } from '@open-northland/world/session/worker/map-world-boot';
@@ -119,14 +119,9 @@ export class NetworkConnection {
 
   constructor(
     readonly url: string,
-    /** The token, nick and flag this connection says `hello` with; another connection on the token is
-     *  this client. `account` is whose the token is, where an official relay is to know the player by one. */
-    readonly identity: {
-      readonly token: string;
-      readonly nick: string;
-      readonly flag?: PlayerFlag;
-      readonly account?: string | null;
-    },
+    /** What this connection says `hello` with; another connection on the token is this client. `account` is
+     *  whose the token is, where an official relay is to know the player by one. */
+    readonly identity: ClientIdentity & { readonly account?: string | null },
     openPort: () => SessionPort = networkWorkerPort,
   ) {
     this.worldPort = this.nextWorldPort();

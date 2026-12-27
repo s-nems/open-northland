@@ -96,7 +96,7 @@ function fakeWorker() {
 function connect(worker = fakeWorker()) {
   const connection = new NetworkConnection(
     'ws://example.test',
-    { token: 'token-0123456789abcdef', nick: 'Ania', account: 'ania' },
+    { token: 'token-0123456789abcdef', nick: 'Ania', ticket: 'ticket-1', account: 'ania' },
     () => worker.port,
   );
   return { connection, worker };
@@ -189,6 +189,7 @@ describe('network connection mirror', () => {
       url: 'ws://example.test',
       token: 'token-0123456789abcdef',
       nick: 'Ania',
+      ticket: 'ticket-1',
     });
     const events: string[] = [];
     connection.subscribe((event) => events.push(event.kind === 'message' ? event.message.kind : event.kind));
