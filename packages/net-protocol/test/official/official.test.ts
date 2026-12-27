@@ -230,6 +230,14 @@ describe('the official link', () => {
     }
   });
 
+  it('leaves out a room of another relay that it cannot read, and nothing else', () => {
+    const [first, second] = syncAnswer.rooms;
+    const strange = { ...first, room: { ...room, state: 'paused' } };
+    const { rooms, chat } = parseSyncAnswer(sent({ ...syncAnswer, rooms: [first, strange, second] }));
+    expect(rooms).toEqual([first, second]);
+    expect(chat).toEqual(syncAnswer.chat);
+  });
+
   it('signs all that names a request, the body by its hash', () => {
     const path = OFFICIAL_ROUTES.result('m1');
     expect(officialSignedText({ method: 'POST', path, time: TIME, sha256: 'ab', relay: 'eu' })).toBe(

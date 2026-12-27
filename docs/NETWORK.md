@@ -1127,8 +1127,9 @@ ranked games, the lobbies of the other official relays and what each match did t
 server.
 
 `packages/net-protocol/src/official/` holds the routes, bodies, parsers and limits. Both sides parse strictly and
-drop fields they do not know, so the side that sends a new field may be deployed first. When each side needs a new
-field of the other, ranked games are closed and the halls apart until both are deployed.
+drop fields they do not know, so the side that sends a new field may be deployed first; of the other relays' rooms a
+relay leaves out one it cannot read. When each side needs a new field of the other, ranked games are closed and the
+halls apart until both are deployed.
 
 | Route | Body | Answer |
 | --- | --- | --- |

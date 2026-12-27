@@ -6,7 +6,7 @@ import {
   MAX_REMOTE_ROOMS,
   RANKED_PLAYERS,
 } from '../limits.js';
-import type { RoomSummary } from '../messages.js';
+import type { RemoteRoom, RoomSummary } from '../messages.js';
 import {
   parseNations,
   parseRankedId,
@@ -51,8 +51,9 @@ import {
   type ToldPlayers,
 } from './bodies.js';
 
-/** Both directions of the link, strict like the wire's: a value out of its bounds refuses the whole body. A
- *  field this build does not know is left out, so one side can be deployed before the other. */
+/** Both directions of the link, strict like the wire's: a value out of its bounds refuses the whole body, but for
+ *  a room of another relay. A field this build does not know is left out, so one side can be deployed before the
+ *  other. */
 
 const PUBLIC_KEY = /^[A-Za-z0-9_-]{43}$/;
 const CURSOR = /^[A-Za-z0-9_.:-]+$/;
@@ -85,7 +86,7 @@ export function parseSyncAnswer(value: unknown): OfficialSyncAnswer {
     season: raw.season === null ? null : parseSeason(raw.season, 'sync.season'),
     ticketKey: raw.ticketKey === null ? null : parseOfficialKey(raw.ticketKey, 'sync.ticketKey'),
     unheard: list(raw.unheard, 'sync.unheard', MAX_OFFICIAL_RELAYS, parseRelayId),
-    rooms: list(raw.rooms, 'sync.rooms', MAX_REMOTE_ROOMS, parseRemoteRoom),
+    rooms: list(raw.rooms, 'sync.rooms', MAX_REMOTE_ROOMS, roomElsewhere).filter((room) => room !== null),
     players: raw.players === null ? null : parsePlayers(raw.players, 'sync.players', parseRemotePlayer),
     playersHeard: raw.playersHeard === null ? null : parseCursor(raw.playersHeard, 'sync.playersHeard'),
     chat: list(raw.chat, 'sync.chat', MAX_HALL_CHAT_LINES, (entry, at) => ({
@@ -171,6 +172,16 @@ function parseName(value: unknown, at: string): OfficialName {
     account: parseRankedId(raw.account, `${at}.account`),
     name: raw.name === null ? null : parseNick(raw.name, `${at}.name`),
   };
+}
+
+/** Null for a room this build cannot read, such as one of a newer relay. The halls do without it, as refusing the
+ *  answer would close the ranked games here for as long as that room is open. */
+function roomElsewhere(value: unknown, at: string): RemoteRoom | null {
+  try {
+    return parseRemoteRoom(value, at);
+  } catch {
+    return null;
+  }
 }
 
 function parseOwnRoom(value: unknown, at: string): RoomSummary {
