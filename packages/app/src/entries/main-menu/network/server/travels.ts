@@ -19,59 +19,56 @@ interface PlayerTravelsDeps {
   readonly entryTicket: (address: string) => Promise<EntryTicket>;
 }
 
-/** Whom the player goes to the relays as, and their way onto an official one, from the entry or to the region of a
- *  room. */
+/** The player's way onto an official relay, from the entry or to the region of a room, by their account or by a nick. */
 export function playerTravels({ player, nick, connect, entryTicket }: PlayerTravelsDeps) {
-  let byAccount = false;
-  let journey: Journey | null = null;
+  let underWay: { readonly journey: Journey; readonly byAccount: boolean } | null = null;
 
-  const self = (): RelayCredentials =>
+  const self = (byAccount: boolean): RelayCredentials =>
     byAccount
       ? { nick: player.name ?? messages().net.defaultNick, account: player.id }
       : { nick: nick(), account: null };
-  async function credentialsFor(url: string): Promise<CredentialsResult> {
-    if (!byAccount) return { ok: true, credentials: self() };
+  async function credentialsFor(url: string, byAccount: boolean): Promise<CredentialsResult> {
+    if (!byAccount) return { ok: true, credentials: self(false) };
     const asked = await entryTicket(url);
     if (!asked.ok) return asked;
     const { nick, account, ticket } = asked;
     return { ok: true, credentials: { nick, account, ticket } };
   }
-  const inBackground = (way: WayIn): Journey =>
-    startJourney(way, { byAccount, self, credentialsFor, connect });
+  const inBackground = (way: WayIn, byAccount: boolean): Journey =>
+    startJourney(way, {
+      byAccount,
+      self: () => self(byAccount),
+      credentialsFor: (url) => credentialsFor(url, byAccount),
+      connect,
+    });
 
   return {
-    /** They are on the relay, or on the way there, as their account and not by a nick. */
-    get byAccount(): boolean {
-      return byAccount;
-    },
-    set byAccount(as: boolean) {
-      byAccount = as;
-    },
     /** Without a ticket, for a relay that may still know this browser. */
     self,
     /** For the official relay at `url`. */
     credentialsFor,
     /** Goes `way` in the background, which the player did not ask for. */
     inBackground,
-    get underWay(): boolean {
-      return journey !== null;
+    /** The way the player asked for last, null when they are on none. */
+    get underWay(): { readonly byAccount: boolean } | null {
+      return underWay;
     },
     /** Goes `way`, which the player asked for. Null once something else came first. */
-    async go(way: WayIn): Promise<Arrival | null> {
-      const mine = inBackground(way);
-      journey = mine;
-      const arrival = await mine.ended;
+    async go(way: WayIn, byAccount: boolean): Promise<Arrival | null> {
+      const mine = { journey: inBackground(way, byAccount), byAccount };
+      underWay = mine;
+      const arrival = await mine.journey.ended;
       if (arrival?.connection === null && arrival.stale) await player.features(true);
-      if (journey !== mine) {
+      if (underWay !== mine) {
         arrival?.connection?.dispose(false);
         return null;
       }
-      journey = null;
+      underWay = null;
       return arrival;
     },
     giveUp(): void {
-      journey?.giveUp();
-      journey = null;
+      underWay?.journey.giveUp();
+      underWay = null;
     },
   };
 }

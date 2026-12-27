@@ -71,6 +71,8 @@ export function networkScreen(
   const columns = node('div', 'network-menu__columns');
   /** The connection the screen has. */
   let visit: RelayVisit | null = null;
+  /** The relay knows the player by their account, or the one they are on the way to will. */
+  const knownByAccount = (): boolean => (visit ?? travels.underWay)?.byAccount === true;
   const wait = playerWait();
   let room: RoomScreen | null = null;
   /** `room` while it is a ranked one. */
@@ -130,7 +132,6 @@ export function networkScreen(
   const dropConnection = (text: string, card: HTMLElement | null = null): void => {
     travels.giveUp();
     closeConnection();
-    travels.byAccount = false;
     keepOnlinePlace(null);
     hall.closePassword();
     leftNotice = null;
@@ -185,7 +186,7 @@ export function networkScreen(
       own.element.scrollIntoView?.({ block: 'nearest' });
     },
     arrive(next, ask) {
-      goOnWith(next, ask);
+      goOnWith(next, knownByAccount(), ask);
       if (room === null) hall.rooms.focus();
       return room === null;
     },
@@ -240,10 +241,10 @@ export function networkScreen(
   }
 
   /** Goes `way` from the entry; `silent` is what the player reads where no relay answers. */
-  async function comeIn(way: WayIn, silent: string): Promise<void> {
+  async function comeIn(way: WayIn, byAccount: boolean, silent: string): Promise<void> {
     notice.tell(copy.connecting);
     learnRegions();
-    const underWay = travels.go(way);
+    const underWay = travels.go(way, byAccount);
     sync();
     const arrival = await underWay;
     if (arrival === null) return;
@@ -251,14 +252,14 @@ export function networkScreen(
       dropConnection(arrival.why?.text ?? silent, arrival.why?.card);
       return;
     }
-    goOnWith(arrival.connection);
+    goOnWith(arrival.connection, byAccount);
     greet();
     if (room === null) await asks.offerGame();
   }
   /** The region of the relay the player is on. */
   const here = (): RelayRegion | null => visit?.region ?? null;
   function ownNames(): OwnNames {
-    return { nick: visit?.client.nick ?? '', account: travels.byAccount ? player.name : null };
+    return { nick: visit?.client.nick ?? '', account: knownByAccount() ? player.name : null };
   }
   function regionLine(): string {
     const region = here();
@@ -280,7 +281,7 @@ export function networkScreen(
     const entered = visit?.link.entered === true;
     const connected = visit?.connection.connected === true && visit.client.welcomed;
     notice.element.hidden = room !== null;
-    entry.hold(visit === null && !travels.underWay ? null : travels.byAccount ? 'account' : 'nick');
+    entry.hold(visit === null && travels.underWay === null ? null : knownByAccount() ? 'account' : 'nick');
     entry.show(!entered && room === null);
     if (!entered) entry.placeNotice(notice.element);
     // Only from elsewhere: a button in it would lose the keyboard.
@@ -293,8 +294,8 @@ export function networkScreen(
       keepOnlinePlace({
         relay: visit.connection.url,
         inRoom: room !== null,
-        byAccount: travels.byAccount,
-        official: travels.byAccount || official,
+        byAccount: visit.byAccount,
+        official: visit.byAccount || official,
       });
     play.show(room === null);
     bar.name.textContent =
@@ -315,9 +316,9 @@ export function networkScreen(
       if (visit?.link.entered !== true || room !== null || wait.busy || region === null) return null;
       return { region, lost: visit.link.lost, asksPassword: hall.asksPassword };
     },
-    inBackground: travels.inBackground,
+    inBackground: (way) => travels.inBackground(way, knownByAccount()),
     goOnWith(next) {
-      goOnWith(next);
+      goOnWith(next, knownByAccount());
       // The lobby has said it since it is up.
       greeting = '';
     },
@@ -601,8 +602,8 @@ export function networkScreen(
     visit?.mapRequest.cancel();
   }
   /** The link will not reopen, and a room it led to is gone or out of reach. */
-  function linkClosed({ link }: RelayVisit, report: TimedLinkReport): void {
-    const { why, goesOn, forgotten } = link.closed(report, travels.byAccount);
+  function linkClosed({ link, byAccount }: RelayVisit, report: TimedLinkReport): void {
+    const { why, goesOn, forgotten } = link.closed(report, byAccount);
     if (!goesOn) {
       // Whoever came by a nick learns this way that the server has accounts by now.
       if (why.wantsTicket) void player.features(true);
@@ -619,26 +620,31 @@ export function networkScreen(
     sync();
   }
 
-  const relayWithMySeat = (on?: string) => relayWithSeat(regions, travels.self().account, on);
+  const relayWithMySeat = (byAccount: boolean, on?: string) =>
+    relayWithSeat(regions, travels.self(byAccount).account, on);
   /** Goes where the player wants to, as the entry says. */
   function enter(): void {
-    if (visit !== null || travels.underWay) return;
+    if (visit !== null || travels.underWay !== null) return;
     const departure = entry.departure();
     if (departure === null) return;
     const { url, byAccount } = departure;
-    travels.byAccount = byAccount;
     const region = url === null ? null : regions.at(url);
-    if (url === null) void comeIn(wayIntoLobby(regions, relayWithMySeat), copy.entry.noRegion);
+    if (url === null)
+      void comeIn(
+        wayIntoLobby(regions, () => relayWithMySeat(byAccount)),
+        byAccount,
+        copy.entry.noRegion,
+      );
     else if (region !== null) {
-      const relay = relayWithMySeat(region.id).then((seat) => seat ?? { url, known: false });
-      void comeIn(wayTo(relay), silentRegionText(region.id));
+      const relay = relayWithMySeat(byAccount, region.id).then((seat) => seat ?? { url, known: false });
+      void comeIn(wayTo(relay), byAccount, silentRegionText(region.id));
     } else comeByNick(url);
   }
   /** Onto a server of one's own, which the page asks until the player gives it up. */
   function comeByNick(url: string): void {
     notice.tell(copy.connecting);
     try {
-      listenTo(services.connectByNick(url, travels.self().nick));
+      listenTo(services.connectByNick(url, travels.self(false).nick), false);
     } catch (error) {
       dropConnection('');
       notice.failure(error);
@@ -646,8 +652,9 @@ export function networkScreen(
     sync();
   }
   /** Listens to `next` as the screen's connection from now on. */
-  function listenTo(next: NetworkConnection): RelayVisit {
+  function listenTo(next: NetworkConnection, byAccount: boolean): RelayVisit {
     const started = relayVisit(next, {
+      byAccount,
       assets: services.assets,
       notice,
       regions,
@@ -661,9 +668,9 @@ export function networkScreen(
   /** Goes on with `next`, on which the player is in, in place of the connection the screen had: in the room they
    *  are in there, else in the lobby, which stays as it is but for what differs. `ask` asks for the room the player
    *  came for. */
-  function goOnWith(next: NetworkConnection, ask: (() => void) | null = null): void {
+  function goOnWith(next: NetworkConnection, byAccount: boolean, ask: (() => void) | null = null): void {
     closeConnection();
-    const now = listenTo(next);
+    const now = listenTo(next, byAccount);
     const view = next.client.room;
     letIn(now);
     if (view === null) {
@@ -708,29 +715,28 @@ export function networkScreen(
   // Nobody stays in the hall of an official relay after signing out, nor goes on to one. On the way there or into a
   // room it is mostly the session that ended.
   const stopFollowing = player.subscribe(() => {
-    if (player.current === null && travels.byAccount && room === null)
-      dropConnection(travels.underWay || wait.busy ? messages().account.errors.signedOut : '');
+    if (player.current === null && knownByAccount() && room === null)
+      dropConnection(travels.underWay !== null || wait.busy ? messages().account.errors.signedOut : '');
   });
   const left = takeRoomReturn();
   const place = left === null ? reloadedPlace() : null;
   if (left !== null) {
     entry.form.showServer(null);
     // Only a ranked game leaves its connection behind.
-    travels.byAccount = true;
-    goOnWith(left);
+    goOnWith(left, true);
     // What became of its link while the game went down and nobody listened.
     if (left.linkState !== null) observe({ kind: 'link', ...left.linkState });
   } else if (
     place !== null &&
     (place.byAccount ? player.name !== null : validNetworkNick(entry.form.nick.value.trim()))
   ) {
-    const { relay } = place;
-    travels.byAccount = place.byAccount;
+    const { relay, byAccount } = place;
     if (place.inRoom) greeting = messages().networkRanked.reloaded;
     entry.form.showServer(place.official ? null : relay);
     if (place.official)
       void comeIn(
-        wayIntoLobby(regions, async () => (await relayWithMySeat()) ?? { url: relay, known: true }),
+        wayIntoLobby(regions, async () => (await relayWithMySeat(byAccount)) ?? { url: relay, known: true }),
+        byAccount,
         copy.entry.noRegion,
       );
     else comeByNick(relay);

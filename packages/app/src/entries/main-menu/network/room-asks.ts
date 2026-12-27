@@ -48,6 +48,7 @@ interface Away {
 export function roomAsks(deps: RoomAsksDeps) {
   const { params, visit, regions, travels, wait, onWait, notice, rooms, arrive } = deps;
   const copy = messages().network;
+  const byAccount = (): boolean => visit()?.byAccount === true;
 
   /** Holds the lobby for what the player asked for, on this relay or on the way to the one of `away`. */
   function hold(away: Away | null): number {
@@ -71,7 +72,7 @@ export function roomAsks(deps: RoomAsksDeps) {
   /** Asks for the credentials at once, beside whatever else the way there has to wait for. */
   const awayTo = (region: RelayRegion): Away => ({
     region,
-    credentials: travels.credentialsFor(region.url),
+    credentials: travels.credentialsFor(region.url, byAccount()),
   });
 
   /**
@@ -119,7 +120,7 @@ export function roomAsks(deps: RoomAsksDeps) {
     const { region, credentials } = away;
     hold(away);
     notice.tell('');
-    const arrival = await travels.go(wayTo({ url: region.url, known: false, credentials }));
+    const arrival = await travels.go(wayTo({ url: region.url, known: false, credentials }), byAccount());
     if (arrival === null) return false;
     if (arrival.connection !== null) return arrive(arrival.connection, ask);
     letGo();
@@ -134,7 +135,7 @@ export function roomAsks(deps: RoomAsksDeps) {
   /** Tells a player in the lobby `text` of the game that waits for them, with the way `back` to it. */
   async function offerSeat(text: (seat: Seat) => string, back: string, on?: string): Promise<void> {
     const mine = wait.turn;
-    const seat = await ownSeat(regions, travels.self().account, on);
+    const seat = await ownSeat(regions, travels.self(byAccount()).account, on);
     if (seat !== null && wait.turn === mine) notice.tell(text(seat), wayBack(seat, back));
   }
   /** Says `why` the player's match keeps them out of another, with the way back to it, in the region `on`. */

@@ -7,6 +7,8 @@ import { relayLink } from './server/link.js';
 import type { MeasuredRegions, RelayRegion } from './server/region-pings.js';
 
 interface RelayVisitDeps {
+  /** The relay knows the player by their account, not by a nick. */
+  readonly byAccount: boolean;
   readonly assets: typeof roomAssets;
   readonly notice: ScreenNotice;
   readonly regions: MeasuredRegions;
@@ -19,7 +21,7 @@ interface RelayVisitDeps {
 
 /** The screen's connection to a relay with what goes along with it: its link, and the files of its room. */
 export function relayVisit(connection: NetworkConnection, deps: RelayVisitDeps) {
-  const { notice, regions } = deps;
+  const { byAccount, notice, regions } = deps;
   const { client } = connection;
   const mapRequest = relayMapRequest(client);
   const setup = rankedSetup({ client, onFailed: notice.failure });
@@ -37,6 +39,7 @@ export function relayVisit(connection: NetworkConnection, deps: RelayVisitDeps) 
   return {
     connection,
     client,
+    byAccount,
     /** The region of the relay, null on a server of one's own. */
     get region(): RelayRegion | null {
       return region();
