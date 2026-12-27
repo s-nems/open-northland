@@ -3,16 +3,23 @@ import { expect, it } from 'vitest';
 import { winWaitsForScript } from '../../src/campaign/ending.js';
 import { campaignFixture, madeCampaignFixture } from '../support/campaign.js';
 
-/** A script of one mission per list of opcodes. */
-const script = (...missions: string[][]): MissionScript =>
-  ({
-    missions: missions.map((opcodes) => ({ results: opcodes.map((opcode) => ({ opcode })) })),
-  }) as unknown as MissionScript;
+const WIN = { opcode: 'MissionWon' };
+const LOSE = { opcode: 'MissionFailed' };
+const EXIT = { opcode: 'Exit' };
+const activate = (missionIndex: number) => ({ opcode: 'ActivateMission', missionIndex });
 
-it('waits for the script to end a won map only where it does, and always in an original campaign', () => {
+/** A script of one mission per list of results. */
+const script = (...missions: { opcode: string }[][]): MissionScript =>
+  ({ missions: missions.map((results) => ({ results })) }) as unknown as MissionScript;
+
+it('waits for the script to end a won map only where the win leads to its end', () => {
   const made = madeCampaignFixture();
-  expect(winWaitsForScript(made, script(['MissionWon', 'ActivateMission'], ['Exit']))).toBe(true);
-  expect(winWaitsForScript(made, script(['MissionWon'], ['MissionFailed', 'Exit']))).toBe(false);
+  expect(winWaitsForScript(made, script([WIN, activate(1)], [activate(2), activate(0)], [EXIT]))).toBe(true);
+  // The exit stands ready, but a defeat alone switches it on.
+  expect(winWaitsForScript(made, script([WIN], [LOSE, activate(2)], [EXIT]))).toBe(false);
   expect(winWaitsForScript(made, undefined)).toBe(false);
+});
+
+it('always waits in an original campaign, whose scripts hand over themselves', () => {
   expect(winWaitsForScript(campaignFixture(), undefined)).toBe(true);
 });
