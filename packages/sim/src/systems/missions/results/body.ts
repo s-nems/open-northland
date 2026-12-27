@@ -16,7 +16,7 @@ import type { Entity, World } from '../../../ecs/world.js';
 import { ruledUnitPool } from '../../match/strength-rules.js';
 import { stageOf } from '../../readviews/index.js';
 import type { MissionPass } from '../pass.js';
-import { missionHumans } from '../targets.js';
+import { missionHumansInOwnBody } from '../targets.js';
 
 /**
  * Our line, not the original's: every living grown member of group `humanId` takes a life pool of
@@ -53,7 +53,7 @@ export function setScriptedHumansScale(pass: MissionPass, humanId: number, scale
  *  what they hit from now on, or no longer do. */
 export function setScriptedHumansFrostBlows(pass: MissionPass, humanId: number, active: boolean): void {
   const { world } = pass;
-  for (const e of missionHumans(world, humanId)) {
+  for (const e of missionHumansInOwnBody(world, humanId)) {
     if ((world.tryGet(e, Health)?.hitpoints ?? 0) > 0) setFrostBlows(world, e, active);
   }
 }
@@ -65,7 +65,7 @@ export function setScriptedHumansFrostBlows(pass: MissionPass, humanId: number, 
  */
 export function dressScriptedHumans(pass: MissionPass, humanId: number, palettes: readonly string[]): void {
   const { world } = pass;
-  for (const e of missionHumans(world, humanId)) {
+  for (const e of missionHumansInOwnBody(world, humanId)) {
     if ((world.tryGet(e, Health)?.hitpoints ?? 0) > 0) dress(world, e, palettes);
   }
 }
@@ -82,7 +82,7 @@ const within = (value: number, min: number, max: number): number => Math.min(Mat
 
 /** The members of group `humanId` a line may give a body of their own: living, and grown. */
 function bodiesOf(world: World, humanId: number): Entity[] {
-  return missionHumans(world, humanId).filter((e) => {
+  return missionHumansInOwnBody(world, humanId).filter((e) => {
     if ((world.tryGet(e, Health)?.hitpoints ?? 0) <= 0) return false;
     return world.has(e, Settler) && stageOf(world, e) === undefined;
   });

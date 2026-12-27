@@ -255,7 +255,7 @@ const RESULT_SAMPLES: Samples<MissionResultOp> = {
   SetHumansFrostBlows: { opcode: 'SetHumansFrostBlows', humanId: 7, active: true },
   SetHumansFightExperience: { opcode: 'SetHumansFightExperience', humanId: 7, fightPoints: 100 },
   TurnHumansIntoAnimals: { opcode: 'TurnHumansIntoAnimals', humanId: 7, tribe: 9 },
-  TurnAnimalsIntoHumans: { opcode: 'TurnAnimalsIntoHumans', objectId: 7 },
+  TurnAnimalsIntoHumans: { opcode: 'TurnAnimalsIntoHumans', humanId: 7 },
   SetCounter: { opcode: 'SetCounter', counter: 0, value: 3 },
   MovePlace: { opcode: 'MovePlace', place: 0, group: 7, groupKind: 'people' },
   AddToCounter: { opcode: 'AddToCounter', counter: 0, amount: -1 },

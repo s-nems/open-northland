@@ -3,7 +3,6 @@ import {
   type BehaviourRevert,
   Health,
   MissionBehaviour,
-  Person,
   setHouseBehaviour,
   setMissionBehaviour,
   TimedMissionBehaviour,
@@ -12,7 +11,7 @@ import { TICKS_PER_SECOND } from '../../../core/loop.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionResultOp } from '../script.js';
-import { missionHouses, missionHumans, ownedBy, peopleOfSeat, withinRange } from '../targets.js';
+import { everyPerson, missionHouses, missionHumans, ownedBy, peopleOfSeat, withinRange } from '../targets.js';
 
 /** The shift-count mask a 32-bit word imposes: the original uses only the index's low five bits,
  *  so an out-of-range index wraps rather than clearing the word. */
@@ -27,7 +26,7 @@ export function setHumansBehaviour(pass: MissionPass, id: number, mask: number, 
  *  it: the original applies the mask once and keeps no per-player copy. */
 export function setPlayerBehaviour(pass: MissionPass, player: number, mask: number, on: boolean): void {
   const { world } = pass;
-  for (const e of world.query(Person)) {
+  for (const e of everyPerson(world)) {
     if (ownedBy(world, e, player)) writeScriptBehaviour(world, e, mask, on);
   }
 }

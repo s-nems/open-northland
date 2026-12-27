@@ -7338,11 +7338,11 @@
                   }
                 },
                 {
-                  "objectId": 1,
+                  "humanId": 1,
                   "opcode": "TurnAnimalsIntoHumans"
                 },
                 {
-                  "objectId": 0,
+                  "humanId": 0,
                   "opcode": "TurnAnimalsIntoHumans"
                 }
               ],

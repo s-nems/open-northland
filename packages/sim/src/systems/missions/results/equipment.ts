@@ -21,7 +21,7 @@ import { wieldWeaponGoodInPlace } from '../../settlers/atomics/effects/goods/wea
 import { chanceHolds } from '../goals/counters.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionResultOp } from '../script.js';
-import { isLiving, missionHumans } from '../targets.js';
+import { isLiving, missionHumansInOwnBody } from '../targets.js';
 
 /** The slot a weapon swap writes, which a hero's class keeps fixed. */
 const WEAPON_SLOT: EquipCategory = 'weapon';
@@ -51,7 +51,7 @@ export function equipScriptedHumans(
     pass.reportFailed(index, op.opcode);
     return;
   }
-  for (const e of missionHumans(world, op.humanId)) {
+  for (const e of missionHumansInOwnBody(world, op.humanId)) {
     if (!isLiving(world, e) || !mayTake(world, ctx, e, good, category)) continue;
     const place =
       category === 'misc' ? (world.tryGet(e, Equipment)?.misc.indexOf(null) ?? FIRST_MISC_PLACE) : 0;
@@ -79,7 +79,7 @@ export function replaceScriptedWeapon(
     pass.reportFailed(index, op.opcode);
     return;
   }
-  for (const e of missionHumans(world, op.humanId))
+  for (const e of missionHumansInOwnBody(world, op.humanId))
     if (isLiving(world, e) && !glows(world, e) && mayChangeEquipSlot(world, e, WEAPON_SLOT))
       replaceWeapon(world, ctx, e, op.weapon, op.newWeapon);
 }

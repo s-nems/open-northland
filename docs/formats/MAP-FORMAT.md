@@ -801,10 +801,9 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
   `setDarkness`, `applyEffectInArea`, `applyEffectToPeople`, `setPeopleFrostBlows`, `playVideo`,
   `removeObjectType`, `revealAreaFor`, `limitSight`, `fixCamera`, `unfixCamera`, `buttonPressed`,
   `showButton`, `hideButton`, `lockButton`, `unlockButton`, `questionAnswered`, `askQuestion`,
-  `closeQuestion`, `sendAnimals` and `setAnimalsHoldPlace`, `transformPeople` (a species form runs
-  `TurnHumansIntoAnimals`; `ownForm` runs `TurnAnimalsIntoHumans` on the same `people` group) and
-  `setAreaMarkers` but for its `fireCircle` style, and `sendGroup` for one of ours where its
-  `destination` names a route.
+  `closeQuestion`, `sendAnimals`, `setAnimalsHoldPlace` and `transformPeople` stands for an original goal or
+  result (`groupPeopleInArea` for two), `setAreaMarkers` but for its `fireCircle` style, and `sendGroup`
+  for one of ours where its `destination` names a route.
   `CloseMap` has no kind (`RESULTS_NOT_RUN`).
 - A condition of any kind may carry `not: true` after its kind (`CONDITION_MODIFIERS`, `contract.json`
   `lines.conditionModifiers`): it holds where its kind's answer fails ("Rule semantics" 18). Lowering

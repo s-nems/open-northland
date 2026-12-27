@@ -176,6 +176,12 @@ export function createWorkSection(
     update(model): void {
       const copy = messages().hud;
       const panel = copy.settlerPanel;
+      const { workplace: post, workArea: area, buildRun: run } = model;
+      // A person in an animal's body has no row here.
+      setHidden(
+        root,
+        [post, area, run, model.home, model.vehicle, model.family].every((row) => row === null),
+      );
       title.update(
         model.family !== null ? panel.workAndFamily : model.home !== null ? panel.workAndHome : copy.work,
       );

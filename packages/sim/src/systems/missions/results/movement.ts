@@ -1,12 +1,5 @@
 import { MISSION_TELEPORT_HUMANS } from '@open-northland/data';
-import {
-  Person,
-  Position,
-  Resting,
-  Settler,
-  VehicleRouteDriven,
-  VehicleRouteMarch,
-} from '../../../components/index.js';
+import { Position, Resting, VehicleRouteDriven, VehicleRouteMarch } from '../../../components/index.js';
 import type { Entity } from '../../../ecs/world.js';
 import { type HalfCellNode, hexagonRing, hexDistance, nodeOfPosition } from '../../../nav/halfcell.js';
 import { dynamicBlockOverlay } from '../../footprint/index.js';
@@ -20,7 +13,14 @@ import { startVehicleRouteMarch } from '../../vehicles/route-march.js';
 import { holdGroupPlaces, leashGroup } from '../../wildlife/scripted-range.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionResultOp } from '../script.js';
-import { missionAnimals, missionHumans, missionVehicles, ownedBy, withinRange } from '../targets.js';
+import {
+  everyPerson,
+  missionAnimals,
+  missionHumans,
+  missionVehicles,
+  ownedBy,
+  withinRange,
+} from '../targets.js';
 import { teleportVehiclesInArea } from './vehicles.js';
 
 /** Whether the map has ground at `point`. A teleport writes a position outright, so a line naming a
@@ -130,12 +130,12 @@ export function moveUnitsInArea(
   const { world } = pass;
   // A human a vehicle carries has no position and is never seen here, as the original skips it;
   // standing inside a building is treated the same way.
-  const crowd = world
-    .canonicalQuery(Person, Position)
+  const crowd = [...everyPerson(world)]
     .filter(
       (e) =>
         !world.has(e, Resting) && ownedBy(world, e, op.player) && withinRange(world, e, op.point, op.range),
-    );
+    )
+    .sort((a, b) => a - b);
   teleportCrowd(world, pass.ctx, crowd.slice(0, MISSION_TELEPORT_HUMANS), destination);
   teleportVehiclesInArea(pass, op.player, op.point, op.range, destination);
 }
@@ -147,9 +147,9 @@ export function moveUnitsInArea(
  */
 export function stopPlayerHumans(pass: MissionPass, player: number): void {
   const { world } = pass;
-  for (const e of [...world.query(Person, Settler, Position)]) {
-    if (!ownedBy(world, e, player) || !isTravelling(world, e)) continue;
-    const at = world.get(e, Position);
+  for (const e of [...everyPerson(world)]) {
+    const at = world.tryGet(e, Position);
+    if (at === undefined || !ownedBy(world, e, player) || !isTravelling(world, e)) continue;
     const here = nodeOfPosition(at.x, at.y);
     sendUnit(world, pass.ctx, e, here.hx, here.hy);
   }

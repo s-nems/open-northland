@@ -19,12 +19,12 @@ import {
 } from '../../../components/index.js';
 import { ONE } from '../../../core/fixed.js';
 import type { Entity, World } from '../../../ecs/world.js';
-import { ownedBuildings, ownedSettlers } from '../../ai-shared/seat-roster.js';
+import { ownedBuildings } from '../../ai-shared/seat-roster.js';
 import { isMinor } from '../../family/households.js';
 import { isSoldier, playedClass, stageOf } from '../../readviews/index.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionGoalOp } from '../script.js';
-import { someMissionMember } from '../targets.js';
+import { peopleOnSeat, someMissionMember } from '../targets.js';
 import { countReaches } from './count.js';
 
 /** Who a counting line names: a trade, and the weapon good a soldier holds, the stage of life a civilian
@@ -159,7 +159,7 @@ export function humanJobHolds(
 /** A count needs no array: these goals run over the player's people every pass, off his roster. */
 function countPlayerHumans(world: World, player: number, keep: (e: Entity) => boolean): number {
   let count = 0;
-  for (const e of ownedSettlers(world, player)) {
+  for (const e of peopleOnSeat(world, player)) {
     if (world.has(e, Settler) && keep(e)) count++;
   }
   return count;
@@ -167,7 +167,7 @@ function countPlayerHumans(world: World, player: number, keep: (e: Entity) => bo
 
 function playerHumans(world: World, player: number, keep: (e: Entity) => boolean): Entity[] {
   const out: Entity[] = [];
-  for (const e of ownedSettlers(world, player)) {
+  for (const e of peopleOnSeat(world, player)) {
     if (world.has(e, Settler) && keep(e)) out.push(e);
   }
   return out;

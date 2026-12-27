@@ -6,7 +6,6 @@ import {
   Health,
   isIndestructible,
   ownerOf,
-  Person,
   Position,
 } from '../../../components/index.js';
 import { assertNever } from '../../../core/brand.js';
@@ -19,7 +18,14 @@ import { woundBearer } from '../../equipment/index.js';
 import { blessedHitpointCeiling } from '../../lifecycle/temple/index.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionResultOp } from '../script.js';
-import { missionHumans, missionIdOf, missionPoint, peopleOfSeat, withinRange } from '../targets.js';
+import {
+  everyPerson,
+  missionHumans,
+  missionIdOf,
+  missionPoint,
+  peopleOfSeat,
+  withinRange,
+} from '../targets.js';
 import { hitpointsOf } from './hitpoints.js';
 
 /** How many houses one damage line may hit, whatever it addresses (reading: the original fills a
@@ -31,9 +37,9 @@ const HOUSE_DAMAGE_CAP = 100;
  *  kept rather than trimmed back). */
 export function healHumansInArea(pass: MissionPass, point: HalfCellNode, range: number): void {
   const { world } = pass;
-  for (const e of world.query(Person, Health, Position)) {
-    const health = world.get(e, Health);
-    if (health.hitpoints >= health.max) continue; // mut-on-change: a full or temple-blessed human is untouched
+  for (const e of everyPerson(world)) {
+    const health = world.tryGet(e, Health);
+    if (health === undefined || health.hitpoints >= health.max) continue; // mut-on-change: a full or temple-blessed human is untouched
     if (health.hitpoints <= 0) continue; // dead since this pass, the reaper's to take
     if (!withinRange(world, e, point, range)) continue;
     world.mut(e, Health).hitpoints = health.max;

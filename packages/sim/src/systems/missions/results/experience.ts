@@ -6,7 +6,7 @@ import {
 } from '../../progression/experience.js';
 import { isHeroJob } from '../../readviews/index.js';
 import type { MissionPass } from '../pass.js';
-import { missionHumans } from '../targets.js';
+import { missionHumansInOwnBody } from '../targets.js';
 
 /**
  * Our line, not the original's: every living member of group `humanId` holds `fightPoints` points of
@@ -21,7 +21,7 @@ export function setScriptedHumansFightExperience(
 ): void {
   const { world, ctx } = pass;
   const units = fightUnitsOfPoints(Math.min(Math.max(fightPoints, 0), FIGHT_EXPERIENCE_FULL));
-  for (const e of missionHumans(world, humanId)) {
+  for (const e of missionHumansInOwnBody(world, humanId)) {
     if ((world.tryGet(e, Health)?.hitpoints ?? 0) <= 0) continue;
     const progress = world.tryGet(e, SettlerProgress);
     const job = world.tryGet(e, Settler)?.jobType;

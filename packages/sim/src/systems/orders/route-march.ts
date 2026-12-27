@@ -19,7 +19,7 @@ import type { DeepReadonly, Entity, World } from '../../ecs/world.js';
 import { hexDistance } from '../../nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import type { System, SystemContext } from '../context.js';
-import { isFighter } from '../readviews/index.js';
+import { isBattleFighter } from '../readviews/index.js';
 import { entityNode } from '../spatial/nodes.js';
 import { atomicBlocksOrder } from './guards.js';
 import { breaksForMeal, startMealBreak } from './meal-break.js';
@@ -207,7 +207,7 @@ function passPoint(world: World, ctx: SystemContext, e: Entity, march: March, he
  *  drops every standing order. A refused walk counts as one that found no way. */
 function orderLeg(world: World, ctx: SystemContext, e: Entity, march: March, here: NodeId): void {
   const goal = legGoal(march);
-  const attackMove = !march.peaceful && isFighter(world, ctx.content, e);
+  const attackMove = !march.peaceful && isBattleFighter(world, ctx.content, e);
   const taken = sendUnit(world, ctx, e, goal.hx, goal.hy, { attackMove });
   world.add(e, RouteMarch, {
     points: march.points.map(({ hx, hy }) => ({ hx, hy })),

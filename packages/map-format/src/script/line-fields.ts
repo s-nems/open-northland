@@ -465,7 +465,7 @@ export const OWN_RESULT_FIELDS = {
     { field: 'people', value: 'people', into: 'humanId' },
     { field: 'form', value: 'speciesForm', into: 'tribe' },
   ],
-  TurnAnimalsIntoHumans: [{ field: 'people', value: 'people', into: 'objectId' }],
+  TurnAnimalsIntoHumans: [{ field: 'people', value: 'people', into: 'humanId' }],
   SetCounter: [COUNTER, { field: 'value', value: 'counterValue', into: 'value' }],
   AddToCounter: [COUNTER, { field: 'amount', value: 'counterValue', into: 'amount' }],
   MovePlace: [

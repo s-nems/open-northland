@@ -23,7 +23,7 @@ import { standingPostGrid, unitWalkBlocks } from '../../movement/collision/stand
 import { formationSlotGroups, type Occupancy } from '../../orders/formation-slots.js';
 import { sendUnit } from '../../orders/movement.js';
 import { sameRoute, startRouteMarch } from '../../orders/route-march.js';
-import { isFighter } from '../../readviews/index.js';
+import { isBattleFighter } from '../../readviews/index.js';
 import { detachBeforeOrder, landingOf } from '../../vehicles/crew.js';
 import { stopVehicle } from '../../vehicles/movement.js';
 import type { MissionPass } from '../pass.js';
@@ -72,7 +72,7 @@ export function sendScriptedHumans(
   const peaceful = op.peaceful === true;
   const humans = walkersOf(pass, op.humanId, point);
   if (terrain === undefined || humans.length === 0) return;
-  const fighter = (e: Entity): boolean => isFighter(world, ctx.content, e);
+  const fighter = (e: Entity): boolean => isBattleFighter(world, ctx.content, e);
   const attacks = (e: Entity): boolean => !peaceful && fighter(e);
   const military = humans.some(fighter);
   pass.walkGoals ??= new Set();
@@ -169,7 +169,7 @@ export function sendScriptedHumansAlongRoute(
       startRouteMarch(world, e, { points, atEnd, peaceful, stand, next: points.length - 1 });
   }
   if (movers.length === 0) return;
-  const military = movers.some((e) => isFighter(world, ctx.content, e));
+  const military = movers.some((e) => isBattleFighter(world, ctx.content, e));
   const places = formationPlaces(pass, terrain, movers, end, military, peaceful, held);
   for (const e of movers) {
     const stand = places.get(e) ?? end;

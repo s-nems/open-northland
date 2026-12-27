@@ -285,9 +285,8 @@ export interface OwnResultArgs {
     readonly tribe: MissionNameRef;
     readonly monster?: boolean;
   };
-  /** Return every living member of animal group `objectId` that is a person in animal form to its own
-   *  body; ordinary animals are left alone. */
-  readonly TurnAnimalsIntoHumans: { readonly objectId: number };
+  /** Return every living member of group `humanId` that stands in another body to his own. */
+  readonly TurnAnimalsIntoHumans: { readonly humanId: number };
   readonly SetCounter: { readonly counter: number; readonly value: number };
   /** Without `operation` the amount is added, as the line did before it had one. */
   readonly AddToCounter: {
@@ -513,76 +512,6 @@ export type ScriptMusic =
   | { readonly kind: 'listed' }
   | { readonly kind: 'piece'; readonly music: MapMusic }
   | { readonly kind: 'recording'; readonly recording: number };
-export const OWN_GOAL_NAMES = [
-  'False',
-  'CounterIs',
-  'Chance',
-  'HumansHealthAtMost',
-  'VehiclesHealthAtMost',
-  'HousesHealthAtMost',
-  'HumansCarryEquipment',
-  'DefenceDied',
-  'PlayerHouseSeen',
-  'FindHousesByPlayersMM',
-  'ButtonPressed',
-  'QuestionAnswered',
-] as const satisfies readonly (keyof OwnGoalArgs)[];
-export const OWN_RESULT_NAMES = [
-  'EquipHumans',
-  'SetHumansHitpoints',
-  'SetHumansScale',
-  'SetHumansFrostBlows',
-  'SetHumansFightExperience',
-  'TurnHumansIntoAnimals',
-  'TurnAnimalsIntoHumans',
-  'SetCounter',
-  'AddToCounter',
-  'MovePlace',
-  'ShowInfoCounter',
-  'ActivateRandomMissions',
-  'RunMissionResults',
-  'ShowInfoCountdown',
-  'ShowNotice',
-  'DamageHumansInArea',
-  'HealHumansInAreaBy',
-  'DamageHumans',
-  'KillHumans',
-  'DressHumans',
-  'HealHumans',
-  'SetHumansBehaviourInArea',
-  'RepairHouses',
-  'SetHousesHitpoints',
-  'SetVehiclesHitpoints',
-  'AddFishInArea',
-  'RemoveFishInArea',
-  'RemoveLandscapeTypeInArea',
-  'HighlightControl',
-  'HighlightBuilding',
-  'ClearHighlights',
-  'HighlightHumans',
-  'PlayMusic',
-  'ReplaceHumansWeapon',
-  'SetPlayerLootless',
-  'SetDarkness',
-  'ApplyEffectInArea',
-  'ApplyEffectToHumans',
-  'PlayVideo',
-  'ExploreAreaFor',
-  'LimitSight',
-  'ShowButton',
-  'HideButton',
-  'LockButton',
-  'UnlockButton',
-  'AskQuestion',
-  'CloseQuestion',
-  'FixCameraPosition',
-  'UnfixCameraPosition',
-  'SendAnimals',
-  'SetAnimalsHoldPlace',
-  'SetMapAreaMarkerFire',
-  'SendHumanAlongRoute',
-  'SendVehicleAlongRoute',
-] as const satisfies readonly (keyof OwnResultArgs)[];
 
 /** Parameters of our own on the original's casualty goals: with `sinceActivation` a goal counts only
  *  what its tally gained since its mission was last switched on. */

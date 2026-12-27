@@ -38,7 +38,7 @@ import {
   turnScriptedAnimalsIntoHumans,
   turnScriptedHumansIntoAnimals,
 } from '../../../../src/systems/missions/results/shapeshift.js';
-import { missionAnimals, missionGroupGone } from '../../../../src/systems/missions/targets.js';
+import { missionAnimals, missionGroupGone, missionHumans } from '../../../../src/systems/missions/targets.js';
 import { animalHitpoints, MILITARY_MODE } from '../../../../src/systems/readviews/index.js';
 import { entityNode } from '../../../../src/systems/spatial/nodes.js';
 import { armedContent, armSoldier } from '../../../fixtures/content/armed.js';
@@ -170,7 +170,8 @@ describe('turning people into animals by script', () => {
 
     // Mission groups: the human group still lives through the animal form and the animal group holds it.
     expect(missionGroupGone(sim.world, 'human', ACTOR)).toBe(false);
-    expect(missionAnimals(sim.world, ACTOR)).toEqual([adult]);
+    expect(missionHumans(sim.world, ACTOR)).toContain(adult);
+    expect(missionAnimals(sim.world, ACTOR)).toEqual([]);
 
     // A second forward line skips the already transformed entity; the reverse line restores the person.
     turnScriptedHumansIntoAnimals(passOf(sim), {
@@ -179,7 +180,7 @@ describe('turning people into animals by script', () => {
       tribe: WOLF,
     });
     expect(isAnimalForm(sim.world, adult)).toBe(true);
-    turnScriptedAnimalsIntoHumans(passOf(sim), { opcode: 'TurnAnimalsIntoHumans', objectId: ACTOR });
+    turnScriptedAnimalsIntoHumans(passOf(sim), { opcode: 'TurnAnimalsIntoHumans', humanId: ACTOR });
     expect(sim.world.has(adult, Person)).toBe(true);
     expect(sim.world.has(adult, AnimalForm)).toBe(false);
     expect(sim.world.has(adult, StashedPerson)).toBe(false);
@@ -259,9 +260,10 @@ describe('turning people into animals by script', () => {
     expect(sim.world.get(adult, Monster).species).toBe(1);
     expect(sim.world.has(adult, Person)).toBe(true);
     expect(sim.world.get(adult, Settler)).toEqual({ tribe: 16, jobType: null });
-    expect(missionAnimals(sim.world, ACTOR)).toEqual([adult]);
+    expect(missionHumans(sim.world, ACTOR)).toContain(adult);
+    expect(missionAnimals(sim.world, ACTOR)).toEqual([]);
     expect(missionGroupGone(sim.world, 'human', ACTOR)).toBe(false);
-    turnScriptedAnimalsIntoHumans(passOf(sim), { opcode: 'TurnAnimalsIntoHumans', objectId: ACTOR });
+    turnScriptedAnimalsIntoHumans(passOf(sim), { opcode: 'TurnAnimalsIntoHumans', humanId: ACTOR });
     expect(sim.world.has(adult, AnimalForm)).toBe(false);
     expect(sim.world.has(adult, Monster)).toBe(false);
     expect(sim.world.has(adult, Person)).toBe(true);
@@ -276,7 +278,7 @@ describe('turning people into animals by script', () => {
     sim.run(1);
     const [only] = sim.world.query(Settler);
     if (only === undefined) throw new Error('unplaced');
-    turnScriptedAnimalsIntoHumans(passOf(sim), { opcode: 'TurnAnimalsIntoHumans', objectId: ACTOR });
+    turnScriptedAnimalsIntoHumans(passOf(sim), { opcode: 'TurnAnimalsIntoHumans', humanId: ACTOR });
     expect(sim.world.has(only, Person)).toBe(true);
     expect(isAnimalForm(sim.world, only)).toBe(false);
   });
@@ -409,7 +411,7 @@ describe('turning people into animals by script', () => {
         checking: new Set(),
         halted: false,
       },
-      { opcode: 'TurnAnimalsIntoHumans', objectId: ACTOR },
+      { opcode: 'TurnAnimalsIntoHumans', humanId: ACTOR },
     );
     expect(copy.world.has(adult, Person)).toBe(true);
     expect(copy.world.get(adult, Equipment).weapon?.goodType).toBe(SWORD);

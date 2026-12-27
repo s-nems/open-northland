@@ -1,4 +1,3 @@
-import { isAnimalForm } from '../../../components/index.js';
 import {
   mayTurnIntoAnimal,
   mayTurnIntoPerson,
@@ -7,7 +6,7 @@ import {
 } from '../../settlers/shapeshift.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionResultOp } from '../script.js';
-import { isLiving, missionAnimals, missionHumans } from '../targets.js';
+import { isLiving, missionHumans } from '../targets.js';
 
 /** Turn every living adult person of group `humanId` into an animal, or with `monster` a monster, of
  *  `species`; one already transformed, too young, indoors or in a vehicle is skipped. */
@@ -22,15 +21,14 @@ export function turnScriptedHumansIntoAnimals(
   }
 }
 
-/** Return every living member of animal group `objectId` that is a person in animal form; ordinary
- *  animals are ignored. */
+/** Return every living member of group `humanId` that stands in another body to his own. */
 export function turnScriptedAnimalsIntoHumans(
   pass: MissionPass,
   op: Extract<MissionResultOp, { opcode: 'TurnAnimalsIntoHumans' }>,
 ): void {
   const { world, ctx } = pass;
-  for (const e of missionAnimals(world, op.objectId)) {
-    if (!isAnimalForm(world, e) || !mayTurnIntoPerson(world, e)) continue;
+  for (const e of missionHumans(world, op.humanId)) {
+    if (!mayTurnIntoPerson(world, e)) continue;
     turnAnimalIntoPerson(world, ctx, e);
   }
 }

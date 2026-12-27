@@ -96,7 +96,7 @@ export const druidBearScene: SceneDefinition = {
         active: true,
         visible: false,
         goals: [{ opcode: 'TimeGone', seconds: RETURN_AT_SECONDS }],
-        results: [{ opcode: 'TurnAnimalsIntoHumans', objectId: RETURNING }],
+        results: [{ opcode: 'TurnAnimalsIntoHumans', humanId: RETURNING }],
       },
     ],
   },

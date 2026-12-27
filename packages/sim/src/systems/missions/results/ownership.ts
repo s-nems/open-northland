@@ -1,16 +1,13 @@
 import {
-  AnimalForm,
   AttackOrder,
   BuildMode,
   Engagement,
   Evicted,
   GraduateWait,
   isValidPlayer,
-  isWildlife,
   NoRegeneration,
   Owner,
   ownerOf,
-  Person,
   Position,
   Residence,
   Rider,
@@ -31,14 +28,21 @@ import { leaveFamily } from '../../family/widowhood.js';
 import { cutAnimalBindings } from '../../livestock/capture.js';
 import { resizeUnitPoolForOwner } from '../../match/strength-rules.js';
 import { anchorAtFeet } from '../../orders/combat.js';
-import { isFighter, MILITARY_MODE } from '../../readviews/index.js';
+import { isBattleFighter, MILITARY_MODE } from '../../readviews/index.js';
 import { callOffCoinDrill } from '../../settlers/drives/coin-drill-coins.js';
 import { releaseTowerPost } from '../../settlers/drives/tower-post.js';
 import { relinkSignpost } from '../../signposts/index.js';
 import { releaseTradeShip } from '../../vehicles/hauling-cart.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionResultOp } from '../script.js';
-import { missionHouses, missionHumans, ownedBy, ownedInRange, withinRange } from '../targets.js';
+import {
+  isMissionHuman,
+  missionHouses,
+  missionHumans,
+  ownedBy,
+  ownedInRange,
+  withinRange,
+} from '../targets.js';
 import { noteHandedHouses } from './handed-houses.js';
 import { type Handed, withOwners } from './seat-tribes.js';
 import { detachScriptedRider } from './vehicles.js';
@@ -94,7 +98,7 @@ export function handAreaToPlayer(
   if (!isValidPlayer(op.player) || !isValidPlayer(op.otherPlayer)) return [];
   const handed = withOwners(pass.world, ownedInRange(pass.world, op.player, op.point, op.range));
   for (const { entity: e } of handed) {
-    if (pass.world.has(e, Person)) cutLoose(pass, e);
+    if (isMissionHuman(pass.world, e)) cutLoose(pass, e);
     restamp(pass, e, op.otherPlayer);
   }
   leaveForeignVehicles(pass, handed);
@@ -128,8 +132,7 @@ export function handAnimalsToPlayer(
     .canonicalQuery(Settler, Position)
     .filter(
       (e) =>
-        !world.has(e, Person) &&
-        !world.has(e, AnimalForm) &&
+        !isMissionHuman(world, e) &&
         world.get(e, Settler).tribe === op.tribe &&
         ownedBy(world, e, op.player) &&
         withinRange(world, e, op.point, op.range),
@@ -148,8 +151,8 @@ function restamp(pass: MissionPass, e: Entity, player: number): void {
   stampOwner(world, e, player);
   if (ownerOf(world, e) !== player) return;
   resizeUnitPoolForOwner(world, e, previous);
-  if (isWildlife(world, e)) cutAnimalBindings(world, ctx, e);
-  if (!world.has(e, Person) || !isFighter(world, ctx.content, e)) return;
+  if (world.has(e, Settler) && !isMissionHuman(world, e)) cutAnimalBindings(world, ctx, e);
+  if (!isMissionHuman(world, e) || !isBattleFighter(world, ctx.content, e)) return;
   world.remove(e, Engagement);
   world.remove(e, AttackOrder);
   world.remove(e, NoRegeneration);

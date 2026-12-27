@@ -1,10 +1,9 @@
-import { Person, Position } from '../../../components/index.js';
 import type { HalfCellNode } from '../../../nav/halfcell.js';
 import { removeBuildingSilently } from '../../lifecycle/cleanup.js';
 import { removeSettlerSilently } from '../../lifecycle/death.js';
 import { releaseFromHerd } from '../../livestock/herd.js';
 import type { MissionPass } from '../pass.js';
-import { missionAnimals, missionHouses, missionHumans, withinRange } from '../targets.js';
+import { everyPerson, missionAnimals, missionHouses, missionHumans, withinRange } from '../targets.js';
 
 /** Take every entity stamped with the line's object id off the board, without killing it - see
  *  `PlayerTally` for what a script removal deliberately does not count. */
@@ -24,7 +23,7 @@ export function removeHumansNearPoint(pass: MissionPass, point: HalfCellNode, ra
   const { world } = pass;
   // Snapshot, not a sorted list: every match goes, so no order can pick a winner - but the loop
   // destroys what it is walking.
-  for (const e of [...world.query(Person, Position)]) {
+  for (const e of [...everyPerson(world)]) {
     if (withinRange(world, e, point, range)) removeSettlerSilently(world, e);
   }
 }

@@ -14,7 +14,7 @@ import {
   Rider,
   Vehicle,
 } from '../../components/index.js';
-import type { Component, Entity, World } from '../../ecs/world.js';
+import type { Entity, World } from '../../ecs/world.js';
 import { type HalfCellNode, hexDistance, nodeOfPosition } from '../../nav/halfcell.js';
 import { ownedSettlers } from '../ai-shared/seat-roster.js';
 import { vehicleStandNode } from '../footprint/index.js';
@@ -34,24 +34,41 @@ export function entityPoint(world: World, e: Entity): HalfCellNode | undefined {
  */
 export type MissionKind = 'human' | 'vehicle' | 'house' | 'animal';
 
+/** An animal, but not a person a script gave an animal's body: he stays a member of his people's group. */
 export function isMissionAnimal(world: World, e: Entity): boolean {
-  return isWildlife(world, e) || world.has(e, AnimalForm);
+  return isWildlife(world, e) && !world.has(e, AnimalForm);
 }
+
+/** A person, in his own body or in one a script gave him. */
+export function isMissionHuman(world: World, e: Entity): boolean {
+  return world.has(e, Person) || world.has(e, AnimalForm);
+}
+
+/** Every person, in no particular order, those in an animal's body last. */
+export function* everyPerson(world: World): Generator<Entity> {
+  yield* world.query(Person);
+  for (const e of world.query(AnimalForm)) if (!world.has(e, Person)) yield e;
+}
+
+/** The people of a seat, those in an animal's body included, ascending by entity id. */
+export function peopleOnSeat(world: World, player: number): readonly Entity[] {
+  const own = ownedSettlers(world, player);
+  const forms: Entity[] = [];
+  for (const e of world.query(AnimalForm, Owner)) {
+    if (!world.has(e, Person) && world.get(e, Owner).player === player) forms.push(e);
+  }
+  return forms.length === 0 ? own : [...own, ...forms].sort(byId);
+}
+
+const byId = (a: Entity, b: Entity): number => a - b;
 
 /** Whether `e` is a unit of `kind`. */
 const IS_KIND: Readonly<Record<MissionKind, (world: World, e: Entity) => boolean>> = {
-  human: (world, e) => world.has(e, Person) && !world.has(e, AnimalForm),
+  human: isMissionHuman,
   vehicle: (world, e) => world.has(e, Vehicle),
   house: (world, e) => world.has(e, Building),
   animal: isMissionAnimal,
 };
-/** The store every untagged human or house is walked from; an untagged vehicle or animal has its own
- *  list. */
-const KIND_STORES: Readonly<Record<Exclude<MissionKind, 'vehicle' | 'animal'>, Component<unknown>>> = {
-  human: Person,
-  house: Building,
-};
-
 /** The mission object id `e` carries: {@link UNTAGGED_GROUP_NUMBER} for a unit never given one, which
  *  carries no component. */
 export function missionIdOf(world: World, e: Entity): number {
@@ -72,7 +89,8 @@ export function missionMembers(world: World, kind: MissionKind, id: number): Ent
   if (kind === 'vehicle') return [...vehicleIndex(world).withMissionId(id)];
   if (id !== UNTAGGED_GROUP_NUMBER) return missionObjects(world, id).filter((e) => IS_KIND[kind](world, e));
   if (kind === 'animal') return [...untaggedAnimals(world)];
-  return world.canonicalQuery(KIND_STORES[kind]).filter((e) => untagged(world, e));
+  if (kind === 'house') return world.canonicalQuery(Building).filter((e) => untagged(world, e));
+  return [...everyPerson(world)].filter((e) => untagged(world, e)).sort(byId);
 }
 
 /**
@@ -91,21 +109,14 @@ export function someMissionMember(
     return false;
   }
   if (kind === 'animal') return untaggedAnimals(world).some(test);
-  for (const e of world.query(KIND_STORES[kind])) if (untagged(world, e) && test(e)) return true;
+  const walked = kind === 'house' ? world.query(Building) : everyPerson(world);
+  for (const e of walked) if (untagged(world, e) && test(e)) return true;
   return false;
 }
 
 /** Whether no unit of `kind` carries the id. Id 0 stops at the first untagged unit, which nearly every
  *  map has at once. */
 export function missionGroupGone(world: World, kind: MissionKind, id: number): boolean {
-  // A person in a scripted animal body still lives: its human group is not gone while any living
-  // animal-form member carries the same id (including the untagged group 0).
-  if (
-    kind === 'human' &&
-    someMissionMember(world, 'animal', id, (e) => world.has(e, AnimalForm) && isLiving(world, e))
-  ) {
-    return false;
-  }
   return !someMissionMember(world, kind, id, () => true);
 }
 
@@ -117,6 +128,12 @@ export function isLiving(world: World, e: Entity): boolean {
 
 export function missionHumans(world: World, id: number): Entity[] {
   return missionMembers(world, 'human', id);
+}
+
+/** The members of a people's group in their own bodies, for a line that changes a person's body, clothes,
+ *  gear or skill: what one in another body has of these waits for his return. */
+export function missionHumansInOwnBody(world: World, id: number): Entity[] {
+  return missionHumans(world, id).filter((e) => !world.has(e, AnimalForm));
 }
 
 const EVERY_SEAT: readonly number[] = Array.from({ length: MAX_PLAYERS }, (_, seat) => seat);
@@ -131,8 +148,10 @@ export function seatsOfLine(player: number): readonly number[] {
 /** The people a line names by `player`: a seat's off its roster, every seat's for
  *  {@link NAMED_SEAT_PLAYER} or the ownerless off the person store, ascending by id either way. */
 export function peopleOfSeat(world: World, player: number): readonly Entity[] {
-  if (isValidPlayer(player)) return ownedSettlers(world, player);
-  const people = [...world.canonicalQuery(Person, Health, Position)];
+  if (isValidPlayer(player)) return peopleOnSeat(world, player);
+  const people = [...everyPerson(world)]
+    .filter((e) => world.has(e, Health) && world.has(e, Position))
+    .sort(byId);
   return player === NAMED_SEAT_PLAYER ? people : people.filter((e) => ownedBy(world, e, player));
 }
 
@@ -201,7 +220,7 @@ export function groupPoint(world: World, kind: MissionKind, id: number): HalfCel
 /** Where a mission goal finds `e`: a human aboard counts where its carrier stands, as the original's
  *  human position, commander included; anything else only where it stands itself. */
 export function missionPoint(world: World, e: Entity): HalfCellNode | undefined {
-  return world.has(e, Person) ? carriedPoint(world, e) : entityPoint(world, e);
+  return isMissionHuman(world, e) ? carriedPoint(world, e) : entityPoint(world, e);
 }
 
 /** Everything `player` owns within `range` map points of `point`, ascending by entity id. Original
@@ -230,9 +249,9 @@ export function ownedBy(world: World, e: Entity, player: number): boolean {
 /** The people {@link ownedBy} `player`: a known slot's off its owner roster, the wild slot's by a walk
  *  over the ownerless. */
 export function peopleOwnedBy(world: World, player: number): Iterable<Entity> {
-  return isValidPlayer(player) ? ownedSettlers(world, player) : ownerlessPeople(world);
+  return isValidPlayer(player) ? peopleOnSeat(world, player) : ownerlessPeople(world);
 }
 
 function* ownerlessPeople(world: World): Generator<Entity> {
-  for (const e of world.query(Person)) if (!world.has(e, Owner)) yield e;
+  for (const e of everyPerson(world)) if (!world.has(e, Owner)) yield e;
 }

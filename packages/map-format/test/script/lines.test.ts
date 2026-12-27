@@ -84,7 +84,7 @@ describe('lowering a typed line', () => {
     ).toMatchObject({ opcode: 'TurnHumansIntoAnimals', tribe: { ref: 'name', name: 'wolves' } });
     expect(lowerResult(scope, { kind: 'transformPeople', people: 'gp1', form: 'ownForm' }, 'line')).toEqual({
       opcode: 'TurnAnimalsIntoHumans',
-      objectId: 1,
+      humanId: 1,
     });
   });
 });

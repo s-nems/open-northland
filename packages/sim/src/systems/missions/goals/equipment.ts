@@ -1,4 +1,4 @@
-import { Equipment } from '../../../components/index.js';
+import { Equipment, StashedPerson } from '../../../components/index.js';
 import { contentIndex } from '../../../core/content-index.js';
 import type { Entity } from '../../../ecs/world.js';
 import type { MissionPass } from '../pass.js';
@@ -18,7 +18,8 @@ export function groupCarriesEquipment(pass: MissionPass, op: CarryGoal): boolean
   const category = contentIndex(pass.ctx.content).goods.get(op.good)?.equip?.category;
   if (category === undefined) return false;
   const carries = (e: Entity): boolean => {
-    const equipment = world.tryGet(e, Equipment);
+    // What a person in another body carries waits with him.
+    const equipment = world.tryGet(e, StashedPerson)?.equipment ?? world.tryGet(e, Equipment);
     if (equipment === undefined) return false;
     if (category === 'misc') return equipment.misc.some((slot) => slot?.goodType === op.good);
     return equipment[category]?.goodType === op.good;
