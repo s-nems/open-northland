@@ -1,5 +1,5 @@
 import type { OnlinePlayers } from '@open-northland/data';
-import { type Body, jsonBody } from '../catalog/snapshot.js';
+import { type Body, jsonBody } from '../http/response.js';
 import { errorMessage, type Log } from '../log.js';
 import { readCappedBody } from '../upstream/body.js';
 import { discardBody, type Fetch, requestUpstream } from '../upstream/request.js';

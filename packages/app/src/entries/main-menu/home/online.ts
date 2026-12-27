@@ -1,5 +1,5 @@
-import { API_PARAM, apiBaseUrl, automationWithoutServer } from '@open-northland/content/map-source/api';
 import { validateOnlinePlayers } from '@open-northland/data';
+import { API_PARAM, apiBaseUrl, automationWithoutServer } from '@open-northland/platform/api-address';
 import { browserEnv, fetchValidated, type MenuSourceEnv } from '../news/source.js';
 
 /** The server counts at most every 30 seconds; a menu left open asks at half that pace. */
