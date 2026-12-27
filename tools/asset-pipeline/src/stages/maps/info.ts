@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import type { MapInfo, MapProvenance } from '@open-northland/data';
 import { cifBytesToSections, extractMapInfo, type SourceRef } from '@open-northland/formats/ini';
-import { excludeStringTableCopies, MAP_CIF_FILE, mapIdFromPath } from '@open-northland/map-import';
+import { excludeNestedCopies, MAP_CIF_FILE, mapIdFromPath } from '@open-northland/map-import';
 import { errorMessage } from '../../errors.js';
 import { reportMissing } from '../../report.js';
 import { collectSourceFilesNamed, type SourceRoots } from '../../roots.js';
@@ -28,7 +28,7 @@ export function mapCifToInfo(
  * `playerdata`/`MissionData` script land in per-map artifacts via `convertMapDatTree`.
  */
 export async function decodeMapTree(roots: SourceRoots): Promise<MapInfo[]> {
-  const found = excludeStringTableCopies(await collectSourceFilesNamed(roots, MAP_CIF_FILE));
+  const found = excludeNestedCopies(await collectSourceFilesNamed(roots, MAP_CIF_FILE));
   const maps: MapInfo[] = [];
   for (const { rel, path } of found) {
     try {
