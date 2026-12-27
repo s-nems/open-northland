@@ -1076,8 +1076,8 @@ leaving a room) it gets, within `HALL_ARRIVAL_MS`, what changed since it last he
 connection: `rooms` and `presence` when they differ (`rooms` also whenever a game is running, for its clock), and
 `hallChatHistory`, whole the first time (`replaces: true`) and later with only the lines said since
 (`replaces: false`, sent when there are any), whole again when some it missed are no longer kept.
-Then, at most once per `HALL_REFRESH_MS`, it gets `rooms` and `presence` again when either changed. A running
-clock's advance alone is no change; the client counts `playedMs` on from when the list arrived. A member of a room
+Then, at most once per `HALL_REFRESH_MS`, or per `HALL_REFRESH_PER_PLAYER_MS` for each player online where that is
+longer, it gets `rooms` and `presence` again when either changed. A running clock's advance alone is no change; the client counts `playedMs` on from when the list arrived. A member of a room
 gets none of these.
 
 `presence { online: [{ nick, relay?, flag?, room, roomName? }], recent?: [{ nick, at }] }` names everybody who is
@@ -1318,7 +1318,7 @@ Each value verified against its constant; the owning package is in brackets.
 | `MAX_OFFICIAL_REQUEST_BYTES`, `MAX_OFFICIAL_ANSWER_BYTES`, `MAX_OFFICIAL_RECORDING_BYTES` [protocol] | 2 MiB, 4 MiB, 64 MiB | Bodies of the official link; a recording compressed. |
 | `OFFICIAL_CLOCK_TOLERANCE_MS`, `TICKET_LIFETIME_MS`, `OFFICIAL_MATCH_KEPT_MS` [protocol] | 60 s, 2 min, 30 days | A relay's request off the server's clock; a ticket; a match the server still takes. |
 | `ADMISSION_KEPT_MS` [server] | 10 min | How long a token gone from an official relay needs no new ticket. |
-| `HALL_REFRESH_MS`, `HALL_ARRIVAL_MS` [server] | 1 s, 100 ms | The hall's update cadence; how often arrivals in the hall are served. |
+| `HALL_REFRESH_MS`, `HALL_REFRESH_PER_PLAYER_MS`, `HALL_ARRIVAL_MS` [server] | 1 s, 10 ms, 100 ms | The hall's update cadence, at least and for each player online; how often arrivals in the hall are served. |
 | `MAX_ROOM_ID_LENGTH`, `MAX_WORLD_ID_LENGTH`, `MAX_COMMAND_KIND_LENGTH`, `MAX_REASON_LENGTH` [protocol] | 32, 128, 64, 200 | Characters; the last bounds `malformed`'s `detail`. |
 | `MAX_CLIENT_VERSION_LENGTH`, `MAX_RELAY_BUILD_LENGTH` [protocol] | 128, 128 | Printable characters of a report's `client` and of `welcome`'s `build`. |
 

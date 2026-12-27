@@ -25,6 +25,9 @@ import type { HallRecord } from './record.js';
 
 /** How often clients outside a room hear what changed in the room list and among who is online. */
 export const HALL_REFRESH_MS = 1000;
+/** The same for each player online, where that is longer: everybody gets the whole list, so at one pace the
+ *  traffic would grow with the square of the players. 400 of them take 13 Mbit/s so, and 51 without. */
+export const HALL_REFRESH_PER_PLAYER_MS = 10;
 /** Players arriving in the hall are served together at most this often, whatever brings them there. */
 export const HALL_ARRIVAL_MS = 100;
 /** A connection shorter than this leaves no trace in the hall's recent players. */
@@ -178,8 +181,8 @@ export class HallBoard {
   }
 
   /** Clients outside a room hear the hall: what changed since they last heard it on arriving there,
-   *  then each change to the room list or to who is online at most once per `HALL_REFRESH_MS`. Returns
-   *  whether such a refresh was due. */
+   *  then each change to the room list or to who is online at most once per `HALL_REFRESH_MS`, or less often in
+   *  a crowd. Returns whether such a refresh was due. */
   poll(now: number): boolean {
     const listeners: HallClient[] = [];
     let arriving = false;
@@ -191,11 +194,14 @@ export class HallBoard {
     const refresh = now >= this.nextRefreshAt && listeners.length > 0;
     const arrive = arriving && now >= this.nextArrivalAt;
     if (!refresh && !arrive) return false;
-    if (refresh) this.nextRefreshAt = now + HALL_REFRESH_MS;
     if (arrive) this.nextArrivalAt = now + HALL_ARRIVAL_MS;
     const rooms = this.roomsMessage(now);
     const players = this.hall.players(this.onlinePlayers(rooms.rooms), this.wallClock());
     const presence = this.presence.message(players, this.remote, now);
+    if (refresh) {
+      const crowdMs = presence.online.length * HALL_REFRESH_PER_PLAYER_MS;
+      this.nextRefreshAt = now + Math.max(HALL_REFRESH_MS, crowdMs);
+    }
     const { recent, ...withoutRecent } = presence;
     const { remote = [] } = rooms;
     const roomsKey = JSON.stringify([

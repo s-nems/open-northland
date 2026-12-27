@@ -6,7 +6,12 @@ import {
   type RemoteRoom,
 } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
-import { HALL_ARRIVAL_MS, HALL_REFRESH_MS, SEEN_AFTER_MS } from '../../../src/relay/hall/board.js';
+import {
+  HALL_ARRIVAL_MS,
+  HALL_REFRESH_MS,
+  HALL_REFRESH_PER_PLAYER_MS,
+  SEEN_AFTER_MS,
+} from '../../../src/relay/hall/board.js';
 import { HALL_CHAT_BURST } from '../../../src/relay/hall/hall.js';
 import { COMING_BACK_MS, EMPTY_LOBBY } from '../../../src/relay/hall/presence.js';
 import { HALL_RECORD_VERSION } from '../../../src/relay/hall/record.js';
@@ -48,6 +53,22 @@ describe('relay hall', () => {
     ]);
     expect(a.last('presence')?.online).toContainEqual({ nick: 'Bartek', room: b.last('room')?.room.id });
     expect(b.of('presence')).toHaveLength(1);
+  });
+
+  it('refreshes a crowd less often, but serves who arrives at once', () => {
+    const s = stage();
+    const a = s.introduce(TOKEN_A, 'Ania');
+    const CROWD = 400;
+    const online = Array.from({ length: CROWD }, (_, n) => ({ nick: `Gracz ${n}`, relay: 'na', room: null }));
+    s.relay.showRemoteLobby({ ...EMPTY_LOBBY, online });
+    s.advance(HALL_REFRESH_MS);
+    const b = s.introduce(TOKEN_B, 'Bartek');
+    s.advance(HALL_ARRIVAL_MS);
+    expect(b.last('presence')?.online).toHaveLength(CROWD + 2);
+    s.advance(HALL_REFRESH_MS);
+    expect(a.last('presence')?.online).toHaveLength(CROWD + 1);
+    s.advance((CROWD + 1) * HALL_REFRESH_PER_PLAYER_MS);
+    expect(a.last('presence')?.online).toHaveLength(CROWD + 2);
   });
 
   it('tells two connections of one nick apart, so each knows its own row and lines', () => {
