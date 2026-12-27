@@ -1,5 +1,12 @@
 import { hexDistanceBetween } from '@open-northland/data';
-import { atPeace, endPeace, Owner, peaceHoldsUntilTick, peacePartnerBits } from '../../components/index.js';
+import {
+  atPeace,
+  endPeace,
+  fightsPlayer,
+  Owner,
+  peaceHoldsUntilTick,
+  peacePartnerBits,
+} from '../../components/index.js';
 import type { Command } from '../../core/commands/index.js';
 import type { SimEvent } from '../../core/events.js';
 import { TICKS_PER_MINUTE } from '../../core/loop.js';
@@ -41,6 +48,14 @@ export function ownersAtPeace(world: World, a: Entity, b: Entity): boolean {
   const first = world.tryGet(a, Owner);
   const second = world.tryGet(b, Owner);
   return first !== undefined && second !== undefined && atPeace(world, first.player, second.player);
+}
+
+/** Whether a blow between these owners is an act of war: either side fights the other ({@link fightsPlayer}),
+ *  or one of them is no player (wildlife and neutral bodies take no diplomacy). */
+export function atWar(world: World, striker: number | undefined, victim: number | undefined): boolean {
+  if (striker === undefined || victim === undefined) return true;
+  if (striker === victim) return false;
+  return fightsPlayer(world, striker, victim) || fightsPlayer(world, victim, striker);
 }
 
 /**
