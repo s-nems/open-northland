@@ -1,5 +1,5 @@
 import type { ReportPart } from '@open-northland/data';
-import { ClientKeyring, type ClientKeys, NETWORK_LIMIT_FACTOR } from '../http/client-address.js';
+import { ClientKeyring, type ClientKeys } from '../http/client-address.js';
 
 const MS_PER_SECOND = 1000;
 const HOUR_MS = 3_600_000;
@@ -35,7 +35,7 @@ export interface Limited {
 /**
  * Sliding-window upload limits in memory. Every time is the clock when it is recorded, so each list
  * stays in order. Only admitted uploads create entries, so the map holds at most a few entries per
- * client address or /56 an hour.
+ * client address or network an hour.
  */
 export class ReportLimiter {
   private readonly keyring = new ClientKeyring();
@@ -58,21 +58,20 @@ export class ReportLimiter {
   admit(sender: ClientKeys, part: ReportPart, now: number): Limited | null {
     this.sweep(now);
     prune(this.uploads, now - HOUR_MS);
-    const tiers = this.tiersOf(sender);
     let wait =
       waitFor(this.uploads, this.limits.uploadsPerHour, HOUR_MS, now) ??
       bytesWait(this.received, this.limits.uploadBytesPerHour, now);
-    for (const [key, factor] of tiers) {
+    for (const { key, share } of sender.counted) {
       const known = this.senders.get(key);
       wait ??=
         known === undefined
           ? null
-          : (this.partWait(known, part, factor, now) ??
-            bytesWait(known.received, this.limits.ipUploadBytesPerHour * factor, now));
+          : (this.partWait(known, part, share, now) ??
+            bytesWait(known.received, this.limits.ipUploadBytesPerHour * share, now));
     }
     if (wait !== null) return wait;
     this.uploads.push(now);
-    for (const [key] of tiers) this.logOf(key, part).push(now);
+    for (const { key } of sender.counted) this.logOf(key, part).push(now);
     return null;
   }
 
@@ -87,35 +86,25 @@ export class ReportLimiter {
    *  body, read whole or cut at its limit, and what its files take beyond that. */
   countBytes(sender: ClientKeys, bytes: number, now: number): void {
     this.received.push({ time: now, bytes });
-    for (const [key] of this.tiersOf(sender)) this.senderLog(key).received.push({ time: now, bytes });
+    for (const { key } of sender.counted) this.senderLog(key).received.push({ time: now, bytes });
   }
 
   /** An upload the server could not read or validate also spends the sender's slot for the other
    *  part, so a sender of garbage runs out soonest. */
   penalize(sender: ClientKeys, part: ReportPart, now: number): void {
     const other = part === 'report' ? 'addendum' : 'report';
-    for (const [key] of this.tiersOf(sender)) this.logOf(key, other).push(now);
+    for (const { key } of sender.counted) this.logOf(key, other).push(now);
   }
 
-  /** Each key of the sender and the multiple of the per-sender limits it may use. */
-  private tiersOf(sender: ClientKeys): readonly (readonly [key: string, factor: number])[] {
-    return sender.network === null
-      ? [[sender.key, 1]]
-      : [
-          [sender.key, 1],
-          [sender.network, NETWORK_LIMIT_FACTOR],
-        ];
-  }
-
-  private partWait(sender: SenderLog, part: ReportPart, factor: number, now: number): Limited | null {
+  private partWait(sender: SenderLog, part: ReportPart, share: number, now: number): Limited | null {
     if (part === 'addendum') {
       prune(sender.addenda, now - HOUR_MS);
-      return waitFor(sender.addenda, this.limits.ipAddendaPerHour * factor, HOUR_MS, now);
+      return waitFor(sender.addenda, this.limits.ipAddendaPerHour * share, HOUR_MS, now);
     }
     prune(sender.reports, now - DAY_MS);
     return (
-      waitFor(sender.reports, this.limits.ipReportsPerDay * factor, DAY_MS, now) ??
-      waitFor(sender.reports, this.limits.ipReportsPerHour * factor, HOUR_MS, now)
+      waitFor(sender.reports, this.limits.ipReportsPerDay * share, DAY_MS, now) ??
+      waitFor(sender.reports, this.limits.ipReportsPerHour * share, HOUR_MS, now)
     );
   }
 

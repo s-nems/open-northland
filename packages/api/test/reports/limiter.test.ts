@@ -92,7 +92,7 @@ describe('ReportLimiter', () => {
     expect(limiter.senderKey('2001:db8:0:1::5')).toEqual(limiter.senderKey('2001:0db8:0000:0001:ffff::9'));
     expect(limiter.senderKey('2001:db8:0:1::5').key).not.toBe(limiter.senderKey('2001:db8:0:2::5').key);
     expect(limiter.senderKey('::ffff:192.0.2.1')).toEqual(limiter.senderKey('192.0.2.1'));
-    expect(limiter.senderKey('192.0.2.1').network).toBeNull();
+    expect(limiter.senderKey('192.0.2.1').counted).toHaveLength(1);
 
     // Every /64 of one /56 has its own two reports an hour until the /56 has spent three times that.
     const admitted = Array.from({ length: 8 }, (_, subnet) => `2001:db8:0:${subnet.toString(16)}::1`).map(
@@ -100,5 +100,14 @@ describe('ReportLimiter', () => {
     );
     expect(admitted.flat().filter(Boolean)).toHaveLength(3 * LIMITS.ipReportsPerHour);
     expect(send(limiter, limiter.senderKey('2001:db8:0:100::1'), 'report', 0)).toBeNull();
+  });
+
+  it('ends what one holder of an IPv6 /48 may send from its many /56s, not what its neighbours may', () => {
+    const limiter = new ReportLimiter(LIMITS);
+    const from = (network: number, site: number) =>
+      send(limiter, limiter.senderKey(`2001:db8:${network}:${site.toString(16)}00::1`), 'report', 0) === null;
+    const admitted = Array.from({ length: 50 }, (_, site) => from(1, site));
+    expect(admitted.filter(Boolean)).toHaveLength(10 * LIMITS.ipReportsPerHour);
+    expect(from(2, 0)).toBe(true);
   });
 });

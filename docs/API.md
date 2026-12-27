@@ -49,11 +49,11 @@ Report limits ([bug reports](#bug-reports)), each a positive integer:
 | `API_REPORT_ADDENDUM_MAX_BYTES` | 8388608 (8 MiB compressed addendum) |
 | `API_REPORT_MAX_INFLATED_BYTES` | 2097152 (2 MiB inflated report) |
 | `API_REPORT_ADDENDUM_MAX_INFLATED_BYTES` | 16777216 (16 MiB inflated addendum) |
-| `API_REPORT_IP_HOURLY`, `API_REPORT_IP_DAILY` | 6, 20 reports per client; three times that per IPv6 /56 |
-| `API_REPORT_IP_ADDENDA_HOURLY` | 6 addenda per client; three times that per IPv6 /56 |
+| `API_REPORT_IP_HOURLY`, `API_REPORT_IP_DAILY` | 6, 20 reports per client |
+| `API_REPORT_IP_ADDENDA_HOURLY` | 6 addenda per client |
 | `API_REPORT_GLOBAL_HOURLY` | 200 uploads kept from all clients |
 | `API_REPORT_GLOBAL_HOURLY_BYTES` | 268435456 (256 MiB from all clients: each upload's compressed body, or the files it decoded to when larger) |
-| `API_REPORT_IP_HOURLY_BYTES` | 16777216 (16 MiB of those bytes per client; three times that per IPv6 /56) |
+| `API_REPORT_IP_HOURLY_BYTES` | 16777216 (16 MiB of those bytes per client) |
 | `API_REPORT_FINGERPRINT_DAILY` | 10 stored reports per error fingerprint, one per client; reports with a comment or contact are not capped |
 | `API_REPORT_MAX_STORED_BYTES` | 2147483648 (2 GiB stored) |
 | `API_REPORT_MAX_STORED` | 20000 stored reports |
@@ -270,8 +270,10 @@ The shape bounds above keep the costliest JSON within the default limits to abou
 heap; a body that still exhausts the heap or the deadline ends only the child, is a 400, and the
 next upload starts a new one. A child that dies while idle is started again for the next upload; one
 that cannot start fails that upload at once with a 500 and sets `decoderFailing` until a decode
-succeeds. Clients are keyed by a keyed hash of their address (an IPv6 address by its /64, and its
-/56 for the coarser limit) held only in memory. Client addresses are never logged or stored.
+succeeds. Clients are keyed by a keyed hash of their address held only in memory, an IPv6 address by
+its /64. All clients of one IPv6 /56 together get three times what one client gets, those of a /48 ten
+times: one holder may have as many, and so may many phones of a mobile network. Client addresses are
+never logged or stored.
 Each client counts once toward a fingerprint's daily cap, so one client cannot use it up for everyone.
 A report with a comment or contact is always stored and does not count toward the cap.
 Fingerprint counts are in memory, so a restart starts the day's counts over.
@@ -401,7 +403,7 @@ Each is off until all of its settings are there and accounts are on. Half of a p
 ### Limits
 
 In memory, so a restart clears them. A spent limit gives single uses back evenly over its window. Clients are keyed
-as for [bug reports](#bug-reports), an IPv6 /56 at three times the amount.
+as for [bug reports](#bug-reports), with the same multiples for an IPv6 /56 and /48.
 
 | What | Limit |
 | --- | --- |

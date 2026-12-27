@@ -1,4 +1,4 @@
-import { ClientKeyring, NETWORK_LIMIT_FACTOR } from './client-address.js';
+import { ClientKeyring } from './client-address.js';
 import { type Budget, type Claim, RateLimiter } from './rate-limiter.js';
 import { refused } from './refusal.js';
 
@@ -15,14 +15,11 @@ export class ClientLimits {
     this.limiter = new RateLimiter(now);
   }
 
-  /** One use by a client, and by its IPv6 network, which many clients share, at a multiple. `about`
+  /** One use by a client, and by the IPv6 networks it is in, which many clients share, at a multiple. `about`
    *  narrows the use to one subject, such as a name. */
   perClient(budget: Budget, address: string, about = ''): Claim[] {
-    const { key, network } = this.keyring.keysOf(address);
-    return [
-      { budget, key: `${key}${about}` },
-      ...(network === null ? [] : [{ budget, key: `${network}${about}`, share: NETWORK_LIMIT_FACTOR }]),
-    ];
+    const { counted } = this.keyring.keysOf(address);
+    return counted.map(({ key, share }) => ({ budget, key: `${key}${about}`, share }));
   }
 
   /** Spends every claim, or refuses the request while one of them is used up. */
