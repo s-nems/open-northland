@@ -122,6 +122,8 @@ const RESERVED_PARTS = [
   'open northland',
   'administrator',
   'moderator',
+  'administracja',
+  'moderacja',
   'администратор',
   'модератор',
   '管理员',

@@ -56,6 +56,8 @@ describe('accountNameKey', () => {
       'openNorthIand2',
       'Northland Team',
       'TheModerator',
+      'Administracja_PL',
+      'moderacja2',
       'None',
       'Удаленный игрок',
       '系统',
