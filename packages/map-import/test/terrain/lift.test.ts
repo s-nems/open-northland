@@ -136,6 +136,15 @@ describe('liftTerrain', () => {
     );
   });
 
+  it('lifts a landscape object at level 0 at level 1 with a warning', () => {
+    const terrain = mapDatToTerrain(liftableMapDat());
+    const { objects } = terrain;
+    if (objects === undefined) throw new Error('the synthetic map places no objects');
+    const { lifted, warnings } = lift({ ...terrain, objects: { ...objects, levels: [0, WALL_LEVEL] } });
+    expect(lifted.objects.levels).toEqual(Uint8Array.from([MIN_OBJECT_LEVEL, WALL_LEVEL]));
+    expect(warnings).toEqual([`1 landscape object(s) at level 0 lifted at level ${MIN_OBJECT_LEVEL}`]);
+  });
+
   it('refuses a map without ground and objects without levels', () => {
     expect(() => lift({ width: 1, height: 1, typeIds: [1] })).toThrow(/no ground lanes/);
     const ground = { patterns: ['meadow 01'], a: [0], b: [0] };
