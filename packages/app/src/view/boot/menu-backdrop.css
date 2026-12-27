@@ -50,6 +50,14 @@
   background: linear-gradient(200deg, rgb(12 18 20 / 0.82), rgb(12 18 20 / 0.68) 45%, rgb(12 18 20 / 0.88));
 }
 
+/* A faint cold cast over the whole backdrop. A stronger one turns the shade navy. */
+.menu-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(56 112 180 / 0.08);
+}
+
 @media (prefers-reduced-motion: reduce) {
   /* The rotation keeps its crossfade (a fade substitutes for movement); only the push-in stops. */
   .menu-backdrop__still.is-zooming {
