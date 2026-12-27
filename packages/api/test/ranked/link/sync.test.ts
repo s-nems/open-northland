@@ -134,6 +134,16 @@ describe('what a sync brings', () => {
     expect(heard(await server.eu.sync()).unheard).toEqual([]);
   });
 
+  it('shows in the health report how long a relay is silent, one never heard since the start of the server', async () => {
+    server.pass(20_000);
+    await server.eu.sync();
+    server.pass(70_000);
+    expect(server.service.health().relays).toEqual([
+      { id: 'eu', heard: true, silentSeconds: 70 },
+      { id: 'na', heard: false, silentSeconds: 90 },
+    ]);
+  });
+
   it('carries each hall line to the other relays once, however often a sync is sent', async () => {
     const { eu, na } = server;
     const { cursor } = heard(await na.sync());

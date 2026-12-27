@@ -64,8 +64,13 @@ export interface RankedServiceOptions extends RankedServiceConfig {
 
 /** Ranked play in the health report: numbers, and no player's. */
 export interface RankedHealth {
-  /** Each official relay and the seconds since it last spoke, null for not since the start. */
-  readonly relays: readonly { readonly id: string; readonly silentSeconds: number | null }[];
+  /** Each official relay and the seconds since it last spoke, or since the server started while it has not
+   *  been `heard`. */
+  readonly relays: readonly {
+    readonly id: string;
+    readonly heard: boolean;
+    readonly silentSeconds: number;
+  }[];
   readonly running: number;
   /** Matches that wait for a re-run or the operator. */
   readonly review: number;
@@ -180,11 +185,8 @@ export class RankedService {
     const { ranked, relays, maxRecordingsBytes: maxBytes } = this.options;
     return {
       relays: relays.map((relay) => {
-        const silentMs = this.exchange.silenceMs(relay);
-        return {
-          id: relay.id,
-          silentSeconds: silentMs === null ? null : Math.floor(silentMs / MS_PER_SECOND),
-        };
+        const { heard, ms } = this.exchange.silence(relay);
+        return { id: relay.id, heard, silentSeconds: Math.floor(ms / MS_PER_SECOND) };
       }),
       running: ranked.matches.count({ state: 'running' }),
       review: ranked.matches.count({ state: 'review' }),

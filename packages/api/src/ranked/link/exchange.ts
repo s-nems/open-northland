@@ -154,10 +154,10 @@ export class RelayExchange {
     };
   }
 
-  /** How long ago the relay spoke last; null when it has not since the server started. */
-  silenceMs({ id }: OfficialRelay): number | null {
+  /** How long ago the relay spoke last, or the server started when it has not spoken since. */
+  silence({ id }: OfficialRelay): { readonly heard: boolean; readonly ms: number } {
     const heard = this.heard.get(id);
-    return heard === undefined ? null : this.now() - heard.at;
+    return { heard: heard !== undefined, ms: this.now() - (heard?.at ?? this.startedAt) };
   }
 
   /** The players under the names their accounts have today, without those of no account the server knows, and
