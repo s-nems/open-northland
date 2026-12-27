@@ -221,7 +221,12 @@ export function createStockSection(
       const canOffer = model.tradeOfferPostable && deps.windows.tradeOffer !== undefined;
       offer.update(
         canOffer
-          ? { face: { glyph: GLYPH.scales }, label: panelCopy.offerNew, tooltip: panelCopy.offerNew }
+          ? {
+              face: { glyph: GLYPH.scales },
+              label: panelCopy.offerNew,
+              tooltip: model.ordersRefused ?? panelCopy.offerNew,
+              enabled: model.ordersRefused === undefined,
+            }
           : null,
       );
       sharing.update(model, fresh);

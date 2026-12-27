@@ -1,6 +1,15 @@
 import { formatMessage, messages } from '@open-northland/i18n';
 import { GLYPH } from '@open-northland/ui/icons';
-import { button, element, setAttribute, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
+import {
+  button,
+  element,
+  isDisabled,
+  setAttribute,
+  setDisabled,
+  setHidden,
+  setTip,
+  write,
+} from '@open-northland/ui/parts/dom';
 import { goodIconMarkup } from '@open-northland/ui/parts/good-slot';
 import { createSection } from '@open-northland/ui/parts/section';
 import type { BuildingOfferModel, BuildingPanelModel } from '../../details-panel/model/index.js';
@@ -42,7 +51,8 @@ export function createOffersSection(deps: BuildingPanelDeps): OffersSection {
       if (!visible) return;
       const copy = messages().hud;
       title.update(copy.buildingPanel.offers);
-      const next = model.offers.map(offerKey).join('|');
+      const refused = model.ordersRefused;
+      const next = `${refused ?? ''}|${model.offers.map(offerKey).join('|')}`;
       if (next === shape) return;
       shape = next;
       chips.replaceChildren(
@@ -80,7 +90,10 @@ export function createOffersSection(deps: BuildingPanelDeps): OffersSection {
               'aria-label',
               formatMessage(copy.buildingPanel.offerWithdrawLabel, { offer: words }),
             );
+            setDisabled(withdraw, refused !== undefined);
+            setTip(withdraw, refused ?? '');
             withdraw.addEventListener('click', () => {
+              if (isDisabled(withdraw)) return;
               deps.actions.withdrawTradeOffer(model.entityId, offer.id);
             });
             row.append(withdraw);
