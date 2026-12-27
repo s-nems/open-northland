@@ -7,6 +7,7 @@ import {
 import { pngHeaded } from '../../../content/test/support/png-head.js';
 import { CONTENT_NAMES } from '../../../editor/test/fixtures/map.js';
 import { LOWERING } from '../../../editor/test/io/support.js';
+import { unrarWasm } from '../../../map-import/test/support/unrar.js';
 import { createLibraryClient, type LibraryClient } from '../../src/library/client.js';
 import type { LibraryResponse } from '../../src/library/protocol.js';
 import { type LibraryPort, serveLibrary } from '../../src/library/serve.js';
@@ -45,7 +46,11 @@ export function libraryClientOver(
         },
         onmessage: null,
       };
-      serveLibrary(port, { open, now: () => Date.parse(SAVED.at) });
+      serveLibrary(port, {
+        open,
+        now: () => Date.parse(SAVED.at),
+        unrarWasm: async () => unrarWasm(),
+      });
       return {
         post: (request, transfer = []) => port.onmessage?.({ data: structuredClone(request, { transfer }) }),
         listen(onResponse) {

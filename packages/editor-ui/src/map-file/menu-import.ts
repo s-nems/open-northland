@@ -9,7 +9,7 @@ import { createLibraryClient, workerLibraryLink } from '../library/client.js';
 import { listedTitles } from '../save/copy-name.js';
 import { copyStamp } from '../save/open.js';
 import { verdictText } from './held-dialog.js';
-import { loadOwnMap, ownMapZip, storedMapText } from './own-map.js';
+import { loadOwnMap, ownMapArchive, storedMapText } from './own-map.js';
 import '../editor.css';
 import './map-file.css';
 
@@ -36,8 +36,8 @@ export interface MenuImportDeps {
  */
 export async function loadOwnMapFromMenu(input: LocalMapInput, deps: MenuImportDeps): Promise<MenuOwnMap> {
   // Most files without an original map hold none of ours either: they cost no words and no content.
-  const zip = await ownMapZip(input);
-  if (zip === 'noMap') return { kind: 'noMap' };
+  const archive = await ownMapArchive(input);
+  if (archive === 'noMap') return { kind: 'noMap' };
   const [words, ir] = await Promise.all([loadEditorMessages(currentLocale()), loadIr()]);
   deps.signal.throwIfAborted();
   const own = words.mapFile;
@@ -55,7 +55,7 @@ export async function loadOwnMapFromMenu(input: LocalMapInput, deps: MenuImportD
   const language = mapTextLanguage(currentLocale());
   try {
     const result = await loadOwnMap(
-      zip,
+      archive,
       copy,
       {
         words,

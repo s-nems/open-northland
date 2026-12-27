@@ -30,6 +30,8 @@ export interface LibraryServerDeps {
   /** The platform's map store, on desktop over the port the page handed over. */
   readonly open: (desktop: MessagePort | null) => SaveStore;
   readonly now: () => number;
+  /** The RAR decoder's binary, fetched only once a map comes in a RAR. */
+  readonly unrarWasm: () => Promise<ArrayBuffer>;
 }
 
 /** What the worker's global scope and a test's stand-in share. */
@@ -66,8 +68,8 @@ function buffersOf(value: unknown, found: Set<ArrayBufferLike> = new Set()): Set
  * files through the store and checking them as the editor opens a map, so the page takes the decoded
  * lanes by transfer; it copies one („Powiel”), storing it as a new editor map under the copy's
  * identity through the store's `installNew`; it writes one to a zip, and the stored files of a map whose
- * record the build does not read as they are; it reads a zip in, asking first about a map it holds
- * under the zip's id; and it restores a version of a map as its working copy.
+ * record the build does not read as they are; it reads a zip or RAR in, asking first about a map it
+ * holds under the file's id; and it restores a version of a map as its working copy.
  * Requests run one after another; a refused copy or file leaves the library as it was.
  */
 export function serveLibrary(port: LibraryPort, deps: LibraryServerDeps): void {
@@ -101,7 +103,7 @@ export function serveLibrary(port: LibraryPort, deps: LibraryServerDeps): void {
             port.postMessage({ kind: 'exported', id: data.id, zip }, [zip.buffer]);
           }
         } else if (data.kind === 'import') {
-          const ended = await importMapZip(opened, data, deps.now());
+          const ended = await importMapZip(opened, data, deps.now(), deps.unrarWasm);
           port.postMessage(
             ended.kind === 'imported'
               ? { kind: 'imported', id: data.id, map: ended.map }

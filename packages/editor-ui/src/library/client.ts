@@ -71,8 +71,8 @@ export interface LibraryClient {
   /** The stored files of map `mapId`, whose record this build does not read, as one zip as they are;
    *  a failure when the store keeps no such record or no file of it. */
   exportKeptZip(mapId: string): Promise<ZipExport>;
-  /** Reads the map of `file` into the library the `way` given; as a copy it is the new map `copy`, its
-   *  title clear of `taken`. */
+  /** Reads the map of `file`, a zip or a RAR, into the library the `way` given; as a copy it is the new
+   *  map `copy`, its title clear of `taken`. */
   importZip(
     file: Blob,
     way: ImportWay,

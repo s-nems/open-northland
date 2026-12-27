@@ -7,7 +7,7 @@ import type { CopyStamp } from '@open-northland/editor/io';
 import { formatMessage } from '@open-northland/i18n';
 import type { MetaDocument } from '@open-northland/map-format';
 import { mapFormatFileOf, mapsAmong } from '@open-northland/map-import/input';
-import { MAX_MAP_ZIP_BYTES, pickedFolderZip } from '@open-northland/map-import/map-zip';
+import { detectArchiveFormat, MAX_MAP_ZIP_BYTES, pickedFolderZip } from '@open-northland/map-import/map-zip';
 import { type EditorMessages, joinSentences } from '../i18n/index.js';
 import type { LibraryClient } from '../library/client.js';
 import type { HeldMap, ImportedMap, ImportWay } from '../library/protocol.js';
@@ -44,23 +44,24 @@ export interface OwnMapDeps {
   readonly saving: () => void;
 }
 
-/** The zip the library reads a picked map in the map format as, or why there is none. */
-export type OwnMapZip = Blob | 'noMap' | 'severalMaps' | 'tooLarge';
+/** The zip or RAR the library reads a picked map in the map format from, or why there is none. */
+export type OwnMapArchive = Blob | 'noMap' | 'severalMaps' | 'tooLarge';
 
-/** The bytes every zip opens with: "PK", little-endian. */
-const ZIP_MARKER = 0x4b50;
-const ZIP_MARKER_BYTES = 2;
+/** As many of a file's first bytes as tell a zip and a RAR apart from any other file. */
+const ARCHIVE_HEAD_BYTES = 8;
 
-async function opensAsZip(file: Blob): Promise<boolean> {
-  const head = await pickedBytes(file.slice(0, ZIP_MARKER_BYTES));
-  return head.length === ZIP_MARKER_BYTES && new DataView(head.buffer).getUint16(0, true) === ZIP_MARKER;
+async function opensAsMapArchive(file: Blob): Promise<boolean> {
+  const format = detectArchiveFormat(await pickedBytes(file.slice(0, ARCHIVE_HEAD_BYTES)));
+  return format === 'zip' || format === 'rar';
 }
 
-/** The zip `input` is read as. A folder is judged by its names and sizes before a file of it is read,
- *  as an author may pick the folder of all their maps. */
-export async function ownMapZip(input: LocalMapInput): Promise<OwnMapZip> {
+/** The archive `input` is read as, a folder as a zip of its map. A folder is judged by its names and
+ *  sizes before a file of it is read, as an author may pick the folder of all their maps. */
+export async function ownMapArchive(input: LocalMapInput): Promise<OwnMapArchive> {
   if (input.kind === 'archive')
-    return input.file.size <= MAX_MAP_ZIP_BYTES && (await opensAsZip(input.file)) ? input.file : 'noMap';
+    return input.file.size <= MAX_MAP_ZIP_BYTES && (await opensAsMapArchive(input.file))
+      ? input.file
+      : 'noMap';
   const own = input.files.flatMap((item) => {
     const named = mapFormatFileOf(item.path);
     return named === null ? [] : [{ ...item, ...named }];
@@ -76,12 +77,13 @@ export async function ownMapZip(input: LocalMapInput): Promise<OwnMapZip> {
 }
 
 /**
- * Reads the map of `zip` (`ownMapZip`) into the library in its worker. It keeps the map's id, and a map the library holds under that id is asked about first
- * (`askAboutHeld`); `copy` is its identity when it goes in as a copy. `signal` stops it until the
- * library takes the map; `ended` tells that its owner is gone.
+ * Reads the map of `archive` (`ownMapArchive`) into the library in its worker. It keeps the map's id,
+ * and a map the library holds under that id is asked about first (`askAboutHeld`); `copy` is its
+ * identity when it goes in as a copy. `signal` stops it until the library takes the map; `ended` tells
+ * that its owner is gone.
  */
 export async function loadOwnMap(
-  zip: OwnMapZip,
+  archive: OwnMapArchive,
   copy: CopyStamp,
   deps: OwnMapDeps,
   signal: AbortSignal,
@@ -90,13 +92,13 @@ export async function loadOwnMap(
   const { words } = deps;
   const own = words.mapFile;
   const refused = (reason: string): OwnMapLoad => ({ kind: 'refused', reason });
-  if (zip === 'noMap') return { kind: 'noMap' };
-  if (zip === 'severalMaps') return refused(own.refusal.severalInFolder);
-  if (zip === 'tooLarge') return refused(importFailureText({ kind: 'zip', refusal: zip }, own));
+  if (archive === 'noMap') return { kind: 'noMap' };
+  if (archive === 'severalMaps') return refused(own.refusal.severalInFolder);
+  if (archive === 'tooLarge') return refused(importFailureText({ kind: 'zip', refusal: archive }, own));
   const taken = await deps.takenTitles();
   signal.throwIfAborted();
   deps.saving();
-  const read = (way: ImportWay) => deps.worker.importZip(zip, way, copy, taken);
+  const read = (way: ImportWay) => deps.worker.importZip(archive, way, copy, taken);
   const keepingId: ImportWay = { kind: 'own', open: deps.openMapId() };
   let outcome = await read(keepingId);
   if (outcome.kind === 'held' && outcome.held.mapId === deps.openMapId()) {

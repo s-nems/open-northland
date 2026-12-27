@@ -26,6 +26,10 @@
       "source": "./src/map-zip.ts",
       "default": "./dist/map-zip.js"
     },
+    "./map-archive": {
+      "source": "./src/map-archive.ts",
+      "default": "./dist/map-archive.js"
+    },
     "./file-name": {
       "source": "./src/file-name.ts",
       "default": "./dist/file-name.js"

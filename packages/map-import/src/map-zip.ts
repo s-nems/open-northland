@@ -18,13 +18,15 @@ import {
   type MapId,
 } from '@open-northland/map-format';
 import { type ZipOptions, type Zippable, zipSync } from 'fflate';
-import { detectArchiveFormat, type KeepEntry } from './archives/entries.js';
-import { unpackZip, ZipEntryRefused } from './archives/zip.js';
-import { MapImportError } from './errors.js';
+import { type ArchiveEntry, detectArchiveFormat, type KeepEntry, type Unpack } from './archives/entries.js';
+import { unpackZip } from './archives/zip.js';
+import { ArchiveEntryRefused, MapImportError } from './errors.js';
 import { CONTROL_CHARACTER } from './file-name.js';
 import { mapFormatFileOf, mapsAmong } from './format-files.js';
 import { DEFAULT_IMPORT_LIMITS, type ImportLimits } from './limits.js';
 import { TreeBuilder } from './tree.js';
+
+export { detectArchiveFormat };
 
 /** The time every entry is stamped with: the zip format's first instant, 1980-01-01 00:00. A zip
  *  writes the local time, so it is made in the zone of the moment it is written, and a map gives the
@@ -159,9 +161,14 @@ function unsafeName(name: string): boolean {
  * the documents are left to the format's validator.
  */
 export async function readMapZip(bytes: Uint8Array): Promise<MapZipRead> {
-  const refused = (refusal: MapZipRefusal): MapZipRead => ({ ok: false, refusal });
   const outer = outerRefusal(bytes);
-  if (outer !== null) return refused(outer);
+  return outer === null ? readMapEntries(bytes, unpackZip) : { ok: false, refusal: outer };
+}
+
+/** {@link readMapZip} past the zip's own frame: the map among the entries `unpack` lists of `bytes`, an
+ *  archive no larger than `MAX_MAP_ZIP_BYTES`. */
+export async function readMapEntries(bytes: Uint8Array, unpack: Unpack): Promise<MapZipRead> {
+  const refused = (refusal: MapZipRefusal): MapZipRead => ({ ok: false, refusal });
   const folded = new Set<string>();
   let documentBytes = 0;
   const heldBytes: Record<AssetShare, number> = { films: 0, files: 0 };
@@ -192,9 +199,9 @@ export async function readMapZip(bytes: Uint8Array): Promise<MapZipRead> {
       refuse('overfull');
     return true;
   };
-  let entries: Awaited<ReturnType<typeof unpackZip>>;
+  let entries: ArchiveEntry[];
   try {
-    entries = await unpackZip(bytes, new TreeBuilder(MAP_ZIP_LIMITS, 'map zip'), keep);
+    entries = await unpack(bytes, new TreeBuilder(MAP_ZIP_LIMITS, 'map archive'), keep);
   } catch (error) {
     return refused(refusalOf(error));
   }
@@ -253,7 +260,7 @@ export async function readMapZipMeta(
     !unsafeName(name) &&
     mapFormatFileOf(name)?.suffix === MAP_DOCUMENT_SUFFIXES.meta &&
     size <= MAX_MAP_DOCUMENT_BYTES;
-  let entries: Awaited<ReturnType<typeof unpackZip>>;
+  let entries: ArchiveEntry[];
   try {
     entries = await unpackZip(bytes, new TreeBuilder(MAP_ZIP_LIMITS, 'map zip'), keep);
   } catch {
@@ -272,10 +279,10 @@ export async function readMapZipMeta(
   }
 }
 
-/** What the zip reader's failure says about the file. */
+/** What the archive reader's failure says about the file. */
 function refusalOf(error: unknown): MapZipRefusal {
   if (error instanceof MapZipRefused) return error.refusal;
-  if (error instanceof ZipEntryRefused) return error.problem === 'link' ? 'badName' : 'locked';
+  if (error instanceof ArchiveEntryRefused) return error.problem === 'link' ? 'badName' : 'locked';
   if (error instanceof MapImportError && error.kind === 'too-large') return 'overfull';
   return 'damaged';
 }

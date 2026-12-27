@@ -12,6 +12,21 @@ export class MapImportError extends Error {
   }
 }
 
+/** Why a kept archive entry is not read: its body is encrypted, packed by a method the reader lacks, or
+ *  a link to another path. */
+export type ArchiveEntryProblem = 'encrypted' | 'compression' | 'link';
+
+/** A kept entry its reader does not read, which makes the whole archive unsupported. */
+export class ArchiveEntryRefused extends MapImportError {
+  constructor(
+    entry: string,
+    readonly problem: ArchiveEntryProblem,
+  ) {
+    super('unsupported-archive', `${entry} is not read (${problem})`);
+    this.name = 'ArchiveEntryRefused';
+  }
+}
+
 /** A thrown value's message, whatever was thrown. */
 export function errorMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
