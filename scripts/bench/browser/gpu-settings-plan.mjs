@@ -113,7 +113,7 @@ export function settingsSessions() {
         rows: [row('control', 'none', null, null), enhancement('dayNight')],
       })),
     },
-    // A zoomed-out field draws more particles; those views are optional to keep the default run short.
+    // The zoomed-out weather views are optional to keep the default run short.
     ...Object.entries(WEATHER_SESSIONS).map(([id, weather]) => ({
       id,
       params: { weather },

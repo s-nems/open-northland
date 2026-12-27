@@ -35,11 +35,11 @@ const AIR: Readonly<Record<WeatherKind, KindAir>> = {
     // Overcast and cool: blue kept, reds and greens lowered a little.
     grade: [0.93, 0.95, 0.99],
     stormGrade: [0.96, 0.97, 0.99],
-    cloudShadow: 0.05,
-    stormCloudShadow: 0.05,
+    cloudShadow: 0.04,
+    stormCloudShadow: 0.03,
     haze: [0.5, 0.55, 0.6],
-    hazeAlpha: 0.05,
-    stormHazeAlpha: 0.07,
+    hazeAlpha: 0.04,
+    stormHazeAlpha: 0.03,
     mist: 0.5,
     streaks: 0.15,
   },
@@ -50,8 +50,8 @@ const AIR: Readonly<Record<WeatherKind, KindAir>> = {
     cloudShadow: 0.04,
     stormCloudShadow: 0.03,
     haze: [0.84, 0.87, 0.92],
-    hazeAlpha: 0.04,
-    stormHazeAlpha: 0.1,
+    hazeAlpha: 0.03,
+    stormHazeAlpha: 0.04,
     mist: 0.55,
     streaks: 0.5,
   },
@@ -62,15 +62,15 @@ const AIR: Readonly<Record<WeatherKind, KindAir>> = {
     cloudShadow: 0,
     stormCloudShadow: 0.03,
     haze: [0.7, 0.58, 0.42],
-    hazeAlpha: 0.06,
-    stormHazeAlpha: 0.08,
+    hazeAlpha: 0.05,
+    stormHazeAlpha: 0.04,
     mist: 0.6,
     streaks: 0.8,
   },
 };
 
 /** Ceiling of the combined mean veil alpha, whatever mix of kinds the view holds. */
-export const MAX_HAZE_ALPHA = 0.15;
+export const MAX_HAZE_ALPHA = 0.1;
 /** Floor of the grade's luminance when several kinds meet in one view and their grades multiply. */
 const MIN_GRADE_LUMINANCE = 0.9;
 /** Rec. 709 luma weights. */

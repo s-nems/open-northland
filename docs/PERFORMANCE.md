@@ -382,8 +382,8 @@ is void as `prescaling`, and the table lists the twins, their memory and the pag
 
 Scenarios cover enhancements off/on, each magnifier at zoom 0.5/0.7/1/2, pause/×3, a selected settler
 and portrait, groups of 10 and at least 50 settlers, rain, snow, sand, a thunderstorm, a blizzard and
-clear weather, and zoom 0.35. Rain, sand, the blizzard and clear weather also run at zoom 0.5, where a
-field draws more particles: `weather-<kind>-x3-z0.5` against `weather-clear-x3-z0.5`. `see-through-x3`
+clear weather, and zoom 0.35. Rain, sand, the blizzard and clear weather also run at zoom 0.5:
+`weather-<kind>-x3-z0.5` against `weather-clear-x3-z0.5`. `see-through-x3`
 turns the see-through view on with its key (`revealToggle`, Tab) and reads against `on-x3`.
 `ON_BENCH_GPU_SCENARIOS=panel-x3,on-x3` selects specific scenarios.
 

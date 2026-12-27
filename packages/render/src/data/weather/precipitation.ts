@@ -45,8 +45,8 @@ export function stormOf(kind: WeatherKind, amount: number): number {
 }
 
 /** Screen px² per particle at full intensity and zoom 1. Rain and sand count streaks, snow flakes. Fewer,
- *  fainter particles keep the ground readable; most are far, small and slow, a few near, large and fast. */
-const PARTICLE_AREA_PX: Readonly<Record<WeatherKind, number>> = { rain: 700, snow: 260, sand: 700 };
+ *  fainter particles keep units readable; most are far, small and slow, a few near, large and fast. */
+const PARTICLE_AREA_PX: Readonly<Record<WeatherKind, number>> = { rain: 850, snow: 450, sand: 1100 };
 
 /** Particles wrap in a box this much larger than the screen on every side, so a long streak or a swaying
  *  flake never pops at the edge. */
@@ -55,21 +55,24 @@ export const PARTICLE_WRAP_MARGIN_PX = 96;
 /** The instance buffer grows in steps of this many particles so a window resize does not rebuild it. */
 const PARTICLE_CAPACITY_STEP = 2048;
 
-/** A wider view (zoomed out) shows more, smaller particles, within these bounds of the zoom-1 density. */
-const ZOOM_DENSITY_MIN = 0.75;
-const ZOOM_DENSITY_MAX = 1.5;
+/** Fewest particles a zoom leaves, as a share of the zoom-1 density. */
+const ZOOM_DENSITY_MIN = 0.85;
 
-/** Density multiplier for a camera zoom: the square root of the world area gain, clamped. */
+/** Density multiplier for a camera zoom, most at zoom 1: zoomed in the particles are larger, and zoomed
+ *  out the units under them are smaller and easier to lose. */
 function zoomDensity(zoom: number): number {
   const safe = zoom > 0 ? zoom : 1;
-  return Math.min(ZOOM_DENSITY_MAX, Math.max(ZOOM_DENSITY_MIN, Math.sqrt(1 / safe)));
+  return Math.max(ZOOM_DENSITY_MIN, Math.sqrt(Math.min(safe, 1 / safe)));
 }
+
+const ZOOM_SIZE_MIN = 0.75;
+const ZOOM_SIZE_MAX = 1.5;
 
 /** Particle size multiplier for a camera zoom: sizes follow zoom only by its square root, so rain stays a
  *  crisp streak when zoomed in and does not vanish into single pixels when zoomed out. */
 export function zoomSize(zoom: number): number {
   const safe = zoom > 0 ? zoom : 1;
-  return Math.min(ZOOM_DENSITY_MAX, Math.max(ZOOM_DENSITY_MIN, Math.sqrt(safe)));
+  return Math.min(ZOOM_SIZE_MAX, Math.max(ZOOM_SIZE_MIN, Math.sqrt(safe)));
 }
 
 /** The wrap box area in screen px² for a `screenW` by `screenH` screen. */
@@ -80,9 +83,9 @@ function particleWrapArea(screenW: number, screenH: number): number {
 /** A full storm draws this share more particles than the heaviest calm weather; the rest of a storm's
  *  weight comes from wind, speed and gust fronts, not from covering the ground. */
 const PARTICLE_STORM_BONUS: Readonly<Record<WeatherKind, number>> = {
-  rain: 0.35,
-  snow: 0.7,
-  sand: 0.25,
+  rain: 0.15,
+  snow: 0.35,
+  sand: 0.1,
 };
 
 /** Particles of `kind` to draw for the strongest `intensity` on screen and the view's `storm`. */
@@ -102,7 +105,7 @@ export function particleCount(
 
 /** Instance buffer needed for {@link particleCount} at full intensity, full storm and any zoom. */
 function uncappedCapacity(kind: WeatherKind, screenW: number, screenH: number): number {
-  const full = (particleWrapArea(screenW, screenH) / PARTICLE_AREA_PX[kind]) * ZOOM_DENSITY_MAX;
+  const full = particleWrapArea(screenW, screenH) / PARTICLE_AREA_PX[kind];
   const needed = Math.ceil(full * (1 + PARTICLE_STORM_BONUS[kind]));
   return Math.ceil(needed / PARTICLE_CAPACITY_STEP) * PARTICLE_CAPACITY_STEP;
 }
@@ -111,7 +114,7 @@ function uncappedCapacity(kind: WeatherKind, screenW: number, screenH: number): 
  *  cap holds, and the density gate's ranks then shift as the on-screen amount changes. */
 export const PARTICLE_CAP_SCREEN = { width: 2560, height: 1440 } as const;
 
-/** Hard ceiling per kind, whatever the screen. Snow is densest: about 44 000 flakes at 1440p zoomed out. */
+/** Hard ceiling per kind, whatever the screen. Snow is densest: about 14 000 flakes at 1440p. */
 export const PARTICLE_CAP: Readonly<Record<WeatherKind, number>> = {
   rain: uncappedCapacity('rain', PARTICLE_CAP_SCREEN.width, PARTICLE_CAP_SCREEN.height),
   snow: uncappedCapacity('snow', PARTICLE_CAP_SCREEN.width, PARTICLE_CAP_SCREEN.height),

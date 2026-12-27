@@ -54,8 +54,7 @@ const WIDE_ZOOM = 0.35;
 export const FULL_STORM_PERCENT = 100;
 const ZOOMED_OUT = 0.5;
 const TOGGLE_ZOOMS = [DENSE_ZOOM, ZOOMED_OUT];
-/** The weather kinds also measured at {@link ZOOMED_OUT}, where a field draws more particles, with the
- *  clear sky they read against. */
+/** The weather kinds also measured at {@link ZOOMED_OUT}, with the clear sky they read against. */
 const ZOOMED_OUT_WEATHER = {
   rain: 'rain',
   sand: 'sand',
