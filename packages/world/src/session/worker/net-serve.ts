@@ -185,8 +185,8 @@ class RelayConnection<B, E> {
     if (this.forwarding) this.passOn(message);
   }
 
-  /** The runtime has no use for a snapshot, which is decoded here, nor for the transport's frames. Yet the
-   *  first one after another message may be all that says that whatever held the clock is over. */
+  /** Snapshots are decoded here. Of the frames the runtime gets only the first after another message, without its
+   *  commands: it tells that the clock runs again. */
   private passOn(message: ServerMessage): void {
     if (message.kind === 'blob' && message.type === 'snapshot') return;
     if (message.kind !== 'frame') this.post({ kind: 'message', message });

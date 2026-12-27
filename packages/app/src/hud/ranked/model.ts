@@ -47,9 +47,8 @@ export type RankedHold =
   | { readonly kind: 'countdown'; readonly cause: 'start' | 'resume'; readonly seconds: number }
   /** `by` is null where nobody told this client who paused, as after a reload. */
   | { readonly kind: 'paused'; readonly by: { readonly nick: string; readonly used: number } | null }
-  /** `slow` in this and the next two: the player is there, on a computer too slow for the game, which
-   *  goes on at its pace. `loads`: the player is there, and the game waits until theirs has caught up.
-   *  `gaveUp`: the reader did, and only the other one's return is still open. */
+  /** `slow`: the opponent's computer cannot keep up. `loads`: their game is catching up. `gaveUp`: this player
+   *  gave up, and the opponent's return still decides. */
   | {
       readonly kind: 'away';
       readonly nick: string;
