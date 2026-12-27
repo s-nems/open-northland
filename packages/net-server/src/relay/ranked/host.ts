@@ -30,9 +30,6 @@ export interface RankedMatch {
   readonly compatibility: LobbyCompatibility;
 }
 
-/** The name by which a test of `packages/api` still imports it. */
-export type RankedOutcome = OfficialOutcome;
-
 /** What the accounts server made of a match. */
 export interface RankedSettlement {
   readonly state: RankedResultState;

@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { decodeSnapshot, encodeSnapshot, RelayClient } from '@open-northland/net-client';
 import {
   type ClientMessage,
+  type OfficialOutcome,
   PROTOCOL_VERSION,
   RANKED_COUNTDOWN_MS,
   RANKED_LOADING_ALLOWANCE_MS,
@@ -15,7 +16,7 @@ import { readRecording } from '@open-northland/world/session/recording/read';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Game } from '../../../../../net-server/src/relay/game/game.js';
 import { createMember, type Member } from '../../../../../net-server/src/relay/member.js';
-import type { RankedMatch, RankedOutcome } from '../../../../../net-server/src/relay/ranked/host.js';
+import type { RankedMatch } from '../../../../../net-server/src/relay/ranked/host.js';
 import { RankedReferee } from '../../../../../net-server/src/relay/ranked/judge/ranked-referee.js';
 import { RETURN_SNAPSHOT_MAX_TICKS } from '../../../../../net-server/src/relay/snapshots/resync.js';
 import { verdictOf } from '../../../../src/ranked/link/verdict.js';
@@ -51,7 +52,7 @@ type Forgery = (save: SaveGame) => SaveGame;
 class JudgedIsland {
   readonly members: readonly [Member, Member];
   readonly lines: string[] = [];
-  outcome: RankedOutcome | null = null;
+  outcome: OfficialOutcome | null = null;
   /** Whose client tells a false digest of each tick. */
   liar: Member | null = null;
   /** Whose client sends no copy of its world. */
