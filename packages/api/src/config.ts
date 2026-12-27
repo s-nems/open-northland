@@ -106,14 +106,18 @@ const REPORT_LIMIT_SETTINGS = {
 
 export type ReportLimits = { readonly [K in keyof typeof REPORT_LIMIT_SETTINGS]: number };
 
+/** Who may ask, and how one client is told from another. */
+export interface ClientsConfig {
+  /** Exact origins whose pages may post a report, sign in and use an account, lowercase. */
+  readonly origins: readonly string[];
+  /** Key the limits on `X-Forwarded-For` instead of the socket address: set only behind a proxy that
+   *  overwrites it. */
+  readonly trustForwardedFor: boolean;
+}
+
 export interface ReportsConfig {
   /** Absolute path of the directory the report store writes. */
   readonly dir: string;
-  /** Key the limiter on `X-Forwarded-For` instead of the socket address: set only behind a proxy
-   *  that overwrites it. */
-  readonly trustForwardedFor: boolean;
-  /** Exact origins whose pages may post a report, sign in and use an account, lowercase. */
-  readonly origins: readonly string[];
   readonly limits: ReportLimits;
 }
 
@@ -122,12 +126,8 @@ export interface AccountsConfig {
   readonly enabled: boolean;
   /** Absolute path of the directory holding the database. */
   readonly dbDir: string;
-  /** As in `ReportsConfig`. */
-  readonly origins: readonly string[];
   /** The domain the web game's session cookie is shared below; null keeps it to the server's host. */
   readonly cookieDomain: string | null;
-  /** As in `ReportsConfig`. */
-  readonly trustForwardedFor: boolean;
   /** The other services players may sign in through; null without any, or without accounts. */
   readonly outside: OutsideLoginsConfig | null;
   /** How mail with codes goes out, `log` into the server's log alone; null sends none, as does a server
@@ -158,6 +158,7 @@ export interface ApiConfig {
   readonly build: string | null;
   /** The game release whose content version the image converts maps for; null names none. */
   readonly gameVersion: string | null;
+  readonly clients: ClientsConfig;
   readonly reports: ReportsConfig;
   readonly accounts: AccountsConfig;
   readonly ranked: RankedServiceConfig;
@@ -266,8 +267,6 @@ function reportsConfig(env: Environment, cwd: string): ReportsConfig {
   };
   return {
     dir: resolve(cwd, setting(env, 'ON_API_REPORTS_DIR') ?? DEFAULT_REPORTS_DIR),
-    trustForwardedFor: flagSetting(env, 'API_TRUST_FORWARDED_FOR'),
-    origins: originsSetting(env),
     limits: {
       maxReportBytes: limit('maxReportBytes'),
       maxAddendumBytes: limit('maxAddendumBytes'),
@@ -361,9 +360,7 @@ function accountsConfig(env: Environment, cwd: string): AccountsConfig {
   return {
     enabled,
     dbDir: resolve(cwd, setting(env, 'ON_API_DB_DIR') ?? DEFAULT_DB_DIR),
-    origins: originsSetting(env),
     cookieDomain,
-    trustForwardedFor: flagSetting(env, 'API_TRUST_FORWARDED_FOR'),
     outside: enabled ? outside : null,
     mail: enabled ? mail : null,
   };
@@ -496,6 +493,10 @@ export function apiConfigFromEnvironment(env: Environment, cwd: string): ApiConf
       ) * MS_PER_SECOND,
     build: setting(env, 'API_BUILD'),
     gameVersion: gameVersionSetting(env),
+    clients: {
+      origins: originsSetting(env),
+      trustForwardedFor: flagSetting(env, 'API_TRUST_FORWARDED_FOR'),
+    },
     reports: reportsConfig(env, cwd),
     accounts: accountsConfig(env, cwd),
     ranked: rankedConfig(env, cwd, dataDir),

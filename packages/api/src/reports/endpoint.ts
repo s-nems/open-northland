@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { REPORT_COUNTED_BODY, REPORT_ID_SHOWN_CHARS, REPORT_STATUS } from '@open-northland/data';
 import { jsonBody } from '../catalog/snapshot.js';
-import type { ReportsConfig } from '../config.js';
+import type { ClientsConfig, ReportsConfig } from '../config.js';
 import { AbortedError, BodyTooLargeError, linger, readLimited } from '../http/body.js';
 import { type ClientKeys, clientAddress } from '../http/client-address.js';
 import { AllowedOrigins } from '../http/origins.js';
@@ -62,7 +62,7 @@ const FAILURES: Record<IntakeFailure, readonly [status: number, error: string]> 
 };
 
 export interface ReportEndpointOptions {
-  readonly config: Pick<ReportsConfig, 'origins' | 'trustForwardedFor'> & {
+  readonly config: ClientsConfig & {
     readonly limits: Pick<
       ReportsConfig['limits'],
       'maxReportBytes' | 'maxAddendumBytes' | 'maxReportInflatedBytes' | 'maxAddendumInflatedBytes'
@@ -98,7 +98,7 @@ export class ReportEndpoint {
   }
 
   /** Opens the store in `config.dir` and recounts it now and every few minutes. */
-  static async open(config: ReportsConfig, log: Log): Promise<ReportEndpoint> {
+  static async open(config: ClientsConfig & ReportsConfig, log: Log): Promise<ReportEndpoint> {
     const store = new ReportStore(config.dir, config.limits);
     await store.init();
     const endpoint = new ReportEndpoint({ config, store, limiter: new ReportLimiter(config.limits), log });

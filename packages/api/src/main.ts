@@ -43,6 +43,7 @@ try {
   const mailer = sender && new WatchedMailer(sender);
   const auth = new Auth({
     ...config.accounts,
+    trustForwardedFor: config.clients.trustForwardedFor,
     providers: outsideProviders(outside, fetch),
     mailer,
     database,
@@ -61,7 +62,7 @@ try {
   });
   await ranked.start();
   const routes = new JsonRoutes({
-    ...config.accounts,
+    ...config.clients,
     prefixes: [AUTH_PREFIX],
     routes: [...auth.routes, ...ranked.routes],
     log: logLine,
@@ -71,7 +72,7 @@ try {
     reads: ranked.reads,
     maxAgeSeconds: RANKED_MAX_AGE_SECONDS,
     budget: RANKED_READS,
-    trustForwardedFor: config.accounts.trustForwardedFor,
+    trustForwardedFor: config.clients.trustForwardedFor,
   });
   const store = new DataStore(config.dataDir);
   await store.init();
@@ -93,7 +94,7 @@ try {
     log: logLine,
   });
   await conversions.init();
-  const reports = await ReportEndpoint.open(config.reports, logLine);
+  const reports = await ReportEndpoint.open({ ...config.clients, ...config.reports }, logLine);
   server = await startApiServer({
     ...config,
     store,
@@ -144,7 +145,7 @@ try {
     rankedRelays: config.ranked.relays.map(({ id }) => id),
     rankedNotices: config.ranked.notices !== null,
     rankedReruns: config.ranked.reruns !== null,
-    trustForwardedFor: config.reports.trustForwardedFor,
+    trustForwardedFor: config.clients.trustForwardedFor,
     irVersion: IR_VERSION,
     mapFormat: MAP_FORMAT_VERSION,
     overlaidMaps: mapOverlays.size,

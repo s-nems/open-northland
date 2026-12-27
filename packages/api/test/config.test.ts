@@ -6,8 +6,8 @@ const MS_PER_HOUR = 3_600_000;
 const SIX_HOURS = 6;
 
 describe('apiConfigFromEnvironment', () => {
-  it('reads and validates the report settings', () => {
-    const { reports } = apiConfigFromEnvironment(
+  it('reads and validates the settings of the clients and the reports', () => {
+    const { clients, reports } = apiConfigFromEnvironment(
       {
         ON_API_REPORTS_DIR: '/reports',
         API_TRUST_FORWARDED_FOR: '1',
@@ -16,12 +16,8 @@ describe('apiConfigFromEnvironment', () => {
       },
       '/checkout',
     );
-    expect(reports).toMatchObject({
-      dir: resolve('/reports'),
-      trustForwardedFor: true,
-      origins: ['https://game.example', 'app://game'],
-      limits: { ipReportsPerHour: 3 },
-    });
+    expect(clients).toEqual({ trustForwardedFor: true, origins: ['https://game.example', 'app://game'] });
+    expect(reports).toMatchObject({ dir: resolve('/reports'), limits: { ipReportsPerHour: 3 } });
     expect(() => apiConfigFromEnvironment({ API_TRUST_FORWARDED_FOR: 'yes' }, '/')).toThrow(
       /API_TRUST_FORWARDED_FOR/,
     );
@@ -33,25 +29,18 @@ describe('apiConfigFromEnvironment', () => {
     );
   });
 
-  it('reads and validates the account settings, the origins being those of the reports', () => {
-    const { accounts, reports } = apiConfigFromEnvironment(
-      {
-        ON_API_DB_DIR: 'accounts',
-        API_REPORT_ORIGINS: 'https://Game.Example',
-        API_COOKIE_DOMAIN: 'Example.org',
-      },
+  it('reads and validates the account settings', () => {
+    const { accounts } = apiConfigFromEnvironment(
+      { ON_API_DB_DIR: 'accounts', API_COOKIE_DOMAIN: 'Example.org' },
       '/checkout',
     );
     expect(accounts).toEqual({
       enabled: false,
       dbDir: resolve('/checkout', 'accounts'),
-      origins: ['https://game.example'],
       cookieDomain: 'example.org',
-      trustForwardedFor: false,
       outside: null,
       mail: null,
     });
-    expect(reports.origins).toEqual(accounts.origins);
     for (const domain of ['https://example.org', '.example.org', 'org', 'example.org; Secure']) {
       expect(() => apiConfigFromEnvironment({ API_COOKIE_DOMAIN: domain }, '/')).toThrow(/API_COOKIE_DOMAIN/);
     }
