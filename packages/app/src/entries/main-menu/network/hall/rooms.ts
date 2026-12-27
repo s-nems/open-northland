@@ -28,9 +28,7 @@ export function hallGames(deps: HallDeps) {
   /** Whose list is shown. The next relay's client has none until its first `rooms` message. */
   let listed: HallClient | null = null;
   let enabled = false;
-  /** The rows on the screen by region and room. One whose room is as it was stays in place, so neither a message
-   *  about another room nor a lobby that comes from another relay now takes the button from under the pointer or
-   *  the keyboard. */
+  /** Rows by region and room. An unchanged room keeps its row, so its button stays under the pointer. */
   let rows: ReadonlyMap<string, RoomRow> = new Map();
   let roomsAt = performance.now();
   /** The list `roomsAt` dates; the client holds a new array per `rooms` message. */
