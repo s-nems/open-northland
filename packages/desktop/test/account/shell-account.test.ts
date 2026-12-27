@@ -101,16 +101,16 @@ describe('the session of the desktop app', () => {
 });
 
 describe('signing in through the browser', () => {
+  const SIGN_IN_PAGE = 'https://service.example/sign-in?state=own';
   /** A server that knows the code `right` for whoever began. */
   const outside = (state: Record<string, unknown>) =>
     shell(({ url, body }) => {
-      if (url.endsWith('/begin'))
-        return [200, { url: 'https://service.example/sign-in', attempt: 'attempt-1' }];
+      if (url.endsWith('/begin')) return [200, { url: SIGN_IN_PAGE, attempt: 'attempt-1' }];
       if (url.endsWith('/complete')) return [200, { account: ACCOUNT, token: 'made' }];
       return [200, body.code === 'right' ? state : { state: 'pending' }];
     });
-  const knock = async (port: unknown, query: string): Promise<string> =>
-    (await fetch(`http://127.0.0.1:${port}/?${query}`)).text();
+  const knock = async (port: unknown, query: string, state = 'own'): Promise<string> =>
+    (await fetch(`http://127.0.0.1:${port}/?${query}&state=${state}`)).text();
 
   it('waits at its port until the browser brings the code of this very sign-in', async () => {
     const { account, asked, opened, showGame, stored } = outside({
@@ -119,7 +119,7 @@ describe('signing in through the browser', () => {
       token: 'from-google',
     });
     const signedIn = account.signInOutside(SERVER, 'google', null);
-    await expect(opened).resolves.toBe('https://service.example/sign-in');
+    await expect(opened).resolves.toBe(SIGN_IN_PAGE);
     const { redirectPort, challenge } = asked[0]?.body ?? {};
     await expect(knock(redirectPort, 'code=guessed')).resolves.toBe('failed');
     expect(showGame).not.toHaveBeenCalled();
@@ -129,6 +129,19 @@ describe('signing in through the browser', () => {
     expect(stored()?.token).toBe('from-google');
     const verifier = String(asked.at(-1)?.body.verifier);
     expect(createHash('sha256').update(verifier).digest('base64url')).toBe(challenge);
+  });
+
+  it('asks the server nothing for a browser that comes back from another sign-in', async () => {
+    const { account, asked, opened } = outside({ state: 'done', account: ACCOUNT, token: 'from-google' });
+    const signedIn = account.signInOutside(SERVER, 'google', null);
+    await opened;
+    const port = asked[0]?.body.redirectPort;
+    for (const query of ['error=signInCancelled', 'code=right']) {
+      await expect(knock(port, query, 'another')).resolves.toBe('failed');
+    }
+    expect(asked).toHaveLength(1);
+    await knock(port, 'code=right');
+    await expect(signedIn).resolves.toMatchObject({ status: 200 });
   });
 
   it('makes the account of a first sign-in under the name the page sends', async () => {

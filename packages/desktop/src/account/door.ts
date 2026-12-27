@@ -6,6 +6,8 @@ import { LOOPBACK_ADDRESS } from '../editor-agent/http.js';
 export interface Arrival {
   /** The one-time code the server sent the browser here with; null when it says there is none. */
   readonly code: string | null;
+  /** Names the sign-in, as the address of the service's page did. */
+  readonly state: string | null;
   /** Answers the browser, which waits until then. */
   show(page: string): void;
 }
@@ -39,8 +41,9 @@ export async function openDoor(): Promise<LoopbackDoor> {
   const arrived: Arrival[] = [];
   let waiting: ((arrival: Arrival | null) => void) | null = null;
   let closed = false;
-  const arrive = (code: string | null, response: ServerResponse): void => {
-    const arrival: Arrival = { code, show: (page) => response.writeHead(HTTP_OK, PAGE_HEADERS).end(page) };
+  const arrive = (brought: Pick<Arrival, 'code' | 'state'>, response: ServerResponse): void => {
+    const show = (page: string) => response.writeHead(HTTP_OK, PAGE_HEADERS).end(page);
+    const arrival: Arrival = { ...brought, show };
     if (waiting === null) arrived.push(arrival);
     else waiting(arrival);
     waiting = null;
@@ -50,7 +53,7 @@ export async function openDoor(): Promise<LoopbackDoor> {
     const came = new URLSearchParams(query);
     const code = came.get('code');
     const back = request.method === 'GET' && path === '/' && (code !== null || came.has('error'));
-    if (back) arrive(code, response);
+    if (back) arrive({ code, state: came.get('state') }, response);
     else response.writeHead(HTTP_NOT_FOUND, { connection: 'close' }).end();
   });
   server.maxConnections = MAX_CONNECTIONS;

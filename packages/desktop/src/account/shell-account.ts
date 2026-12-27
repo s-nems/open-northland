@@ -127,16 +127,22 @@ export function createShellAccount(setup: ShellAccountSetup): DesktopAccount {
     if (begun?.status !== HTTP_OK) return begun;
     if (here !== door) return ENDED;
     const { url, attempt } = OAuthBegunAnswer.parse(begun.body);
+    const own = new URL(url).searchParams.get('state');
     await setup.openBrowser(url);
     for (;;) {
       const arrival = await here.next();
       if (arrival === null) return ENDED;
+      // Some page knocked at the port, or an older sign-in of another run came back.
+      if (arrival.state !== own) {
+        arrival.show(setup.landing('failed'));
+        continue;
+      }
       const reply = await redeem({ server, attempt, verifier }, arrival.code);
       const state = OAuthAttemptAnswer.safeParse(reply?.body).data?.state;
       const cancelled = AccountError.safeParse(reply?.body).data?.error === 'signInCancelled';
       const over = state === 'done' || state === 'needsName';
       arrival.show(setup.landing(over ? 'done' : cancelled ? 'cancelled' : 'failed'));
-      // Not this player's browser: some page knocked at the port with a code of its own making.
+      // The code is made up: the true one is still to come.
       if (state === 'pending') continue;
       if (state === 'needsName') joining = { server, attempt, verifier };
       setup.showGame();
