@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { type FileHandle, open } from 'node:fs/promises';
-import { isMissing } from '../store.js';
+import { isMissing } from '../log.js';
 
 const MAX_READERS = 2;
 const MAX_REQUESTS = 32;

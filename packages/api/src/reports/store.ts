@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { link, mkdir, readdir, readFile, rename, rm, stat, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { isMissing, writeAtomic } from '../store.js';
+import { codeOf, isMissing } from '../log.js';
+import { writeAtomic } from '../store.js';
 import type { DecodedUpload } from './decode.js';
 import { readableJson, type StoredFile } from './files.js';
 
@@ -114,7 +115,7 @@ export class ReportStore {
       try {
         return await (upload.part === 'report' ? this.saveReport(upload, sender) : this.saveAddendum(upload));
       } catch (error) {
-        if (DISK_FULL.has(errorCode(error) ?? '')) return 'full';
+        if (DISK_FULL.has(codeOf(error))) return 'full';
         throw error;
       }
     });
@@ -202,7 +203,7 @@ export class ReportStore {
           await link(join(temporary, name), join(this.dir, path, name));
           this.added(bytes.length);
         } catch (error) {
-          if (errorCode(error) !== 'EEXIST') throw error;
+          if (codeOf(error) !== 'EEXIST') throw error;
         }
         await unlink(join(temporary, name));
       }
@@ -308,10 +309,6 @@ async function walk(dir: string): Promise<Totals> {
 
 function bytesOf(files: readonly StoredFile[]): number {
   return files.reduce((sum, [, bytes]) => sum + bytes.length, 0);
-}
-
-function errorCode(error: unknown): string | null {
-  return error instanceof Error && 'code' in error && typeof error.code === 'string' ? error.code : null;
 }
 
 function timeOfDay(at: Date): string {

@@ -1,4 +1,4 @@
-import { errorMessage } from '../log.js';
+import { causeOf, errorMessage } from '../log.js';
 import { readCappedBody } from '../upstream/body.js';
 
 /** For the whole exchange. A player waits for some of these answers. */
@@ -42,8 +42,7 @@ export async function askService(
     });
     bytes = await readCappedBody(response, MAX_ANSWER_BYTES);
   } catch (error) {
-    const reason = error instanceof Error && error.cause instanceof Error ? error.cause : error;
-    throw new Error(`${hostname} did not answer: ${errorMessage(reason)}`);
+    throw new Error(`${hostname} did not answer: ${errorMessage(causeOf(error))}`);
   }
   const answer = jsonObject(bytes);
   if (!response.ok) {

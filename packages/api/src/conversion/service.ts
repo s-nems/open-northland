@@ -1,12 +1,12 @@
 import { open } from 'node:fs/promises';
 import type { CatalogConversion, CatalogEntry } from '@open-northland/data';
 import { detectArchiveFormat, MapImportError } from '@open-northland/map-import';
-import { type CatalogSnapshot, catalogSnapshot, sha256Hex } from '../catalog/snapshot.js';
+import { type CatalogSnapshot, catalogSnapshot } from '../catalog/snapshot.js';
 import type { SyncedCatalog } from '../catalog/sync.js';
 import { MIB } from '../config.js';
 import type { ContentFile, ContentSource, KeptFile, KeptFileSource } from '../http/sources.js';
-import { errorMessage, type Log } from '../log.js';
-import { isMissing } from '../store.js';
+import { errorMessage, isMissing, type Log } from '../log.js';
+import { sha256Hex } from '../sha256.js';
 import type { Fetch } from '../upstream/request.js';
 import { DownloadError, type DownloadLimits, downloadArchive } from './download.js';
 import { MAX_CATALOGUE_DOWNLOAD_BYTES } from './limits.js';

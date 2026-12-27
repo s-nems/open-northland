@@ -1,6 +1,6 @@
 import { appendFileSync, readFileSync } from 'node:fs';
 import type { Database } from '../db/database.js';
-import { codeOf, errorMessage, type Log } from '../log.js';
+import { errorMessage, isMissing, type Log } from '../log.js';
 
 /** Beside the database, and no part of a copy of it. */
 export const DELETED_ACCOUNTS_NAME = 'deleted-accounts.txt';
@@ -48,7 +48,7 @@ export class DeletedAccounts {
     try {
       return new Set(readIdList(this.path));
     } catch (error) {
-      if (codeOf(error) !== 'ENOENT') {
+      if (!isMissing(error)) {
         this.log('list of deleted accounts not read', { error: errorMessage(error) });
       }
       return new Set();

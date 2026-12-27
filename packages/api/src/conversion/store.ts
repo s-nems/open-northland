@@ -4,8 +4,9 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { gzip } from 'node:zlib';
 import { CATALOG_MAP_ID, CatalogConversion } from '@open-northland/data';
-import { sha256Hex } from '../catalog/snapshot.js';
-import { isMissing, writeAtomic } from '../store.js';
+import { isMissing } from '../log.js';
+import { sha256Hex } from '../sha256.js';
+import { writeAtomic } from '../store.js';
 import { ArchiveVerifier } from './archive-verifier.js';
 
 const ARCHIVE_DIR = 'archives';

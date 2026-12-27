@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { CATALOG_GAME_VERSION_HEADER, CATALOG_MAP_FORMAT_HEADER } from '@open-northland/data';
-import { type Body, jsonBody } from '../catalog/snapshot.js';
+import { sha256Hex } from '../sha256.js';
 import { acceptsGzip } from './encoding.js';
 
 const JSON_TYPE = 'application/json; charset=utf-8';
@@ -13,6 +13,22 @@ export const V1_HEADERS = {
   'access-control-allow-origin': '*',
   'access-control-expose-headers': `ETag, ${CATALOG_GAME_VERSION_HEADER}, ${CATALOG_MAP_FORMAT_HEADER}`,
 } as const;
+
+/** A response body with its validator. */
+export interface Body {
+  readonly bytes: Buffer;
+  readonly gzip?: Body;
+  /** A strong `ETag`: the quoted SHA-256 of the bytes. */
+  readonly etag: string;
+}
+
+export function bytesBody(bytes: Buffer): Body {
+  return { bytes, etag: `"${sha256Hex(bytes)}"` };
+}
+
+export function jsonBody(value: unknown): Body {
+  return bytesBody(Buffer.from(JSON.stringify(value)));
+}
 
 /** The request target up to its query, taken as text: nothing here needs more than the path. */
 export function pathOf(request: IncomingMessage): string {

@@ -3,10 +3,11 @@ import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { catalogSnapshot, sha256Hex } from '../../src/catalog/snapshot.js';
+import { catalogSnapshot } from '../../src/catalog/snapshot.js';
 import { ArchiveVerificationBusyError, ArchiveVerifier } from '../../src/conversion/archive-verifier.js';
 import type { KeptFileSource } from '../../src/http/sources.js';
 import { type ApiServer, startApiServer } from '../../src/server.js';
+import { sha256Hex } from '../../src/sha256.js';
 import { DataStore } from '../../src/store.js';
 import { catalogEntry } from '../support/conversion-fixture.js';
 

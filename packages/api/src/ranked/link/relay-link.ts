@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
   MAX_OFFICIAL_RECORDING_BYTES,
@@ -16,6 +15,7 @@ import {
 import { answerJson, InFlight, NO_CONTENT, OK, readCapped } from '../../http/answering.js';
 import { AbortedError, BodyTooLargeError } from '../../http/body.js';
 import { codeOf, errorMessage, type Log } from '../../log.js';
+import { sha256Hex } from '../../sha256.js';
 import type { Match } from '../matches.js';
 import { leaderOf, type Notices } from '../notices/notices.js';
 import type { Ranked } from '../ranked.js';
@@ -283,7 +283,7 @@ export class RelayLink {
     parse: (raw: unknown) => Body,
   ): Promise<Body> {
     const bytes = await readCapped(request, MAX_OFFICIAL_REQUEST_BYTES, () => linkRefused('bodyTooLarge'));
-    if (createHash('sha256').update(bytes).digest('hex') !== sha256) throw linkRefused('bodyDamaged');
+    if (sha256Hex(bytes) !== sha256) throw linkRefused('bodyDamaged');
     try {
       return parse(JSON.parse(bytes.toString('utf8')));
     } catch (error) {

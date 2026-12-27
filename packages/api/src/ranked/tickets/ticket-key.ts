@@ -1,6 +1,6 @@
 import { createPrivateKey, createPublicKey, generateKeyPairSync, type KeyObject, sign } from 'node:crypto';
 import { chmodSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { isMissing } from '../../store.js';
+import { isMissing } from '../../log.js';
 
 /** Where the key lives, beside the database. */
 export const TICKET_KEY_NAME = 'ranked-ticket-key.pem';

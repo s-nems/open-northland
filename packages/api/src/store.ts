@@ -1,6 +1,7 @@
 import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { sha256Hex } from './catalog/snapshot.js';
+import { isMissing } from './log.js';
+import { sha256Hex } from './sha256.js';
 
 const CATALOG_FILE = 'catalog.json';
 const RAW_DIR = 'raw';
@@ -128,10 +129,6 @@ export class DataStore {
   private thumbnailPath(id: string): string {
     return join(this.dir, THUMBNAIL_DIR, id);
   }
-}
-
-export function isMissing(error: unknown): boolean {
-  return error instanceof Error && 'code' in error && error.code === 'ENOENT';
 }
 
 let writeSequence = 0;

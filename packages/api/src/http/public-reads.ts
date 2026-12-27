@@ -1,10 +1,9 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { jsonBody } from '../catalog/snapshot.js';
 import { clientAddress } from './client-address.js';
 import { ClientLimits } from './client-limits.js';
 import type { Budget } from './rate-limiter.js';
 import { RefusedError, refused } from './refusal.js';
-import { pathOf, send, V1_HEADERS } from './response.js';
+import { jsonBody, pathOf, send, V1_HEADERS } from './response.js';
 
 const OK = 200;
 

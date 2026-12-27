@@ -1,11 +1,10 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { REPORT_COUNTED_BODY, REPORT_ID_SHOWN_CHARS, REPORT_STATUS } from '@open-northland/data';
-import { jsonBody } from '../catalog/snapshot.js';
 import type { ClientsConfig, ReportsConfig } from '../config.js';
 import { AbortedError, BodyTooLargeError, linger, readLimited } from '../http/body.js';
 import { type ClientKeys, clientAddress } from '../http/client-address.js';
 import { AllowedOrigins } from '../http/origins.js';
-import { send, sendError } from '../http/response.js';
+import { jsonBody, send, sendError } from '../http/response.js';
 import type { Log } from '../log.js';
 import type { DecodedUpload } from './decode.js';
 import { ProcessReportDecoder, type ReportDecoder } from './decoder.js';

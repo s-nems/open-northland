@@ -8,8 +8,8 @@ import { CatalogBrowse, CatalogEntry, catalogBrowseEntry } from '@open-northland
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import { MAP_FORMAT_VERSION } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { sha256Hex } from '../../src/catalog/snapshot.js';
 import { type ApiServer, startApiServer } from '../../src/server.js';
+import { sha256Hex } from '../../src/sha256.js';
 import { DataStore } from '../../src/store.js';
 import {
   catalogEntry,

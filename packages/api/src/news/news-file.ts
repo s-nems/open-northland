@@ -1,5 +1,5 @@
 import { EMPTY_NEWS_DOCUMENT, NEWS_FILE_MAX_BYTES } from '@open-northland/data';
-import { type Body, jsonBody } from '../catalog/snapshot.js';
+import { type Body, jsonBody } from '../http/response.js';
 import type { Log } from '../log.js';
 import { WatchedFile } from '../watched-file.js';
 import { parseNewsBytes } from './document.js';

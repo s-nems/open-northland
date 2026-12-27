@@ -1,5 +1,5 @@
 import type { OutgoingFetch } from '../../http/outgoing.js';
-import { errorMessage, type Log } from '../../log.js';
+import { causeOf, errorMessage, type Log } from '../../log.js';
 
 const TIMEOUT_MS = 8000;
 /** Past it a chat that does not answer costs notices, not memory. */
@@ -34,7 +34,7 @@ export class NoticeSender {
         const content = this.closed ? null : await write();
         if (content !== null) await this.send(content);
       } catch (error) {
-        this.log('notice not sent', { host: new URL(this.url).host, error: errorMessage(error) });
+        this.log('notice not sent', { host: new URL(this.url).host, error: errorMessage(causeOf(error)) });
       } finally {
         this.waiting -= 1;
       }
@@ -53,19 +53,14 @@ export class NoticeSender {
   }
 
   private async send(content: string): Promise<void> {
-    let response: Response;
-    try {
-      response = await this.fetchFn(this.url, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        // Whatever a name spells, it calls nobody.
-        body: JSON.stringify({ content, allowed_mentions: { parse: [] } }),
-        redirect: 'error',
-        signal: AbortSignal.timeout(TIMEOUT_MS),
-      });
-    } catch (error) {
-      throw error instanceof Error && error.cause instanceof Error ? error.cause : error;
-    }
+    const response = await this.fetchFn(this.url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      // Whatever a name spells, it calls nobody.
+      body: JSON.stringify({ content, allowed_mentions: { parse: [] } }),
+      redirect: 'error',
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
     await response.body?.cancel();
     if (!response.ok) throw new Error(`answered ${response.status}`);
   }

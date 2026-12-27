@@ -13,11 +13,11 @@ import {
   renamedMap,
 } from '@open-northland/map-import';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { sha256Hex } from '../../src/catalog/snapshot.js';
 import { catalogueOpus } from '../../src/conversion/convert.js';
 import type { CatalogMapOverlays } from '../../src/conversion/overlays.js';
 import type { ConversionService } from '../../src/conversion/service.js';
 import { ConversionStore } from '../../src/conversion/store.js';
+import { sha256Hex } from '../../src/sha256.js';
 import * as storeIo from '../../src/store.js';
 import {
   CONVERSION_VIEW,

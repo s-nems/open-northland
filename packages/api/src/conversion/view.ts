@@ -1,8 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { MapConversionView, mapConversionViewPath } from '@open-northland/map-format';
-import { errorMessage, type Log } from '../log.js';
-import { isMissing } from '../store.js';
+import { errorMessage, isMissing, type Log } from '../log.js';
 import type { ArchiveConverter } from './worker-converter.js';
 
 /** The map conversion view of IR version `irVersion`, which the deployment copies from the content

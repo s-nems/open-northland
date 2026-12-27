@@ -3,8 +3,7 @@ import { mkdir, readdir, readFile, rename, rm, utimes, writeFile } from 'node:fs
 import { dirname, join } from 'node:path';
 import type { ContentFetch } from '@open-northland/content/url';
 import { jsonObject } from '../../../http/outgoing.js';
-import { errorMessage } from '../../../log.js';
-import { isMissing } from '../../../store.js';
+import { causeOf, errorMessage, isMissing } from '../../../log.js';
 import { readCappedBody } from '../../../upstream/body.js';
 
 /** The name of a content tree: the hash of all its files (`packages/app/build/content-hash.ts`). */
@@ -128,8 +127,7 @@ async function ask(url: string, maxBytes: number): Promise<Response> {
     if (response.status === NOT_FOUND) return new Response(null, { status: NOT_FOUND });
     bytes = new Uint8Array(await readCappedBody(response, maxBytes));
   } catch (error) {
-    const reason = error instanceof Error && error.cause instanceof Error ? error.cause : error;
-    throw new HostError(`${url} did not come: ${errorMessage(reason)}`);
+    throw new HostError(`${url} did not come: ${errorMessage(causeOf(error))}`);
   }
   if (!response.ok) throw new HostError(`${url} answered ${response.status}`);
   return new Response(bytes);

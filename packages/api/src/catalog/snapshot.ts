@@ -1,14 +1,6 @@
-import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { Catalog, catalogBrowseEntry } from '@open-northland/data';
-
-/** A response body with its validator. */
-export interface Body {
-  readonly bytes: Buffer;
-  readonly gzip?: Body;
-  /** A strong `ETag`: the quoted SHA-256 of the bytes. */
-  readonly etag: string;
-}
+import { type Body, bytesBody, jsonBody } from '../http/response.js';
 
 /** How many entries carry each conversion verdict, for the health endpoint. */
 export interface ConversionCounts {
@@ -23,18 +15,6 @@ export interface CatalogSnapshot {
   readonly entries: ReadonlyMap<string, Body>;
   readonly syncedAt: Date;
   readonly conversions: ConversionCounts;
-}
-
-export function sha256Hex(bytes: Uint8Array): string {
-  return createHash('sha256').update(bytes).digest('hex');
-}
-
-export function bytesBody(bytes: Buffer): Body {
-  return { bytes, etag: `"${sha256Hex(bytes)}"` };
-}
-
-export function jsonBody(value: unknown): Body {
-  return bytesBody(Buffer.from(JSON.stringify(value)));
 }
 
 function conversionCounts(catalog: Catalog): ConversionCounts {

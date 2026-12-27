@@ -7,8 +7,7 @@ import { pipeline } from 'node:stream/promises';
 import { constants, createGunzip, createGzip } from 'node:zlib';
 import { MAX_OFFICIAL_RECORDING_BYTES } from '@open-northland/net-protocol';
 import { BodyTooLargeError } from '../../http/body.js';
-import { codeOf, errorMessage, type Log } from '../../log.js';
-import { isMissing } from '../../store.js';
+import { codeOf, errorMessage, isMissing, type Log } from '../../log.js';
 import type { Match } from '../matches.js';
 import type { Recording, RecordingTable } from './recording-table.js';
 

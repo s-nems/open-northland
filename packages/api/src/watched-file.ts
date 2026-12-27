@@ -1,8 +1,7 @@
 import type { Stats } from 'node:fs';
 import { type FileHandle, open, stat } from 'node:fs/promises';
 import type { Validated } from '@open-northland/data';
-import { errorMessage, type Log } from './log.js';
-import { isMissing } from './store.js';
+import { codeOf, errorMessage, isMissing, type Log } from './log.js';
 
 const MISSING = 'missing';
 
@@ -14,7 +13,7 @@ function identityOf(stats: Stats): string {
 
 /** A path the server cannot even stat keeps one identity per error code, so it is logged once. */
 function unreadable(error: unknown): string {
-  return `unreadable:${error instanceof Error && 'code' in error ? String(error.code) : errorMessage(error)}`;
+  return `unreadable:${codeOf(error) || errorMessage(error)}`;
 }
 
 /** Why a file of `size` bytes is refused unread, or null when it may be read. */
