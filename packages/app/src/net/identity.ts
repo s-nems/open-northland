@@ -1,9 +1,9 @@
 import { patchStoredSettings, readStoredSettings } from '@open-northland/client-shell/settings/store';
 import { messages } from '@open-northland/i18n';
-import { newToken } from '@open-northland/net-client';
+import { type ClientIdentity, newToken } from '@open-northland/net-client';
 import { type PlayerFlag, parseFlag, withFlag } from '@open-northland/net-protocol';
-import { ownToken } from '../../net/own-token.js';
-import type { StartedGame } from '../../net/started-game.js';
+import { ownToken } from './own-token.js';
+import type { StartedGame } from './started-game.js';
 
 const tokens = new Map<string, string>();
 /** The stored `netFlag` of a player who chose to show no flag. */
@@ -11,11 +11,7 @@ const NO_FLAG = 'none';
 /** How long a reloaded page waits for the one before it to let its token go. A design value. */
 const RELOAD_PATIENCE_MS = 1000;
 
-export interface RelayIdentity {
-  readonly token: string;
-  readonly nick: string;
-  readonly flag?: PlayerFlag;
-}
+export type RelayIdentity = Omit<ClientIdentity, 'ticket'>;
 
 /** The flag the player last chose, null for a choice of none; undefined while they never chose. */
 export function storedFlag(): PlayerFlag | null | undefined {
@@ -52,9 +48,8 @@ export function relayIdentity(relayUrl: string, requestedNick: string | null): R
   return { token: storedToken(tokenKey(relayUrl)), ...shownAs(requestedNick) };
 }
 
-/** The player on an official relay, by a token that is this page's alone and stays with it through a reload. A page
- *  of another account gets another token, and so does a copied tab, which finds the one it was copied from
- *  alive. */
+/** The player on an official relay. The token is this page's own and survives a reload; another account or a copied
+ *  tab gets a new one. */
 export async function pageIdentity(
   relayUrl: string,
   requestedNick: string | null,

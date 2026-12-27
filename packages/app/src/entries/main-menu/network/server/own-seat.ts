@@ -1,6 +1,6 @@
+import { goBy } from '../../../../net/identity.js';
 import { ownToken } from '../../../../net/own-token.js';
 import { type StartedGame, startedGames } from '../../../../net/started-game.js';
-import { goBy } from '../../../relay/identity.js';
 import type { MeasuredRegions, RelayRegion } from './region-pings.js';
 import type { RelayCandidate } from './way-in.js';
 

@@ -11,15 +11,15 @@ import { compatibilityIssues, type ServerMessage } from '@open-northland/net-pro
 import { menuSearch } from '@open-northland/platform/url-params';
 import { swapToEntry } from '../../launch.js';
 import { NetworkConnection } from '../../net/connection.js';
+import { reloadedIdentity } from '../../net/identity.js';
 import { relayMapRequest } from '../../net/map-request.js';
 import {
+  compatibilityIssuesText,
   gameCloseText,
   ownDepartureText,
   relayFailureText,
   relayReasonText,
 } from '../../net/relay-reason.js';
-import { compatibilityIssuesText } from './compatibility.js';
-import { reloadedIdentity } from './identity.js';
 import { keptView } from './kept-view.js';
 import { mountHaltNotice, mountReturnToMenuNotice } from './menu-notice.js';
 import { renderNetworkGame } from './network-game.js';

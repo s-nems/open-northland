@@ -83,10 +83,10 @@ vi.mock('../../../src/entries/relay/seat-surrender.js', async (importOriginal) =
   keptSeat: () => ({ retry: fake.retry, leave: fake.leave }),
 }));
 
-import { goBy, pageIdentity } from '../../../src/entries/relay/identity.js';
 import { renderNetworkGame } from '../../../src/entries/relay/network-game.js';
 import { renderNetworkReload } from '../../../src/entries/relay/network-reload.js';
 import { showRankedResult } from '../../../src/entries/relay/ranked-result.js';
+import { goBy, pageIdentity } from '../../../src/net/identity.js';
 import { swapToEntry } from '../../support/swap-to-entry.js';
 
 /** The session-storage entry holding this room's control groups across a reload. */

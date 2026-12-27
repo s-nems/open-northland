@@ -1,7 +1,7 @@
 import type { PlayerAccount } from '@open-northland/client-shell/api/account';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { MAX_NICK_LENGTH } from '@open-northland/net-protocol';
-import { rememberFlag, rememberNick } from '../../../relay/identity.js';
+import { rememberFlag, rememberNick } from '../../../../net/identity.js';
 import { linkButton } from '../../account/form.js';
 import { openAccount } from '../../account/manage.js';
 import { accountPanel } from '../../account/panel.js';

@@ -74,6 +74,11 @@ export function compatibilityIssueText(issue: CompatibilityIssue, copy: Messages
   });
 }
 
+/** Each member and file that differs: another release reads as its version, not as different game files. */
+export function compatibilityIssuesText(issues: readonly CompatibilityIssue[]): string {
+  return issues.map((issue) => compatibilityIssueText(issue)).join('; ');
+}
+
 /** The gap a refused `hello` names: the protocol only ever goes up, so the lower number is older. */
 function refusalGap(refusal: ProtocolRefusal): VersionGap {
   const named = otherRelease(refusal.build);

@@ -3,6 +3,7 @@ import { messages } from '@open-northland/i18n';
 import type { RelayReason, RelayReasonCode } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
 import {
+  compatibilityIssuesText,
   rejoinRefusalText,
   relayCloseText,
   relayReasonText,
@@ -140,6 +141,17 @@ describe('relay reasons in the player language', () => {
       }
       expect(relayReasonText(reason, pl, WEB), reason.code).not.toBe(relayReasonText(reason, en, WEB));
     }
+  });
+
+  it('names each member and file that differ, and another release by both versions', () => {
+    const { net } = messages();
+    const text = compatibilityIssuesText([
+      { nick: 'Ania', kind: 'client', reason: 'mismatch' },
+      { nick: 'Bartek', kind: 'map', reason: 'missing' },
+      { nick: 'Cezary', kind: 'version', reason: 'mismatch', version: '0.7.0', expected: '0.8.0' },
+    ]);
+    const { client, map } = net.compatibilityKinds;
+    for (const named of ['Ania', client, map, 'Cezary', '0.7.0', '0.8.0']) expect(text).toContain(named);
   });
 
   it('words a close by its code, and any other close as a plain one', () => {

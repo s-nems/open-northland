@@ -1,3 +1,4 @@
+import { targetSearch } from '@open-northland/client-shell/target-search';
 import { completed, openDb } from '@open-northland/platform/idb';
 import { isSaveBytes, type SaveBytes } from '@open-northland/world/session/save-files/codec';
 
@@ -30,6 +31,13 @@ export async function storePendingLoad(bytes: SaveBytes, resume = false): Promis
 /** Stage a validated replay file's bytes for the page reload that plays it. */
 export async function storePendingReplay(bytes: SaveBytes): Promise<void> {
   await storePendingSession({ kind: 'replay', bytes });
+}
+
+/** The launch search of the entry that takes a staged replay of `mapId`; empty for one without a map. It leads
+ *  back to `screen` of the menu, or to its first. */
+export function pendingReplaySearch(mapId: string, screen?: string): string {
+  const entry = new URLSearchParams({ map: mapId, ...(screen === undefined ? {} : { menu: screen }) });
+  return targetSearch(entry.toString());
 }
 
 /** Stage a session as it was taken, for a second boot of it. */

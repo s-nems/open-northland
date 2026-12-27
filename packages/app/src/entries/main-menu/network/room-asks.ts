@@ -1,7 +1,7 @@
 import { RANKED_REGIONS } from '@open-northland/data';
 import { formatMessage, messages } from '@open-northland/i18n';
 import type { NetworkConnection } from '../../../net/connection.js';
-import { goBy } from '../../relay/identity.js';
+import { goBy } from '../../../net/identity.js';
 import { initialLobbyOptions, lobbyRules } from '../lobby/model.js';
 import { regionName } from '../region-name.js';
 import type { NewRoom } from './create-card.js';

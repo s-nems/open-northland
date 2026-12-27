@@ -2,7 +2,7 @@ import type { PlayerAccount } from '@open-northland/client-shell/api/account';
 import { pageApi } from '@open-northland/client-shell/api/page';
 import { RankedApi } from '@open-northland/client-shell/api/ranked';
 import { NetworkConnection } from '../../../net/connection.js';
-import { pageIdentity, relayIdentity } from '../../relay/identity.js';
+import { pageIdentity, relayIdentity } from '../../../net/identity.js';
 import { roomAssets } from './assets.js';
 import { type EntryTicket, entryTicketFor } from './entry/ticket.js';
 import { type RankedPlay, rankedPlay } from './ranked/play.js';

@@ -3,7 +3,7 @@
 import { formatMessage, messages } from '@open-northland/i18n';
 import { describe, expect, it, vi } from 'vitest';
 import type { NetworkScreenServices } from '../../../../../src/entries/main-menu/network/services.js';
-import { pageIdentity } from '../../../../../src/entries/relay/identity.js';
+import { pageIdentity } from '../../../../../src/net/identity.js';
 import { keepStartedGame } from '../../../../../src/net/started-game.js';
 import { browserLocks } from '../../../../support/page-locks.js';
 import { OGAR } from '../../account/support.js';

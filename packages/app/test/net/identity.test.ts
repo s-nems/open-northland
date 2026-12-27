@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { relayIdentity, rememberNick } from '../../../src/entries/relay/identity.js';
-import { browserLocks } from '../../support/page-locks.js';
+import { relayIdentity, rememberNick } from '../../src/net/identity.js';
+import { browserLocks } from '../support/page-locks.js';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -45,8 +45,8 @@ describe('on an official relay', () => {
       vi.stubGlobal('window', { localStorage, sessionStorage: storageOf(tab) });
       vi.stubGlobal('navigator', { languages: ['en'], locks: end.locks });
       vi.resetModules();
-      const identity = await import('../../../src/entries/relay/identity.js');
-      const { ownToken } = await import('../../../src/net/own-token.js');
+      const identity = await import('../../src/net/identity.js');
+      const { ownToken } = await import('../../src/net/own-token.js');
       return {
         ...identity,
         ownToken,

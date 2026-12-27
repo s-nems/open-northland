@@ -5,8 +5,8 @@ import { diag } from '@open-northland/platform/log';
 import type { RankedResultDeps } from '../../hud/dom/ranked/result.js';
 import type { NetworkConnection } from '../../net/connection.js';
 import type { RankedMatchSource } from '../../view/net/ranked/index.js';
+import { pendingReplaySearch } from '../../view/runtime/save-load/pending-store.js';
 import type { ReportDialog } from '../main-menu/ranking/matches/report-dialog.js';
-import { replaySearch } from '../main-menu/saves/replay-play.js';
 import { clockStandsFor, waitsForWorldOf } from './net-panel-feed.js';
 import { rankedCheck } from './ranked-check.js';
 
@@ -82,6 +82,6 @@ export function rankedMatchSource(
     resign: () => client.resign(),
     claimWin: () => client.claimWin(),
     keepWaiting: () => client.keepWaiting(),
-    playReplay: (mapId) => leaveFor(replaySearch(mapId, 'multiplayer')),
+    playReplay: (mapId) => leaveFor(pendingReplaySearch(mapId, 'multiplayer')),
   };
 }

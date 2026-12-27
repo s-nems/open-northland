@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { replaySearch } from '../../../../src/entries/main-menu/saves/replay-play.js';
 import { routeFor } from '../../../../src/routes.js';
+import { pendingReplaySearch } from '../../../../src/view/runtime/save-load/pending-store.js';
 import { createWorldExit } from '../../../../src/view/runtime/world/exit.js';
 import { createWaysOut } from '../../../../src/view/runtime/world/ways-out.js';
 import { campaignFixture } from '../../../support/campaign.js';
@@ -53,7 +53,7 @@ describe('createWaysOut', () => {
   it('leads from the replay of a match just played to the screen that match was found on', async () => {
     vi.stubGlobal('window', { location: { search: '?map=saga&lang=pol' } });
     try {
-      const params = new URLSearchParams(replaySearch('saga', 'multiplayer'));
+      const params = new URLSearchParams(pendingReplaySearch('saga', 'multiplayer'));
       expect(routeFor(params).id).toBe('map');
       const { waysOut, trace } = ways({ params });
       waysOut.toMenu();

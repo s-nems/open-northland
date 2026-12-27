@@ -16,7 +16,7 @@ import { type ReplayFile, readReplayFile } from '@open-northland/world/session/s
 import type { LaunchEntry } from '../../../launch.js';
 import { downloadStoredSave } from '../../../view/runtime/save-load/controller.js';
 import { pickGameFile } from '../../../view/runtime/save-load/file-access.js';
-import { storePendingReplay } from '../../../view/runtime/save-load/pending-store.js';
+import { pendingReplaySearch, storePendingReplay } from '../../../view/runtime/save-load/pending-store.js';
 import type { ReplaySlotInfo } from '../../../view/runtime/save-load/replay-store.js';
 import { browserReplayStore } from '../../../view/runtime/save-load/replay-store.js';
 import { node } from '../dom.js';
@@ -24,7 +24,7 @@ import type { MenuScreen, MountedScreen } from '../model.js';
 import { screenHead } from '../screen-head.js';
 import { createSaveHandoff } from './handoff.js';
 import { menuSavesPanel } from './panel.js';
-import { lacksReplayMap, replaySearch, THIS_BUILD } from './replay-play.js';
+import { lacksReplayMap, THIS_BUILD } from './replay-play.js';
 
 /** The main menu's replay screen: the replay store's recordings, played back on the map entry. */
 export function replaysScreen(open: (screen: MenuScreen) => void, launch: LaunchEntry): MountedScreen {
@@ -90,7 +90,7 @@ export function replaysScreen(open: (screen: MenuScreen) => void, launch: Launch
         return formatMessage(copy.replayOtherVersion, { version: document.identity.gameVersion });
       }
       if (await lacksReplayMap(document)) return copy.replayNoMap;
-      return handOff(() => storePendingReplay(bytes), replaySearch(slot.mapId ?? ''));
+      return handOff(() => storePendingReplay(bytes), pendingReplaySearch(slot.mapId ?? ''));
     });
   play.addEventListener('click', playSelected);
 

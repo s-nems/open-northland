@@ -8,7 +8,7 @@ import { assertMapRoomSeats } from '@open-northland/world/game/match/session-ros
 import type { LaunchEntry } from '../../../launch.js';
 import type { NetworkConnection } from '../../../net/connection.js';
 import { stageNetworkHandover } from '../../../net/handover.js';
-import { compatibilityIssuesText } from '../../relay/compatibility.js';
+import { compatibilityIssuesText } from '../../../net/relay-reason.js';
 import type { roomAssets } from './assets.js';
 
 export async function launchNetworkGame(

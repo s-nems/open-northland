@@ -7,6 +7,7 @@ import { formatMessage, messages } from '@open-northland/i18n';
 import type { ServerMessage } from '@open-northland/net-protocol';
 import { NetworkConnection } from '../net/connection.js';
 import { takeNetworkHandover } from '../net/handover.js';
+import { devRelayIdentity } from '../net/identity.js';
 import {
   ownDepartureText,
   relayCloseText,
@@ -17,7 +18,6 @@ import {
 import { roomAssets } from './main-menu/network/assets.js';
 import { roomCreation } from './relay/creation.js';
 import { devLobbyAction } from './relay/dev-lobby.js';
-import { devRelayIdentity } from './relay/identity.js';
 import { mountLobbyCard } from './relay/lobby-card.js';
 import { mountReturnToMenuNotice } from './relay/menu-notice.js';
 import { joinSearch, NEW_ROOM, nextPlayerNick, relayPlan, searchWithRoom } from './relay/plan.js';

@@ -1,4 +1,3 @@
-import { targetSearch } from '@open-northland/client-shell/target-search';
 import { loadMapSources } from '@open-northland/content/map-source/index';
 import { IR_VERSION } from '@open-northland/data/ir-version';
 import { CLIENT_BUILD, GAME_VERSION } from '@open-northland/platform/build-version';
@@ -22,11 +21,4 @@ export async function lacksReplayMap({ descriptor }: Pick<ReplayDocument, 'descr
   const shippedListed = sources.some(({ catalog, local }) => catalog === undefined && local === undefined);
   const wanted = world.mapId.toLowerCase();
   return shippedListed && !sources.some(({ entry }) => entry.id.toLowerCase() === wanted);
-}
-
-/** The launch search of the entry that takes a staged replay of `mapId`; empty for one without a map. It leads
- *  back to `screen` of the menu, or to its first. */
-export function replaySearch(mapId: string, screen?: string): string {
-  const entry = new URLSearchParams({ map: mapId, ...(screen === undefined ? {} : { menu: screen }) });
-  return targetSearch(entry.toString());
 }
