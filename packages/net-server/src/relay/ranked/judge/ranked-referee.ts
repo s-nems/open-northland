@@ -278,11 +278,11 @@ export class RankedReferee implements Referee {
     });
   }
 
-  restored(member: Member, { from, tick }: Pick<CachedSnapshot, 'from' | 'tick'>): void {
+  copyGiven(member: Member, { from, tick }: Pick<CachedSnapshot, 'from' | 'tick'>): void {
     const sender = this.players.find(({ nick }) => nick === from);
     if (sender === undefined) throw new Error(`${from} plays no part in the match`);
     this.act(member, (seat) => {
-      this.judge.restored(seat, { from: sender.seat, tick });
+      this.judge.copyGiven(seat, { from: sender.seat, tick });
       return null;
     });
   }

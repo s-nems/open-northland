@@ -317,7 +317,7 @@ export class RankedDuel {
     client.reloaded = false;
     client.replaying = 0;
     client.acked = Math.min(sender.acked, this.tick);
-    this.judge.restored(seat, { from: seat === HONEST ? CHEAT : HONEST, tick: client.acked });
+    this.judge.copyGiven(seat, { from: seat === HONEST ? CHEAT : HONEST, tick: client.acked });
   }
 
   private loseWorld(client: Client): void {
@@ -342,7 +342,7 @@ export class RankedDuel {
     if (steps === 0 || (mayCome && this.step - client.wantsSince < FRESH_COPY_STEPS)) return;
     client.replaying = steps;
     client.acked = Math.max(0, this.tick - OLD_COPY_TICKS);
-    this.judge.restored(seat, { from: seat, tick: client.acked });
+    this.judge.copyGiven(seat, { from: seat, tick: client.acked });
   }
 
   private tellPause(): void {

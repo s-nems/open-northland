@@ -240,7 +240,7 @@ export class Judge {
   }
 
   /** The relay handed the player a copy that a client sent and nobody can check. */
-  restored(seat: number, { from, tick }: { readonly from: number; readonly tick: number }): void {
+  copyGiven(seat: number, { from, tick }: { readonly from: number; readonly tick: number }): void {
     const player = this.player(seat);
     const mayBeFalse = from !== seat || player.wantsWorld || player.copy?.mayBeFalse === true;
     player.copy = { from, tick, mayBeFalse };

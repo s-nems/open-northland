@@ -86,7 +86,7 @@ export class Game {
       deliver,
       now,
       log,
-      (member, snapshot) => this.referee.restored(member, snapshot),
+      (member, snapshot) => this.referee.copyGiven(member, snapshot),
       this.referee,
     );
     this.orders = new SaveOrders(this.clock, this.resync, () => this.builtTick, deliver);
@@ -199,7 +199,7 @@ export class Game {
 
   /** A client's world stands at `tick`, or at nothing: hand it what follows, or the snapshot first. */
   loaded(member: Member, world: Loaded, now: number): Refusal {
-    if (member.loaded) return this.restored(member, world);
+    if (member.loaded) return this.copyRuns(member, world);
     this.referee.worldDropped(member);
     let refusal: Refusal;
     if (world.tick === null) refusal = this.serveSnapshot(member, now);
@@ -216,7 +216,7 @@ export class Game {
 
   /** The client's world from the snapshot it was sent stands. The word on one that another snapshot
    *  replaced since comes late and says nothing. */
-  private restored(member: Member, world: Loaded): Refusal {
+  private copyRuns(member: Member, world: Loaded): Refusal {
     if (!member.restoring || world.tick === null) return { code: 'alreadyLoaded' };
     if (world.world !== member.world) return null;
     member.restoring = false;

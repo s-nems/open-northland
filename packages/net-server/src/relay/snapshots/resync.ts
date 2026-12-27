@@ -21,7 +21,7 @@ type RoomRules = Pick<Referee, 'sharesHistory' | 'waitsForReturns'>;
 const ANY_ROOM: RoomRules = { sharesHistory: false, waitsForReturns: false };
 
 /** A player who has to run ticks again that it had run, for want of a fresh copy. */
-interface SetBack {
+interface Replay {
   /** The last tick it had run. */
   readonly from: number;
   /** It has said since it last connected where it stands, or that it has no world, so a copy may reach it. */
@@ -45,7 +45,7 @@ export class Resync {
   private readonly freshSince = new Map<Member, number>();
   /** Where the clock waits for returning members: those back in a world so old that a fresh snapshot,
    *  though late, still spares the room a wait. It stays wanted until one comes or they have caught up. */
-  private readonly setBack = new Map<Member, SetBack>();
+  private readonly replaying = new Map<Member, Replay>();
   /** The ticks of the snapshots each member was sent, by token. */
   private readonly sentTicks = new Map<string, Set<number>>();
   private requestedAt: number | null = null;
@@ -133,7 +133,7 @@ export class Resync {
 
   /** The relay asks for another client's world for the member, and none has come. */
   wantsCopyFor(member: Member): boolean {
-    return this.awaiting.has(member) || this.setBack.get(member)?.heard === true;
+    return this.awaiting.has(member) || this.replaying.get(member)?.heard === true;
   }
 
   /** A snapshot at `tick` answers a request to the member. Its world stood at the first one's tick already, so
@@ -166,18 +166,18 @@ export class Resync {
     const from = this.furthest(member, reached);
     const cached = this.catchUp.snapshot?.tick ?? Number.NEGATIVE_INFINITY;
     const isFar = from - member.ackedTick > RETURN_SNAPSHOT_MAX_TICKS;
-    if (isFar && from - cached > RETURN_SNAPSHOT_MAX_TICKS) this.setBack.set(member, { from, heard: true });
-    else this.setBack.delete(member);
+    if (isFar && from - cached > RETURN_SNAPSHOT_MAX_TICKS) this.replaying.set(member, { from, heard: true });
+    else this.replaying.delete(member);
   }
 
   /** The last tick any world of the member ran since it fell behind, `reached` by the newest. */
   private furthest(member: Member, reached: number): number {
-    return Math.max(reached, this.setBack.get(member)?.from ?? 0);
+    return Math.max(reached, this.replaying.get(member)?.from ?? 0);
   }
 
   /** The member is back in the present, or out of the room. */
   caughtUp(member: Member): void {
-    this.setBack.delete(member);
+    this.replaying.delete(member);
   }
 
   /** The member no longer waits, and a donor that dropped cannot answer: the next poll asks another
@@ -187,8 +187,8 @@ export class Resync {
     this.freshSince.delete(member);
     this.triedDonors.delete(member.token);
     this.askedDonors.delete(member.token);
-    const back = this.setBack.get(member);
-    if (back !== undefined) back.heard = false;
+    const replay = this.replaying.get(member);
+    if (replay !== undefined) replay.heard = false;
     if (this.askedDonor === member.token) {
       this.askedDonor = null;
       this.requestedAt = null;
@@ -212,8 +212,8 @@ export class Resync {
       return true;
     }
     if (cached === null) {
-      const back = this.setBack.get(member);
-      if (back !== undefined) back.heard = true;
+      const replay = this.replaying.get(member);
+      if (replay !== undefined) replay.heard = true;
       return false;
     }
     this.serve(member, cached, now);
@@ -301,21 +301,21 @@ export class Resync {
     return newer;
   }
 
-  /** The members set back go on from the late copy instead, where it still spares them more than a return
+  /** The replaying members go on from the late copy instead, where it still spares them more than a return
    *  replays. The others are past needing one. */
   private bringForward(snapshot: CachedSnapshot): void {
-    for (const [member, { heard }] of [...this.setBack]) {
+    for (const [member, { heard }] of [...this.replaying]) {
       if (!heard) continue;
       const helps = !member.loaded || snapshot.tick - member.ackedTick > RETURN_SNAPSHOT_MAX_TICKS;
       if (helps) this.deliverCache(member, snapshot);
-      else this.setBack.delete(member);
+      else this.replaying.delete(member);
     }
   }
 
   /** Somebody waits for a snapshot, or would go on from one. */
   private isAwaited(): boolean {
     if (this.awaiting.size > 0) return true;
-    for (const { heard } of this.setBack.values()) if (heard) return true;
+    for (const { heard } of this.replaying.values()) if (heard) return true;
     return false;
   }
 
@@ -413,7 +413,7 @@ export class Resync {
     const hasPlayers = members.some((member) => member.seat !== null);
     return members.filter(
       (member) =>
-        canDonate(member, now) && !this.setBack.has(member) && (!hasPlayers || member.seat !== null),
+        canDonate(member, now) && !this.replaying.has(member) && (!hasPlayers || member.seat !== null),
     );
   }
 
@@ -434,7 +434,7 @@ export class Resync {
       }
       this.awaiting.delete(member);
       if (this.rules.waitsForReturns)
-        this.setBack.set(member, { from: this.furthest(member, member.ackedTick), heard: true });
+        this.replaying.set(member, { from: this.furthest(member, member.ackedTick), heard: true });
       this.deliver(member, { kind: 'rejected', of: 'loaded', reason: { code: 'noSnapshot' } });
     }
   }

@@ -116,7 +116,7 @@ class Table {
 
   /** The player got a copy the other one sent, standing at `END_TICK`. */
   isGivenCopy(seat: number): this {
-    this.judge.restored(seat, { from: seat === ANIA ? BARTEK : ANIA, tick: END_TICK });
+    this.judge.copyGiven(seat, { from: seat === ANIA ? BARTEK : ANIA, tick: END_TICK });
     return this.stands(seat, { ackedTick: END_TICK, waitedFor: null, copyDue: null });
   }
 
@@ -832,7 +832,7 @@ describe('a match the relay cannot vouch for', () => {
 
   it('has a player who never goes on from an earlier copy of his own lose', () => {
     const t = underWay();
-    t.judge.restored(BARTEK, { from: BARTEK, tick: END_TICK });
+    t.judge.copyGiven(BARTEK, { from: BARTEK, tick: END_TICK });
     t.waits(BARTEK, 'loading').pass(RANKED_LOADING_ALLOWANCE_MS);
     t.judge.claimWin(ANIA);
     expect(t.verdict).toEqual(verdict({ winner: ANIA, reason: 'absent', review: true }));

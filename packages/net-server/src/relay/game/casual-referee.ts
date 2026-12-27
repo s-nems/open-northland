@@ -96,7 +96,7 @@ export class CasualReferee implements Referee {
     this.end.forget(member.token);
   }
 
-  restored(): void {}
+  copyGiven(): void {}
 
   stands(): void {}
 
