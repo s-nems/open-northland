@@ -196,7 +196,6 @@ export function renderNetworkGame(
       title ?? (starting ? copy.startFailedTitle : copy.gameEndedTitle),
       relayFailureText(error),
       {
-        onCard: starting,
         seat: seatKept && roomId !== null ? keptSeat(connection.url, connection.identity, roomId) : null,
         view: kept,
         ranked,

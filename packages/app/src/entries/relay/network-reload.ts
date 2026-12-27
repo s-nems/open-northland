@@ -40,7 +40,7 @@ export async function renderNetworkReload(canvas: HTMLCanvasElement, params: URL
     dismissBootProgress();
     releaseDocument();
     const { openFailed, playedElsewhere } = messages().networkRelay;
-    mountReturnToMenuNotice(openFailed, playedElsewhere, true);
+    mountReturnToMenuNotice(openFailed, playedElsewhere);
     return;
   }
   const connection = new NetworkConnection(url, identity);
@@ -67,7 +67,6 @@ export async function renderNetworkReload(canvas: HTMLCanvasElement, params: URL
     // Nothing is running any more; closing the tab on the notice loses nothing.
     releaseDocument();
     mountHaltNotice(messages().networkRelay.openFailed, relayFailureText(error), {
-      onCard: true,
       seat: seatKept ? keptSeat(url, connection.identity, roomId) : null,
       view: keptView(url, roomId),
       ranked: connection.client.room?.ranked !== undefined,
