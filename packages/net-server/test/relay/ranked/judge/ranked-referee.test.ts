@@ -489,7 +489,23 @@ describe('the recording of a ranked game', () => {
     expect(t.lines[1]?.of).toBe(t.lines[0]?.of);
     expect(t.lines.length).toBeLessThan(reports);
     t.referee.resign(t.b);
-    expect(t.outcomes).toEqual([expect.objectContaining({ winner: 'acc-a', review: true, recorded: true })]);
+    expect(t.outcomes).toEqual([expect.objectContaining({ winner: 'acc-a', review: true })]);
+  });
+
+  it('is not whole without the copies past the limit, any of which may be a false one', () => {
+    const t = running();
+    // The recording tells of each copy twice: as it is passed on, and when its world stands.
+    for (let copies = 0; copies < MANY_LINES / 2; copies++) {
+      t.words.set(t.b, 2);
+      t.pass(TICK_MS);
+      t.words.set(t.b, 1);
+      const tick = t.a.ackedTick;
+      t.game.blob(t.a, { type: 'snapshot', world: 0, tick, to: null, bytes: 'AAAA' }, t.now);
+      t.game.loaded(t.b, { kind: 'loaded', tick, world: tick }, t.now);
+      t.pass(TICK_MS);
+    }
+    t.referee.resign(t.b);
+    expect(t.outcomes).toEqual([expect.objectContaining({ winner: 'acc-a', review: true, recorded: false })]);
   });
 
   it('that fails leaves the game running and is named with the outcome', () => {
