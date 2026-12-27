@@ -1,5 +1,5 @@
 import type { SyncDomain } from '@open-northland/sim';
-import { MAX_BLOB_BYTES, MAX_COMMAND_KIND_LENGTH } from '../limits.js';
+import { MAX_BLOB_BYTES, MAX_COMMAND_DEPTH, MAX_COMMAND_KIND_LENGTH } from '../limits.js';
 import type {
   BlobType,
   PlayerWireEnvelope,
@@ -31,8 +31,16 @@ const BASE64_GROUP = 4;
 const BYTES_PER_BASE64_GROUP = 3;
 const MAX_BLOB_TEXT_LENGTH = Math.ceil(MAX_BLOB_BYTES / BYTES_PER_BASE64_GROUP) * BASE64_GROUP;
 
-/** The wire's own reading of a seat envelope: the authority half only, since the command payload is the
- *  sim's contract and the relay never applies one. */
+/** Whether `value` holds more than `levels` lists and objects one inside another. */
+function deeperThan(levels: number, value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) return false;
+  if (levels === 0) return true;
+  for (const inner of Object.values(value)) if (deeperThan(levels - 1, inner)) return true;
+  return false;
+}
+
+/** The wire's own reading of a seat envelope: the authority half and how deep the command nests, since its
+ *  payload is the sim's contract and the relay never applies one. */
 export function parseWireEnvelope(value: unknown, at: string): PlayerWireEnvelope {
   const raw = asRecord(value, at);
   if (raw.origin !== 'player') {
@@ -40,6 +48,8 @@ export function parseWireEnvelope(value: unknown, at: string): PlayerWireEnvelop
   }
   const command = asRecord(raw.command, `${at}.command`);
   asString(command.kind, `${at}.command.kind`, MAX_COMMAND_KIND_LENGTH);
+  if (deeperThan(MAX_COMMAND_DEPTH, command))
+    throw new Error(`${at}.command: nested deeper than ${MAX_COMMAND_DEPTH}`);
   return {
     v: asCount(raw.v, `${at}.v`),
     origin: 'player',

@@ -13,6 +13,8 @@ import {
   COMMAND_ENVELOPE_VERSION,
   components,
   FOG_MODE,
+  parseCommandEnvelope,
+  playerCommand,
   SYNC_DOMAINS as SIM_SYNC_DOMAINS,
   TICKS_PER_SECOND as SIM_TICKS_PER_SECOND,
 } from '@open-northland/sim';
@@ -22,12 +24,14 @@ import {
   ENVELOPE_VERSION,
   FOG_MODES,
   MAP_OPTION_COUNTER,
+  MAX_COMMAND_DEPTH,
   MAX_MAP_OPTIONS,
   MAX_MAP_VERSION_LABEL_LENGTH,
   MAX_NICK_LENGTH,
   MAX_SEATS,
   PEACE_MINUTES,
   POPULATION_LIMIT_RANGE,
+  parseClientMessage,
   RESOURCE_YIELD_FACTORS,
   STORAGE_CAPACITY_FACTORS,
   SYNC_DOMAINS,
@@ -52,6 +56,28 @@ it("carries the lobby descriptor's peace lengths, storage, yield and custom rule
   expect(POPULATION_LIMIT_RANGE).toEqual(LOCKSTEP_POPULATION_LIMIT_RANGE);
   expect(MAX_MAP_OPTIONS).toBe(MAX_MAP_OPTION_CHOICES);
   expect(MAP_OPTION_COUNTER).toEqual(LOCKSTEP_MAP_OPTION_COUNTER);
+});
+
+it('takes the deepest order of the game with room to spare, and none that nests without end', () => {
+  const depth = (value: unknown): number =>
+    typeof value !== 'object' || value === null ? 0 : 1 + Math.max(0, ...Object.values(value).map(depth));
+  const sent = (envelope: unknown) => parseClientMessage({ kind: 'command', envelope, fromTick: 0 });
+  const deepest = parseCommandEnvelope(
+    playerCommand(0, {
+      kind: 'unitOrdersGroup',
+      members: [{ entity: 1, actions: [{ kind: 'setJob', jobType: 2, goods: [3] }] }],
+    }),
+  );
+  expect(sent(deepest)).toMatchObject({ envelope: deepest });
+  expect(MAX_COMMAND_DEPTH).toBeGreaterThanOrEqual(2 * depth(deepest.command));
+
+  const nested = (lists: number): unknown => ({
+    ...deepest,
+    command: { kind: 'x', lists: JSON.parse(`${'['.repeat(lists)}${']'.repeat(lists)}`) },
+  });
+  expect(() => sent(nested(MAX_COMMAND_DEPTH - 1))).not.toThrow();
+  for (const lists of [MAX_COMMAND_DEPTH, 200_000])
+    expect(() => sent(nested(lists))).toThrow(/nested deeper/);
 });
 
 it('caps a nick as the roster of a saved session caps it', () => {

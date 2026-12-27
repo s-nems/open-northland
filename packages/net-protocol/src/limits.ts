@@ -21,6 +21,9 @@ export const MAX_COMMANDS_PER_TICK = 20;
 export const MAX_ENVELOPE_BYTES = 512 * 1024;
 /** Bytes of envelopes as JSON one member may land on one tick, beside the gesture count. */
 export const MAX_COMMAND_BYTES_PER_TICK = 1024 * 1024;
+/** Lists and objects one inside another in a command, itself counted: text nested by the thousand parses, but
+ *  overflows the stack of whatever walks or writes it later. The game's deepest order has 6. */
+export const MAX_COMMAND_DEPTH = 16;
 /** Maximum shared playout reserve selected by the room's Auto mode. */
 export const MAX_RESPONSIVENESS_BUFFER_TICKS = 6;
 /** The room's Auto reserve before it has measured its links; clients start from it too. */

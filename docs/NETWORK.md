@@ -506,7 +506,8 @@ tick its own sim had reached when the person issued it. The relay:
   it, so neither can take the room for orders from the other.
 
 Input over a budget is refused whole with `commandBudget`, never postponed to a later tick; admitted
-gestures keep their application tick. The relay reads nothing else. Every client validates the payload
+gestures keep their application tick. Of a payload the relay reads its `kind` and refuses as `malformed` one that
+nests deeper than `MAX_COMMAND_DEPTH`. Every client validates the payload
 with `parseCommandEnvelope` before enqueueing, and an envelope the sim's parser refuses is dropped on
 every client alike, so a bad payload cannot split the session. The only trusted command the wire carries
 is the relay's own, for a seat a kick vote handed to the AI, and a client refuses a frame with any other:
@@ -1239,6 +1240,7 @@ Each value verified against its constant; the owning package is in brackets.
 | `DEFAULT_MAX_ROOMS` [server] | 64 | Rooms per relay when `RELAY_MAX_ROOMS` is unset. |
 | `MAX_COMMANDS_PER_TICK` [protocol] | 20 | Gestures one member lands on one tick; a client's gestures in flight. |
 | `MAX_ENVELOPE_BYTES`, `MAX_COMMAND_BYTES_PER_TICK` [protocol] | 512 KiB, 1 MiB | One envelope as JSON; envelopes one member lands on one tick. |
+| `MAX_COMMAND_DEPTH` [protocol] | 16 | Lists and objects one inside another in a command. The game's deepest order has 6. |
 | `MAX_CLIENT_MESSAGE_BYTES` [protocol] | 513 KiB | A client message other than a blob: one envelope plus 1 KiB. |
 | `MAX_BLOB_BYTES`, `MAX_BLOB_MESSAGE_BYTES` [protocol] | 32 MiB, about 42.7 MiB | A decoded blob, also the kept map text (one per room); its message, base64 plus 1 KiB. |
 | `MAX_SAVE_ORDERS_BYTES` [protocol] | 16 MiB | A `saveOrders` reply as UTF-8 JSON. |
