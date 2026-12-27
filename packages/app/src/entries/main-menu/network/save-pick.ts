@@ -1,11 +1,11 @@
 import type { SaveSlotInfo } from '@open-northland/client-shell/runtime/save-load/store';
-import { apiBaseUrl, playableMapSources } from '@open-northland/content/map-source/index';
-import { type MapSelectItem, mapSourceItem } from '@open-northland/content/map-source/listing';
+import type { MapSelectItem } from '@open-northland/content/map-source/listing';
 import { messages } from '@open-northland/i18n';
 import { GLYPH } from '@open-northland/ui/icons';
 import { button } from '@open-northland/ui/parts/dom';
 import { pickSaveFile } from '../../../view/runtime/save-load/file-access.js';
 import { node, textButton } from '../dom.js';
+import { playableMaps } from '../map-select/items.js';
 import { menuSavesPanel } from '../saves/panel.js';
 import { isRoomMap } from './map-pick.js';
 import type { RoomSave } from './save.js';
@@ -16,11 +16,6 @@ import type { RoomSave } from './save.js';
 function roomSaves(slots: readonly SaveSlotInfo[], maps: readonly MapSelectItem[]): readonly SaveSlotInfo[] {
   const roomMaps = new Set(maps.filter(isRoomMap).map((map) => map.id.toLowerCase()));
   return slots.filter((slot) => slot.mapId !== null && roomMaps.has(slot.mapId.toLowerCase()));
-}
-
-async function playableMaps(): Promise<readonly MapSelectItem[]> {
-  const api = apiBaseUrl();
-  return (await playableMapSources()).map((source) => mapSourceItem(source, api));
 }
 
 interface SavePickOptions {

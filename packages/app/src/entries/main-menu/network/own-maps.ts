@@ -1,10 +1,11 @@
 import { errorText } from '@open-northland/client-shell/diag/error-text';
-import { apiBaseUrl, loadMapSources } from '@open-northland/content/map-source/index';
-import { type MapSelectItem, mapSourceItem } from '@open-northland/content/map-source/listing';
+import { loadMapSources } from '@open-northland/content/map-source/index';
+import type { MapSelectItem } from '@open-northland/content/map-source/listing';
 import type { VerifiedMapDocuments } from '@open-northland/content/transfer/index';
 import type { MapText } from '@open-northland/data';
 import type { SessionWorld } from '@open-northland/lockstep';
 import { diag } from '@open-northland/platform/log';
+import { mapItems } from '../map-select/items.js';
 import { worldTitle } from './model.js';
 
 /** What this player's own lists say of a map: its name and its card. Until they answer, a map goes by its id. */
@@ -13,11 +14,10 @@ export function ownMaps(onChanged: () => void) {
   let cards: ReadonlyMap<string, MapSelectItem> = new Map();
   /** Reads the lists, to which a map fetched for a room may be new. */
   const load = (): void => {
-    const api = apiBaseUrl();
     loadMapSources()
       .then((sources) => {
         names = new Map(sources.map((source) => [source.entry.id, source.entry.name]));
-        cards = new Map(sources.map((source) => [source.entry.id, mapSourceItem(source, api)]));
+        cards = mapItems(sources);
         onChanged();
       })
       .catch((error: unknown) => diag.warn('content', 'no list of maps', { error: errorText(error) }));

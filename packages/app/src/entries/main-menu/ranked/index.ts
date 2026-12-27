@@ -1,9 +1,9 @@
 import { type PageApi, pageApi } from '@open-northland/client-shell/api/page';
 import { RankedApi } from '@open-northland/client-shell/api/ranked';
-import { apiBaseUrl, loadMapSources } from '@open-northland/content/map-source/index';
-import { type MapSelectItem, mapSourceItem } from '@open-northland/content/map-source/listing';
+import { loadMapSources } from '@open-northland/content/map-source/index';
 import { messages } from '@open-northland/i18n';
 import { textButton } from '../dom.js';
+import { mapItems } from '../map-select/items.js';
 import type { RankingPlace } from './context.js';
 import { openRankingWindow, type RankingWindow } from './window.js';
 
@@ -30,7 +30,7 @@ function open(place: RankingPlace): RankingWindow {
   return openRankingWindow(parent, place, {
     api: new RankedApi(client),
     viewer: viewerOf(account),
-    maps: listedMaps(),
+    maps: loadMapSources().then(mapItems, () => new Map()),
   });
 }
 
@@ -39,10 +39,4 @@ async function viewerOf(account: PageApi['account']): Promise<string | null> {
   if (account.name === null) return null;
   const asked = await account.signedIn();
   return asked.ok ? (asked.value?.id ?? null) : null;
-}
-
-async function listedMaps(): Promise<ReadonlyMap<string, MapSelectItem>> {
-  const api = apiBaseUrl();
-  const sources = await loadMapSources().catch(() => []);
-  return new Map(sources.map((source) => [source.entry.id, mapSourceItem(source, api)]));
 }

@@ -1,10 +1,9 @@
 import { errorText } from '@open-northland/client-shell/diag/error-text';
 import { readStoredSettings } from '@open-northland/client-shell/settings/store';
 import { requireServedContent } from '@open-northland/content/map/loader';
-import { apiBaseUrl, playableMapSources } from '@open-northland/content/map-source/index';
-import { mapSourceItem } from '@open-northland/content/map-source/listing';
 import { messages } from '@open-northland/i18n';
 import { diag } from '@open-northland/platform/log';
+import { playableMaps } from '../map-select/items.js';
 import { type PreparedRoomGame, prepareRoomGame } from './creation.js';
 import { openingMaps } from './map-pick.js';
 
@@ -13,8 +12,7 @@ import { openingMaps } from './map-pick.js';
 export async function prepareOpeningGame(params: URLSearchParams): Promise<PreparedRoomGame> {
   // What no map can do without fails once here, not for each map.
   await requireServedContent();
-  const api = apiBaseUrl();
-  const maps = (await playableMapSources()).map((source) => mapSourceItem(source, api));
+  const maps = await playableMaps();
   let failure: unknown = new Error(messages().network.noMaps);
   for (const mapId of openingMaps(maps, readStoredSettings().netHostedMap)) {
     try {
