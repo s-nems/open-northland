@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { RANKED_SETUP_MS } from '../../../src/relay/ranked/lobby.js';
 import { LOADING_STALL_MS } from '../../../src/relay/room/room.js';
 import { SEATS, SETTINGS, STAGE_EPOCH_MS, TOKEN_A, TOKEN_C } from '../../support/message-stage.js';
-import { BYZANTINE, EGYPT, FRANK, RANKED_SETTINGS, SARACEN, VIKING } from '../../support/ranked-host.js';
+import { BYZANTINE, EGYPT, FRANK, RANKED_SETTINGS, SARACEN, VIKING } from '../../support/official-host.js';
 import { runningMatch } from '../../support/ranked-match.js';
 import {
   openedRoom,

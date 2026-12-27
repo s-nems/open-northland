@@ -28,8 +28,9 @@ import { HallBoard, HallHeard, type HallOptions } from './hall/board.js';
 import { HALL_CHAT_BURST, HALL_CHAT_REFILL_MS } from './hall/hall.js';
 import { createMember, type Member, type Refusal } from './member.js';
 import { sameNick, uniqueNick } from './nick.js';
+import type { OfficialHost } from './official-host.js';
 import { RankedDesk, type RankedOpening } from './ranked/desk.js';
-import type { RankedHost, RankedSettlement } from './ranked/host.js';
+import type { RankedSettlement } from './ranked/match.js';
 import { type DecidedMatch, RankedResults } from './ranked/results.js';
 import { faultFields, type RelayLog, wholeSeconds } from './relay-log.js';
 import { dispatchRoomMessage } from './room/dispatch.js';
@@ -59,8 +60,8 @@ export interface RelayOptions extends HallOptions {
   readonly build?: string | null;
   /** What the host adds to each `status` line about its process, such as its memory. */
   readonly hostStatus?: () => Readonly<Record<string, unknown>>;
-  /** What ranked play needs of the host; a relay without it takes no ranked room. */
-  readonly ranked?: RankedHost | null;
+  /** What makes the relay an official one; without it nobody needs an account and no room is ranked. */
+  readonly official?: OfficialHost | null;
 }
 
 /** A room with nobody connected is kept this long for reconnects, then dropped. */
@@ -182,13 +183,14 @@ export class Relay {
     this.maxRooms = options.maxRooms ?? DEFAULT_MAX_ROOMS;
     const build = options.build ?? null;
     this.build = build === null ? {} : { build: parseRelayBuild(build, 'build') };
-    this.official = options.ranked == null ? {} : { relay: options.ranked.relay };
+    const official = options.official ?? null;
+    this.official = official === null ? {} : { relay: official.relay };
     this.hostStatus = options.hostStatus ?? (() => ({}));
     this.entrance = new Entrance(
-      options.ranked ?? null,
+      official,
       (token) => this.roomOfToken.has(token) || this.farewells.has(token),
     );
-    this.rankedDesk = new RankedDesk(options.ranked ?? null, this.wallClock, (account) =>
+    this.rankedDesk = new RankedDesk(official, this.wallClock, (account) =>
       [...this.rooms.values()].some(
         ({ ranked }) => ranked !== null && !ranked.decided && ranked.memberOf(account) !== null,
       ),
@@ -200,7 +202,7 @@ export class Relay {
       this.now,
       this.wallClock,
       options,
-      options.ranked != null,
+      official !== null,
     );
     this.lastAdvanceAt = this.now();
     this.nextStatusAt = this.lastAdvanceAt + STATUS_LOG_INTERVAL_MS;
@@ -214,7 +216,7 @@ export class Relay {
     return this.clients.size;
   }
 
-  /** How players stand and what two of them play for, the answer to `RankedHost.stakes`. */
+  /** How players stand and what two of them play for, the answer to `OfficialHost.stakes`. */
   rankedStakes(answer: OfficialStakesAnswer): void {
     for (const room of this.rooms.values()) room.ranked?.setStakes(answer);
   }
@@ -225,7 +227,7 @@ export class Relay {
     for (const room of this.rooms.values()) room.ranked?.pointsMoved(accounts);
   }
 
-  /** What the accounts server made of a match, the answer to `RankedHost.ended`; the first of several is
+  /** What the accounts server made of a match, the answer to `OfficialHost.ended`; the first of several is
    *  that the points follow. */
   rankedResult(matchId: string, settlement: RankedSettlement): void {
     this.rankedResults.settled(matchId, settlement);

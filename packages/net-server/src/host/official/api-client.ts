@@ -10,7 +10,7 @@ import {
   officialRefusalOf,
   officialSignedText,
 } from '@open-northland/net-protocol';
-import type { RankedConfig } from '../config.js';
+import type { OfficialConfig } from '../config.js';
 
 /** How long the server has for a whole exchange. */
 export interface ApiPatience {
@@ -56,14 +56,14 @@ interface Content {
  * every answer a size limit and a strict parser, and whatever goes wrong comes back as an answer: a call
  * never rejects.
  */
-export class RankedApi {
+export class OfficialApi {
   /** How far the server's clock is ahead of this one, as its last answer showed. */
   private clockAhead = 0;
   private readonly open = new Set<AbortController>();
   private closed = false;
 
   constructor(
-    private readonly config: Pick<RankedConfig, 'api' | 'id'>,
+    private readonly config: Pick<OfficialConfig, 'api' | 'id'>,
     private readonly key: KeyObject,
     /** Unix epoch milliseconds. */
     private readonly wallClock: () => number = Date.now,

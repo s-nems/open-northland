@@ -6,7 +6,7 @@ import {
   type RoomSettings,
   UNDRAWN_MAP_ID,
 } from '@open-northland/net-protocol';
-import type { RankedHost } from './host.js';
+import type { OfficialHost } from '../official-host.js';
 
 /** The sim's `FOG_MODE.CLASSIC_FOG_OF_WAR`, the fog a fresh room starts with; a test pins it. */
 export const RANKED_FOG = 2;
@@ -58,7 +58,7 @@ export function rankedRoomSettings(name: string, speed: number, map: OfficialMap
 
 /** The settings a match may be prepared under at `wallMs`, or why none may. */
 export function openTerms(
-  host: Pick<RankedHost, 'settings' | 'reachable'>,
+  host: Pick<OfficialHost, 'settings' | 'reachable'>,
   wallMs: number,
 ): OfficialSettings | RelayReason {
   if (!host.reachable()) return { code: 'rankedUnreachable' };

@@ -1,7 +1,7 @@
 import type { OfficialStakesAnswer } from '@open-northland/net-protocol';
 import { expect, it } from 'vitest';
-import type { ApiAnswer } from '../../../src/host/ranked/api-client.js';
-import { Stakes } from '../../../src/host/ranked/stakes.js';
+import type { ApiAnswer } from '../../../src/host/official/api-client.js';
+import { Stakes } from '../../../src/host/official/stakes.js';
 
 it('tells only the newest answer of a room whose points moved while it was asked about', async () => {
   const waiting: ((answer: ApiAnswer<OfficialStakesAnswer>) => void)[] = [];

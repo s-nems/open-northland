@@ -14,7 +14,7 @@ import {
 import type { HallBoard } from '../../relay/hall/board.js';
 import type { Relay } from '../../relay/relay.js';
 import { type RelayLog, wholeSeconds } from '../../relay/relay-log.js';
-import type { RankedApi } from './api-client.js';
+import type { OfficialApi } from './api-client.js';
 import { RemoteLobbies } from './remote-lobby.js';
 
 /** The pace while somebody looks at the hall, whom the other relays may have news for. */
@@ -36,7 +36,7 @@ export interface SyncedRelay extends Pick<Relay, 'learnNames' | 'rankedPointsMov
 }
 
 export interface SyncOptions {
-  readonly api: Pick<RankedApi, 'ask' | 'onOwnClock' | 'onServerClock'>;
+  readonly api: Pick<OfficialApi, 'ask' | 'onOwnClock' | 'onServerClock'>;
   readonly relayId: string;
   readonly relay: () => SyncedRelay;
   /** The matches to name as going on. */

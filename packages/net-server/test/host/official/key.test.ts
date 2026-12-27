@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { KEY_FILE, relayKey } from '../../../src/host/ranked/key.js';
+import { KEY_FILE, relayKey } from '../../../src/host/official/key.js';
 
 const PERMISSION_BITS = 0o777;
 

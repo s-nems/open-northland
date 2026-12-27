@@ -8,7 +8,7 @@ import {
   type TicketUse,
   ticketStanding,
 } from '@open-northland/net-protocol';
-import type { TicketRefusal } from '../../relay/ranked/host.js';
+import type { TicketRefusal } from '../../relay/official-host.js';
 
 /** Checks the proofs players bring of their accounts, without asking the server that signed them. */
 export class Tickets {

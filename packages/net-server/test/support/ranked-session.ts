@@ -1,6 +1,6 @@
 import { Relay } from '@open-northland/net-server';
 import { HeadlessClient, type HeadlessClientOptions } from './headless-client.js';
-import { EGYPT, FakeRankedHost, RANKED_SETTINGS, SARACEN } from './ranked-host.js';
+import { EGYPT, FakeOfficialHost, RANKED_SETTINGS, SARACEN } from './official-host.js';
 import { RANKED_SEATS } from './ranked-room.js';
 import { type Stage, settle } from './session-run.js';
 import { buildTestWorld, restoreTestWorld } from './test-world.js';
@@ -12,7 +12,7 @@ export const RANKED_LINK = { latencyMs: 60, jitterMs: 10 };
 const SETTLE_MS = 400;
 
 export interface RankedSession {
-  readonly host: FakeRankedHost;
+  readonly host: FakeOfficialHost;
   readonly stage: Stage;
   readonly ania: HeadlessClient;
   readonly bjorn: HeadlessClient;
@@ -37,10 +37,10 @@ export async function rankedSession(
   buildWorld: BuildWorld = buildTestWorld,
   speed: number = RANKED_SETTINGS.speeds[0],
 ): Promise<RankedSession> {
-  const host = new FakeRankedHost();
+  const host = new FakeOfficialHost();
   host.draws = [...draws];
   const clock = new VirtualClock();
-  const relay = new Relay({ now: clock.now, ranked: host });
+  const relay = new Relay({ now: clock.now, official: host });
   const stage: Stage = { clock, relay, network: new VirtualNetwork(clock, relay, seededRandom(5)) };
   const [ania, bjorn] = [client('Ania', clock.now, buildWorld), client('Bjorn', clock.now, buildWorld)];
   const both = [ania, bjorn];

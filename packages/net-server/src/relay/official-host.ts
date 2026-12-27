@@ -1,41 +1,12 @@
-import type { GameSession } from '@open-northland/lockstep';
 import type {
   AccountId,
-  LobbyCompatibility,
-  OfficialChange,
   OfficialOutcome,
   OfficialSettings,
-  RankedResultState,
   RankedStanding,
   RelayReason,
   TicketAccount,
 } from '@open-northland/net-protocol';
-
-export interface RankedMatchPlayer {
-  readonly account: AccountId;
-  readonly name: string;
-  readonly nick: string;
-  readonly seat: number;
-  readonly nation: number;
-}
-
-/** A ranked game as it started: all that is told of it elsewhere. */
-export interface RankedMatch {
-  readonly matchId: string;
-  readonly mapId: string;
-  readonly players: readonly RankedMatchPlayer[];
-  /** The descriptor every client got, but for the seat it was sent to. */
-  readonly session: Omit<GameSession, 'localSeat'>;
-  /** The report both clients made for the map. */
-  readonly compatibility: LobbyCompatibility;
-}
-
-/** What the accounts server made of a match. */
-export interface RankedSettlement {
-  readonly state: RankedResultState;
-  /** Empty unless the match is rated. */
-  readonly changes: readonly OfficialChange[];
-}
+import type { RankedMatch } from './ranked/match.js';
 
 /** Why a ticket proves no account. */
 export type TicketRefusal = Extract<
@@ -48,7 +19,7 @@ export type TicketRefusal = Extract<
  * What comes back later comes through the relay's methods of the matching name, `rankedStakes` for
  * `stakes` and `rankedResult` for `ended`.
  */
-export interface RankedHost {
+export interface OfficialHost {
   /** The short name the accounts server knows this relay by, which a ticket has to be made for. */
   readonly relay: string;
   /** What ranked games are played under now, `closesAt` on the relay's clock. Null while ranked play is closed or

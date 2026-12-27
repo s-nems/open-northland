@@ -298,8 +298,8 @@ A ranked room is for exactly two accounts. Its creator decides the speed and whe
 Each player chooses the nations the relay may draw from and strikes maps from the draw. The relay sets the seats,
 colours and rules. What this section does not name works as in any room.
 
-The code is `packages/net-server/src/relay/ranked/`. It speaks to no other server: `RankedHost` (`host.ts`) brings
-it settings, tickets and random numbers and takes the recording and the outcome.
+The code is `packages/net-server/src/relay/ranked/`. It speaks to no other server: `OfficialHost`
+(`../official-host.ts`) brings it settings, tickets and random numbers and takes the recording and the outcome.
 
 ### Entering
 

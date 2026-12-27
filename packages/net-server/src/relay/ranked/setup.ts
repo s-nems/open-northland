@@ -7,7 +7,7 @@ import {
   type RoomSettings,
   sameLobbySettings,
 } from '@open-northland/net-protocol';
-import type { RankedHost } from './host.js';
+import type { OfficialHost } from '../official-host.js';
 
 /** The colours of the first and the second seat of a pair, blue and green. Red, the usual second colour,
  *  is also worn by maps' own scripted camps, which would pass for the second player's. */
@@ -54,7 +54,7 @@ export interface RankedDraw {
 export function drawMatch(
   map: OfficialMap,
   choices: readonly (readonly number[])[],
-  random: RankedHost['random'],
+  random: OfficialHost['random'],
 ): RankedDraw {
   const pair = drawn(map.pairs, random);
   const side = random(pair.length);
@@ -69,7 +69,7 @@ export function drawMatch(
   };
 }
 
-export function drawn<T>(from: readonly T[], random: RankedHost['random']): T {
+export function drawn<T>(from: readonly T[], random: OfficialHost['random']): T {
   return at(from, random(from.length));
 }
 

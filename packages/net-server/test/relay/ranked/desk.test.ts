@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { HALL_REFRESH_MS } from '../../../src/relay/hall/board.js';
 import { JOIN_PASSWORD_BURST } from '../../../src/relay/relay.js';
 import { SEATS, SETTINGS, STAGE_EPOCH_MS, stage, TOKEN_B, TOKEN_C } from '../../support/message-stage.js';
-import { FakeRankedHost, RANKED_SETTINGS, standing } from '../../support/ranked-host.js';
+import { FakeOfficialHost, RANKED_SETTINGS, standing } from '../../support/official-host.js';
 import {
   openedRoom,
   pairedRoom,
@@ -37,7 +37,7 @@ describe('opening a ranked room', () => {
     ['no new match is taken', { ...RANKED_SETTINGS, accepting: false }],
     ['the closing time has come', { ...RANKED_SETTINGS, closesAt: STAGE_EPOCH_MS }],
   ])('is refused while %s, and keeps the ticket good', (_why, current) => {
-    const host = new FakeRankedHost();
+    const host = new FakeOfficialHost();
     host.current = current;
     const { introduce } = rankedStage(host);
     const a = introduce(TOKEN_B, 'Ania');
@@ -176,7 +176,7 @@ describe('joining a ranked room', () => {
 
 describe('ranked games in the hall', () => {
   it('tell whoever is there when they open and close', () => {
-    const host = new FakeRankedHost();
+    const host = new FakeOfficialHost();
     host.current = null;
     const { introduce, advance } = rankedStage(host);
     const watching = introduce(TOKEN_C, 'Cezary');

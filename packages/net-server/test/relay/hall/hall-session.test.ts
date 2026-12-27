@@ -27,7 +27,7 @@ import {
   TOKEN_B,
   TOKEN_C,
 } from '../../support/message-stage.js';
-import { FakeRankedHost } from '../../support/ranked-host.js';
+import { FakeOfficialHost } from '../../support/official-host.js';
 
 /** A client outside a room hears the rooms, who is online and the server chat; one inside does not. */
 describe('relay hall', () => {
@@ -277,8 +277,8 @@ describe('relay hall', () => {
     /** Ania, who asked for a game in the hall, opened a ranked room and came back, and Celina watching. */
     const visited = () => {
       const said: OfficialChatLine[] = [];
-      const host = new FakeRankedHost();
-      const s = stage(false, undefined, { ranked: host, hallSaid: (line) => said.push(line) });
+      const host = new FakeOfficialHost();
+      const s = stage(false, undefined, { official: host, hallSaid: (line) => said.push(line) });
       const watching = s.introduce(TOKEN_C, 'Celina');
       const a = s.introduce(TOKEN_A, 'Ania');
       s.advance(1);
@@ -304,9 +304,9 @@ describe('relay hall', () => {
     });
 
     it('knows a player by the ticket shown on the way in', () => {
-      const host = new FakeRankedHost();
+      const host = new FakeOfficialHost();
       host.accounts = true;
-      const s = stage(false, undefined, { ranked: host }, (nick) => host.ticket(nick));
+      const s = stage(false, undefined, { official: host }, (nick) => host.ticket(nick));
       const a = s.introduce(TOKEN_A, 'Ania');
       s.advance(1);
       a.send({ kind: 'hallChat', text: 'ktoś gra?' });

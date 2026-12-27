@@ -16,9 +16,9 @@ import { type RawData, type WebSocket, WebSocketServer } from 'ws';
 import { type Connection, type ConnectionEnd, DEFAULT_MAX_ROOMS, Relay } from '../relay/relay.js';
 import { faultFields, printable, type RelayLog } from '../relay/relay-log.js';
 import { readsAsBlob } from './blob-shape.js';
-import type { RankedConfig } from './config.js';
+import type { OfficialConfig } from './config.js';
 import { type HallFile, hallFile } from './hall-file.js';
-import { LINK_POLL_MS, openRankedLink, type RankedLink } from './ranked/link.js';
+import { LINK_POLL_MS, type OfficialLink, openOfficialLink } from './official/link.js';
 import {
   AdmissionBudget,
   ControlPings,
@@ -80,8 +80,8 @@ export interface RelayHostOptions {
   readonly build?: string | null;
   /** The file the hall is kept in across restarts; absent or null keeps it in memory only. */
   readonly hallFile?: string | null;
-  /** The accounts server whose ranked games this relay hosts; absent or null hosts none. */
-  readonly ranked?: RankedConfig | null;
+  /** What makes the relay an official one; absent or null for any other. */
+  readonly official?: OfficialConfig | null;
 }
 
 /** The health endpoint's body: the relay is up, what it speaks, and how busy it is. */
@@ -150,11 +150,11 @@ export function startRelayHost(options: RelayHostOptions): Promise<RelayHost> {
   const maxConnections = options.maxConnections ?? DEFAULT_MAX_CONNECTIONS;
   const hallPath = options.hallFile ?? null;
   const hall: HallFile | null = hallPath === null ? null : hallFile(hallPath, () => relay.hall.record(), log);
-  const rankedConfig = options.ranked ?? null;
-  const link: RankedLink | null =
-    rankedConfig === null
+  const officialConfig = options.official ?? null;
+  const link: OfficialLink | null =
+    officialConfig === null
       ? null
-      : openRankedLink({ ...rankedConfig, publicUrl: options.publicUrl ?? null }, () => relay, log);
+      : openOfficialLink({ ...officialConfig, publicUrl: options.publicUrl ?? null }, () => relay, log);
   const relay: Relay = new Relay({
     log,
     maxRooms,
@@ -162,7 +162,7 @@ export function startRelayHost(options: RelayHostOptions): Promise<RelayHost> {
     hostStatus: () => ({ rssMib: Math.round(process.memoryUsage.rss() / BYTES_PER_MIB) }),
     hall: hall?.initial ?? null,
     hallChanged: () => hall?.changed(),
-    ...(link === null ? {} : { ranked: link.host, hallSaid: link.hallSaid }),
+    ...(link === null ? {} : { official: link.host, hallSaid: link.hallSaid }),
   });
   const startedAt = performance.now();
   const health = (): RelayHealth => ({
@@ -390,7 +390,7 @@ export function startRelayHost(options: RelayHostOptions): Promise<RelayHost> {
       log('advance failed', faultFields(err));
     }
   }, POLL_INTERVAL_MS);
-  const pollLink = (open: RankedLink): void => {
+  const pollLink = (open: OfficialLink): void => {
     try {
       open.poll();
     } catch (err) {

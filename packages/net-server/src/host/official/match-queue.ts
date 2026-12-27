@@ -6,9 +6,9 @@ import {
   type OfficialResultAnswer,
   parseResultAnswer,
 } from '@open-northland/net-protocol';
-import type { RankedMatch, RankedSettlement } from '../../relay/ranked/host.js';
+import type { RankedMatch, RankedSettlement } from '../../relay/ranked/match.js';
 import { faultFields, type RelayLog } from '../../relay/relay-log.js';
-import type { ApiAnswer, RankedApi, Remedy } from './api-client.js';
+import type { ApiAnswer, OfficialApi, Remedy } from './api-client.js';
 import type { Delivery, KeptMatch, MatchFiles, MatchPapers } from './match-files.js';
 import { mendRecording, RecordingFile } from './recording-file.js';
 
@@ -64,7 +64,7 @@ const LANES: readonly Lane[] = ['words', 'uploads'];
 const laneOf = (delivery: Delivery): Lane => (delivery === 'recording' ? 'uploads' : 'words');
 
 export interface MatchQueueOptions {
-  readonly api: Pick<RankedApi, 'ask' | 'upload'>;
+  readonly api: Pick<OfficialApi, 'ask' | 'upload'>;
   readonly files: MatchFiles;
   /** Told what became of a match, first `pending` when the server takes long, or `review` at once where the
    *  relay's word on the winner is to be checked. */

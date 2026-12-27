@@ -24,10 +24,11 @@ import {
 import type { GameTable } from '../game/referee.js';
 import type { Lobby } from '../lobby/lobby.js';
 import type { Member, Refusal } from '../member.js';
+import type { OfficialHost } from '../official-host.js';
 import type { RelayLog } from '../relay-log.js';
 import type { SharedSession } from '../room/view.js';
-import type { RankedHost, RankedMatchPlayer } from './host.js';
 import { RankedReferee } from './judge/ranked-referee.js';
+import type { RankedMatchPlayer } from './match.js';
 import type { DecidedMatch } from './results.js';
 import { drawMatch, drawn, matchSeats, type RankedSetup, sameSetup, setupFits } from './setup.js';
 import { mostVetoes, openTerms, poolMap, rankedRoomSettings, sameTerms } from './terms.js';
@@ -89,7 +90,7 @@ export class RankedLobby {
 
   constructor(
     terms: OfficialSettings,
-    private readonly host: RankedHost,
+    private readonly host: OfficialHost,
     private readonly lobby: Lobby,
     private readonly room: RankedRoom,
   ) {

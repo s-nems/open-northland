@@ -9,13 +9,13 @@ import {
   type RoomSummary,
 } from '@open-northland/net-protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { relayKey } from '../../../src/host/ranked/key.js';
-import { openRankedLink, type RankedLink } from '../../../src/host/ranked/link.js';
+import { relayKey } from '../../../src/host/official/key.js';
+import { type OfficialLink, openOfficialLink } from '../../../src/host/official/link.js';
 import { startRelayHost } from '../../../src/host/ws-host.js';
 import { HALL_ARRIVAL_MS } from '../../../src/relay/hall/board.js';
 import { AccountsServer } from '../../support/accounts-server.js';
 import { STAGE_EPOCH_MS, stage, TOKEN_C } from '../../support/message-stage.js';
-import { FakeRankedHost, standing } from '../../support/ranked-host.js';
+import { FakeOfficialHost, standing } from '../../support/official-host.js';
 import { pairedRoom, rankedView, readyBoth, refusal, report, sendSetup } from '../../support/ranked-room.js';
 
 /** A relay with its real link, over HTTP to an accounts server that checks every request. */
@@ -26,14 +26,14 @@ const POLL_MS = 100;
 describe('an official relay', () => {
   let dir: string;
   let server: AccountsServer;
-  let link: RankedLink;
+  let link: OfficialLink;
 
   const relayStage = () => {
-    const host = Object.assign(new FakeRankedHost(), link.host, {
+    const host = Object.assign(new FakeOfficialHost(), link.host, {
       ticket: (who: string) => server.ticket(standing(who)),
     });
     const entryTicket = (nick: string): string => server.entryTicket(standing(nick));
-    return { ...stage(false, undefined, { ranked: host, hallSaid: link.hallSaid }, entryTicket), host };
+    return { ...stage(false, undefined, { official: host, hallSaid: link.hallSaid }, entryTicket), host };
   };
   let s: ReturnType<typeof relayStage>;
 
@@ -52,7 +52,7 @@ describe('an official relay', () => {
     dir = mkdtempSync(join(tmpdir(), 'on-ranked-link-'));
     server = await new AccountsServer(() => STAGE_EPOCH_MS + s.now()).up();
     server.relayKey = relayKey(dir).publicKey;
-    link = openRankedLink(
+    link = openOfficialLink(
       { api: server.url, id: 'eu', dir, publicUrl: null },
       () => s.relay,
       () => undefined,
@@ -183,7 +183,7 @@ describe('an official relay', () => {
     const host = await startRelayHost({
       port: 0,
       host: '127.0.0.1',
-      ranked: { api: server.url, id: 'na', dir: join(dir, 'host') },
+      official: { api: server.url, id: 'na', dir: join(dir, 'host') },
     });
     try {
       await vi.waitFor(() => expect(server.syncs.length).toBeGreaterThan(before));

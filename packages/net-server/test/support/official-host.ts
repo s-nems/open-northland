@@ -4,7 +4,8 @@ import type {
   OfficialSettings,
   RankedStanding,
 } from '@open-northland/net-protocol';
-import type { RankedHost, RankedMatch, TicketRefusal } from '../../src/relay/ranked/host.js';
+import type { OfficialHost, TicketRefusal } from '../../src/relay/official-host.js';
+import type { RankedMatch } from '../../src/relay/ranked/match.js';
 
 export const VIKING = 1;
 export const FRANK = 2;
@@ -38,9 +39,9 @@ export function standing(name: string, change: Partial<RankedStanding> = {}): Ra
   return { account, name, rating: 1500, games: 0, won: 0, lost: 0, ...change };
 }
 
-/** The outside of ranked play with every answer in the test's hands. Its tickets read `<name>.<number>`
+/** The host of an official relay with every answer in the test's hands. Its tickets read `<name>.<number>`
  *  and are good once. */
-export class FakeRankedHost implements RankedHost {
+export class FakeOfficialHost implements OfficialHost {
   readonly relay = 'eu';
   current: OfficialSettings | null = RANKED_SETTINGS;
   readonly stakesAsked: (readonly AccountId[])[] = [];

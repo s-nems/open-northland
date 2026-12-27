@@ -1,5 +1,5 @@
 import type { AccountId, ClosingReason, OfficialName, TicketAccount } from '@open-northland/net-protocol';
-import type { RankedHost } from './ranked/host.js';
+import type { OfficialHost } from './official-host.js';
 
 /** How long the token of a player who is gone still stands for the account it was proved with. */
 export const ADMISSION_KEPT_MS = 10 * 60 * 1000;
@@ -20,7 +20,7 @@ export class Entrance {
 
   constructor(
     /** Null on a relay that is not official. */
-    private readonly host: Pick<RankedHost, 'needsAccount' | 'verifyEntry'> | null,
+    private readonly host: Pick<OfficialHost, 'needsAccount' | 'verifyEntry'> | null,
     /** Whether a room keeps something for the token, which holds the admission past its time. */
     private readonly awaited: (token: string) => boolean,
   ) {}

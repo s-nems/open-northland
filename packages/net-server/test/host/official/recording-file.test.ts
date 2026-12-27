@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { MAX_RECORDING_BYTES } from '@open-northland/net-protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mendRecording, RecordingFile } from '../../../src/host/ranked/recording-file.js';
+import { mendRecording, RecordingFile } from '../../../src/host/official/recording-file.js';
 
 const LINE = '{"kind":"frame"}\n';
 

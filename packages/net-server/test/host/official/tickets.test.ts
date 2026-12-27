@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { Tickets } from '../../../src/host/ranked/tickets.js';
+import { Tickets } from '../../../src/host/official/tickets.js';
 import { AccountsServer } from '../../support/accounts-server.js';
-import { standing } from '../../support/ranked-host.js';
+import { standing } from '../../support/official-host.js';
 
 const NOW = Date.UTC(2026, 9, 25, 12);
 

@@ -9,16 +9,16 @@ import type {
 } from '@open-northland/net-protocol';
 import { MAX_REMOTE_ROOMS, MAX_SYNC_CHAT_LINES } from '@open-northland/net-protocol';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ApiAnswer } from '../../../src/host/ranked/api-client.js';
+import type { ApiAnswer } from '../../../src/host/official/api-client.js';
 import {
   SYNC_BUSY_MS,
   SYNC_GAP_MS,
   SYNC_IDLE_MS,
   Sync,
   UNREACHABLE_AFTER_MS,
-} from '../../../src/host/ranked/sync.js';
+} from '../../../src/host/official/sync.js';
 import { EMPTY_LOBBY, type RemoteLobby } from '../../../src/relay/hall/presence.js';
-import { RANKED_SETTINGS } from '../../support/ranked-host.js';
+import { RANKED_SETTINGS } from '../../support/official-host.js';
 
 const TICKET_KEY = 'A'.repeat(43);
 /** How far the server's clock is ahead of the relay's. */

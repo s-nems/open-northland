@@ -1,10 +1,10 @@
 import { randomInt } from 'node:crypto';
 import { join } from 'node:path';
-import type { RankedHost } from '../../relay/ranked/host.js';
+import type { OfficialHost } from '../../relay/official-host.js';
 import type { Relay } from '../../relay/relay.js';
 import type { RelayLog } from '../../relay/relay-log.js';
-import type { RankedConfig } from '../config.js';
-import { RankedApi } from './api-client.js';
+import type { OfficialConfig } from '../config.js';
+import { OfficialApi } from './api-client.js';
 import { relayKey } from './key.js';
 import { MatchFiles } from './match-files.js';
 import { MatchQueue } from './match-queue.js';
@@ -24,16 +24,16 @@ export interface LinkClocks {
 }
 
 /** The settings of the link, and the address players reach this relay at, when it was told one. */
-export interface LinkConfig extends RankedConfig {
+export interface LinkConfig extends OfficialConfig {
   readonly publicUrl: string | null;
 }
 
 /** The part of the relay the link speaks to. */
 export type LinkedRelay = SyncedRelay & Pick<Relay, 'rankedStakes' | 'rankedResult'>;
 
-/** An official relay's link to the accounts server: what the relay's ranked games need of the outside. */
-export interface RankedLink {
-  readonly host: RankedHost;
+/** An official relay's link to the accounts server. */
+export interface OfficialLink {
+  readonly host: OfficialHost;
   /** For `RelayOptions.hallSaid`. */
   readonly hallSaid: Sync['said'];
   poll(): void;
@@ -46,12 +46,12 @@ export interface RankedLink {
  * directory cannot be used or holds a broken key. Nothing in it waits: what takes time goes on beside the
  * relay's polls, and its faults end in the log.
  */
-export function openRankedLink(
+export function openOfficialLink(
   config: LinkConfig,
   relay: () => LinkedRelay,
   log: RelayLog,
   { now = () => performance.now(), wallClock = Date.now }: LinkClocks = {},
-): RankedLink {
+): OfficialLink {
   const { privateKey, publicKey } = relayKey(config.dir);
   log('ranked relay', {
     relay: config.id,
@@ -60,7 +60,7 @@ export function openRankedLink(
     // For the accounts server's list of relays; its operator fills in the region.
     apiRankedRelays: `${config.id}=<region>,${config.publicUrl ?? '<wss address>'},${publicKey}`,
   });
-  const api = new RankedApi(config, privateKey, wallClock);
+  const api = new OfficialApi(config, privateKey, wallClock);
   const tickets = new Tickets(config.id, () => api.serverNow());
   const queue = new MatchQueue({
     api,

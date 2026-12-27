@@ -13,9 +13,10 @@ import { isStaleReport, reportRefusal } from '../../game/match-end.js';
 import type { Divergence, GameTable, LoadedWorld, MatchResult, Referee } from '../../game/referee.js';
 import { sameWait, type Waited } from '../../game/waiting.js';
 import { broadcast, type Member, type Refusal } from '../../member.js';
+import type { OfficialHost } from '../../official-host.js';
 import { faultFields } from '../../relay-log.js';
 import type { CachedSnapshot } from '../../snapshots/catch-up.js';
-import type { RankedHost, RankedMatch, RankedMatchPlayer } from '../host.js';
+import type { RankedMatch, RankedMatchPlayer } from '../match.js';
 import type { DecidedMatch } from '../results.js';
 import { Judge } from './judge.js';
 import { MatchRecording } from './match-recording.js';
@@ -38,7 +39,7 @@ export class RankedReferee implements Referee {
   constructor(
     private readonly table: GameTable,
     private readonly match: RankedMatch,
-    private readonly host: Pick<RankedHost, 'started' | 'record' | 'ended'>,
+    private readonly host: Pick<OfficialHost, 'started' | 'record' | 'ended'>,
     /** Unix epoch milliseconds. */
     private readonly wallClock: () => number,
     /** The room's chat so far, which opens the recording. */

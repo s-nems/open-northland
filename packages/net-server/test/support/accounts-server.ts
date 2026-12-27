@@ -18,7 +18,7 @@ import {
   TICKET_VERSION,
   type TicketAccount,
 } from '@open-northland/net-protocol';
-import { RANKED_SETTINGS } from './ranked-host.js';
+import { RANKED_SETTINGS } from './official-host.js';
 
 const LOOPBACK = '127.0.0.1';
 const OK = 200;

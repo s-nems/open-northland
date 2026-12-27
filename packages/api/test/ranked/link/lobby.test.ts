@@ -9,9 +9,9 @@ import {
   type ServerMessage,
 } from '@open-northland/net-protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { relayKey } from '../../../../net-server/src/host/ranked/key.js';
-import { openRankedLink, type RankedLink } from '../../../../net-server/src/host/ranked/link.js';
-import { SYNC_IDLE_MS, UNREACHABLE_AFTER_MS } from '../../../../net-server/src/host/ranked/sync.js';
+import { relayKey } from '../../../../net-server/src/host/official/key.js';
+import { type OfficialLink, openOfficialLink } from '../../../../net-server/src/host/official/link.js';
+import { SYNC_IDLE_MS, UNREACHABLE_AFTER_MS } from '../../../../net-server/src/host/official/sync.js';
 import { SEEN_AFTER_MS } from '../../../../net-server/src/relay/hall/board.js';
 import { COMING_BACK_MS } from '../../../../net-server/src/relay/hall/presence.js';
 import {
@@ -33,7 +33,7 @@ type RelayName = 'eu' | 'na';
 type Presence = Extract<ServerMessage, { kind: 'presence' }>;
 
 interface LinkedStage extends MessageStage {
-  readonly link: RankedLink;
+  readonly link: OfficialLink;
   /** False while it cannot reach the server. */
   online: boolean;
 }
@@ -55,13 +55,13 @@ describe('the lobby two relays share', () => {
     });
   const linked = (id: RelayName): LinkedStage => {
     let s: MessageStage | null = null;
-    const link = openRankedLink(
+    const link = openOfficialLink(
       { api: server.url, id, dir: keyDir(id), publicUrl: null },
       () => s?.relay ?? expect.fail('no relay yet'),
       () => undefined,
       { now: () => s?.now() ?? 0, wallClock: () => STAGE_EPOCH_MS + (s?.now() ?? 0) },
     );
-    s = stage(true, undefined, { ranked: link.host, hallSaid: link.hallSaid });
+    s = stage(true, undefined, { official: link.host, hallSaid: link.hallSaid });
     return { ...s, link, online: true };
   };
 

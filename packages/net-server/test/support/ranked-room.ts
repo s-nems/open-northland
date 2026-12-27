@@ -7,7 +7,7 @@ import type {
 } from '@open-northland/net-protocol';
 import { TEST_COMPATIBILITY } from './compatibility.js';
 import { type Peer, stage, TOKEN_A, TOKEN_B } from './message-stage.js';
-import { FakeRankedHost, RANKED_SETTINGS, SARACEN, VIKING } from './ranked-host.js';
+import { FakeOfficialHost, RANKED_SETTINGS, SARACEN, VIKING } from './official-host.js';
 
 /** Ranked rooms driven message by message, each client's report and setup sent by hand. */
 
@@ -23,8 +23,8 @@ export function rankedRoom(peer: Peer): RankedRoom {
 export const rankedView = (peer: Peer) => rankedRoom(peer).ranked;
 export const refusal = (peer: Peer) => peer.last('rejected')?.reason;
 
-export function rankedStage(host = new FakeRankedHost(), log?: Parameters<typeof stage>[1]) {
-  return { ...stage(false, log, { ranked: host }), host };
+export function rankedStage(host = new FakeOfficialHost(), log?: Parameters<typeof stage>[1]) {
+  return { ...stage(false, log, { official: host }), host };
 }
 
 /** Report the room's map, or that there is none to report yet. */

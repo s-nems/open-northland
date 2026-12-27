@@ -3,15 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { ADMISSION_KEPT_MS } from '../../src/relay/entrance.js';
 import { HALL_REFRESH_MS } from '../../src/relay/hall/board.js';
 import { SEATS, SETTINGS, stage, TOKEN_A, TOKEN_B, TOKEN_C } from '../support/message-stage.js';
-import { FakeRankedHost } from '../support/ranked-host.js';
+import { FakeOfficialHost } from '../support/official-host.js';
 
 const LOADED = { kind: 'loaded', tick: 0, world: 0 } as const;
 
 /** An official relay whose accounts server has accounts. */
 function official(accounts: boolean | null = true) {
-  const host = new FakeRankedHost();
+  const host = new FakeOfficialHost();
   host.accounts = accounts;
-  const s = stage(true, undefined, { ranked: host });
+  const s = stage(true, undefined, { official: host });
   /** Says hello as `nick`, with a ticket of `account` when named. */
   const come = (token: string, nick: string, account?: string) => {
     const peer = s.peer();

@@ -27,24 +27,24 @@ describe('relay configuration from the environment', () => {
       admissionsPerSecond: 4,
       build: 'abc1234',
       hallFile: '/data/hall.json',
-      ranked: { api: 'https://api.example.org', id: 'eu', dir: '/data/ranked' },
+      official: { api: 'https://api.example.org', id: 'eu', dir: '/data/ranked' },
     });
   });
 
-  it('hosts no ranked games unless all of their settings are there', () => {
-    expect(relayConfigFromEnvironment({}).ranked).toBeNull();
+  it('is official with all of its settings alone', () => {
+    expect(relayConfigFromEnvironment({}).official).toBeNull();
     expect(() =>
       relayConfigFromEnvironment({ RELAY_RANKED_API: 'https://api.example.org', RELAY_RANKED_ID: 'eu' }),
     ).toThrow(/RELAY_RANKED_DIR/);
   });
 
   it('speaks to the accounts server without TLS on loopback alone', () => {
-    const ranked = (RELAY_RANKED_API: string) =>
+    const official = (RELAY_RANKED_API: string) =>
       relayConfigFromEnvironment({ RELAY_RANKED_API, RELAY_RANKED_ID: 'eu', RELAY_RANKED_DIR: '/data' })
-        .ranked;
-    expect(ranked('http://127.0.0.1:8790')?.api).toBe('http://127.0.0.1:8790');
+        .official;
+    expect(official('http://127.0.0.1:8790')?.api).toBe('http://127.0.0.1:8790');
     for (const address of ['http://api.example.org', 'https://user:word@api.example.org', 'api.example.org'])
-      expect(() => ranked(address)).toThrow(/RELAY_RANKED_API/);
+      expect(() => official(address)).toThrow(/RELAY_RANKED_API/);
   });
 
   it('refuses a value the relay could not run with, by name', () => {

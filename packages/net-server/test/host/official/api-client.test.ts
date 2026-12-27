@@ -5,8 +5,8 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { MAX_OFFICIAL_ANSWER_BYTES, OFFICIAL_ROUTES } from '@open-northland/net-protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { RankedApi } from '../../../src/host/ranked/api-client.js';
-import { relayKey } from '../../../src/host/ranked/key.js';
+import { OfficialApi } from '../../../src/host/official/api-client.js';
+import { relayKey } from '../../../src/host/official/key.js';
 import { AccountsServer } from '../../support/accounts-server.js';
 
 const MS_PER_MINUTE = 60_000;
@@ -26,11 +26,11 @@ const read = (body: unknown): unknown => {
 describe('requests to the accounts server', () => {
   let dir: string;
   let server: AccountsServer;
-  let api: RankedApi;
-  const open = (patience = PATIENT): RankedApi => {
+  let api: OfficialApi;
+  const open = (patience = PATIENT): OfficialApi => {
     const key = relayKey(dir);
     server.relayKey = key.publicKey;
-    return new RankedApi({ api: server.url, id: 'eu' }, key.privateKey, Date.now, patience);
+    return new OfficialApi({ api: server.url, id: 'eu' }, key.privateKey, Date.now, patience);
   };
   const post = (to = api) => to.ask('POST', OFFICIAL_ROUTES.result('m1'), { some: 'body' }, read);
 
@@ -69,7 +69,7 @@ describe('requests to the accounts server', () => {
     const time = { ms: Date.now() };
     const slow = await new AccountsServer(() => time.ms).up();
     const { privateKey } = relayKey(dir);
-    const timed = new RankedApi({ api: slow.url, id: 'eu' }, privateKey, () => time.ms, PATIENT);
+    const timed = new OfficialApi({ api: slow.url, id: 'eu' }, privateKey, () => time.ms, PATIENT);
     slow.canned = () => {
       time.ms += 4 * MS_PER_MINUTE;
       return { status: 204, body: '' };

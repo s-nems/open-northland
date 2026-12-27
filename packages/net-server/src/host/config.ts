@@ -10,7 +10,7 @@ const LOOPBACK_HOSTS: readonly string[] = ['127.0.0.1', '[::1]', 'localhost'];
 export type Environment = Readonly<Record<string, string | undefined>>;
 
 /** What makes an official relay, one that hosts ranked games. */
-export interface RankedConfig {
+export interface OfficialConfig {
   /** The accounts server's address, without a trailing slash. */
   readonly api: string;
   /** The name that server and the players know this relay by, such as `eu`. */
@@ -35,8 +35,8 @@ export interface RelayConfig {
   readonly build: string | null;
   /** Where the hall's chat and recent players survive a restart; null keeps them in memory only. */
   readonly hallFile: string | null;
-  /** Null on a relay without ranked games. */
-  readonly ranked: RankedConfig | null;
+  /** Null on a relay that is not official. */
+  readonly official: OfficialConfig | null;
 }
 
 function setting(env: Environment, name: string): string | null {
@@ -76,7 +76,7 @@ function buildSetting(env: Environment, name: string): string | null {
 }
 
 /** All three settings or none: a relay that lacks one would look official and lose its matches. */
-function rankedSettings(env: Environment): RankedConfig | null {
+function officialConfig(env: Environment): OfficialConfig | null {
   const api = setting(env, 'RELAY_RANKED_API');
   const id = setting(env, 'RELAY_RANKED_ID');
   const dir = setting(env, 'RELAY_RANKED_DIR');
@@ -120,6 +120,6 @@ export function relayConfigFromEnvironment(env: Environment): RelayConfig {
     ),
     build: buildSetting(env, 'RELAY_BUILD'),
     hallFile: setting(env, 'RELAY_HALL_FILE'),
-    ranked: rankedSettings(env),
+    official: officialConfig(env),
   };
 }

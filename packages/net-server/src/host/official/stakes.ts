@@ -6,7 +6,7 @@ import {
   parseStakesAnswer,
 } from '@open-northland/net-protocol';
 import { faultFields, type RelayLog } from '../../relay/relay-log.js';
-import type { RankedApi } from './api-client.js';
+import type { OfficialApi } from './api-client.js';
 
 /** Players wait for the number, and it is out of date once their match starts: a few quick tries. */
 const TRIES = 4;
@@ -28,7 +28,7 @@ export class Stakes {
   private readonly asked = new Map<string, Question>();
 
   constructor(
-    private readonly api: Pick<RankedApi, 'ask'>,
+    private readonly api: Pick<OfficialApi, 'ask'>,
     private readonly tell: (answer: OfficialStakesAnswer) => void,
     private readonly log: RelayLog,
   ) {}

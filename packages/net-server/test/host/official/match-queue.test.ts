@@ -20,17 +20,17 @@ import {
   parseMatchStart,
 } from '@open-northland/net-protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ApiAnswer } from '../../../src/host/ranked/api-client.js';
-import { MatchFiles } from '../../../src/host/ranked/match-files.js';
+import type { ApiAnswer } from '../../../src/host/official/api-client.js';
+import { MatchFiles } from '../../../src/host/official/match-files.js';
 import {
   DELIVERED_KEPT_MS,
   MatchQueue,
   RECORDING_FLUSH_MS,
   RETRY_FIRST_MS,
   RETRY_LONGEST_MS,
-} from '../../../src/host/ranked/match-queue.js';
-import type { RankedMatch, RankedSettlement } from '../../../src/relay/ranked/host.js';
-import { SARACEN, VIKING } from '../../support/ranked-host.js';
+} from '../../../src/host/official/match-queue.js';
+import type { RankedMatch, RankedSettlement } from '../../../src/relay/ranked/match.js';
+import { SARACEN, VIKING } from '../../support/official-host.js';
 
 const START = Date.UTC(2026, 9, 25, 12);
 const LINE = '{"kind":"frame"}\n';

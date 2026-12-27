@@ -1,6 +1,6 @@
 import type { ServerMessage } from '@open-northland/net-protocol';
 import type { Member } from '../member.js';
-import type { RankedMatchPlayer, RankedSettlement } from './host.js';
+import type { RankedMatchPlayer, RankedSettlement } from './match.js';
 
 /** How long after a match its players can still be told what became of it. */
 export const RESULT_KEPT_MS = 10 * 60_000;
