@@ -19,8 +19,8 @@ const OWNER_ONLY_FILE = 0o600;
 const OWNER_ONLY_DIR = 0o700;
 
 /** What the accounts server is told of a match, one request each. */
-export type Delivery = 'start' | 'recording' | 'result';
-const DELIVERIES: readonly Delivery[] = ['start', 'recording', 'result'];
+export type Delivery = 'start' | 'result' | 'recording';
+const DELIVERIES: readonly Delivery[] = ['start', 'result', 'recording'];
 
 /** All that is kept of a match beside its recording; the time of sending is written as it is sent. */
 export interface MatchPapers {

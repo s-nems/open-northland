@@ -143,16 +143,16 @@ describe('the queue of ranked matches', () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  it('delivers the start at once and the recording and the result at the end, then says what came of it', async () => {
+  it('delivers the start at once, the result at the end, says what came of it and sends the recording', async () => {
     const queue = open();
     play(queue);
     await until(queue, () => expect(server.order).toEqual(['start']));
     expect(queue.live()).toEqual(['m1']);
     time.ms = 5000;
     queue.ended(match('m1'), WON);
-    await until(queue, () => expect(told).toEqual([['m1', RATED]]));
-    const [start, recording, result] = server.sent;
-    expect(server.order).toEqual(['start', 'recording', 'result']);
+    await until(queue, () => expect(server.order).toEqual(['start', 'result', 'recording']));
+    expect(told).toEqual([['m1', RATED]]);
+    const [start, result, recording] = server.sent;
     expect(parseMatchStart(start?.body)).toEqual<OfficialMatchStart>({
       map: 'zatoka',
       speed: 2,
@@ -194,7 +194,7 @@ describe('the queue of ranked matches', () => {
     queue.retryNow();
     await until(queue, () => expect(told.at(-1)).toEqual(['m1', RATED]));
     expect(told).toHaveLength(2);
-    expect(server.order.slice(-3)).toEqual(['start', 'recording', 'result']);
+    expect(server.order.slice(-2)).toEqual(['start', 'result']);
   });
 
   it('says at once that a win is to be checked, and nothing that would take that back', async () => {
@@ -221,11 +221,17 @@ describe('the queue of ranked matches', () => {
     await until(first, () => expect(server.order).toContain('result'));
     await first.close();
     server.sent.length = 0;
-    server.refusals = {};
+    server.refusals = { recording: REFUSAL('later') };
     const second = open();
     expect(second.live()).toEqual(['m1']);
-    await until(second, () => expect(told.at(-1)).toEqual(['m1', RATED]));
-    expect(server.order).toEqual(['result']);
+    await until(second, () => expect(server.order).toEqual(['result', 'recording']));
+    expect(told.at(-1)).toEqual(['m1', RATED]);
+    await second.close();
+    server.sent.length = 0;
+    server.refusals = {};
+    const third = open();
+    await until(third, () => expect(server.order).toEqual(['recording']));
+    expect(server.sent[0]?.body).toBe(LINE);
   });
 
   it('ends a match its relay died in, with the recording up to the last flush', async () => {
@@ -242,9 +248,9 @@ describe('the queue of ranked matches', () => {
     const next = open();
     expect(existsSync(join(dir, 'no-papers.jsonl.gz'))).toBe(false);
     expect(next.live()).toEqual(['m1']);
-    await until(next, () => expect(server.order.slice(-2)).toEqual(['recording', 'result']));
-    expect(server.sent.at(-2)?.body).toBe(LINE);
-    expect(parseMatchResult(server.sent.at(-1)?.body).outcome).toMatchObject({
+    await until(next, () => expect(server.order.slice(-2)).toEqual(['result', 'recording']));
+    expect(server.sent.at(-1)?.body).toBe(LINE);
+    expect(parseMatchResult(server.sent.at(-2)?.body).outcome).toMatchObject({
       winner: null,
       reason: 'server',
       recorded: false,
@@ -272,11 +278,11 @@ describe('the queue of ranked matches', () => {
     await until(queue, () => expect(server.order).toEqual(['start']));
     server.refusals = { result: REFUSAL('start') };
     queue.ended(match('m1'), WON);
-    await until(queue, () => expect(server.order).toEqual(['start', 'recording', 'result']));
+    await until(queue, () => expect(server.order).toEqual(['start', 'result']));
     server.refusals = {};
     time.ms += RETRY_FIRST_MS;
-    await until(queue, () => expect(told.at(-1)).toEqual(['m1', RATED]));
-    expect(server.order.slice(3)).toEqual(['start', 'recording', 'result']);
+    await until(queue, () => expect(server.order.slice(2)).toEqual(['start', 'result', 'recording']));
+    expect(told.at(-1)).toEqual(['m1', RATED]);
   });
 
   it('gives up a match the server refuses for good, and goes on with the others', async () => {
@@ -293,60 +299,36 @@ describe('the queue of ranked matches', () => {
     expect(told).toContainEqual(['m1', { state: 'unrated', changes: [] }]);
   });
 
-  it('holds the result back for no recording the server cannot take, and sends that one later', async () => {
+  it('sends a recording later that the server cannot take yet, whose match is over all the same', async () => {
     server.refusals = { recording: REFUSAL('later') };
-    const queue = open();
-    // One to run again waits for its recording at the server, where it blocks neither player.
-    play(queue, 'review');
-    queue.ended(match('review'), { ...WON, review: true });
-    play(queue, 'plain');
-    queue.ended(match('plain'), WON);
-    await until(queue, () => {
-      time.ms += RETRY_FIRST_MS;
-      expect(told).toContainEqual(['plain', RATED]);
-      expect(told).toContainEqual(['review', RATED]);
-    });
-    expect(queue.live()).toEqual(['review', 'plain']);
-    server.refusals = {};
-    await until(queue, () => {
-      time.ms += RETRY_LONGEST_MS;
-      expect(queue.live()).toEqual([]);
-    });
-    expect(server.order.slice(-2)).toEqual(['recording', 'recording']);
-  });
-
-  it('counts no failed start against the recording', async () => {
-    server.refusals = { start: REFUSAL('later') };
     const queue = open();
     play(queue);
-    queue.ended(match('m1'), WON);
+    queue.ended(match('m1'), { ...WON, review: true });
+    await until(queue, () => expect(server.order).toEqual(['start', 'result', 'recording']));
+    expect(told.at(-1)).toEqual(['m1', RATED]);
+    expect(queue.live()).toEqual([]);
+    server.refusals = {};
     await until(queue, () => {
       time.ms += RETRY_LONGEST_MS;
-      expect(server.sent.length).toBeGreaterThan(5);
+      expect(server.order.slice(3)).toEqual(['recording']);
     });
-    server.refusals = { recording: REFUSAL('later') };
-    await until(queue, () => {
-      time.ms += RETRY_LONGEST_MS;
-      expect(server.order.filter((what) => what === 'recording')).toHaveLength(2);
-    });
-    expect(server.order).not.toContain('result');
   });
 
-  it('tells the server of other starts and results while an upload hangs', async () => {
-    server.refusals = { result: REFUSAL('later') };
-    const queue = open();
-    play(queue, 'before');
-    queue.ended(match('before'), WON);
-    await until(queue, () => expect(server.order).toEqual(['start', 'recording', 'result']));
-    server.refusals = {};
+  it('tells the server of every start and result while an upload hangs', async () => {
     server.hangs = true;
+    const queue = open();
     play(queue, 'hangs');
     queue.ended(match('hangs'), WON);
-    await until(queue, () => expect(server.order.slice(3)).toEqual(['start', 'recording']));
-    queue.started(match('next'));
-    time.ms += RETRY_LONGEST_MS;
-    await until(queue, () => expect(server.order.slice(5)).toEqual(['start', 'result']));
-    await until(queue, () => expect(told.at(-1)).toEqual(['before', RATED]));
+    await until(queue, () => expect(server.order).toEqual(['start', 'result', 'recording']));
+    play(queue, 'next');
+    queue.ended(match('next'), WON);
+    await until(queue, () =>
+      expect(told).toEqual([
+        ['hangs', RATED],
+        ['next', RATED],
+      ]),
+    );
+    expect(server.order.slice(3)).toEqual(['start', 'result']);
   });
 
   it('deletes what was delivered a day later, not before', async () => {
@@ -365,7 +347,7 @@ describe('the queue of ranked matches', () => {
     const queue = open(1);
     play(queue, 'delivered');
     queue.ended(match('delivered'), WON);
-    await until(queue, () => expect(told).toHaveLength(1));
+    await until(queue, () => expect(server.order).toContain('recording'));
     server.refusals = { start: REFUSAL('later') };
     play(queue, 'waits');
     queue.ended(match('waits'), WON);
@@ -389,9 +371,9 @@ describe('the queue of ranked matches', () => {
     });
     expect(() => queue.record('m1', LINE)).toThrow();
     queue.ended(match('m1'), WON);
-    await until(queue, () => expect(told).toEqual([['m1', RATED]]));
-    expect(server.sent[1]?.body).toBe(`${LINE}${noise}`);
-    expect(parseMatchResult(server.sent[2]?.body).outcome).toEqual({ ...WON, recorded: false });
+    await until(queue, () => expect(server.order).toEqual(['start', 'result', 'recording']));
+    expect(parseMatchResult(server.sent[1]?.body).outcome).toEqual({ ...WON, recorded: false });
+    expect(server.sent[2]?.body).toBe(`${LINE}${noise}`);
   });
 
   it('sets aside papers it cannot read, their recording with them, for 30 days', () => {

@@ -1179,9 +1179,9 @@ The server forgets a silent relay's lobby after the same time.
 
 ### Matches
 
-The relay sends the start once the players have their seats, and the recording and the result once the match is
-over. A result does not wait for a recording that several tries did not get through. What cannot be delivered waits
-on the relay's disk. A match belongs to the relay that started it.
+The relay sends the start once the players have their seats, and the result and then the recording once the match is
+over. Recordings go one at a time beside everything else, so a slow one holds up no start and no result. What cannot
+be delivered waits on the relay's disk. A match belongs to the relay that started it.
 
 A start refused for good leaves the match unrated. The server takes none of an account banned or deleted before the
 match began (`playerBarred`), and none more than `OFFICIAL_MATCH_KEPT_MS` after it (`matchTooOld`).

@@ -93,13 +93,16 @@ describe('an official relay', () => {
       ],
     };
     a.send({ kind: 'resign' });
-    await until(() => expect(b.last('rankedResult')).toMatchObject({ matchId, state: 'rated' }));
-    const [start, recording, result] = server.requests.filter(({ path }) => path.includes(matchId));
-    expect([start, recording, result].map((request) => request?.path)).toEqual([
-      `/v1/relay/matches/${matchId}`,
-      `/v1/relay/matches/${matchId}/recording`,
-      `/v1/relay/matches/${matchId}/result`,
-    ]);
+    const told = () => server.requests.filter(({ path }) => path.includes(matchId));
+    await until(() =>
+      expect(told().map(({ path }) => path)).toEqual([
+        `/v1/relay/matches/${matchId}`,
+        `/v1/relay/matches/${matchId}/result`,
+        `/v1/relay/matches/${matchId}/recording`,
+      ]),
+    );
+    expect(b.last('rankedResult')).toMatchObject({ matchId, state: 'rated' });
+    const [, result, recording] = told();
     const { outcome } = parseMatchResult(JSON.parse(result?.body.toString() ?? ''));
     expect(outcome).toMatchObject({ winner: 'account-bjorn', reason: 'resigned', recorded: true });
     const text = gunzipSync(recording?.body ?? '').toString();

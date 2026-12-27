@@ -19,10 +19,6 @@ export const RECORDING_FLUSH_MS = 3000;
 /** The pause after a delivery that failed, doubled by each further one up to the longest. */
 export const RETRY_FIRST_MS = 2000;
 export const RETRY_LONGEST_MS = 5 * MS_PER_MINUTE;
-/** A result waits for its recording this many failures long. Then it goes ahead: two players should not hang on
- *  a file somebody's proxy finds too large. One to be run again waits for the recording at the server, which
- *  takes it at any time, and holds up no other match of theirs there. */
-const RECORDING_PATIENCE = 4;
 /** How long a match the server has taken stays, for an operator who wants to look at it. */
 export const DELIVERED_KEPT_MS = MS_PER_DAY;
 const HOUSEKEEPING_MS = MS_PER_MINUTE;
@@ -81,9 +77,9 @@ export interface MatchQueueOptions {
 
 /**
  * The ranked matches between the room that plays them and the server that rates them. Each is written down
- * as it goes and kept until the server has its start, its recording and its result, in that order, so
- * neither a server that is away nor a relay that dies loses one. A match an earlier run left without an end
- * is over: its room died with the process.
+ * as it goes and kept until the server has its start, its result and its recording, in that order, so
+ * neither a server that is away nor a relay that dies loses one. A match to be run again waits for its
+ * recording at the server. A match an earlier run left without an end is over: its room died with the process.
  */
 export class MatchQueue {
   private readonly entries = new Map<string, Entry>();
@@ -102,10 +98,10 @@ export class MatchQueue {
     for (const match of options.files.load(this.wallClock())) this.takeUp(match);
   }
 
-  /** The matches the server must not give up: played here, or about to be delivered. */
+  /** The matches the server must not give up: played here, or with a result it has yet to take. */
   live(): readonly string[] {
     return [...this.entries.values()]
-      .filter((entry) => !entry.refused && !this.delivered(entry))
+      .filter(({ papers, refused }) => !refused && !papers.taken.includes('result'))
       .slice(-MAX_LIVE_MATCHES)
       .map(({ id }) => id);
   }
@@ -283,15 +279,13 @@ export class MatchQueue {
   }
 
   /** What the server is to be told of the match next; null while there is nothing. */
-  private nextOf({ papers, recordingBytes, failures, refused }: Entry): Delivery | null {
+  private nextOf({ papers, recordingBytes, refused }: Entry): Delivery | null {
     if (refused) return null;
     const { result, taken } = papers;
     if (!taken.includes('start')) return 'start';
     if (result === null) return null;
-    const recordingWaits = recordingBytes !== null && !taken.includes('recording');
-    const resultWaits = !taken.includes('result');
-    if (recordingWaits && (failures < RECORDING_PATIENCE || !resultWaits)) return 'recording';
-    return resultWaits ? 'result' : null;
+    if (!taken.includes('result')) return 'result';
+    return recordingBytes === null || taken.includes('recording') ? null : 'recording';
   }
 
   private delivered(entry: Entry): boolean {
