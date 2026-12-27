@@ -1,9 +1,9 @@
 import { bcp47Tag, formatMessage, messages } from '@open-northland/i18n';
-import { type HallChatLine, MAX_CHAT_LENGTH } from '@open-northland/net-protocol';
-import { quietTextField } from '@open-northland/ui/parts/text-field';
+import type { HallChatLine } from '@open-northland/net-protocol';
 import { formatAgo } from '../../age.js';
 import { node } from '../../dom.js';
 import { nameOf } from '../../ranked/player.js';
+import { chatPanel } from '../chat-panel.js';
 import { nickWithFlag } from '../flags/catalog.js';
 import { button } from '../parts.js';
 import { regionName } from '../server/regions.js';
@@ -13,8 +13,6 @@ import type { HallDeps } from './types.js';
 
 /** Chat lines kept on screen; the relay replays at most as many. */
 const CHAT_LOG_LINES = 200;
-/** A log scrolled this close to its end follows new lines. */
-const FOLLOW_SLACK_PX = 32;
 /** How often running clocks and "seen ago" times are rewritten. */
 const TICK_MS = 1000;
 
@@ -27,7 +25,6 @@ export function networkHall(deps: HallDeps) {
   const copy = messages().network;
   const ranked = messages().networkRanked;
   const games = hallGames(deps);
-  let enabled = false;
   let ago: { readonly time: HTMLElement; readonly at: number }[] = [];
 
   const onlineCount = node('span', 'network-hall__count');
@@ -44,47 +41,13 @@ export function networkHall(deps: HallDeps) {
     recentList,
   );
 
-  const chat = node('section', 'network-hall__card network-hall__chat');
-  const chatHead = node('header', 'network-hall__chat-head');
-  const chatTitle = node('h2', '', copy.hallChat);
-  const chatHint = node('p', 'network-menu__muted', copy.hallChatHint);
-  chatHead.append(chatTitle, chatHint);
-  const log = node('div', 'network-hall__chat-log');
-  log.setAttribute('role', 'log');
-  log.setAttribute('aria-label', copy.hallChat);
-  log.tabIndex = 0;
-  const chatEmpty = node('p', 'network-hall__chat-empty', copy.hallChatEmpty);
-  const form = node('form', 'network-hall__chat-form');
-  const input = quietTextField(node('input'));
-  input.type = 'text';
-  input.maxLength = MAX_CHAT_LENGTH;
-  input.placeholder = copy.hallChatPlaceholder;
-  input.setAttribute('aria-label', copy.hallChatPlaceholder);
-  const send = button(copy.send, () => undefined);
-  send.type = 'submit';
-  form.append(input, send);
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    const text = input.value.trim();
-    // A line said while the link is down would be lost, so it waits in the field.
-    if (!enabled || text === '' || !deps.linked()) return;
-    deps.client()?.sayInHall(text);
-    input.value = '';
-  });
-  input.addEventListener('keydown', (event) => {
-    if (event.isComposing && event.key === 'Enter') event.preventDefault();
-  });
-  chat.append(chatHead, chatEmpty, log, form);
-
-  /** Whether the reader is at the newest line, where the log follows the chat. */
-  const atEnd = (): boolean => log.scrollHeight - log.scrollTop - log.clientHeight < FOLLOW_SLACK_PX;
-
   const tag = bcp47Tag();
-  const chatRow = (line: HallChatLine, now: number, self: OwnNames): HTMLElement => {
+  const chatRow = (line: HallChatLine): HTMLElement => {
+    const self = deps.self();
     const own = isOwnLine(line, self);
     const row = node('p', own ? 'is-own' : '');
     if (!own && mentions(line.text, self)) row.classList.add('is-mention');
-    const time = node('time', 'network-hall__chat-time', formatChatStamp(line.at, now, tag));
+    const time = node('time', 'network-hall__chat-time', formatChatStamp(line.at, Date.now(), tag));
     time.setAttribute('datetime', new Date(line.at).toISOString());
     const speaker = nameOf({ name: line.from });
     row.append(
@@ -94,6 +57,25 @@ export function networkHall(deps: HallDeps) {
     );
     return row;
   };
+  const chatHead = node('header', 'network-hall__chat-head');
+  const chatTitle = node('h2', '', copy.hallChat);
+  const chatHint = node('p', 'network-menu__muted', copy.hallChatHint);
+  chatHead.append(chatTitle, chatHint);
+  const chat = chatPanel<HallChatLine>({
+    block: 'network-hall',
+    head: chatHead,
+    empty: node('p', 'network-hall__chat-empty', copy.hallChatEmpty),
+    send: button(copy.send, () => undefined),
+    texts: { title: copy.hallChat, placeholder: copy.hallChatPlaceholder },
+    lines: CHAT_LOG_LINES,
+    say(text) {
+      // A line said while the link is down would be lost.
+      if (!deps.linked()) return false;
+      deps.client()?.sayInHall(text);
+      return true;
+    },
+    row: chatRow,
+  });
 
   const whereText = (row: OnlineRow): string => {
     switch (row.where.kind) {
@@ -163,15 +145,16 @@ export function networkHall(deps: HallDeps) {
   return {
     rooms: games.element,
     players,
-    chat,
+    chat: chat.root,
     /** The relay said who it is, or the list of the official ones came: those share one chat. */
     showRelay(): void {
       const shared = deps.client()?.officialRelay != null && deps.official().here !== null;
       chatTitle.textContent = shared ? ranked.chat.title : copy.hallChat;
       chatHint.textContent = shared ? ranked.chat.hint : copy.hallChatHint;
-      input.placeholder = shared ? ranked.chat.placeholder : copy.hallChatPlaceholder;
-      input.setAttribute('aria-label', input.placeholder);
-      log.setAttribute('aria-label', chatTitle.textContent);
+      chat.name({
+        title: chatTitle.textContent,
+        placeholder: shared ? ranked.chat.placeholder : copy.hallChatPlaceholder,
+      });
     },
     showRooms,
     /** What the list says of its rooms and regions changed. */
@@ -179,31 +162,14 @@ export function networkHall(deps: HallDeps) {
       if (games.repaint()) showPresence();
     },
     showPresence,
-    /** The relay's whole chat, as it replays it to a player arriving outside a room. Whoever reads an older line
-     *  goes on reading there. */
+    /** The relay's whole chat, as it replays it to a player arriving outside a room. */
     showChat(): void {
       const client = deps.client();
-      if (client === null) return;
-      const now = Date.now();
-      const lines = client.hallChat.slice(-CHAT_LOG_LINES);
-      chatEmpty.hidden = lines.length > 0;
-      const self = deps.self();
-      const kept = atEnd() ? null : log.scrollTop;
-      log.replaceChildren(...lines.map((line) => chatRow(line, now, self)));
-      log.scrollTop = kept ?? log.scrollHeight;
+      if (client !== null) chat.show(client.hallChat);
     },
-    observeChat(line: HallChatLine): void {
-      const follows = atEnd();
-      chatEmpty.hidden = true;
-      const self = deps.self();
-      log.append(chatRow(line, Date.now(), self));
-      while (log.childElementCount > CHAT_LOG_LINES) log.firstElementChild?.remove();
-      if (follows || isOwnLine(line, self)) log.scrollTop = log.scrollHeight;
-    },
+    observeChat: (line: HallChatLine): void => chat.add(chatRow(line), isOwnLine(line, deps.self())),
     enable(on: boolean): void {
-      enabled = on;
-      input.disabled = !on;
-      send.disabled = !on;
+      chat.enable(on);
       games.enable(on);
     },
     joinRefused: games.joinRefused,
