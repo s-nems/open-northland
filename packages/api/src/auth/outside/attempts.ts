@@ -54,17 +54,8 @@ interface LimitedAttempt extends Attempt {
   endsAt: number;
 }
 
-/**
- * The sign-ins through other services that are under way. In memory: they last minutes, and after a
- * restart the player begins again.
- *
- * The attack to stop: somebody begins a sign-in, sends its link to a player and waits until the player,
- * who trusts the service's page, has signed in. So a sign-in counts only when it comes back to where it
- * began. A browser is known by a cookie it got at the beginning. For the app, the browser takes a one-time
- * code to a port of its own machine, and only the app that began there can use it. Without it whoever began
- * never learns who the player is. A finished sign-in slipped to a player, to have them play on a stranger's
- * account, fails the same way.
- */
+/** Sign-ins through other services under way, in memory. One counts only where it began, known by the browser's
+ *  cookie or the app's own port: else a player sent a stranger's link would sign the stranger in. */
 export class SignInAttempts {
   /** By `state`, the hash of the attempt's id: the link shows the one and does not give away the other. */
   private readonly attempts = new Map<string, LimitedAttempt>();
