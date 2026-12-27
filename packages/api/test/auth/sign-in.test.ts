@@ -213,7 +213,7 @@ describe('signing in', () => {
 
     const owner = { 'x-forwarded-for': '203.0.113.2' };
     for (let n = 0; n < 5; n++) expect((await signIn(server, 'Snems', PASSWORD, owner)).status).toBe(200);
-    // One more client gets a few tries, not thirty.
+    // One more client gets a few tries, not all a client has.
     expect(await guess('Snems', () => '203.0.113.3')).toBeLessThan(5);
     // Guesses at the name count toward neither the address, which must not tell whose it is, nor a mailed code.
     const spent = { 'x-forwarded-for': '203.0.113.3' };

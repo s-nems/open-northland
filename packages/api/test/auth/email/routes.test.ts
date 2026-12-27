@@ -151,7 +151,7 @@ describe('the address of an account', () => {
       expect(answer).toMatchObject({ status: 404, body: { error: 'emailUnknown' } });
       asked += 1;
     }
-    expect(asked).toBeLessThan(20);
+    expect(asked).toBe(30);
     expect(mails).toEqual([]);
   });
 

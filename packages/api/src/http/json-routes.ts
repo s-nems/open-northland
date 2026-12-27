@@ -14,7 +14,7 @@ const KIB = 1024;
 const MAX_BODY_BYTES = 16 * KIB;
 const PREFLIGHT_MAX_AGE_SECONDS = 86_400;
 /** Everything one client writes, counted before its body is read. */
-const WRITES: Budget = { name: 'writes', amount: 200, windowMs: 10 * 60_000 };
+const WRITES: Budget = { name: 'writes', amount: 600, windowMs: 10 * 60_000 };
 export const OK = 200;
 export const NO_CONTENT = 204;
 

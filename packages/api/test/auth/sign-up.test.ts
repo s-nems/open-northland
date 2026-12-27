@@ -165,7 +165,7 @@ describe('signing up', () => {
     }
     let ofOne = 0;
     while ((await signUp(PLAYERS + ofOne, '203.0.113.1')).status === 200) ofOne += 1;
-    expect(ofOne).toBe(10);
+    expect(ofOne).toBe(30);
   });
 
   it('never mails the name a stranger typed', async () => {
@@ -182,7 +182,7 @@ describe('signing up', () => {
     // One client may not go on for ever, since each asking had a password hashed.
     let asked = 0;
     while ((await from(1)).status === 503) asked += 1;
-    expect(asked).toBe(10);
+    expect(asked).toBe(30);
     // None of it uses up what may be sent to the address.
     sending = async () => undefined;
     expect((await from(2)).status).toBe(200);

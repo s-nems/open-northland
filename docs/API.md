@@ -403,16 +403,18 @@ Each is off until all of its settings are there and accounts are on. Half of a p
 ### Limits
 
 In memory, so a restart clears them. A spent limit gives single uses back evenly over its window. Clients are keyed
-as for [bug reports](#bug-reports), with the same multiples for an IPv6 /56 and /48.
+as for [bug reports](#bug-reports), with the same multiples for an IPv6 /56 and /48. One client may be a crowd behind
+one address, so its limits leave room for many players.
 
 | What | Limit |
 | --- | --- |
-| Requests of one client but `GET` and `oauth/attempt` | 200 in 10 minutes |
-| Sign-ins, mailed codes and passwords given again of one client | 30 in 15 minutes |
+| Requests of one client but `GET` and `oauth/attempt` | 600 in 10 minutes |
+| `oauth/attempt` of one client | 3000 in 10 minutes |
+| Sign-ins, mailed codes and passwords given again of one client | 60 in 15 minutes |
 | Failed sign-ins to one name or address | 200 an hour, then 3 an hour per client, so nobody can lock an owner out |
 | Wrong passwords of somebody signed in | 10 in 15 minutes |
 | Mailed codes one client brings back wrong or too late | 20 a day |
-| Mails one client asks for, sent or not | 10 an hour, 30 a day |
+| Mails one client asks for, sent or not | 30 an hour, 60 a day |
 | Mails to one address | 3 an hour, 8 a day, then 1 a day per client for a new password alone |
 | Ranked reads of one client | 1200 in 10 minutes |
 | Tickets of one account | 60 in 10 minutes |

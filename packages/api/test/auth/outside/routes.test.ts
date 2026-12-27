@@ -295,7 +295,7 @@ describe('signing in through another service', () => {
 
   it('lets a page ask every other second without spending what the player may write', async () => {
     const { attempt } = await begin(browser);
-    for (let n = 0; n < 300; n++) await ask(browser, { attempt });
+    for (let n = 0; n < 700; n++) await ask(browser, { attempt });
     expect((await ask(browser, { attempt })).status).toBe(200);
     expect((await browser.post('logout')).status).toBe(204);
   });

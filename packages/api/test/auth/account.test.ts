@@ -106,7 +106,7 @@ describe('an account of somebody signed in', () => {
     };
     let confirmed = 0;
     while ((await confirm('198.51.100.1')).status === 200) confirmed += 1;
-    expect(confirmed).toBe(30);
+    expect(confirmed).toBe(60);
     expect((await confirm('198.51.100.2')).status).toBe(200);
   });
 

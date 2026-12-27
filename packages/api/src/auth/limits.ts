@@ -5,8 +5,9 @@ const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
 
-/** Sign-ins, codes brought back and passwords given again by one client; each may cost a password hash. */
-const SIGN_INS: Budget = { name: 'sign-ins', amount: 30, windowMs: 15 * MINUTE_MS };
+/** Sign-ins, codes brought back and passwords given again by one client; each may cost a password hash. A client
+ *  may be a crowd behind one address, a school or a mobile network, so its budgets here leave room for many. */
+const SIGN_INS: Budget = { name: 'sign-ins', amount: 60, windowMs: 15 * MINUTE_MS };
 /** Wrong passwords for one name or address from everywhere. */
 const GUESSES: Budget = { name: 'guesses', amount: 200, windowMs: HOUR_MS };
 /** Tries at one name or address each client still has once strangers spent the budget above: names are
@@ -16,15 +17,15 @@ const OWN_TRIES: Budget = { name: 'own-tries', amount: 3, windowMs: HOUR_MS };
 const CONFIRMATIONS: Budget = { name: 'confirmations', amount: 10, windowMs: 15 * MINUTE_MS };
 /** Questions how a sign-in through another service goes, asked every other second by a waiting page. They
  *  do not count as writes, or two players behind one address would use those up. */
-export const ATTEMPT_POLLS: Budget = { name: 'attempt-polls', amount: 1200, windowMs: 10 * MINUTE_MS };
+export const ATTEMPT_POLLS: Budget = { name: 'attempt-polls', amount: 3000, windowMs: 10 * MINUTE_MS };
 /** Mailed codes one client brought back wrong or too late, whatever they were for. One code allows a few tries;
  *  this ends the guessing at one after another. */
 const WRONG_CODES: Budget = { name: 'wrong-codes', amount: 20, windowMs: DAY_MS };
 /** Codes one client has sent, wherever to. The server has no limit for all of them together: on a day many
  *  players come it would turn them away, and the mail provider has its own. */
 const CLIENT_MAILS: readonly Budget[] = [
-  { name: 'client-mails-hour', amount: 10, windowMs: HOUR_MS },
-  { name: 'client-mails-day', amount: 30, windowMs: DAY_MS },
+  { name: 'client-mails-hour', amount: 30, windowMs: HOUR_MS },
+  { name: 'client-mails-day', amount: 60, windowMs: DAY_MS },
 ];
 /** Codes sent to one address, whoever asks. */
 const ADDRESS_MAILS: readonly Budget[] = [
