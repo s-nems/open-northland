@@ -8,6 +8,7 @@ import {
   Frightened,
   Health,
   HerdMember,
+  PlayerOrder,
   StayPoint,
   stampMissionBehaviour,
   UnreachableTargets,
@@ -234,6 +235,32 @@ describe('wild pack targeting', () => {
     combatSystem(sim.world, ctxOf(sim));
 
     expect(sim.world.get(bear, Engagement).target).toBe(plain);
+  });
+
+  it('on a walk a script ordered, a fighter hidden from animals leaves a wild one be until it presses an attack', () => {
+    const sim = new Simulation({ seed: 1, content: testContent(), map: grassMap(24, 1) });
+    const bear = animalAt(sim, BEAR, 10);
+    joinHerd(sim, bear);
+    const hiddenMan = (hx: number): Entity => {
+      const e = combatantAtNode(sim, hx, 0, P0, MILITARY_MODE.ATTACK);
+      stampMissionBehaviour(sim.world, e, MISSION_BEHAVIOUR.HIDDEN_FROM_ANIMALS);
+      return e;
+    };
+    const sent = hiddenMan(14);
+    sim.world.add(sent, PlayerOrder, {
+      scripted: true,
+      attackMove: { goal: node(sim, 40), resume: false, blockedUntil: 0 },
+    });
+    const free = hiddenMan(16);
+
+    combatSystem(sim.world, ctxOf(sim));
+    expect(sim.world.tryGet(sent, Engagement)?.target).toBeUndefined();
+    expect(sim.world.get(free, Engagement).target).toBe(bear);
+
+    const victim = combatantAtNode(sim, 8, 0, P0, MILITARY_MODE.IGNORE);
+    sim.world.add(bear, Engagement, { repathAt: 0, target: victim });
+    combatSystem(sim.world, ctxOf(sim));
+    expect(sim.world.get(sent, Engagement).target).toBe(bear);
   });
 
   it('an angry leader walking past 40 points from its stay point lets its victim go, and its follower too', () => {
