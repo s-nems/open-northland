@@ -1,6 +1,6 @@
 import { AccountAnswer, SessionsAnswer, SignedInAnswer } from '@open-northland/data';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HashingBusyError, PasswordHasher } from '../../src/auth/passwords.js';
+import { PasswordHasher } from '../../src/auth/passwords.js';
 import { type AuthServer, bearer, cookieOf, PASSWORD, startAuthServer } from '../support/auth-fixture.js';
 
 const DAY = 86_400_000;
@@ -70,16 +70,25 @@ describe('an account of somebody signed in', () => {
     expect(await signedIn(await login(PASSWORD))).toBe(true);
   });
 
-  it('counts no password the server was too busy to look at', async () => {
+  it('counts nothing against a client while the server has too many passwords to hash', async () => {
     const hasher = new PasswordHasher({ cost: { N: 16, r: 1, p: 1 } });
-    const busy = vi.spyOn(hasher, 'verify').mockRejectedValue(new HashingBusyError());
     const loaded = await startAuthServer({ hasher });
     try {
       const { token } = await loaded.register('Snems');
-      const erase = () => loaded.call('POST', '/v1/auth/delete', { password: PASSWORD }, bearer(token));
-      for (let n = 0; n < 20; n++) expect((await erase()).body).toMatchObject({ error: 'busy' });
-      busy.mockRestore();
-      expect((await erase()).status).toBe(204);
+      const signUp = { name: 'Olaf', email: 'olaf@mail.example', password: PASSWORD, terms: 1 };
+      const asks = [
+        () => loaded.call('POST', '/v1/auth/register', signUp),
+        () => loaded.call('POST', '/v1/auth/login', { login: 'Snems', password: PASSWORD }),
+        () => loaded.call('POST', '/v1/auth/delete', { password: PASSWORD }, bearer(token)),
+      ];
+      const full = vi.spyOn(hasher, 'full', 'get').mockReturnValue(true);
+      for (const ask of asks) {
+        for (let n = 0; n < 70; n++) expect((await ask()).body).toMatchObject({ error: 'busy' });
+      }
+      full.mockRestore();
+      const statuses = [];
+      for (const ask of asks) statuses.push((await ask()).status);
+      expect(statuses).toEqual([200, 200, 204]);
     } finally {
       await loaded.close();
     }

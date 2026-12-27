@@ -55,6 +55,11 @@ export class PasswordHasher {
     this.nobody = stored(this.cost, randomBytes(SALT_BYTES), randomBytes(HASH_BYTES));
   }
 
+  /** Whether the next password would be refused. */
+  get full(): boolean {
+    return this.running >= MAX_HASHES && this.waiting.length >= MAX_WAITING;
+  }
+
   async hash(password: string): Promise<string> {
     const salt = randomBytes(SALT_BYTES);
     return stored(this.cost, salt, await this.derive(password, salt, this.cost));
@@ -71,11 +76,10 @@ export class PasswordHasher {
   }
 
   private async derive(password: string, salt: Buffer, cost: PasswordCost): Promise<Buffer> {
+    if (this.full) throw new HashingBusyError('too many passwords at once');
     if (this.running < MAX_HASHES) this.running += 1;
-    else if (this.waiting.length < MAX_WAITING) {
-      // The hash that ends hands its slot over, so nobody slips in between.
-      await new Promise<void>((resolve) => this.waiting.push(resolve));
-    } else throw new HashingBusyError('too many passwords at once');
+    // The hash that ends hands its slot over, so nobody slips in between.
+    else await new Promise<void>((resolve) => this.waiting.push(resolve));
     try {
       return await new Promise<Buffer>((resolve, reject) => {
         const maxmem = 2 * SCRYPT_BLOCK_BYTES * cost.N * cost.r;

@@ -27,6 +27,7 @@ export function signInRoutes(auth: Auth): readonly JsonRoute[] {
       const email = emailAddress(body.login);
       const checked = checkAccountName(body.login);
       const name = checked.ok ? checked.name : null;
+      auth.refuseWhileBusy();
       const giveBack = auth.limits.signIn(address, email ?? (name && accountNameKey(name)));
       const byName = name === null ? null : auth.accounts.byName(name);
       const account = email === null ? byName : auth.accounts.byEmail(email);

@@ -18,6 +18,7 @@ export function signUpRoutes(auth: Auth): readonly JsonRoute[] {
       const name = newAccountName(auth, body.name, body.terms);
       const email = usableAddress(body.email);
       refuseBadPassword(body.password, name);
+      auth.refuseWhileBusy();
       const giveBack = countNewAddress(auth, address, email);
       const { language, transport } = body;
       const registration = newToken();

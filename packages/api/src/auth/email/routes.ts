@@ -87,6 +87,7 @@ export function emailRoutes(auth: Auth): readonly JsonRoute[] {
       /^\/v1\/auth\/email\/reset\/confirm$/,
       EmailResetConfirmRequest,
       async ({ request, body, address }) => {
+        auth.refuseWhileBusy();
         const giveBack = auth.limits.mailedCode(address);
         const reset = emails.resets.check(body.reset, body.code, giveBack);
         const account = auth.accounts.byId(reset.accountId);

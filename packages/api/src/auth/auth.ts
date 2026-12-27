@@ -24,7 +24,7 @@ import { SignInAttempts } from './outside/attempts.js';
 import { OutsideLoginStore } from './outside/logins.js';
 import type { OutsideProvider } from './outside/provider.js';
 import { outsideRoutes } from './outside/routes.js';
-import { HashingBusyError, PasswordHasher } from './passwords.js';
+import { PasswordHasher } from './passwords.js';
 import { accountRefused } from './refusals.js';
 import { SESSION_LIFETIME_MS, type Session, SessionStore } from './sessions.js';
 import { featuresRoute, signInRoutes } from './sign-in-routes.js';
@@ -204,6 +204,7 @@ export class Auth {
       if (age < 0 || age > FRESH_SESSION_MS) throw accountRefused({ error: 'signInAgain' });
       return account;
     }
+    this.refuseWhileBusy();
     const giveBack = this.limits.confirmation(address, account.id);
     if (!(await this.verify(password ?? '', account.passwordHash, giveBack))) {
       throw accountRefused({ error: 'wrongPassword' });
@@ -217,20 +218,23 @@ export class Auth {
     return current;
   }
 
-  /** Whether the password is right; without a hash to compare with it takes as long and is not. Only a wrong
-   *  one costs the try `giveBack` stands for, not a server too busy to look. */
-  async verify(password: string, hash: string | null, giveBack: GiveBack): Promise<boolean> {
-    let wrong = false;
-    try {
-      wrong = !(await orBusy(this.hasher.verify(password, hash)));
-      return !wrong;
-    } finally {
-      if (!wrong) giveBack();
-    }
+  /** Refuses the request while its password could not be hashed. Asked before anything is counted, so a busy
+   *  server costs nobody a try, and without an `await` before the hash, or the queue may be full by then. */
+  refuseWhileBusy(): void {
+    if (this.hasher.full) throw refused({ error: 'busy', retryAfterSeconds: HASHING_RETRY_SECONDS });
   }
 
-  hash(password: string): Promise<string> {
-    return orBusy(this.hasher.hash(password));
+  /** Whether the password is right, which gives back the try `giveBack` stands for; without a hash to compare
+   *  with it takes as long and is not. */
+  async verify(password: string, hash: string | null, giveBack: GiveBack): Promise<boolean> {
+    const right = await this.hasher.verify(password, hash);
+    if (right) giveBack();
+    return right;
+  }
+
+  async hash(password: string): Promise<string> {
+    this.refuseWhileBusy();
+    return this.hasher.hash(password);
   }
 
   private tokenOf(request: IncomingMessage): string | null {
@@ -250,13 +254,4 @@ function switchedOff(route: JsonRoute): JsonRoute {
       throw refused({ error: 'notOffered' });
     },
   };
-}
-
-async function orBusy<T>(hashing: Promise<T>): Promise<T> {
-  try {
-    return await hashing;
-  } catch (error) {
-    if (!(error instanceof HashingBusyError)) throw error;
-    throw refused({ error: 'busy', retryAfterSeconds: HASHING_RETRY_SECONDS });
-  }
 }
