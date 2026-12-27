@@ -47,9 +47,9 @@ export interface Referee {
   /** Whether the clock may start once every player has loaded. */
   readonly mayStart: boolean;
   /** The game needs every player it started with and trusts none of them. The seat of a player who left is not
-   *  handed on, and the clock stands until a player it waited for has a world that is back in the present. A
-   *  snapshot is taken only from a player the relay asked for one, and the orders of each player may fill only
-   *  an equal part of the recovery history. */
+   *  handed on, and the clock stands until a player it waited for has a world that is back in the present
+   *  (`Returns`). A snapshot is taken only from a player the relay asked for one, and the orders of each player may
+   *  fill only an equal part of the recovery history. */
   readonly strict: boolean;
   /** Why no player may give an order now. */
   readonly orderRefusal: Refusal;

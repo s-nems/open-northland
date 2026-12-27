@@ -2,6 +2,7 @@ import { TICKS_PER_SECOND, type WireFrame } from '@open-northland/net-protocol';
 import { type Deliver, isSilent, isSynced, type Member, type Refusal } from '../member.js';
 import { BYTES_PER_KIB, type RelayLog } from '../relay-log.js';
 import { type CachedSnapshot, CatchUpStore, HISTORY_REFRESH_AGE_MS, type HistoryRoom } from './catch-up.js';
+import type { Returns } from './returns.js';
 
 /** Cadence of the cached snapshot's refresh from the best-connected client. */
 export const SNAPSHOT_REFRESH_MS = HISTORY_REFRESH_AGE_MS;
@@ -15,15 +16,6 @@ export const SNAPSHOT_UPLOAD_MAX_MS = 60_000;
  *  donor's export and upload hold the room for. */
 const RETURN_REPLAY_SECONDS = 10;
 export const RETURN_SNAPSHOT_MAX_TICKS = RETURN_REPLAY_SECONDS * TICKS_PER_SECOND;
-
-/** The way back of a player who runs ticks again that it had run, for want of a fresh copy. */
-interface Replay {
-  /** The last tick the player had run. */
-  readonly from: number;
-  /** Since it last connected, the player has said where its world stands or that it has none, so a copy may be
-   *  sent to it. */
-  heard: boolean;
-}
 
 /**
  * The room's cached snapshot, the frames since it, and the members waiting to be brought back to
@@ -40,17 +32,12 @@ export class Resync {
    *  cache, or builds its own world while there is none, when nothing arrives within the retry window or
    *  no donor is left to send one. */
   private readonly freshSince = new Map<Member, number>();
-  /** Under a strict referee, the members back in a world so old that a fresh snapshot, though late, still
-   *  shortens the wait for them. One stays wanted until it comes or they have caught up. */
-  private readonly replaying = new Map<Member, Replay>();
   /** The ticks of the snapshots each member was sent, by token. */
   private readonly sentTicks = new Map<string, Set<number>>();
   private requestedAt: number | null = null;
   private askedDonor: string | null = null;
   private lastRefreshAt: number;
   private refreshing = false;
-  /** How long the clock has stood, by which the history does not age. */
-  private stoodMs = 0;
   private readonly triedDonors = new Set<string>();
   /** Everybody asked since the cache last answered a request, with the tick each had acknowledged when it was
    *  first asked; a late answer still counts. */
@@ -67,14 +54,13 @@ export class Resync {
     private readonly deliver: Deliver,
     now: number,
     private readonly log: RelayLog = () => undefined,
-    /** A member was handed the snapshot. */
-    private readonly served: (member: Member, snapshot: CachedSnapshot) => void = () => undefined,
-    /** As `Referee.strict`. */
-    private readonly strict = false,
+    /** Follows the players on their way back to a ranked match, and says who still wants a copy after going on
+     *  without a fresh one. Null in an ordinary room, which asks for no copy once a member has gone on. */
+    private readonly returns: Returns | null = null,
+    /** How many players have an equal part each of the history's space for orders; 0 where it goes as it comes. */
+    sharers = 0,
   ) {
-    let players = 0;
-    if (strict) for (const member of members.values()) if (member.seat !== null) players++;
-    this.catchUp = new CatchUpStore(players);
+    this.catchUp = new CatchUpStore(sharers);
     this.lastRefreshAt = now;
   }
 
@@ -91,14 +77,9 @@ export class Resync {
     return this.catchUp.roomFor(seat);
   }
 
-  record(frame: WireFrame, now: number): boolean {
-    return this.catchUp.record(frame, now - this.stoodMs);
-  }
-
-  /** The clock stands for `ms`. Under a strict referee the history does not age meanwhile: it grows no longer, and
-   *  a donor who sends nothing could end the room by its age. */
-  stand(ms: number): void {
-    if (this.strict) this.stoodMs += ms;
+  /** `historyNow` as in `advance`. */
+  record(frame: WireFrame, historyNow: number): boolean {
+    return this.catchUp.record(frame, historyNow);
   }
 
   framesAfter(tick: number): readonly WireFrame[] | null {
@@ -131,7 +112,7 @@ export class Resync {
 
   /** The relay asks for another client's world for the member, and none has come. */
   wantsCopyFor(member: Member): boolean {
-    return this.awaiting.has(member) || this.replaying.get(member)?.heard === true;
+    return this.awaiting.has(member) || this.returns?.wantsCopy(member) === true;
   }
 
   /** A snapshot at `tick` answers a request to the member. The member's world had got to `askedAt` by the first
@@ -157,26 +138,6 @@ export class Resync {
     );
   }
 
-  /** The member goes on from its acknowledged tick, in a world that replaces one that had got to `reached`. */
-  returned(member: Member, reached: number): void {
-    if (!this.strict) return;
-    const from = this.furthest(member, reached);
-    const cached = this.catchUp.snapshot?.tick ?? Number.NEGATIVE_INFINITY;
-    const isFar = from - member.ackedTick > RETURN_SNAPSHOT_MAX_TICKS;
-    if (isFar && from - cached > RETURN_SNAPSHOT_MAX_TICKS) this.replaying.set(member, { from, heard: true });
-    else this.replaying.delete(member);
-  }
-
-  /** The last tick any world of the member ran since it fell behind, `reached` by the newest. */
-  private furthest(member: Member, reached: number): number {
-    return Math.max(reached, this.replaying.get(member)?.from ?? 0);
-  }
-
-  /** The member is back in the present, or out of the room. */
-  caughtUp(member: Member): void {
-    this.replaying.delete(member);
-  }
-
   /** The member no longer waits, and a donor that dropped cannot answer: the next poll asks another
    *  instead of waiting out the retry. */
   forget(member: Member): void {
@@ -184,8 +145,7 @@ export class Resync {
     this.freshSince.delete(member);
     this.triedDonors.delete(member.token);
     this.askedDonors.delete(member.token);
-    const replay = this.replaying.get(member);
-    if (replay !== undefined) replay.heard = false;
+    this.returns?.dropped(member);
     if (this.askedDonor === member.token) {
       this.askedDonor = null;
       this.requestedAt = null;
@@ -209,8 +169,7 @@ export class Resync {
       return true;
     }
     if (cached === null) {
-      const replay = this.replaying.get(member);
-      if (replay !== undefined) replay.heard = true;
+      this.returns?.buildsWorld(member);
       return false;
     }
     this.serve(member, cached, now);
@@ -252,8 +211,7 @@ export class Resync {
     this.freshSince.delete(member);
     const sent = this.sentTicks.get(member.token) ?? new Set();
     this.sentTicks.set(member.token, sent.add(snapshot.tick));
-    this.returned(member, reached);
-    this.served(member, snapshot);
+    this.returns?.tookCopy(member, reached, snapshot);
   }
 
   /** Take a snapshot at `tick`; true when it is newer than the cached one. Then every waiting member gets it, as
@@ -278,7 +236,7 @@ export class Resync {
         if (newer) this.deliverCache(member, newest);
         else if (!this.freshSince.has(member)) this.serve(member, newest, now);
       }
-      if (newer) this.bringForward(newest);
+      if (newer) for (const member of this.returns?.helpedBy(tick) ?? []) this.deliverCache(member, newest);
     }
     if (!answered && newest === cached) {
       this.refused(from, tick, 'stale');
@@ -298,22 +256,9 @@ export class Resync {
     return newer;
   }
 
-  /** The replaying members go on from the late copy instead, where it still spares them more than a return
-   *  replays. The others are past needing one. */
-  private bringForward(snapshot: CachedSnapshot): void {
-    for (const [member, { heard }] of [...this.replaying]) {
-      if (!heard) continue;
-      const helps = !member.loaded || snapshot.tick - member.ackedTick > RETURN_SNAPSHOT_MAX_TICKS;
-      if (helps) this.deliverCache(member, snapshot);
-      else this.replaying.delete(member);
-    }
-  }
-
   /** Somebody waits for a snapshot, or would go on from one. */
   private isAwaited(): boolean {
-    if (this.awaiting.size > 0) return true;
-    for (const { heard } of this.replaying.values()) if (heard) return true;
-    return false;
+    return this.awaiting.size > 0 || this.returns?.isCopyWanted === true;
   }
 
   /** The round of requests still unanswered, for the room status: how long since its first request,
@@ -329,13 +274,14 @@ export class Resync {
     if (this.roundRefusals++ === 0) this.log('snapshot refused', { from, tick, reason });
   }
 
-  /** Unanswered refreshes retry even when no member is currently waiting for resync. */
-  advance(now: number): Refusal {
-    const played = now - this.stoodMs;
-    if (this.catchUp.expired(played)) return { code: 'historyAge' };
+  /** Unanswered refreshes retry even when no member is currently waiting for resync. The history ages by
+   *  `historyNow`, which a ranked room stops with its clock. */
+  advance(now: number, historyNow = now): Refusal {
+    if (this.catchUp.expired(historyNow)) return { code: 'historyAge' };
     this.releaseUnfitDonor();
     this.fallBack(now);
-    const refreshDue = this.catchUp.needsRefresh(played) || now - this.lastRefreshAt >= SNAPSHOT_REFRESH_MS;
+    const refreshDue =
+      this.catchUp.needsRefresh(historyNow) || now - this.lastRefreshAt >= SNAPSHOT_REFRESH_MS;
     if (refreshDue && !this.refreshing) {
       this.refreshing = true;
       this.lastRefreshAt = now;
@@ -410,7 +356,7 @@ export class Resync {
     const hasPlayers = members.some((member) => member.seat !== null);
     return members.filter(
       (member) =>
-        canDonate(member, now) && !this.replaying.has(member) && (!hasPlayers || member.seat !== null),
+        canDonate(member, now) && !this.returns?.wantsCopy(member) && (!hasPlayers || member.seat !== null),
     );
   }
 
@@ -430,8 +376,7 @@ export class Resync {
         continue;
       }
       this.awaiting.delete(member);
-      if (this.strict)
-        this.replaying.set(member, { from: this.furthest(member, member.ackedTick), heard: true });
+      this.returns?.waitedInVain(member);
       this.deliver(member, { kind: 'rejected', of: 'loaded', reason: { code: 'noSnapshot' } });
     }
   }

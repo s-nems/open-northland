@@ -17,7 +17,8 @@ import { BYTES_PER_KIB, type RelayLog } from '../relay-log.js';
 import { blobMessage, relayBlob } from '../snapshots/blob-relay.js';
 import type { CachedSnapshot } from '../snapshots/catch-up.js';
 import { Resync } from '../snapshots/resync.js';
-import { framesIn, GOVERN_RELEASE_MS, governedSpeed, loadSpeedLimit } from '../timing/governor.js';
+import { Returns } from '../snapshots/returns.js';
+import { framesIn, governedSpeed, loadSpeedLimit } from '../timing/governor.js';
 import { Pacing } from '../timing/pacing.js';
 import { RoomClock } from '../timing/room-clock.js';
 import { CasualReferee } from './casual-referee.js';
@@ -42,6 +43,9 @@ export class Game {
   private readonly ledger = new SyncLedger();
   private readonly pacing = new Pacing();
   private readonly resync: Resync;
+  /** How a player comes back to a ranked match; null in an ordinary room, whose clock runs on as soon as a returning
+   *  player has a world. */
+  private readonly returns: Returns | null;
   private readonly orders: SaveOrders;
   /** The tick the first built world reported; every other world of the room must stand there too. */
   private builtTick: number | null = null;
@@ -52,9 +56,6 @@ export class Game {
   private speedBy: string | null = null;
   /** The clients were last told that the clock is paused. */
   private pauseTold = false;
-  /** Players the running clock waited for, until their worlds are back in the present. Under a strict referee
-   *  alone. */
-  private readonly returning = new Set<Member>();
   /** Everybody has loaded, and the clock waits for the referee's word alone. */
   private startDue = false;
 
@@ -81,14 +82,12 @@ export class Game {
     });
     this.departures = new Departures(this.clock);
     this.clockLog = new ClockLog(members, log, now);
-    this.resync = new Resync(
-      members,
-      deliver,
-      now,
-      log,
-      (member, snapshot) => this.referee.copyGiven?.(member, snapshot),
-      this.referee.strict,
-    );
+    const { strict } = this.referee;
+    this.returns = strict
+      ? new Returns(members, this.clock, (member, copy) => this.referee.copyGiven?.(member, copy))
+      : null;
+    const players = [...members.values()].filter(({ seat }) => seat !== null);
+    this.resync = new Resync(members, deliver, now, log, this.returns, strict ? players.length : 0);
     this.orders = new SaveOrders(this.clock, this.resync, () => this.builtTick, deliver);
     if (initialSave !== null) {
       this.builtTick = initialSave.tick;
@@ -303,9 +302,7 @@ export class Game {
     this.referee.departed(member);
     this.ledger.forget(member.token);
     this.resync.forget(member);
-    this.resync.caughtUp(member);
     this.pacing.forget(member.token);
-    this.returning.delete(member);
   }
 
   /** A former player no longer contributes held digests to the remaining players. */
@@ -387,11 +384,11 @@ export class Game {
     this.updateWaiting(now);
     if (this.startDue) this.startClockWhenLoaded(now);
     if (!this.clock.running) return null;
-    if (this.clock.held) this.resync.stand(elapsedMs);
-    const refusal = this.resync.advance(now);
+    const historyNow = this.returns?.historyTime(now, elapsedMs) ?? now;
+    const refusal = this.resync.advance(now, historyNow);
     if (refusal !== null) return refusal;
     for (const frame of this.clock.advance(elapsedMs)) {
-      if (!this.resync.record(frame, now)) return { code: 'historyBytes' };
+      if (!this.resync.record(frame, historyNow)) return { code: 'historyBytes' };
       this.broadcast({ kind: 'frame', ...frame });
       this.referee.emitted?.(frame);
     }
@@ -449,7 +446,7 @@ export class Game {
     if (frames === null) return this.serveSnapshot(member, now);
     const reached = member.ackedTick;
     this.admit(member, world);
-    this.resync.returned(member, reached);
+    this.returns?.goesOn(member, reached, this.resync.snapshot?.tick);
     for (const frame of frames) this.deliver(member, { kind: 'frame', ...frame });
     return null;
   }
@@ -475,9 +472,7 @@ export class Game {
       const { figures } = member;
       figures.behindMaxTicks = Math.max(figures.behindMaxTicks, this.behindTicks(member));
       const absent = this.absentReason(member, now) !== null;
-      if (!absent) this.resync.caughtUp(member);
-      if (absent && this.clock.running && this.referee.strict) this.returning.add(member);
-      else this.returning.delete(member);
+      this.returns?.follow(member, absent);
       if (member !== uploading && !absent) {
         this.pacing.observe(
           member.token,
@@ -546,7 +541,8 @@ export class Game {
     return this.absentReason(member, now) ?? (this.pacing.waitsFor(member.token, now) ? 'slow' : null);
   }
 
-  /** Why the room cannot run with a seated member at all: the relay does not follow its world. */
+  /** Why the room cannot run with a seated member at all: the relay does not follow its world, or a ranked match waits
+   *  until that world has caught up. */
   private absentReason(member: Member, now: number): Exclude<WaitReason, 'slow'> | null {
     if (member.seat === null) return null;
     if (!member.connected) return 'gone';
@@ -554,16 +550,7 @@ export class Game {
     if (member.outOfSync !== null && this.resync.awaits(member)) return 'resync';
     // A loader that stopped answering is away, not loading: its last progress says nothing now.
     if (isSilent(member, now) && !(this.referee.strict && this.resync.exports(member, now))) return 'silent';
-    return !member.loaded || this.comesBack(member) ? 'loading' : null;
-  }
-
-  /** The player is on the way back: its world is being built from a snapshot, or trails the standing clock by more
-   *  than that of a player who keeps up. In a room with nobody else, a loaded player is back. */
-  private comesBack(member: Member): boolean {
-    if (!this.referee.strict || this.members.size < 2) return false;
-    if (member.restoring) return true;
-    const behind = this.clock.tick - member.ackedTick;
-    return this.returning.has(member) && behind > framesIn(GOVERN_RELEASE_MS, this.clock.speed);
+    return !member.loaded || this.returns?.isOnTheWay(member) ? 'loading' : null;
   }
 
   /** The clock starts once every seated player has loaded, a dropped one included, and the referee lets
