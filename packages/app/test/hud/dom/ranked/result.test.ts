@@ -74,11 +74,25 @@ function window(over: Partial<RankedResultDeps> = {}) {
 }
 
 describe('the result of a ranked match', () => {
+  it('heads the window with the verdict, how it came, the map and the speed, and the season', () => {
+    const { at, open } = window({ season: () => 'Season 1' });
+    const part = open();
+    const { hud, rankedGame } = messages();
+    expect(part.head('Wyspa, 1:24')).toEqual({
+      title: hud.matchWonTitle,
+      outcome: 'victory',
+      facts: expect.stringMatching(/Bjorn.* · Wyspa, 1:24 · .*3/),
+      aside: 'Season 1',
+    });
+    at.session = { ...at.session, result: { matchId: 'm1', state: 'review' } };
+    expect(part.head(null)).toMatchObject({ title: rankedGame.result.checking, outcome: 'undecided' });
+  });
+
   it('fills the points in by itself once the server counted them', () => {
     const { at, open, points, standings } = window();
     const { counting, pending, later, placeMoved } = messages().rankedGame.result;
     const part = open();
-    expect([part.outcome(), points()]).toEqual(['victory', ['1500', '1500']]);
+    expect([part.head(null).outcome, points()]).toEqual(['victory', ['1500', '1500']]);
     expect(standings()).toEqual([counting, counting]);
     at.session = { ...at.session, result: { matchId: 'm1', state: 'pending' } };
     part.refresh();

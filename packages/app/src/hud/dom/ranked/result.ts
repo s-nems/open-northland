@@ -1,5 +1,4 @@
 import { formatMessage, formatNumber, messages, tribeName } from '@open-northland/i18n';
-import type { MatchOutcome } from '@open-northland/sim';
 import { button, element, setAttribute, setChildren, setHidden, write } from '@open-northland/ui/parts/dom';
 import { formatRoomSpeed } from '../../network/text.js';
 import {
@@ -9,6 +8,7 @@ import {
   rankedResult,
 } from '../../ranked/model.js';
 import { bonusText, isolated, signedPoints } from '../../ranked/words.js';
+import { type ResultHead, resultFacts } from '../match-result-window.js';
 import './ranked.css';
 
 /** How long the points run from the old figure to the new one. */
@@ -47,13 +47,8 @@ export interface RankedResultPart {
   readonly actions: readonly HTMLElement[];
   /** What is about the opponent, at the end of the row. */
   readonly aside: readonly HTMLElement[];
-  readonly speed: string | null;
-  title(): string;
-  /** The verdict's colour; `undecided` for a match without a winner. */
-  outcome(): MatchOutcome;
-  /** Who won and why. */
-  ending(): string;
-  season(): string | null;
+  /** The verdict, who won and why, and the season; `caption` names the map and the time. */
+  head(caption: string | null): ResultHead;
   /** The players and their points in one line. */
   score(): string;
   /** Once a frame, or as often as its times should tick. */
@@ -196,20 +191,19 @@ function openPart(
     problem,
     actions: watchReplay === null ? [] : [replay],
     aside: [report],
-    speed: deps.speed === null ? null : formatRoomSpeed(deps.speed),
-    title() {
+    head(caption) {
       const { matchWonTitle, matchLostTitle } = messages().hud;
-      const verdict = read()?.verdict ?? 'noResult';
-      return { won: matchWonTitle, lost: matchLostTitle, noResult: copy.noResult, checking: copy.checking }[
-        verdict
-      ];
+      const { noResult, checking } = copy;
+      const model = read();
+      const verdict = model?.verdict ?? 'noResult';
+      const speed = deps.speed === null ? null : formatRoomSpeed(deps.speed);
+      return {
+        title: { won: matchWonTitle, lost: matchLostTitle, noResult, checking }[verdict],
+        outcome: verdict === 'won' ? 'victory' : verdict === 'lost' ? 'defeat' : 'undecided',
+        facts: resultFacts([model?.sentence ?? null, caption, speed]),
+        aside: deps.season(),
+      };
     },
-    outcome() {
-      const verdict = read()?.verdict;
-      return verdict === 'won' ? 'victory' : verdict === 'lost' ? 'defeat' : 'undecided';
-    },
-    ending: () => read()?.sentence ?? '',
-    season: deps.season,
     score: () => (read()?.rows ?? []).map(scoreText).join(' · '),
     refresh,
     dispose() {

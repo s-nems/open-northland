@@ -484,11 +484,12 @@ function rankedPart() {
       problem: document.createElement('div'),
       actions: [table],
       aside: [report],
-      speed: '×3',
-      title: () => told.title,
-      outcome: () => 'victory',
-      ending: () => 'Bjorn surrendered.',
-      season: () => 'Season 1',
+      head: (caption) => ({
+        title: told.title,
+        outcome: 'victory',
+        facts: `Bjorn surrendered · ${caption}`,
+        aside: 'Season 1',
+      }),
       score: () => '',
       refresh: () => undefined,
       dispose: () => undefined,
@@ -521,7 +522,7 @@ it('shows a ranked match’s players over the statistics, named by what the rela
   h.overlay.finish('victory');
   const content = document.querySelector('.on-result__content');
   expect([...(content?.children ?? [])]).toEqual([players, document.querySelector('.test-summary')]);
-  expect(facts()).toBe('Bjorn surrendered · Map, 1:24 · ×3');
+  expect(facts()).toBe('Bjorn surrendered · Map, 1:24');
   // The way back to the games is the one that Enter takes.
   const { toGames, map } = messages().rankedGame.result;
   expect(h.body.buttons().map((button) => button.textContent)).toEqual([toGames, '', map, '']);

@@ -267,12 +267,7 @@ export function createMatchResultOverlay(deps: MatchResultDeps): MatchResultOver
             facts: resultFacts([plainEnding, summary?.caption ?? null]),
             aside: plainAside,
           }
-        : {
-            title: ranked.title(),
-            outcome: ranked.outcome(),
-            facts: resultFacts([ranked.ending(), summary?.caption ?? null, ranked.speed]),
-            aside: ranked.season(),
-          };
+        : ranked.head(summary?.caption ?? null);
     const shown = (): ShownResult => ({ ...headNow(), score: ranked?.score() ?? '' });
     const summary = deps.summary?.({ shown, surface: view.element }) ?? null;
     if (ranked !== null) view.content.append(ranked.players);
