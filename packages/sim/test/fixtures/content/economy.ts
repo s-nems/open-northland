@@ -195,7 +195,7 @@ export const economyContent = {
     // The hunter (job 15 - `JOB_TYPE_HUMAN_HUNTER`) - strikes huntable prey (the attack atomic 81)
     // and works the carcass nodes its kills leave (the harvest_cadaver atomic 33), the real
     // `jobtypes.ini 15` grant pair.
-    { typeId: 15, id: 'hunter', baseJob: 6, allowedAtomics: [33, 81] },
+    { typeId: 15, id: 'hunter', baseJob: 6, allowedAtomics: [33, 81], needsFinishedWorkHouse: false },
     // The farmer (the original's job 18) is permitted wheat's plant/cultivate/harvest atomics - the
     // data-driven gate the field-farmer drive (planFarmer) keys on.
     { typeId: 18, id: 'farmer', baseJob: 6, allowedAtomics: [29, 34, 35], needsWorkHouse: true },

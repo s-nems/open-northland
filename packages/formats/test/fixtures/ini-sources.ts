@@ -66,6 +66,7 @@ allowatomic 19
 forbidatomic 88
 canBeTrainedFlag 0
 mustHaveWorkHouseFlag 1
+mustHaveFinishedWorkHouseFlag 0
 userCanChangeProductionFlag 0
 [jobtype]
 type 40

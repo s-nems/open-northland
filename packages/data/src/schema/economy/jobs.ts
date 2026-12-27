@@ -25,6 +25,10 @@ export const JobType = z.strictObject({
    *  farmer, herb gatherer and druid). Absent where the record carries no flag;
    *  `readviews/jobs.ts` reads that as free to work without one. */
   needsWorkHouse: z.boolean().optional(),
+  /** `mustHaveFinishedWorkHouseFlag`: whether the trade stands down while its workplace is a building site
+   *  (0 on the hunter, scout and jester). Absent where the record carries no flag; `readviews/jobs.ts`
+   *  reads that as standing down. */
+  needsFinishedWorkHouse: z.boolean().optional(),
   /** Permanent armor type assigned by the engine when this job is spawned. This is distinct from armor
    *  a player equips and therefore cannot be removed or replaced. */
   fixedArmorType: TypeId.optional(),

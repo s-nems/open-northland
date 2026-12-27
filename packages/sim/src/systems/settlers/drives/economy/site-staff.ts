@@ -1,5 +1,6 @@
 import { Building, JobAssignment, UnderConstruction } from '../../../../components/index.js';
 import type { Entity } from '../../../../ecs/world.js';
+import { jobNeedsFinishedWorkHouse } from '../../../readviews/index.js';
 import { atOrWalk } from '../../atomics/start.js';
 import { type PlannerContext, planRank } from '../../planner/context.js';
 import type { PlannerSpacing } from '../../planner/spacing.js';
@@ -9,9 +10,8 @@ import { fetchNeededMaterial } from './site-supply.js';
 /**
  * SITE STAFF - a worker posted to a building that is still going up hauls its construction bill, then
  * waits at it, without changing trade or employment. The same help applies during an upgrade.
- * Waiting reads off `jobtypes.ini` `mustHaveFinishedWorkHouseFlag`, applied as a blanket
- * because the flag is not extracted into the IR; that over-applies to its 0 rows, so a hunter posted to a
- * store's gatherer slot stops hunting while the store is upgraded.
+ * A trade that needs no finished house ({@link jobNeedsFinishedWorkHouse}: the hunter) keeps to its own
+ * work instead.
  *
  * Source basis: authored project rule, since the original has no pre-completion staff to observe.
  */
@@ -22,6 +22,7 @@ export function planSiteStaff(
   hy: number,
 ): boolean {
   const { world, ctx, terrain, entity: e, here } = plan;
+  if (!jobNeedsFinishedWorkHouse(ctx.content, plan.jobType)) return false;
   const site = boundConstructionSite(plan);
   if (site === null) return false;
   if (fetchNeededMaterial(plan, spacing, site)) return true;

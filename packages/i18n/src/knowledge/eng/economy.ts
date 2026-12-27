@@ -133,7 +133,7 @@ export const ECONOMY: ArticleGroup = {
           list: [
             'Costs the materials of the levels gained. You can skip several levels at once if they are all unlocked.',
             'Goods the upgrade needs that the building already has in stock go straight into the work.',
-            'Workers and residents move out during the upgrade and return to their places afterwards.',
+            'Workers and residents move out during the upgrade and return to their places afterwards. [[job:hunter|Hunters]] keep hunting and take their kills to another store.',
             'On completion the building has the full health of the new level.',
             'If you cancel the upgrade, the building gets its stock back, but delivered material is lost.',
           ],

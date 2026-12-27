@@ -312,6 +312,23 @@ describe('Simulation.workStatus - stores outside the signpost area', () => {
     expect(sourceOfWood(sim, smith)).toBe('inReach');
   });
 
+  it('counts a gatherer posted at a site when its trade works on without the finished house', () => {
+    const base = testContent();
+    const { sim, smith, woodcutter } = confinedForge(0, {
+      ...base,
+      jobs: base.jobs.map((job) =>
+        job.typeId === WOODCUTTER ? { ...job, needsFinishedWorkHouse: false } : job,
+      ),
+    });
+    rivalWoodcutter(sim, woodcutter);
+    const site = storeAt(sim, IN_AREA);
+    sim.world.add(site, UnderConstruction, { labor: ZERO });
+    const gatherer = spawnSettler(sim, WOODCUTTER, IN_AREA, 2);
+    sim.world.add(gatherer, Owner, { player: 0 });
+    sim.world.add(gatherer, JobAssignment, { workplace: site });
+    expect(sourceOfWood(sim, smith)).toBe('inReach');
+  });
+
   it('judges an unposted gatherer by the flag it banks at, not by where it fells', () => {
     // The flag stands within the forge door's goods search, its woodcutter fells past the smith's area.
     const FLAG_IN_REACH = 16;

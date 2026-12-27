@@ -18,6 +18,7 @@ describe('extractJobs', () => {
         ignoresHomeHouse: false,
         changesProduction: false,
         needsWorkHouse: true,
+        needsFinishedWorkHouse: false,
         source: src,
       },
       // `&` and spaces slug to single underscores, matching extractLandscape's slug rules.
@@ -32,6 +33,7 @@ describe('extractJobs', () => {
         ignoresHomeHouse: false,
         changesProduction: undefined, // no flag line: the reader treats the production as changeable
         needsWorkHouse: undefined,
+        needsFinishedWorkHouse: undefined, // no flag line: the reader treats it as needing the finished house
         source: src,
       },
     ]);

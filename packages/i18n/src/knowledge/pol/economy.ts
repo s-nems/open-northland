@@ -130,7 +130,7 @@ export const ECONOMY: ArticleGroup = {
           list: [
             'Kosztuje materiały kolejnych poziomów. Możesz przeskoczyć kilka poziomów naraz, jeśli wszystkie są odblokowane.',
             'Towar potrzebny do rozbudowy, który budynek ma już w zapasie, od razu idzie na budowę.',
-            'Pracownicy i mieszkańcy wychodzą na czas rozbudowy, a potem wracają na swoje miejsca.',
+            'Pracownicy i mieszkańcy wychodzą na czas rozbudowy, a potem wracają na swoje miejsca. [[job:hunter|Myśliwi]] polują dalej i noszą zdobycz do innego magazynu.',
             'Po ukończeniu budynek ma pełne zdrowie nowego poziomu.',
             'Gdy anulujesz rozbudowę, budynek odzyskuje swoje zapasy, ale dostarczony materiał przepada.',
           ],

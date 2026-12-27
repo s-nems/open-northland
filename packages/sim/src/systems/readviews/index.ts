@@ -96,6 +96,7 @@ export {
   isTraderJob,
   jobChangesProduction,
   jobIgnoresHomeHouse,
+  jobNeedsFinishedWorkHouse,
   jobNeedsReligion,
   jobNeedsWorkHouse,
   scoutJobType,

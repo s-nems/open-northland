@@ -133,7 +133,7 @@ export const ECONOMY: ArticleGroup = {
           list: [
             'Kostet das Material der neuen Stufen. Du kannst mehrere Stufen auf einmal überspringen, wenn alle freigeschaltet sind.',
             'Waren, die der Ausbau braucht und die das Gebäude schon auf Vorrat hat, gehen sofort in den Bau.',
-            'Arbeiter und Bewohner gehen während des Ausbaus hinaus und kehren danach auf ihre Plätze zurück.',
+            'Arbeiter und Bewohner gehen während des Ausbaus hinaus und kehren danach auf ihre Plätze zurück. [[job:hunter|Jäger]] jagen weiter und bringen ihre Beute in ein anderes Lager.',
             'Nach dem Ausbau hat das Gebäude die volle Gesundheit der neuen Stufe.',
             'Brichst du den Ausbau ab, bekommt das Gebäude seine Vorräte zurück, aber geliefertes Material geht verloren.',
           ],

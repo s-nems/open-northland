@@ -136,7 +136,7 @@ export const ECONOMY: ArticleGroup = {
           list: [
             'Costa i materiali dei livelli guadagnati. Puoi saltare più livelli insieme, se sono tutti sbloccati.',
             "I beni necessari al miglioramento che l'edificio ha già in magazzino finiscono direttamente nel lavoro.",
-            'Lavoratori e residenti escono durante il miglioramento e poi tornano ai loro posti.',
+            'Lavoratori e residenti escono durante il miglioramento e poi tornano ai loro posti. I [[job:hunter|cacciatori]] continuano a cacciare e portano le prede in un altro magazzino.',
             "Alla fine l'edificio ha la salute piena del nuovo livello.",
             "Se annulli il miglioramento, l'edificio recupera le sue scorte, ma il materiale consegnato è perso.",
           ],
