@@ -169,7 +169,7 @@ async function played(recording: Recording, files: GameFiles, memoryMb: number):
         : { tick: ending.tick, winner: ending.winner, cause: ending.cause },
     failure: failure === null ? null : shortened(failure),
     footer: footer === null ? null : { tick: footer.tick, hash: footer.hash },
-    standings: check.standings(ending),
+    evidence: check.evidence(ending),
     strange: first === undefined ? null : { count: refused.length, seat: first.seat, tick: first.tick },
     memoryMb: memory,
   };

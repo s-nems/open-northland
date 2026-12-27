@@ -53,7 +53,7 @@ const wonBy = (winner: number | null): PlayedAgain => ({
   ending: { tick: TICK, winner, cause: 'defeat' },
   failure: null,
   footer: { tick: TICK, hash: HASH },
-  standings: [],
+  evidence: [],
   strange: null,
   memoryMb: 1,
 });
@@ -160,7 +160,7 @@ describe('running matches again', () => {
       ...wonBy(null),
       ending: null,
       footer: { tick: TICK, hash: null },
-      standings: [well, { ...well, seat: 1, wrong: 1, astraySince: 400 }],
+      evidence: [well, { ...well, seat: 1, wrong: 1, astraySince: 400 }],
     });
     expect(points()).toEqual([1601, 1499]);
     expect(rerunOf('m')).toMatchObject({

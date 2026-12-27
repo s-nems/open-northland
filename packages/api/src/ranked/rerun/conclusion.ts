@@ -1,5 +1,5 @@
 import type { Match, Verdict } from '../matches.js';
-import type { PlayedAgain, SeatStanding } from './report.js';
+import type { PlayedAgain, SeatEvidence } from './report.js';
 
 /** What a finished re-run says of its match. */
 export interface Conclusion {
@@ -25,11 +25,11 @@ const BREAKS_OFF = 'where the recording breaks off';
  */
 export function conclusionOf(match: Match, run: PlayedAgain): Conclusion {
   const { verdict, note } = weighed(match, run);
-  return { verdict, note: [note, ...run.standings.flatMap(remarksOn), ...strangeOrders(run)].join('; ') };
+  return { verdict, note: [note, ...run.evidence.flatMap(remarksOn), ...strangeOrders(run)].join('; ') };
 }
 
 function weighed(match: Match, run: PlayedAgain): Conclusion {
-  const { tick, hash, ending, failure, footer, standings } = run;
+  const { tick, hash, ending, failure, footer, evidence } = run;
   const doubt = (note: string): Conclusion => ({ verdict: null, note });
   if (failure !== null) return doubt(`the world broke on tick ${tick + 1}: ${failure}`);
   if (footer !== null && match.tick !== null && footer.tick !== match.tick) {
@@ -37,13 +37,13 @@ function weighed(match: Match, run: PlayedAgain): Conclusion {
   }
   const reported = footer?.hash ?? null;
   // Where the players' last word is this world, nothing that came before it matters.
-  const astray = reported === hash ? [] : standings.filter(({ astraySince }) => astraySince !== null);
+  const astray = reported === hash ? [] : evidence.filter(({ astraySince }) => astraySince !== null);
   if (astray.length > 1) return doubt(`neither player's game was in this world on tick ${tick}`);
   const [stray] = astray;
   if (reported !== null && reported !== hash && stray === undefined) {
     return doubt(`on tick ${tick} the world is not the one the players reported`);
   }
-  const misled = standings.filter(({ misledAt }) => misledAt !== null);
+  const misled = evidence.filter(({ misledAt }) => misledAt !== null);
   if (ending !== null) return endedHere(match, ending, misled);
 
   const open = `the match was still open on tick ${tick}`;
@@ -53,13 +53,13 @@ function weighed(match: Match, run: PlayedAgain): Conclusion {
     // The world may have ended between the last line and the walkover.
     if (footer === null && (match.tick === null || tick < match.tick)) return doubt(`${open}, ${BREAKS_OFF}`);
     const note = `${open}, when the relay ended it: ${said}`;
-    if (overFalseWorld(match, winner, standings) || shutOut(match, winner, run)) return doubt(note);
+    if (overFalseWorld(match, winner, evidence) || shutOut(match, winner, run)) return doubt(note);
     return { verdict: { state: 'settled', winner, ending: said }, note };
   }
   if (footer === null) return doubt(`${open}, ${BREAKS_OFF}`);
   const other = stray === undefined ? undefined : match.players.find(({ seat }) => seat !== stray.seat);
   if (stray === undefined || other === undefined || misled.length > 0) return doubt(open);
-  if (keptItsWorld(standings, other.seat, stray)) return doubt(open);
+  if (keptItsWorld(evidence, other.seat, stray)) return doubt(open);
   return {
     verdict: { state: 'settled', winner: other.account, ending: null },
     note: `${open}, and it broke off because of seat ${stray.seat}`,
@@ -70,7 +70,7 @@ function weighed(match: Match, run: PlayedAgain): Conclusion {
 function endedHere(
   match: Match,
   { tick, winner, cause }: NonNullable<PlayedAgain['ending']>,
-  misled: readonly SeatStanding[],
+  misled: readonly SeatEvidence[],
 ): Conclusion {
   const end = `${winner === null ? 'nobody' : `seat ${winner}`} won by ${cause} on tick ${tick}`;
   if (misled.some(({ seat, misledAt }) => seat !== winner && misledAt !== null && misledAt < tick)) {
@@ -84,33 +84,32 @@ function endedHere(
 
 /** Whether the loser may have given up on a world that was not the match's, or on waiting for its end: it
  *  says it was sent a false copy, or it was right and the winner was not. */
-function overFalseWorld(match: Match, winner: string, standings: readonly SeatStanding[]): boolean {
-  const won = standings.find(({ seat }) => accountOf(match, seat) === winner);
-  const lost = standings.find((standing) => standing !== won);
+function overFalseWorld(match: Match, winner: string, evidence: readonly SeatEvidence[]): boolean {
+  const won = evidence.find(({ seat }) => accountOf(match, seat) === winner);
+  const lost = evidence.find((seen) => seen !== won);
   if (won === undefined || lost === undefined) return false;
   return lost.misledAt !== null || (lost.astraySince === null && (won.astraySince ?? won.misledAt) !== null);
 }
 
 /** Whether the winner may have kept the loser from coming back: he sent no copy of his world while the match
  *  stood on its last tick, or one that the loser, never wrong before, did not go on from. */
-function shutOut(match: Match, winner: string, { tick, standings }: PlayedAgain): boolean {
-  return standings.some((standing) => {
-    const { seat, astraySince, unusedCopy, fault } = standing;
+function shutOut(match: Match, winner: string, { tick, evidence }: PlayedAgain): boolean {
+  return evidence.some(({ seat, astraySince, unusedCopy, fault }) => {
     if (accountOf(match, seat) !== winner) return unusedCopy !== null && astraySince === null;
     return fault?.what === 'worldWithheld' && fault.tick >= tick;
   });
 }
 
 /** Whether the player did not send the copy the stray one needed to come back. */
-function keptItsWorld(standings: readonly SeatStanding[], seat: number, stray: SeatStanding): boolean {
-  const fault = standings.find((standing) => standing.seat === seat)?.fault ?? null;
+function keptItsWorld(evidence: readonly SeatEvidence[], seat: number, stray: SeatEvidence): boolean {
+  const fault = evidence.find((seen) => seen.seat === seat)?.fault ?? null;
   return fault?.what === 'worldWithheld' && fault.tick >= (stray.astraySince ?? 0);
 }
 
 const accountOf = ({ players }: Match, seat: number): string | undefined =>
   players.find((player) => player.seat === seat)?.account;
 
-const FAULTS: Readonly<Record<NonNullable<SeatStanding['fault']>['what'], string>> = {
+const FAULTS: Readonly<Record<NonNullable<SeatEvidence['fault']>['what'], string>> = {
   reportRefuted: 'the other game contradicted the end seat {seat} reported on tick {tick}',
   reportWithheld: 'seat {seat} said nothing of the end reported on tick {tick}',
   worldWithheld: 'seat {seat} did not send the copy of its world asked for on tick {tick}',
@@ -124,7 +123,7 @@ function remarksOn({
   misledAt,
   unusedCopy,
   fault,
-}: SeatStanding): readonly string[] {
+}: SeatEvidence): readonly string[] {
   const remarks: string[] = [];
   if (astraySince !== null) remarks.push(`seat ${seat} was not in this world from tick ${astraySince} on`);
   else if (wrong > 0 && misledAt === null) {

@@ -262,7 +262,7 @@ describe("a match under the relay's judge, run again", () => {
     if (report.kind !== 'played') throw new Error('note' in report ? report.note : report.kind);
     return report;
   };
-  const standings = async (island: JudgedIsland) => (await played(island)).standings;
+  const evidence = async (island: JudgedIsland) => (await played(island)).evidence;
   /** What becomes of the points. */
   const concluded = async (island: JudgedIsland) => {
     const { outcome } = island;
@@ -303,7 +303,7 @@ describe("a match under the relay's judge, run again", () => {
     island.liar = island.withholds = ann;
     await island.pass(RANKED_LOADING_ALLOWANCE_MS + 10 * TICK_MS);
     expect(island.outcome).toMatchObject({ winner: 'bea', reason: 'review', review: true });
-    expect(await standings(island)).toEqual([
+    expect(await evidence(island)).toEqual([
       expect.objectContaining({ wrong: 1, fault: expect.objectContaining({ what: 'worldWithheld' }) }),
       RIGHT_ALL_ALONG,
     ]);
@@ -317,7 +317,7 @@ describe("a match under the relay's judge, run again", () => {
     island.liar = null;
     await island.pass(20 * TICK_MS);
     expect(bea.outOfSync).toBeNull();
-    expect(await standings(island)).toEqual([
+    expect(await evidence(island)).toEqual([
       { ...RIGHT_ALL_ALONG, seat: 0 },
       { ...RIGHT_ALL_ALONG, wrong: 1 },
     ]);
@@ -331,7 +331,7 @@ describe("a match under the relay's judge, run again", () => {
     await island.pass(copies * TICK_MS);
     island.withholds = ann;
     await island.pass(2 * TICK_MS);
-    expect(await standings(island)).toEqual([
+    expect(await evidence(island)).toEqual([
       { ...RIGHT_ALL_ALONG, seat: 0 },
       { ...RIGHT_ALL_ALONG, wrong: copies + 1, astraySince: expect.any(Number) },
     ]);

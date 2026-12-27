@@ -8,7 +8,7 @@ import type {
 import { SYNC_DOMAINS } from '@open-northland/net-protocol';
 import { type Simulation, saveFingerprint } from '@open-northland/sim';
 import type { RecordedEnding } from '@open-northland/world/session/recording/run';
-import type { SeatStanding } from '../report.js';
+import type { SeatEvidence } from '../report.js';
 
 /** One player's game, by what it told of itself. */
 class SeatWords {
@@ -16,11 +16,11 @@ class SeatWords {
   private astraySince: number | null = null;
   private misledAt: number | null = null;
   private unusedCopy: number | null = null;
-  fault: SeatStanding['fault'] = null;
+  fault: SeatEvidence['fault'] = null;
 
   constructor(private readonly seat: number) {}
 
-  get standing(): SeatStanding {
+  get evidence(): SeatEvidence {
     const { seat, wrong, astraySince, misledAt, unusedCopy, fault } = this;
     return { seat, wrong, astraySince, misledAt, unusedCopy, fault };
   }
@@ -82,7 +82,7 @@ export class CrossCheck {
   }
 
   /** How each player stands at the recording's end, in the order things happened. */
-  standings(ending: RecordedEnding | null): readonly SeatStanding[] {
+  evidence(ending: RecordedEnding | null): readonly SeatEvidence[] {
     const seats = new Map(this.recording.header.players.map(({ seat }) => [seat, new SeatWords(seat)]));
     for (const entry of this.recording.entries) {
       switch (entry.kind) {
@@ -108,7 +108,7 @@ export class CrossCheck {
         default:
       }
     }
-    return [...seats.values()].map(({ standing }) => standing);
+    return [...seats.values()].map(({ evidence }) => evidence);
   }
 
   /** Null for a tick this world did not reach, here and below. */

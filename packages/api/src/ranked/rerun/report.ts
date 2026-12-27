@@ -21,7 +21,7 @@ export interface RerunJob {
 }
 
 /** How what a player's game told the relay stands against this world, at the recording's end. */
-export interface SeatStanding {
+export interface SeatEvidence {
   readonly seat: number;
   /** How often it told of a state or an end that is not this world's. */
   readonly wrong: number;
@@ -55,7 +55,7 @@ export interface PlayedAgain {
   /** The end the recording itself tells of; null for one cut short. */
   readonly footer: { readonly tick: number; readonly hash: string | null } | null;
   /** One for each player. */
-  readonly standings: readonly SeatStanding[];
+  readonly evidence: readonly SeatEvidence[];
   /** Orders this game refuses and its own client never sends; null without any. */
   readonly strange: { readonly count: number; readonly seat: number | null; readonly tick: number } | null;
   readonly memoryMb: number;

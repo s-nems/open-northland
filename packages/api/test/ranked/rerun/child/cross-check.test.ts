@@ -85,7 +85,7 @@ describe('holding what the players told against the world', () => {
   let dir: string;
   let host: ContentHost;
   /** Who is astray since when, and who was misled when, by seat. */
-  const standingsAfter = async (see: (seen: Seen) => Seen) => {
+  const evidenceAfter = async (see: (seen: Seen) => Seen) => {
     const played = await recordIsland({
       match: 'm',
       accounts: ACCOUNTS,
@@ -110,7 +110,7 @@ describe('holding what the players told against the world', () => {
     );
     if (report.kind !== 'played') throw new Error('note' in report ? report.note : report.kind);
     expect(report.hash).toBe(played.hash);
-    return report.standings;
+    return report.evidence;
   };
   beforeAll(async () => {
     dir = await mkdtemp(join(tmpdir(), 'on-api-cross-check-'));
@@ -198,14 +198,14 @@ describe('holding what the players told against the world', () => {
       [null, null],
     ],
   ])('%s', async (_, see, astray, misled) => {
-    const standings = await standingsAfter(see);
-    expect(standings.map(({ astraySince }) => astraySince)).toEqual(astray);
-    expect(standings.map(({ misledAt }) => misledAt)).toEqual(misled);
+    const evidence = await evidenceAfter(see);
+    expect(evidence.map(({ astraySince }) => astraySince)).toEqual(astray);
+    expect(evidence.map(({ misledAt }) => misledAt)).toEqual(misled);
   });
 
   it('knows of a copy nobody went on from', async () => {
     const after = async (see: (seen: Seen) => Seen) =>
-      (await standingsAfter(see)).map(({ unusedCopy }) => unusedCopy);
+      (await evidenceAfter(see)).map(({ unusedCopy }) => unusedCopy);
     expect(await after((seen) => seen.copy(7, 0, 1).sent(9, 0, 1))).toEqual([null, 9]);
     expect(await after((seen) => seen.sent(9, 0, 1).stands(9, 0, 1))).toEqual([null, null]);
     // His own earlier world may be too old to be of use, which is nobody's fault.
@@ -213,7 +213,7 @@ describe('holding what the players told against the world', () => {
   });
 
   it('counts the lies, keeps the last fault, and says nothing of a tick it did not reach', async () => {
-    const [ann, bea] = await standingsAfter((seen) =>
+    const [ann, bea] = await evidenceAfter((seen) =>
       seen
         .differ(7, 0, [1])
         .copy(8, 0, 1)
