@@ -1,5 +1,4 @@
 import {
-  type AccountAnswer,
   ConfirmEmailRequest,
   type EmailResetAnswer,
   EmailResetConfirmRequest,
@@ -37,8 +36,7 @@ export function emailRoutes(auth: Auth): readonly JsonRoute[] {
         if (!auth.sessions.has(account.id, session.id)) throw refused({ error: 'signedOut' });
         emails.waiting.hold(account.id, { address: email, language: body.language }, code);
       }
-      const answer: AccountAnswer = { account: auth.view(account) };
-      return { status: OK, body: answer };
+      return auth.accountAnswer(account);
     }),
 
     bodyRoute(
@@ -54,13 +52,13 @@ export function emailRoutes(auth: Auth): readonly JsonRoute[] {
         emails.waiting.spend(account.id);
         const before = emails.of(account.id);
         if (!emails.confirm(account.id, next)) throw accountRefused({ error: 'emailTaken' });
-        const answer: AccountAnswer = { account: auth.view(account) };
+        const answer = auth.accountAnswer(account);
         if (before !== null && before.address !== next.address) {
           const leadsBack = emails.resettable(before.address) === account.id;
           // The change stands even if this mail does not go.
           await trySend(auth, mailer, movedMail(before, account.name, leadsBack));
         }
-        return { status: OK, body: answer };
+        return answer;
       },
     ),
 
@@ -106,7 +104,7 @@ export function emailRoutes(auth: Auth): readonly JsonRoute[] {
         if (signedIn === null) throw accountRefused({ error: 'codeEnded' });
         auth.database.checkpoint();
         auth.log('password reset', { account: account.id });
-        return { status: OK, body: signedIn.body, headers: signedIn.headers };
+        return signedIn;
       },
     ),
   ];

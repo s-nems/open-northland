@@ -1,6 +1,6 @@
 import type { IncomingMessage } from 'node:http';
 import type { SessionTransport } from '@open-northland/data';
-import { type JsonAnswer, OK } from '../http/answering.js';
+import type { JsonAnswer } from '../http/answering.js';
 import type { AccountRow } from './accounts.js';
 import type { Auth } from './auth.js';
 import { accountRefused } from './refusals.js';
@@ -37,5 +37,5 @@ export function openAccount(
     return auth.signIn(request, account, transport);
   });
   auth.log('account created', { account: signedIn.body.account.id });
-  return { status: OK, body: signedIn.body, headers: signedIn.headers };
+  return signedIn;
 }

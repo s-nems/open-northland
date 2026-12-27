@@ -39,8 +39,7 @@ export function signInRoutes(auth: Auth): readonly JsonRoute[] {
       if (current === null || current.passwordHash !== account.passwordHash) {
         throw accountRefused({ error: 'wrongCredentials' });
       }
-      const signedIn = auth.signIn(request, current, body.transport);
-      return { status: OK, body: signedIn.body, headers: signedIn.headers };
+      return auth.signIn(request, current, body.transport);
     }),
 
     plainRoute('POST', /^\/v1\/auth\/logout$/, ({ request }) => ({

@@ -1,11 +1,13 @@
 import type { IncomingMessage, OutgoingHttpHeaders } from 'node:http';
 import {
   type Account,
+  type AccountAnswer,
   checkAccountName,
   type SessionTransport,
   type SignedInAnswer,
 } from '@open-northland/data';
 import type { Database } from '../db/database.js';
+import { type JsonAnswer, OK } from '../http/answering.js';
 import type { GiveBack } from '../http/client-limits.js';
 import type { JsonRoute } from '../http/json-routes.js';
 import { refused } from '../http/refusal.js';
@@ -58,10 +60,9 @@ export interface AuthOptions {
   readonly hasher?: PasswordHasher;
 }
 
-/** A sign-in's answer and the cookie that goes with it. */
-export interface SignedIn {
+/** The answer to a sign-in; the browser's cookie is in its headers. */
+export interface SignedIn extends JsonAnswer {
   readonly body: SignedInAnswer;
-  readonly headers: OutgoingHttpHeaders;
 }
 
 /**
@@ -131,6 +132,12 @@ export class Auth {
     };
   }
 
+  /** The answer that shows an account to its owner's game. */
+  accountAnswer(account: AccountRow): JsonAnswer {
+    const body: AccountAnswer = { account: this.view(account) };
+    return { status: OK, body };
+  }
+
   /** Who the request comes from, by its bearer token or else its cookie, or null. */
   sessionOf(request: IncomingMessage): Session | null {
     if (!this.enabled) return null;
@@ -156,9 +163,11 @@ export class Auth {
       this.emails.forgetFormer();
       const token = this.sessions.start(account.id, transport);
       const body = { account: this.view(account) };
-      return transport === 'token'
-        ? { body: { ...body, token }, headers: this.forget(request) }
-        : { body, headers: { 'set-cookie': this.cookie.keep(request, token, SESSION_LIFETIME_MS) } };
+      if (transport === 'token') {
+        return { status: OK, body: { ...body, token }, headers: this.forget(request) };
+      }
+      const cookie = this.cookie.keep(request, token, SESSION_LIFETIME_MS);
+      return { status: OK, body, headers: { 'set-cookie': cookie } };
     });
   }
 

@@ -1,6 +1,5 @@
 import type { IncomingMessage } from 'node:http';
 import {
-  type AccountAnswer,
   ConfirmRequest,
   checkAccountName,
   type OAuthAttemptAnswer,
@@ -136,7 +135,7 @@ export function outsideRoutes(
         attempts.end(attempt);
         const signedIn = auth.signIn(request, account, attempt.transport);
         const answer: OAuthAttemptAnswer = { state: 'done', ...signedIn.body };
-        return { status: OK, body: answer, headers: signedIn.headers };
+        return { ...signedIn, body: answer };
       }),
       budget: ATTEMPT_POLLS,
     },
@@ -172,8 +171,7 @@ export function outsideRoutes(
         // Whoever came in by that login goes with it.
         auth.sessions.endOthers(account.id, session.id);
       });
-      const answer: AccountAnswer = { account: auth.view(account) };
-      return { status: OK, body: answer };
+      return auth.accountAnswer(account);
     }),
   ];
 }

@@ -18,6 +18,18 @@ export interface AccountRow {
   readonly createdAt: number;
 }
 
+/** A name an account gave up, and when. */
+export interface FormerName {
+  readonly old: string;
+  readonly until: number;
+}
+
+/** An account that had a name before, with its name now. */
+export interface FormerHolder extends FormerName {
+  readonly id: string;
+  readonly name: string;
+}
+
 export interface NewAccount {
   readonly name: string;
   readonly terms: number;
@@ -60,6 +72,24 @@ export class AccountStore {
     const sql = `SELECT ${COLUMNS} FROM accounts
       WHERE id = (SELECT account_id FROM account_emails WHERE address = ?)`;
     return this.database.get<AccountRow>(sql, address) ?? null;
+  }
+
+  /** Who else had the name before, or one that looks like it, the latest first. `except` is passed over. */
+  formerlyCalled(name: string, except: string | null): readonly FormerHolder[] {
+    return this.database.all<FormerHolder>(
+      `SELECT accounts.id, accounts.name, name_history.name AS old, max(replaced_at) AS until
+       FROM name_history JOIN accounts ON accounts.id = account_id
+       WHERE name_history.name_key = ? AND accounts.id IS NOT ? GROUP BY accounts.id ORDER BY until DESC`,
+      accountNameKey(name),
+      except,
+    );
+  }
+
+  /** The names the account gave up, the latest first. */
+  formerNames(id: string): readonly FormerName[] {
+    const sql =
+      'SELECT name AS old, replaced_at AS until FROM name_history WHERE account_id = ? ORDER BY replaced_at DESC';
+    return this.database.all<FormerName>(sql, id);
   }
 
   /** Whether the id is of an account that was deleted. */
@@ -131,6 +161,11 @@ export class AccountStore {
       this.database.run(sql, name, nameKey, now, id);
       return { done: true, account: { ...account, name, nameKey, renamedAt: now } };
     });
+  }
+
+  /** Lets the account be renamed at once, however lately it was. */
+  endRenameWait(id: string): void {
+    this.database.run('UPDATE accounts SET renamed_at = NULL WHERE id = ?', id);
   }
 
   /** Replaces the password `account` was read with; false when somebody changed it meanwhile. */

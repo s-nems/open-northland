@@ -1,5 +1,4 @@
 import {
-  type AccountAnswer,
   ChangePasswordRequest,
   ConfirmRequest,
   RenameRequest,
@@ -17,17 +16,13 @@ export function accountRoutes(auth: Auth): readonly JsonRoute[] {
     plainRoute('GET', /^\/v1\/auth\/me$/, ({ request }) => {
       const account = auth.accounts.byId(auth.requireSession(request).accountId);
       if (account === null) throw refused({ error: 'signedOut' });
-      const body: AccountAnswer = { account: auth.view(account) };
-      return { status: OK, body, headers: auth.keepCookie(request) };
+      return { ...auth.accountAnswer(account), headers: auth.keepCookie(request) };
     }),
 
     bodyRoute('POST', /^\/v1\/auth\/name$/, RenameRequest, ({ request, body }) => {
       const session = auth.requireSession(request);
       const renamed = auth.accounts.rename(session.accountId, auth.allowedName(body.name));
-      if (renamed.done) {
-        const answer: AccountAnswer = { account: auth.view(renamed.account) };
-        return { status: OK, body: answer };
-      }
+      if (renamed.done) return auth.accountAnswer(renamed.account);
       if (renamed.reason === 'tooSoon') {
         const availableAt = new Date(renamed.availableAt).toISOString();
         throw accountRefused({ error: 'renameTooSoon', availableAt });
@@ -52,8 +47,7 @@ export function accountRoutes(auth: Auth): readonly JsonRoute[] {
         return auth.accounts.byId(account.id);
       });
       if (changed === null) throw refused({ error: 'signedOut' });
-      const answer: AccountAnswer = { account: auth.view(changed) };
-      return { status: OK, body: answer };
+      return auth.accountAnswer(changed);
     }),
 
     bodyRoute('POST', /^\/v1\/auth\/delete$/, ConfirmRequest, async ({ request, body, address }) => {
