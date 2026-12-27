@@ -7,9 +7,10 @@ import {
   type RecordedSession,
   TICK_MS,
 } from '@open-northland/net-protocol';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { HALL_REFRESH_MS } from '../../../src/relay/hall/board.js';
 import { LONE_REPORT_MS } from '../../../src/relay/ranked/judge/limits.js';
+import { RoomLife } from '../../../src/relay/room/life.js';
 import { LOADING_STALL_MS } from '../../../src/relay/room/room.js';
 import { ackThrough, type Peer, seatCommand, TOKEN_A, TOKEN_B } from '../../support/message-stage.js';
 import { loadedMatch, longMatch, play, runningMatch, startedMatch } from '../../support/ranked-match.js';
@@ -331,6 +332,15 @@ describe('a ranked match in its room', () => {
     expect(s.host.outcomes).toEqual([
       [expect.any(String), expect.objectContaining({ winner: null, reason: 'server' })],
     ]);
+  });
+
+  it('ends with its room though the room’s own log fails', () => {
+    const s = runningMatch();
+    vi.spyOn(RoomLife.prototype, 'noteMilestones').mockImplementationOnce(() => {
+      throw new Error('no figures');
+    });
+    s.relay.stop();
+    expect(s.host.outcomes).toEqual([[expect.any(String), expect.objectContaining({ reason: 'server' })]]);
   });
 
   it('is recorded with the chat of the room, from before its start on', () => {

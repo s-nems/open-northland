@@ -319,33 +319,37 @@ export class RankedReferee implements Referee {
     return code === null ? null : ({ code } satisfies RelayReason);
   }
 
-  /** Pass on what the judge has said since the last time, the verdict last. */
+  /** Pass on what the judge has said since the last time, the verdict last. That one reaches the host whatever
+   *  fails before it, or the match would never end there. */
   private speak(): void {
-    for (const seen of this.judge.takeRecords()) {
-      if (seen.kind === 'pause') {
-        const by = this.playerIn(seen.seat)?.nick ?? null;
-        this.recording.lines.pause({ ...this.moment(), paused: seen.paused, by });
-      } else
-        this.recording.evidence(seen.kind === 'copy' ? seen.to : seen.seat, { ...seen, ...this.moment() });
+    const verdict = this.concluded ? null : this.judge.verdict;
+    if (verdict !== null) this.concluded = true;
+    try {
+      for (const seen of this.judge.takeRecords()) {
+        if (seen.kind === 'pause') {
+          const by = this.playerIn(seen.seat)?.nick ?? null;
+          this.recording.lines.pause({ ...this.moment(), paused: seen.paused, by });
+        } else
+          this.recording.evidence(seen.kind === 'copy' ? seen.to : seen.seat, { ...seen, ...this.moment() });
+      }
+      for (const notice of this.judge.takeNotices()) this.broadcast(this.messageOf(notice));
+      if (verdict !== null) this.announce(verdict);
+    } finally {
+      if (verdict !== null) this.handOver(verdict);
     }
-    for (const notice of this.judge.takeNotices()) this.broadcast(this.messageOf(notice));
-    const { verdict } = this.judge;
-    if (verdict === null || this.concluded) return;
-    this.concluded = true;
+  }
+
+  private announce(verdict: Verdict): void {
+    if (this.announced.length > 0) this.tellWaited([]);
+    if (verdict.result !== null) this.broadcast({ kind: 'ended', ...verdict.result });
     const decided = {
       kind: 'rankedDecided',
       winner: this.playerIn(verdict.winner)?.nick ?? null,
       reason: verdict.reason,
       matchId: this.matchId,
     } as const;
-    try {
-      if (this.announced.length > 0) this.tellWaited([]);
-      if (verdict.result !== null) this.broadcast({ kind: 'ended', ...verdict.result });
-      this.broadcast(decided);
-      this.decided({ players: this.players, verdict: decided });
-    } finally {
-      this.handOver(verdict);
-    }
+    this.broadcast(decided);
+    this.decided({ players: this.players, verdict: decided });
   }
 
   private handOver({ winner, reason, result, review }: Verdict): void {

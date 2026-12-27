@@ -7,10 +7,11 @@ import {
   type ServerMessage,
   TICK_MS,
 } from '@open-northland/net-protocol';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Game } from '../../../../src/relay/game/game.js';
 import { createMember, type Member } from '../../../../src/relay/member.js';
 import type { RankedMatch, RankedOutcome } from '../../../../src/relay/ranked/host.js';
+import { Judge } from '../../../../src/relay/ranked/judge/judge.js';
 import { RankedReferee } from '../../../../src/relay/ranked/judge/ranked-referee.js';
 import { SNAPSHOT_REFRESH_MS, SNAPSHOT_RETRY_MS } from '../../../../src/relay/snapshots/resync.js';
 import { SLOW_AT_ONCE_MS } from '../../../../src/relay/timing/governor.js';
@@ -388,6 +389,15 @@ describe('a game under the ranked referee', () => {
     t.pass(SECOND_MS);
     expect(t.of('clock').at(-1)?.governed?.speed).toBeGreaterThan(1);
     expect(t.of('absence')).toEqual([]);
+  });
+
+  it('hands the outcome over even when its players cannot be told how it stands', () => {
+    const t = running();
+    vi.spyOn(Judge.prototype, 'takeNotices').mockImplementationOnce(() => {
+      throw new Error('no notice');
+    });
+    expect(() => t.game.close(t.now)).toThrow('no notice');
+    expect(t.outcomes).toEqual([expect.objectContaining({ winner: null, reason: 'server' })]);
   });
 
   it('outlives a host that fails to take the outcome', () => {

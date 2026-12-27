@@ -594,8 +594,9 @@ export class Room {
   /** The room is being dropped: a started game closes its log with a last room status. */
   noteDrop(now: number): void {
     if (this.game === null) return;
-    this.life.noteMilestones(this.game, now);
+    // First, whatever becomes of the log: a ranked match nobody ends bars its players from another.
     this.game.close(now);
+    this.life.noteMilestones(this.game, now);
     this.logStatus(now);
   }
 
