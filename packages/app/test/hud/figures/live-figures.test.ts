@@ -96,6 +96,7 @@ describe('live figures', () => {
   });
 
   it('gives a first picture a longer recolour allowance than a redraw', () => {
+    vi.spyOn(performance, 'now').mockReturnValue(0); // both paints start at once, however slow the machine
     const { figures, deadlines } = painter();
     const { slot } = slotFor(1);
     pictures.set(1, image());
