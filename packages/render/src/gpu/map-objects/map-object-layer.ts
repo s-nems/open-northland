@@ -41,7 +41,8 @@ import {
   type SlotList,
 } from './decor-slots.js';
 import { type MapObjectSprite, type OneShotClip, oneShotEndTick } from './map-object-sprite.js';
-import { ObjectLightIndex } from './object-lights.js';
+import { type FlamePoint, ObjectLightIndex } from './object-lights.js';
+import { ObjectOpenings } from './object-openings.js';
 import { TallObjectLayer } from './tall-blocks.js';
 
 /**
@@ -77,7 +78,7 @@ export type DecorBuild = 'now' | 'whenShown';
 /** How many objects the chunks batched again in one frame hold at most, unless the first one holds
  *  more; an edit that adds to many blocks spreads over frames instead of stalling one. An editor design
  *  value, sized so a paste's grown blocks cost a bounded share of a frame. */
-export const DECOR_REBATCH_OBJECTS = 2000;
+const DECOR_REBATCH_OBJECTS = 2000;
 
 /** A decor block waiting for a cull to show it: its slots in the order a chunk batches them, and the
  *  box they can draw in, the bounds its chunk will have or wider. */
@@ -167,6 +168,7 @@ export class MapObjectLayer {
    *  (a handover, a cleared footprint) removes what stands in its place now. */
   private readonly restOf = new Map<MapObjectSprite, MapObjectSprite>();
   private readonly lights = new ObjectLightIndex(DECOR_CHUNK_PX);
+  private readonly openings: ObjectOpenings;
 
   /** `quadDraw`: how the decor quads reach the GPU, one instance a quad unless a software renderer
    *  draws. */
@@ -176,6 +178,7 @@ export class MapObjectLayer {
     quadDraw: DecorQuadDraw = 'instanced',
   ) {
     this.tall = new TallObjectLayer(spriteLayer, textures);
+    this.openings = new ObjectOpenings(spriteLayer, this.tall);
     this.decorStyle = { ...this.decorStyle, quadDraw };
   }
 
@@ -218,14 +221,28 @@ export class MapObjectLayer {
     group.update();
   }
 
-  /** Append the burning objects within reach of `vp` to `out`, those on explored ground when `explored`
-   *  gates it. */
-  collectLights(
+  /** Light this frame's night `level` (0 day, 1 full night) on the objects that shine within reach of `vp`,
+   *  those on explored ground when `explored` gates it, and append their lights to `out`. Runs after
+   *  {@link update}, whose sprites it marks. */
+  lightNight(
+    level: number,
     vp: Viewport,
     out: LightSiteList,
     explored?: (tileX: number, tileY: number) => boolean,
   ): void {
-    this.lights.collect(vp, out, explored);
+    this.openings.begin();
+    if (level > 0) this.lights.collect(vp, level, out, this.openings, explored);
+    this.openings.end();
+  }
+
+  /** Hide the lit openings from the views drawn by day, or show them again. */
+  showOpenings(shown: boolean): void {
+    this.openings.setVisible(shown);
+  }
+
+  /** Leave the torches at `points`, where the map's script may yet stand a flame, unlit until it does. */
+  awaitFlames(points: readonly FlamePoint[]): void {
+    this.lights.awaitFlames(points);
   }
 
   /** Call once per map. */
@@ -791,6 +808,7 @@ export class MapObjectLayer {
     this.slots.clear();
     this.spriteSlots.clear();
     this.lights.clear();
+    this.openings.clear();
     this.playing.length = 0;
     this.nextClipEnd = Number.POSITIVE_INFINITY;
     this.restOf.clear();
@@ -801,6 +819,7 @@ export class MapObjectLayer {
   /** {@link destroy} for good: also frees the weather cover texture and the clip table every map shares. */
   dispose(): void {
     this.destroy();
+    this.openings.destroy();
     this.decorStyle.cover.texture.destroy();
     this.decorStyle.clips.table.destroy();
   }

@@ -110,7 +110,7 @@ export const library = {
   },
   removeToTrash: {
     title: '刪除地圖「{name}」？',
-    body: '該地圖會移到系統資源回收筒。',
+    body: '該地圖會移到資源回收筒。',
     confirm: '刪除',
   },
   removeMissing: {

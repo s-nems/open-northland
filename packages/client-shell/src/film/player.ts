@@ -218,7 +218,7 @@ export function playFilm(spec: FilmSpec): Promise<FilmEnd> {
         controls.play,
         controls.skip,
       ].filter((control) => !control.disabled && !control.hidden);
-      const at = order.findIndex((control) => control === document.activeElement);
+      const at = order.indexOf(document.activeElement as HTMLButtonElement);
       const step = event.shiftKey ? order.length - 1 : 1;
       order[(at + step) % order.length]?.focus();
     });

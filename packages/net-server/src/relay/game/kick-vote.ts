@@ -7,8 +7,7 @@ const MS_PER_SECOND = 1000;
 export type KickTally = Extract<ServerMessage, { kind: 'kickVote' }>;
 
 export type KickOutcome =
-  | { readonly refused: RelayReason }
-  | { readonly tally: KickTally; readonly kicked: Member | null };
+  { readonly refused: RelayReason } | { readonly tally: KickTally; readonly kicked: Member | null };
 
 /** A vote that passed: the member it removes and the seat it held. */
 export interface PassedKick {

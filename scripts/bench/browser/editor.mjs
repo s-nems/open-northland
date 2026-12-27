@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { seedStoredSettings } from '../../browser/harness-settings.mjs';
 import {
   benchBrowserInfo,
+  collectPageErrors,
   DEVICE_SCALE,
   loadGateNote,
   machineLoad,
@@ -664,10 +665,7 @@ try {
   // Frames follow the display, whatever cap the stored settings hold.
   await page.addInitScript(seedStoredSettings, { fpsLimit: null });
   await page.addInitScript(recordLongTasks);
-  page.on('pageerror', (e) => metadata.errors.push(e.message));
-  page.on('console', (m) => {
-    if (m.type() === 'error') metadata.errors.push(m.text());
-  });
+  collectPageErrors(page, metadata.errors);
   if (size !== null) {
     let mapFormat;
     try {

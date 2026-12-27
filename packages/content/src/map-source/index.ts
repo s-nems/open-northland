@@ -38,7 +38,6 @@ export {
   loadMapSources,
   type MapSource,
   mapFetch,
-  mergeMapSources,
   playableMapSources,
   RUNNING_CONTENT,
   type ServedMap,

@@ -1,7 +1,5 @@
 import { MAP_ADDITIONS_FILE, MAP_ADDITIONS_VERSION } from '@open-northland/data';
 import { CIF_SLOT_DECODE_UNITS, type CifLine } from '@open-northland/formats/cif';
-import { encodeMapDat, encodeMapSize, packMapLayer } from '@open-northland/formats/mapdat/index';
-import { encodePcx } from '@open-northland/formats/pcx';
 import {
   decodeTerrain,
   MetaDocument,
@@ -14,8 +12,14 @@ import { zipSync } from 'fflate';
 import { describe, expect, it, vi } from 'vitest';
 import { encodeC2m } from '../../formats/test/fixtures/c2m.js';
 import { buildCifPool, buildStringCif } from '../../formats/test/fixtures/cif.js';
-import { buildMapDat } from '../../formats/test/fixtures/mapdat.js';
-import { openZip } from '../src/archives/open.js';
+import {
+  buildMapDat,
+  encodeMapDat,
+  encodeMapSize,
+  packMapLayer,
+} from '../../formats/test/fixtures/mapdat.js';
+import { encodePcx } from '../../formats/test/fixtures/pcx.js';
+import { openArchive } from '../src/archives/open.js';
 import { type ConvertProgress, convertMapFolder, convertMapTree, renamedMap } from '../src/convert.js';
 import { MapImportError, type MapImportFailure } from '../src/errors.js';
 import { mapFiles } from '../src/files.js';
@@ -172,7 +176,7 @@ describe('convertMapTree', () => {
 
   it('converts the map of a .c2m nested in a zip under the export name', async () => {
     const c2m = encodeC2m({ 'map.dat': mapDat(), 'map.cif': new Uint8Array(3) });
-    const tree = await openZip(zipSync({ 'TGC_English.c2m': c2m }));
+    const tree = await openArchive(zipSync({ 'TGC_English.c2m': c2m }));
     const { maps } = await convertMapTree(tree, {
       tables: TABLES,
       opus: testOpus,

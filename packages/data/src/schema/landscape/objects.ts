@@ -66,7 +66,7 @@ export const LOGIC_TYPE_NONE = 0;
  * `GfxFrames <state> <bobId…>` lines: the loop's frames in play order for an animated object,
  * alternates or stages for a static one.
  */
-export const LandscapeGfxFrames = z.strictObject({
+const LandscapeGfxFrames = z.strictObject({
   /** The `GfxFrames` leading int - the growth/remaining-valency state this list draws. */
   state: z.number().int().nonnegative(),
   /** The state's bob ids into the record's {@link LandscapeGfx.bmd} atlas, in file order. */

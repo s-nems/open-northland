@@ -6,7 +6,7 @@ import { placeCovers, type TerrainView } from '../terrain/index.js';
 /** How many places one spot names and how many rules one place names; the rest are counted. Agent
  *  design values. */
 export const MAX_SPOT_PLACES = 3;
-export const MAX_PLACE_RULES = 2;
+const MAX_PLACE_RULES = 2;
 
 type Place = ScriptDocument['places'][number];
 

@@ -35,7 +35,6 @@ export const HEALTH_COMPARISONS = ['atMost', 'below'] as const;
 export type HealthComparison = (typeof HEALTH_COMPARISONS)[number];
 /** Which living members of a group a condition asks about: some one of them, or every one. */
 export const MEMBER_QUANTIFIERS = ['some', 'every'] as const;
-export type MemberQuantifier = (typeof MEMBER_QUANTIFIERS)[number];
 
 /** The tokens one parameter reads, sliced out of a goal or result line in declaration order. */
 export type MissionTokens = readonly (string | undefined)[];
@@ -46,8 +45,7 @@ export type MissionTokens = readonly (string | undefined)[];
  * druid 01"`). Resolving either form to a content typeId happens at load, outside this package.
  */
 export type MissionNameRef =
-  | { readonly ref: 'name'; readonly name: string }
-  | { readonly ref: 'id'; readonly id: number };
+  { readonly ref: 'name'; readonly name: string } | { readonly ref: 'id'; readonly id: number };
 
 /** A house as a lowered line names it: the building identity a map document holds. */
 export type MissionLookRef = BuildingIdentity & { readonly ref: 'look' };

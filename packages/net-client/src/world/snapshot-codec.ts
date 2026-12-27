@@ -23,7 +23,7 @@ export async function decodeSnapshot(
 
 /** The UTF-8 text of a peer's gzip stream, refused past `maxDecodedBytes` before and while inflating;
  *  `what` names the payload in the refusal. */
-export async function inflateText(
+async function inflateText(
   compressed: Uint8Array<ArrayBuffer>,
   maxDecodedBytes: number,
   what: string,

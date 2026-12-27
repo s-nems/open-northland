@@ -1,4 +1,5 @@
 import { Container, Graphics } from 'pixi.js';
+import { clamp01, easeOutCubic, lerp } from '../../data/math.js';
 import { isVisible, TILE_HALF_H, TILE_HALF_W, type Viewport } from '../../data/projection/index.js';
 import { type ElevationField, projectNode } from '../../data/terrain/index.js';
 import { retireUndrawn } from './retained-pool.js';
@@ -103,11 +104,7 @@ const COLOURS: Readonly<Record<MarkerTint, { readonly fill: number; readonly out
   lost: { fill: LOST_GOAL_COLOUR, outline: LOST_GOAL_OUTLINE },
 };
 
-const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
-const easeOutCubic = (t: number): number => 1 - (1 - t) ** 3;
-const lerp = (from: number, to: number, t: number): number => from + (to - from) * t;
-
-export function orderMarkerPose(progress: number): OrderMarkerPose {
+function orderMarkerPose(progress: number): OrderMarkerPose {
   const p = clamp01(progress);
   const slide = easeOutCubic(clamp01(p / CONVERGE_SHARE));
   const fadeOut = clamp01((p - CONVERGE_SHARE) / (1 - CONVERGE_SHARE));
@@ -123,7 +120,7 @@ export function orderMarkerPose(progress: number): OrderMarkerPose {
 
 /** A refused goal's pose at `pulse`, the 0..1 phase of its slow breathing; 0 and 1 are the same far,
  *  faint pose. The ring stays full size. */
-export function lostGoalPose(pulse: number): OrderMarkerPose {
+function lostGoalPose(pulse: number): OrderMarkerPose {
   const lean = (1 - Math.cos(2 * Math.PI * pulse)) / 2;
   const alpha = lerp(LOST_ALPHA_LOW, LOST_ALPHA_HIGH, lean);
   return {

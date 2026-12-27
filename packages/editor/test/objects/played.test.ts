@@ -3,7 +3,6 @@ import type { Person } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import {
   figureOfPair,
-  figureWith,
   jobOfPerson,
   pairOfFigure,
   pairOfUnit,
@@ -101,30 +100,6 @@ describe('the figure of a tribe and job', () => {
     expect(named('weresnake', 'soldier_sword_long')).toEqual({ species: 'weresnake_bear' });
     expect(named('weresnake', 'carrier')).toEqual({ species: 'weresnake' });
     expect(named('werewolf', 'soldier_unarmed')).toEqual({ species: 'werewolf' });
-  });
-
-  it('keeps the other half through a pick of a people or a trade, and starts a people at a grown man', () => {
-    const smith = { profession: 'smith' } as const;
-    expect(figureWith(smith, { tribe: 'frank' }, 'viking', PEOPLE)).toEqual({ tribe: 'frank', ...smith });
-    expect(figureWith({ tribe: 'frank', ...smith }, { job: 'druid' }, 'viking', PEOPLE)).toEqual({
-      tribe: 'frank',
-      profession: 'druid',
-    });
-    expect(figureWith(undefined, { tribe: 'frank' }, 'viking', PEOPLE)).toEqual({
-      tribe: 'frank',
-      profession: 'civilian',
-    });
-    expect(figureWith({ species: 'weresnake_bear' }, { tribe: 'viking' }, 'viking', PEOPLE)).toEqual({
-      profession: 'soldier',
-      weapon: 'sword_long',
-    });
-    // Before its seat is picked a figure names no people, which a hero cannot do.
-    expect(figureWith(undefined, { job: 'woman' }, undefined, PEOPLE)).toEqual({
-      profession: 'civilian',
-      sex: 'female',
-    });
-    expect(figureWith(undefined, { job: 'hero_sword_bjarni' }, undefined, PEOPLE)).toBeUndefined();
-    expect(figureWith(smith, { job: 'alchemist' }, 'viking', PEOPLE)).toBeUndefined();
   });
 });
 

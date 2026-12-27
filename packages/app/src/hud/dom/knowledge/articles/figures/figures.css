@@ -108,12 +108,6 @@
 .on-hud .kn-fig__ink {
   --fig-line: var(--ink);
 }
-.on-hud .kn-fig__ink--own {
-  --fig-line: var(--wax-ok);
-}
-.on-hud .kn-fig__ink--enemy {
-  --fig-line: var(--wax-danger);
-}
 .on-hud .kn-fig__arrow-shaft {
   fill: none;
   stroke: var(--fig-line, var(--ink-muted));

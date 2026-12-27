@@ -38,7 +38,7 @@ export const COLLAPSE_LIFETIME_TICKS = COLLAPSE_SMOKE_LEAD_TICKS + COLLAPSE_TICK
 
 /** The most simultaneous collapses kept alive - bounds the per-frame pass when a whole base falls at
  *  once. Oldest dropped first. */
-export const MAX_ACTIVE_COLLAPSES = 60;
+const MAX_ACTIVE_COLLAPSES = 60;
 
 /** Breakup progress at `tick`: 0 unchanged, 1 no standing structure. */
 export function collapseProgress(c: BuildingCollapse, tick: number): number {

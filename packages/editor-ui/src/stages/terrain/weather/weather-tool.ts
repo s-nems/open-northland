@@ -13,6 +13,7 @@ import type { WeatherKind } from '@open-northland/render/data';
 import type { Tile } from '@open-northland/world-view/picking';
 import type { EditorMessages } from '../../../i18n/index.js';
 import { joinedRange, NODE_STEP_X, type NodeRange } from '../../../layers/range.js';
+import type { TravelledRange } from '../../../layers/travelled-range.js';
 import type { ShowPlace } from '../../../shell/map/show-on-map.js';
 import type { NodeRect, WeatherOutlineView } from '../weather-outline.js';
 import { createWeatherInput } from './weather-input.js';
@@ -45,6 +46,8 @@ export interface WeatherToolDeps {
   readonly scope: MapScopeModel;
   readonly history: History;
   readonly map: WeatherMap;
+  /** What the stage's undo or redo brings into view: the areas a change of the list changed too. */
+  readonly travelled: Pick<TravelledRange, 'add'>;
   /** Whether the left button draws areas now: the tool is chosen, its stage open, the map free. */
   readonly draws: () => boolean;
   /** A row the keyboard held left the list: the keyboard goes to the tool's tile. */
@@ -60,8 +63,6 @@ export interface WeatherTool {
   readonly panel: HTMLElement;
   /** Whether the areas show: while the tool is chosen on its open stage. */
   setShown(shown: boolean): void;
-  /** An undo or redo of a change of the areas ran: the areas it changed come into view. */
-  travelled(): void;
   dispose(): void;
 }
 
@@ -83,8 +84,6 @@ export function createWeatherTool(deps: WeatherToolDeps): WeatherTool {
   let selected: number | null = null;
   let shown = false;
   let drag: NodeRect | null = null;
-  /** The nodes of the areas the last change of the list changed, which an undo brings into view. */
-  let changed: NodeRange | null = null;
 
   const step = (key: 'weatherAdded' | 'weatherChanged' | 'weatherRemoved') => ({
     key: `terrain.steps.${key}`,
@@ -95,8 +94,6 @@ export function createWeatherTool(deps: WeatherToolDeps): WeatherTool {
     key: 'weatherAdded' | 'weatherChanged' | 'weatherRemoved',
   ): void => {
     commitWeather(model, history, scope.subMap, edit, step(key));
-    // What the author just did shows; only an undo or redo brings an area into view.
-    changed = null;
     deps.quiet();
   };
   const selectedArea = (): WeatherArea | undefined => (selected === null ? undefined : areas()[selected]);
@@ -170,7 +167,8 @@ export function createWeatherTool(deps: WeatherToolDeps): WeatherTool {
     if (now === seen) return;
     // A drag made on the list before it changed would land on another area.
     input.cancel();
-    changed = changedBox(seen, now);
+    const changed = changedBox(seen, now);
+    if (changed !== null) deps.travelled.add(changed);
     const before = selected === null ? undefined : seen[selected];
     if (now.length === seen.length + 1 && now.slice(0, seen.length).every((area, at) => area === seen[at]))
       // A new area at the end is the one the author made, and is the one selected.
@@ -218,11 +216,6 @@ export function createWeatherTool(deps: WeatherToolDeps): WeatherTool {
       shown = nextShown;
       if (!nextShown) input.end();
       drawMap();
-    },
-    travelled() {
-      const box = changed;
-      changed = null;
-      if (box !== null) map.reveal(box);
     },
     dispose() {
       stopListening();

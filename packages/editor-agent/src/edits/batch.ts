@@ -93,8 +93,7 @@ export interface BatchInput {
 }
 
 export type Resolved =
-  | { readonly ok: true; readonly id: string }
-  | { readonly ok: false; readonly problem: Problem };
+  { readonly ok: true; readonly id: string } | { readonly ok: false; readonly problem: Problem };
 
 /** What every op of a batch validates against: the scope as stored and what the batch makes of it. */
 export interface Batch extends BatchInput {
@@ -163,7 +162,7 @@ const TARGET_NOUNS: Readonly<Record<RefTarget, readonly [string, string]>> = {
   subMap: ['sub-map', 'sub-maps'],
   folder: ['folder', 'folders'],
 };
-export function targetNoun(target: RefTarget, many = false): string {
+function targetNoun(target: RefTarget, many = false): string {
   const [one, more] = TARGET_NOUNS[target];
   return many ? more : one;
 }

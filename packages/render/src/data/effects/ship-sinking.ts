@@ -13,7 +13,7 @@ export interface ShipSinking {
 }
 
 /** A hull takes this long to go under. */
-export const SINK_TICKS = 48;
+const SINK_TICKS = 48;
 /** The smoke over the water thins out for this long after it. */
 const SINK_SMOKE_TAIL_TICKS = 24;
 export const SINKING_LIFETIME_TICKS = SINK_TICKS + SINK_SMOKE_TAIL_TICKS;
@@ -21,7 +21,7 @@ export const SINKING_LIFETIME_TICKS = SINK_TICKS + SINK_SMOKE_TAIL_TICKS;
 const SMOKE_HOLD = 0.7;
 
 /** The most sinkings kept alive: a defeated seat loses every ship on one tick. Oldest dropped first. */
-export const MAX_ACTIVE_SINKINGS = 24;
+const MAX_ACTIVE_SINKINGS = 24;
 
 /** A wreck that leaves no ruin on the ground lay on the water; a scripted removal is silent. */
 function sinks(ev: SimEvent): ev is SimEvent & { kind: 'vehicleDestroyed' } {

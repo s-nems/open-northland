@@ -1,10 +1,4 @@
 import { HALF_CELLS_PER_CELL } from '@open-northland/data';
-import type { WorldSnapshot } from '@open-northland/sim';
-import { tileToScreen } from '../projection/index.js';
-import type { ElevationField } from '../terrain/index.js';
-import { collectSpriteScene } from './build/sprite-scene.js';
-import { UNDER_EVERY_PASS } from './depth.js';
-import type { DrawItem } from './draw-item.js';
 
 /** A map's 1:1 per-triangle ground: pattern `EditName`s plus each cell's two triangle picks as
  *  indices into them. */
@@ -88,12 +82,6 @@ function roadKindLane(
   return { names: stored.names, kinds };
 }
 
-/**
- * Terrain tiles sort among themselves back-to-front by ascending row, in a band strictly below every
- * sprite pass, so ground never paints over a sprite.
- */
-const TILE_DEPTH_BASE = UNDER_EVERY_PASS;
-
 /** Re-view a loaded map or a synthetic cell grid as the render shape, keeping only the lanes it draws.
  *  The optional lanes accept an explicit `undefined`. */
 export function terrainMapToScene(map: {
@@ -122,41 +110,4 @@ export function terrainMapToScene(map: {
     ...(map.brightness !== undefined ? { brightness: map.brightness } : {}),
     ...(map.roadKinds !== undefined ? { roadKinds: roadKindLane(map.width, map.height, map.roadKinds) } : {}),
   };
-}
-
-/**
- * The headless oracle for the projection and depth ordering the live renderer must match: a pure
- * function of the snapshot and grid, so the screenshot harness gets a reproducible frame.
- *
- * Known divergence: the renderer's painter key is the feet-anchor screen y, while this oracle's sprite
- * key is row-major `(tileY, tileX)`. The two orders differ for items more than a row apart on one
- * screen band.
- */
-export function buildScene(
-  snapshot: WorldSnapshot,
-  terrain: SceneTerrain,
-  elevation?: ElevationField,
-): DrawItem[] {
-  const tiles: DrawItem[] = [];
-  const typeIds = terrain.typeIds ?? [];
-  for (let cell = 0; cell < typeIds.length; cell++) {
-    const typeId = typeIds[cell];
-    if (typeId === undefined) continue; // unreachable (cell < length) - satisfies noUncheckedIndexedAccess
-    const col = cell % terrain.width;
-    const row = Math.floor(cell / terrain.width);
-    const screen = tileToScreen(col, row);
-    tiles.push({
-      kind: 'tile',
-      ref: cell,
-      x: screen.x,
-      y: screen.y,
-      // Under the staggered raster, diamonds interlock only across rows: a same-row pair never
-      // overlaps, so ascending row is back-to-front.
-      depth: TILE_DEPTH_BASE + row,
-      typeId,
-    });
-  }
-
-  // Tiles all carry negative depth, so they precede every sprite.
-  return [...tiles, ...collectSpriteScene(snapshot, { elevation }).items];
 }

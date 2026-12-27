@@ -6,7 +6,7 @@ import type { HeldMode } from './input.js';
 
 /** CSS px between the points a stroke tests, so a fast drag skips no wall between two pointer events;
  *  a wall segment's sprite is wider than this. Tuned by eye. */
-export const STROKE_SAMPLE_PX = 6;
+const STROKE_SAMPLE_PX = 6;
 
 export interface ClientPoint {
   readonly x: number;

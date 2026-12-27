@@ -146,7 +146,7 @@ export function assignStockpileFields(
  */
 const EXTRA_ITEM_SLOTS = SIGNPOST_BOARD_FRAMES + 1;
 
-export function extraItemRef(owner: number, slot: number): number {
+function extraItemRef(owner: number, slot: number): number {
   return -(owner * EXTRA_ITEM_SLOTS + slot + 1);
 }
 

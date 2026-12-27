@@ -5,6 +5,7 @@ import type { MapDocuments, PictureType, RecordingProfile } from '@open-northlan
 import { vi } from 'vitest';
 import { textsFixture } from '../../../editor/test/fixtures/texts.js';
 import type { FilmPreview } from '../../src/controls/film-preview.js';
+import type { ToastAction } from '../../src/controls/toast.js';
 import { type EditorMessages, loadEditorMessages } from '../../src/i18n/index.js';
 import type { MapChoice } from '../../src/reading/map-choices.js';
 import type { GameSoundPlayer } from '../../src/shell/game-sound.js';
@@ -38,14 +39,6 @@ class NoResizes {
 export function stubTextsLayout(): void {
   vi.stubGlobal('ResizeObserver', NoResizes);
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(VIEW_HEIGHT);
-  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-    this.open = false;
-    this.dispatchEvent(new Event('close'));
-  };
-  Object.defineProperty(document, 'fonts', { configurable: true, value: { ready: new Promise(() => {}) } });
 }
 
 export interface OpenedTexts {
@@ -67,6 +60,8 @@ export interface OpenedTexts {
   readonly openedPlayers: readonly number[];
   /** Every toast the stage showed, in order. */
   readonly toasts: readonly string[];
+  /** Press the action of the last toast. */
+  readonly pressToast: () => void;
   /** Every pick the stage armed the map for, the last one last. */
   readonly picks: readonly MapPick[];
   /** The pick the map waits on now, null once it landed, was cancelled or was released. */
@@ -213,6 +208,7 @@ export async function openTextsStage(
   const shownNodes: { subMap: string | null; nodes: readonly unknown[] }[] = [];
   const openedPlayers: number[] = [];
   const toasts: string[] = [];
+  let toastAction: ToastAction | undefined;
   const picks: MapPick[] = [];
   const watched: { id: string; title: string }[] = [];
   const filmPreview: FilmPreview = {
@@ -266,7 +262,10 @@ export async function openTextsStage(
     },
     openInRules: (thing) => openedThings.push(thing),
     openPlayer: (seat) => openedPlayers.push(seat),
-    toast: (text) => toasts.push(text),
+    toast(text, action) {
+      toasts.push(text);
+      toastAction = action;
+    },
     uploads,
     films: 'follow' in films ? films : createFilmJobs(films),
     filmPreview,
@@ -289,6 +288,7 @@ export async function openTextsStage(
     openedThings,
     openedPlayers,
     toasts,
+    pressToast: () => toastAction?.run(),
     picks,
     armed: () => armed,
     watched,

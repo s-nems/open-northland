@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { MapAuthor, OriginalGame } from '../../map-folder/additions.js';
-import { RoomDefaults } from '../../map-folder/meta-fields.js';
+import { MapTraits, RoomDefaults } from '../../map-folder/meta-fields.js';
 import { MapProvenance } from './provenance.js';
 import { MapText } from './strings.js';
 
@@ -105,7 +105,7 @@ export const MAP_MUSIC_CODES: Readonly<Record<OriginalMapMusic, number>> = {
 /** A map that is another map played by other rules (`opennorthland.json`): the id that map's folder
  *  converts to, and this mode's name and one-line description. Without `of`, the base map's own rules
  *  named among its modes. */
-export const MapMode = z.strictObject({
+const MapMode = z.strictObject({
   of: z.string().min(1).optional(),
   name: MapText,
   detail: MapText.optional(),
@@ -141,5 +141,6 @@ export const MapMeta = z.object({
   author: MapAuthor.optional(),
   /** The room settings a lobby starts at when the map is chosen. */
   roomDefaults: RoomDefaults.optional(),
+  traits: MapTraits.optional(),
 });
 export type MapMeta = z.infer<typeof MapMeta>;

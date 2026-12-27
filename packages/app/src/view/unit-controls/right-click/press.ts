@@ -11,7 +11,7 @@ import { ownedByAnotherSeat, pickableSeat } from '@open-northland/world/game/vie
 import type { Tile } from '@open-northland/world-view/picking';
 import type { DoorMarkerHit } from '../click-hits.js';
 import type { FormationUnit } from '../orders/formation.js';
-import type { RightClickContext, RightClickHit, RightClickMods } from './context.js';
+import { openGroundHit, type RightClickContext, type RightClickHit, type RightClickMods } from './context.js';
 import { type RiderPlan, resolveRiderTrade } from './riders.js';
 import { resolveSettlerRightClick, type SettlerPlan } from './settler-ladder.js';
 import {
@@ -83,18 +83,7 @@ const NO_VEHICLES: VehiclePlan = { kind: 'none' };
  */
 export function resolveRightClick(ctx: RightClickContext, input: RightClickInput): RightClickPlan {
   const { hit, selected, settlers } = input;
-  // A selection of ships alone takes the work-flag chord as its dock-and-land.
-  const shipsOnly =
-    rightClickShips(ctx, selected).length > 0 &&
-    (selectedVehicle(ctx, selected) !== null || settlers.length === 0);
-  if (input.workFlag && !shipsOnly) {
-    return {
-      kind: 'workFlag',
-      units: settlers.map((unit) => unit.ref),
-      tile: hit.tile,
-      goodType: hit.resource?.goodType ?? null,
-    };
-  }
+  if (takesWorkFlag(ctx, input)) return workFlagPlan(input);
   if (input.markerSettler !== null) return { kind: 'markerSettler', settler: input.markerSettler };
   const marker = input.doorMarker;
   // The rally pick comes before the unit orders: with a barracks selected they would all be no-ops, so
@@ -109,6 +98,39 @@ export function resolveRightClick(ctx: RightClickContext, input: RightClickInput
   const pin = resolveShipPin(ctx, settlers, hit, input.mods.queued);
   if (pin !== null) return { kind: 'pinShip', pin, onBuilding };
   return resolveBoardOrOrders(ctx, input, onBuilding);
+}
+
+/** Whether the work-flag chord is held for the flags: a selection of ships alone takes it as its
+ *  dock-and-land. */
+function takesWorkFlag(
+  ctx: RightClickContext,
+  { workFlag, selected, settlers }: Pick<RightClickInput, 'workFlag' | 'selected' | 'settlers'>,
+): boolean {
+  const shipsOnly =
+    rightClickShips(ctx, selected).length > 0 &&
+    (selectedVehicle(ctx, selected) !== null || settlers.length === 0);
+  return workFlag && !shipsOnly;
+}
+
+type WorkFlagPlan = Extract<RightClickPlan, { kind: 'workFlag' }>;
+
+function workFlagPlan({ settlers, hit }: Pick<RightClickInput, 'settlers' | 'hit'>): WorkFlagPlan {
+  return {
+    kind: 'workFlag',
+    units: settlers.map((unit) => unit.ref),
+    tile: hit.tile,
+    goodType: hit.resource?.goodType ?? null,
+  };
+}
+
+/** A right press that names a node and nothing drawn there, as the map overview's does: the flags move
+ *  or the selection goes there. */
+export function resolveGroundPress(
+  ctx: RightClickContext,
+  input: Pick<RightClickInput, 'selected' | 'settlers' | 'mods' | 'workFlag'> & { readonly tile: Tile },
+): WorkFlagPlan | RightClickOrders {
+  const press = { ...input, hit: openGroundHit(input.tile) };
+  return takesWorkFlag(ctx, press) ? workFlagPlan(press) : resolveRightClickOrders(ctx, press, null);
 }
 
 export type RightClickOrders = Extract<RightClickPlan, { kind: 'orders' }>;

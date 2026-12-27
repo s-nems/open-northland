@@ -1,8 +1,8 @@
 import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { BUILDING_HOME_00, BUILDING_WAREHOUSE_00 } from '@open-northland/content/catalog/ids/index';
 import { JOB_BUILDER } from '@open-northland/content/catalog/jobs';
-import { components, type Entity, nodeOfPosition, type Simulation, systems } from '@open-northland/sim';
-import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
+import { components, type Entity, nodeOfPosition, type Simulation } from '@open-northland/sim';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import {
   PALISADE_HORIZONTAL_GATE_CLOSED_GFX_INDEX,
   PALISADE_WALL_GFX_INDEX,
@@ -10,6 +10,7 @@ import {
   placeSandboxSite,
   spawnSandboxSettler,
 } from '@open-northland/world/game/sandbox/index';
+import { standPalisade } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
 
 /**
@@ -42,18 +43,7 @@ const RUN_TICKS = 1_000;
 const { Building, Damaged, Health, Palisade, Position, UnderConstruction } = components;
 
 function standingWall(sim: Simulation, gfxIndex: number, hx: number, damaged: boolean): void {
-  const terrain = sim.terrain;
-  if (terrain === undefined) throw new Error('wall-repair scene requires terrain');
-  const type = systems.palisadeType(terrain, gfxIndex);
-  if (type === undefined) throw new Error(`wall-repair scene has no fallback record ${gfxIndex}`);
-  const wall = systems.createPalisade(sim.world, type, {
-    x: hx,
-    y: WALL_HY,
-    tribe: PRIMARY_TRIBE,
-    owner: HUMAN_PLAYER,
-    underConstruction: false,
-  });
-  if (wall === null) throw new Error(`wall-repair scene could not create record ${gfxIndex}`);
+  const wall = standPalisade(sim, hx, WALL_HY, HUMAN_PLAYER, gfxIndex);
   if (!damaged) return;
   const health = sim.world.mut(wall, Health);
   health.hitpoints = Math.trunc((health.max * STARTING_HP_PERCENT) / PERCENT);

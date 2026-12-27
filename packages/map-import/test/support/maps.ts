@@ -5,18 +5,18 @@ import {
   VERTEX_PALETTE_ENTRIES,
 } from '@open-northland/data';
 import {
-  encodeMapDat,
-  encodeMapSize,
-  packMapLayer,
-  packX6elLayer,
-} from '@open-northland/formats/mapdat/index';
-import {
   type DecodedTerrain,
   listedForMultiplayer,
   lowerScript,
   type MapConversionView,
 } from '@open-northland/map-format';
-import { encodeStringList } from '../../../formats/test/fixtures/mapdat.js';
+import {
+  encodeMapDat,
+  encodeMapSize,
+  encodeStringList,
+  packMapLayer,
+  packX6elLayer,
+} from '../../../formats/test/fixtures/mapdat.js';
 import type { ConvertedMap } from '../../src/convert.js';
 import { type ConversionTables, conversionTables } from '../../src/tables.js';
 import type { TerrainTables } from '../../src/terrain/lift.js';
@@ -116,8 +116,6 @@ const SPEAR = 20;
 const SWORD = 21;
 const CART_CREW = 60;
 
-/** The content rows of {@link liftableMapDat}'s patterns: the border, and meadow and snow on land;
- *  and a handful of records a test script names. */
 /** The vertex colour entry a test map tints with, and its colour in {@link VERTEX_PALETTE}. */
 export const DUSK_ENTRY = 2;
 export const DUSK = 0x675e57;
@@ -126,6 +124,8 @@ const VERTEX_PALETTE: number[] = Array.from({ length: VERTEX_PALETTE_ENTRIES }, 
   entry === DUSK_ENTRY ? DUSK : NEUTRAL_TINT,
 );
 
+/** The content rows of {@link liftableMapDat}'s patterns: the border, and meadow and snow on land;
+ *  and a handful of records a test script names. */
 export const CONVERSION_VIEW: MapConversionView = {
   patterns: [
     { editName: 'border', editGroups: ['misc'], logicType: 0 },

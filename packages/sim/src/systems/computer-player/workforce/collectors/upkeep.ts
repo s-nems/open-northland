@@ -19,7 +19,7 @@ import type { WantedGood } from './wanted-goods.js';
 
 /** Every how many of a seat's workforce runs a collector flag is re-aimed at the nearest live resource
  *  (authored). 15 runs of the allocator's beat are about four minutes at the base clock. */
-export const FLAG_RELOCATE_EVERY_RUNS = 15;
+const FLAG_RELOCATE_EVERY_RUNS = 15;
 
 /** Whether this tick's workforce run re-aims `holder`'s flag. The runs are counted on the allocator's
  *  beat, so each holder's turn comes whichever of the decisions his seat runs on. Each holder's round
@@ -31,7 +31,7 @@ export function flagRelocateDue(ctx: SystemContext, holder: Entity): boolean {
 
 /** How many re-plant searches in a row may find nothing before a holder whose patch is worked out
  *  rejoins the builder pool, as one whose good has left the map does (authored). */
-export const REPLANT_MISSES_BEFORE_RETIRE = 3;
+const REPLANT_MISSES_BEFORE_RETIRE = 3;
 
 /**
  * The upkeep over one good's current holders, each serving its anchor in `anchors`, index for index. A

@@ -55,7 +55,7 @@ const EFFECTS: Readonly<Record<NavEntryId, NavEntryEffect>> = {
   knowledge: { window: 'knowledge', cancelsHeld: false },
 };
 
-export const navEntryEffect = (id: NavEntryId): NavEntryEffect => EFFECTS[id];
+const navEntryEffect = (id: NavEntryId): NavEntryEffect => EFFECTS[id];
 
 /** The beam entry that owns a central window; null for one the beam does not open: the network
  *  window, which its hotkey and the game menu open, and the diplomacy map, which its key and the

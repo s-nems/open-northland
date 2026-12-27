@@ -25,7 +25,8 @@ import {
 import type { Entity, World } from '../../ecs/world.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import type { SystemContext } from '../context.js';
-import { isManningShelter, shelterOccupancy, shelterStillHolds } from '../defence/index.js';
+import { isManningShelter, shelterOccupancy } from '../defence/manning.js';
+import { shelterStillHolds } from '../defence/shelters.js';
 import { herdLeaderOf } from '../movement/herd-leader.js';
 import { isTravelling } from '../movement/nav-state.js';
 import {

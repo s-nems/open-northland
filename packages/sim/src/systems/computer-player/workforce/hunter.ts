@@ -28,7 +28,7 @@ import {
 import { huntingGroundHoldsCarcass } from '../../conflict/hunting/kill-claim.js';
 import { isHuntTarget } from '../../conflict/targeting.js';
 import type { SystemContext } from '../../context.js';
-import { liveWorkFlag } from '../../economy/work-flag.js';
+import { liveFlagOf } from '../../economy/work-flag.js';
 import { jobEnabled, needSubjectOf, settlerMeetsNeed, typeAllowed } from '../../progression/index.js';
 import { hunterJobType, isHunterJob } from '../../readviews/index.js';
 import { entityNode } from '../../spatial/nodes.js';
@@ -243,7 +243,7 @@ export function huntWorkLeft(
   slack: number,
 ): boolean {
   const terrain = ctx.terrain;
-  const flagged = posted.find((h) => liveWorkFlag(world, h) !== undefined);
+  const flagged = posted.find((h) => liveFlagOf(world, h) !== undefined);
   const ground =
     terrain === undefined
       ? null

@@ -1,5 +1,5 @@
 import { entityById, type WorldSnapshot } from '@open-northland/sim';
-import { BufferImageSource, type Container, Sprite, Texture } from 'pixi.js';
+import { type Container, Sprite } from 'pixi.js';
 import {
   STUN_RING_LIFT,
   STUN_STAR_DRAW_SCALE,
@@ -13,6 +13,7 @@ import { isVisible, type Viewport } from '../../data/projection/index.js';
 import { SHADOW_DEPTH_EPS } from '../../data/scene/index.js';
 import { readsStun } from '../../data/scene/snapshot-readers/index.js';
 import type { DrawnGeometry, DrawnWalker } from '../sprite-pool/index.js';
+import { PaintedSheet } from '../textures/painted-sheet.js';
 import { worldBatched } from '../world-batch/batcher.js';
 import { retireUndrawn } from './retained-pool.js';
 import { WalkerHits } from './walker-hits.js';
@@ -36,8 +37,11 @@ export interface StunStarFrame {
  * the body, by the side of the ring each star is on, and draw through the world batch off one frame.
  */
 export class StunStarLayer {
-  private source: BufferImageSource | undefined;
-  private texture: Texture | undefined;
+  private readonly sheet = new PaintedSheet(() => ({
+    pixels: stunStarFrame(),
+    frameWidth: STUN_STAR_FRAME_PX,
+    frameHeight: STUN_STAR_FRAME_PX,
+  }));
   private readonly nodes = new Map<number, Sprite[]>();
   private readonly seen = new Set<number>();
   private readonly star: StunStar = { x: 0, y: 0, scale: 1, rotation: 0, front: true };
@@ -65,16 +69,13 @@ export class StunStarLayer {
   destroy(): void {
     for (const node of this.nodes.values()) destroyNode(node);
     this.nodes.clear();
-    this.texture?.destroy();
-    this.texture = undefined;
-    this.source?.destroy();
-    this.source = undefined;
+    this.sheet.destroy();
   }
 
   private nodeOf(ref: number): Sprite[] {
     let node = this.nodes.get(ref);
     if (node !== undefined) return node;
-    const texture = this.starTexture();
+    const texture = this.sheet.frame();
     node = Array.from({ length: STUN_STARS }, () => {
       const sprite = worldBatched(new Sprite(texture));
       sprite.anchor.set(0.5);
@@ -83,19 +84,6 @@ export class StunStarLayer {
     });
     this.nodes.set(ref, node);
     return node;
-  }
-
-  private starTexture(): Texture {
-    if (this.texture !== undefined) return this.texture;
-    this.source = new BufferImageSource({
-      resource: stunStarFrame(),
-      width: STUN_STAR_FRAME_PX,
-      height: STUN_STAR_FRAME_PX,
-      alphaMode: 'premultiplied-alpha',
-      scaleMode: 'linear',
-    });
-    this.texture = new Texture({ source: this.source });
-    return this.texture;
   }
 
   private place(

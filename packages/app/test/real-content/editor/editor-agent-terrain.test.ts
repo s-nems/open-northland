@@ -13,6 +13,7 @@ import { type AgentHost, HEADQUARTERS_TYPE, openAgentHost } from './agent-host.j
  * The terrain tools over converted maps of the content. Every node find_spots gives passes the editor's
  * own start placement on the world the view builds.
  */
+
 /** A campaign mission with sub-maps. */
 const CAMPAIGN_MAP = 'wonder-campaign_03_03';
 const SEAT = 0;
@@ -194,7 +195,7 @@ describe.runIf(hasRealIr())('the terrain tools on converted maps', () => {
       };
       const shipAt = ({ hx, hy }: MapNode) =>
         ({ id: 'u0', kind: 'vehicle', hx, hy, seat: SEAT, tribe: '', vehicleType: vehicle }) as const;
-      expect(ships.filter((spot) => ownedRefusal(shipAt(spot), null, owned) !== null)).toEqual([]);
+      expect(ships.filter((spot) => ownedRefusal(shipAt(spot), owned) !== null)).toEqual([]);
       const [first] = ships;
       if (first === undefined) throw new Error('no ship spot');
       const node = `${first.hx},${first.hy}`;

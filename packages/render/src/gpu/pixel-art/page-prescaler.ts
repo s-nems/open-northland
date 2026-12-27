@@ -66,7 +66,7 @@ export interface PrescaleLimits {
   readonly idleFrames: number;
 }
 
-export const PRESCALE_LIMITS: PrescaleLimits = {
+const PRESCALE_LIMITS: PrescaleLimits = {
   texelsPerFrame: PRESCALE_TEXELS_PER_FRAME,
   budgetBytes: PRESCALE_BUDGET_BYTES,
   idleFrames: PRESCALE_IDLE_FRAMES,
@@ -398,7 +398,7 @@ export class PagePrescaler {
       this.renderer.render({ container: quad, target, clear: row === 0, clearColor: TRANSPARENT });
     } finally {
       quad.destroy();
-      geometry.destroy();
+      geometry.destroy(true);
       shader.destroy();
     }
   }

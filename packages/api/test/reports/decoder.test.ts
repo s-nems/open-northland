@@ -1,5 +1,5 @@
 import { gzipSync } from 'node:zlib';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type DecoderOptions, ProcessReportDecoder } from '../../src/reports/decoder.js';
 import { IntakeError } from '../../src/reports/intake.js';
 import { addendum, REPORT_ID, wire } from '../support/report-fixture.js';
@@ -7,9 +7,8 @@ import { addendum, REPORT_ID, wire } from '../support/report-fixture.js';
 /** The compiled child: vitest runs the sources, a child process needs JavaScript. */
 const DECODE_PROCESS = new URL('../../dist/reports/decode-process.js', import.meta.url);
 const DIES_WHEN_IDLE = new URL('../support/decode-then-die.mjs', import.meta.url);
-/** Long against the waits below, so a decode that settles at all settles well before it. */
-const LONG_DEADLINE_MS = 5000;
-const IDLE_DEATH_WAIT_MS = 200;
+/** Long against a process start on a loaded machine, so a decode that settles sooner did not wait it out. */
+const LONG_DEADLINE_MS = 30_000;
 /** Windows ends an aborted process with an exit code, so the heap abort carries no signal to read. */
 const ABORTS_BY_SIGNAL = process.platform !== 'win32';
 const INFLATED_CAP = 1 << 24;
@@ -58,7 +57,7 @@ describe('ProcessReportDecoder', () => {
     for (const attempt of ['first', 'after the kill']) {
       const reply = decoder.decode(wire(addendum()), 'addendum', INFLATED_CAP);
       expect(reasonOf(await reply.catch((failure: unknown) => failure)), attempt).toBe('invalid');
-      await new Promise((resolve) => setTimeout(resolve, IDLE_DEATH_WAIT_MS));
+      await vi.waitFor(() => expect(Reflect.get(decoder, 'child'), 'the idle process').toBeNull());
     }
     expect(Date.now() - started).toBeLessThan(LONG_DEADLINE_MS);
   });

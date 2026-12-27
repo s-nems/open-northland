@@ -8,7 +8,6 @@ import {
   type MapAiDefaultPosition,
   type MapAiHouseRecord,
   MapAiState,
-  type MapAiWallRecord,
   mapAiEntity,
   Position,
   setAiExternalFlag,
@@ -40,11 +39,17 @@ import { sailLandings, voyageMembers } from './landing.js';
 import { walkPatrols } from './patrol.js';
 import { type BuildArea, heldBuildAreas, rebuildList, rebuildOrders } from './rebuild.js';
 import { aimAtSeats } from './seat-target.js';
-import { assignSoldiers, clearInvalidTasks, updateSoldierList, workOrders } from './soldiers.js';
+import {
+  aimedAtDroppedHouse,
+  assignSoldiers,
+  clearInvalidTasks,
+  type SoldierTurn,
+  updateSoldierList,
+  workOrders,
+} from './soldiers.js';
 import { activeGroups, freshTaskRecord, recheckTasks, runSwitchedTasks } from './tasks.js';
 import { plannedArchers } from './towers.js';
 import { holdTownGoods, townStaffingOrders } from './town.js';
-import { wallList, wallRebuildOrders } from './walls.js';
 
 /**
  * The scripted handler's program (`docs/formats/MISSIONS.md`, AI data): on a computer seat's handler
@@ -92,20 +97,23 @@ export const mapAiSystem: System = (world, ctx) => {
   // A man walking aboard is his voyage's, so no other task orders him the turn he sets out.
   const aboard = voyageMembers(program.tasks);
   if (aboard.size > 0) program.soldiers = program.soldiers.filter((record) => !aboard.has(record.entity));
-  const groups = activeGroups(defs, program.tasks);
   // The computer player's military module crews and parks its own catapults.
   const catapults = autonomous ? NO_CATAPULT_ORDERS : catapultOrders(world, ctx, seat, program.soldiers);
   for (const entity of catapults.drafted) {
     if (world.tryGet(entity, AiOrder)?.source === 'map-ai') withdrawAiEntityOrder(world, ctx, entity);
   }
   const previous = new Map(program.soldiers.map((record) => [record.entity, record.task]));
-  clearInvalidTasks(defs, groups, program.soldiers);
-  const defaultPosition = autonomous ? null : program.defaultPosition;
+  const soldiers: SoldierTurn = {
+    defs,
+    groups: activeGroups(defs, program.tasks),
+    records: program.soldiers,
+    attackGroups: program.groups,
+    defaultPosition: autonomous ? null : program.defaultPosition,
+  };
+  clearInvalidTasks(soldiers);
   const commands = [...voyages, ...catapults.commands];
   if (recheck || turn % 2 === 0) {
-    commands.push(
-      ...assignSoldiers(world, ctx, defs, groups, program.soldiers, program.groups, defaultPosition),
-    );
+    commands.push(...assignSoldiers(world, soldiers));
   }
   const claims = mapAiSoldierClaims(world, seat);
   const reassigned = new Set(
@@ -113,9 +121,10 @@ export const mapAiSystem: System = (world, ctx) => {
       .filter((record) => {
         if (record.task === null) return false;
         if (previous.get(record.entity) !== record.task) return true;
-        // A disabled handler retains its task records while another controller may take its men.
         const source = world.tryGet(record.entity, AiOrder)?.source;
-        return claims.has(record.entity) && source !== undefined && source !== 'map-ai';
+        if (source === 'map-ai') return aimedAtDroppedHouse(world, soldiers, record);
+        // A disabled handler retains its task records while another controller may take its men.
+        return claims.has(record.entity) && source !== undefined;
       })
       .map((record) => record.entity),
   );
@@ -156,20 +165,7 @@ export const mapAiSystem: System = (world, ctx) => {
       withdrawAiEntityOrder(world, ctx, record.entity);
     }
   }
-  commands.push(
-    ...workOrders(
-      world,
-      ctx,
-      terrain,
-      seat,
-      defs,
-      groups,
-      program.soldiers,
-      program.groups,
-      defaultPosition,
-      reassigned,
-    ),
-  );
+  commands.push(...workOrders(world, ctx, terrain, seat, soldiers, reassigned));
   // A build order is judged with the area conditions, and at once when a condition changed.
   if (recheck || turn % RANGE_SCAN_TURNS === 0)
     commands.push(...buildOrders(world, ctx, terrain, seat, defs, program.tasks));
@@ -192,8 +188,8 @@ const TOWN_EVERY_TURNS = 6;
 const FAMILY_EVERY_TURNS = 12;
 
 /**
- * The handler's own economy, for the strategic modules the map switched off: it raises lost buildings and
- * walls again, holds its stores, staffs and houses the town, and marries and breeds its people. Every pass
+ * The handler's own economy, for the strategic modules the map switched off: it raises lost buildings
+ * again, holds its stores, staffs and houses the town, and marries and breeds its people. Every pass
  * runs only while the strategic module owning that concern is off, so the two never order the same men.
  */
 function townOrders(
@@ -202,7 +198,7 @@ function townOrders(
   terrain: TerrainGraph,
   seat: number,
   script: MapAiSeat | undefined,
-  program: { readonly houses: readonly MapAiHouseRecord[]; readonly walls: readonly MapAiWallRecord[] },
+  program: { readonly houses: readonly MapAiHouseRecord[] },
   buildAreas: readonly BuildArea[],
   raiders: () => readonly Raider[],
   turn: number,
@@ -213,9 +209,6 @@ function townOrders(
   const build = !computerModuleRuns(world, seat, 'houseBuild');
   if (turn % REBUILD_EVERY_TURNS === 0 && build) {
     commands.push(...rebuildOrders(world, ctx, terrain, seat, program.houses, raiders(), buildAreas));
-  }
-  if (turn % TOWN_EVERY_TURNS === 0 && build) {
-    commands.push(...wallRebuildOrders(world, ctx, terrain, seat, program.walls, raiders()));
   }
   if (turn % TOWN_EVERY_TURNS === 0 && (staff || house)) {
     if (staff) holdTownGoods(world, ctx, seat);
@@ -282,7 +275,6 @@ function startProgram(
     soldiers: [],
     groups: [],
     houses: rebuildList(world, ctx, seat),
-    walls: wallList(world, ctx, terrain, seat, centre),
   });
   return e;
 }

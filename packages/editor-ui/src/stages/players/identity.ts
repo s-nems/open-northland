@@ -28,7 +28,7 @@ import { quietTextField } from '@open-northland/ui/parts/text-field';
 import { createColourPick } from '../../controls/colour-palette.js';
 import { KEY_ATTRIBUTE } from '../../controls/control-key.js';
 import { createNote, noteLine } from '../../controls/note.js';
-import { showStored, writeStored } from '../../controls/stored-text.js';
+import { showStored, takeBackOnEscape, writeStored } from '../../controls/stored-text.js';
 import { joinSentences } from '../../i18n/index.js';
 import { type SeatColor, seatChipOf, seatColourName, seatNaming, seatText } from '../../shell/seat-ink.js';
 import { contentName, controlName } from '../../units/names.js';
@@ -64,16 +64,15 @@ function lobbyWords(text: string): string {
   });
 }
 
-/** A dropdown of the game's look in its field, its button keyed. */
-function pickField(key: string, label: string, onPick: (id: string) => void) {
+/** A dropdown of the game's look in its field; its label and its button's key follow the player shown. */
+function pickField(onPick: (id: string) => void) {
   const dropdown = dropdownControl<string>({
-    label,
+    label: '',
     className: 'on-res-select',
     entries: [],
     active: '',
     onPick,
   });
-  dropdown.button.setAttribute(KEY_ATTRIBUTE, key);
   const root = element('span', 'on-res-field editor-players__select');
   root.append(dropdown.root);
   return { root, dropdown };
@@ -101,7 +100,7 @@ export function createIdentity(
   const own = ctx.words.players;
   const lobby = messages().mainMenu.lobby;
   const root = element('section', 'editor-players__identity');
-  const undo = { label: ctx.words.shell.undo, run: () => ctx.undo() };
+  const undo = { label: ctx.words.shell.undo, run: () => ctx.undo(), undoesStep: true } as const;
   /** The type each player had when it was closed this session, which „Otwórz gracza” gives back. */
   const beforeClosing = new Map<Seat, ReopenedType>();
   let shown: Seat | null = null;
@@ -109,7 +108,7 @@ export function createIdentity(
   const keyed = (control: HTMLElement, part: Parameters<typeof rowKey>[1], seat: Seat): void =>
     control.setAttribute(KEY_ATTRIBUTE, rowKey(seat, part));
 
-  const name = quietTextField(element('input', 'editor-players__name'));
+  const name = quietTextField(element('input', 'editor-textfield editor-players__name'));
   name.type = 'text';
   name.spellcheck = false;
   const nameNote = createNote();
@@ -122,24 +121,18 @@ export function createIdentity(
     if (refused === null) setHidden(nameNote.element, true);
     else nameNote.say(refused);
   });
-  name.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || name.value === name.defaultValue) return;
-    event.stopPropagation();
-    event.preventDefault();
-    writeStored(name, name.defaultValue);
-    name.select();
-  });
+  takeBackOnEscape(name, () => name.defaultValue);
 
   const colour = createColourPick<SeatColor>(frame, own.identity.colour, (picked) => {
     const script = ctx.scope.script;
     if (shown !== null)
       ctx.commit(scriptEdit(playerStep('color', { seat: shown }), script, setColor(script, shown, picked)));
   });
-  const tribe = pickField('', '', (id) => {
+  const tribe = pickField((id) => {
     if (shown !== null) changeTribe(shown, id);
   });
   const tribeNotice = noticeLine();
-  const control = pickField('', '', (id) => {
+  const control = pickField((id) => {
     const choice = OFFERED_CONTROLS[ctx.read().kind].find((offered) => offered === id);
     if (choice !== undefined && shown !== null) changeControl(shown, choice);
   });
@@ -295,6 +288,8 @@ export function createIdentity(
     },
     show(view, entry) {
       const { seat } = entry;
+      // What was typed or refused for the player shown before is not this one's.
+      const another = shown !== seat;
       shown = seat;
       const reads = shownControl(view.script, view.kind, entry);
       const colourName = seatColourName(entry.color);
@@ -303,7 +298,10 @@ export function createIdentity(
       name.setAttribute('aria-label', formatMessage(own.row.nameLabel, { seat }));
       const typed = typedName(view, entry);
       name.defaultValue = typed;
-      showStored(name, typed);
+      if (another) {
+        writeStored(name, typed);
+        setHidden(nameNote.element, true);
+      } else showStored(name, typed);
       name.placeholder = formatMessage(own.row.namePlaceholder, { colour: colourName });
 
       const colourNames = messages().animation.playerColors;

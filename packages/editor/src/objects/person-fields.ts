@@ -20,8 +20,7 @@ export type BodyTakes = (job: string) => boolean;
 /** What several people hold in one field: the same value for every one of them, or values that differ
  *  between them. */
 export type SharedField<Value> =
-  | { readonly kind: 'same'; readonly value: Value }
-  | { readonly kind: 'mixed' };
+  { readonly kind: 'same'; readonly value: Value } | { readonly kind: 'mixed' };
 
 function shared<Value>(
   people: readonly Figure[],
@@ -43,7 +42,7 @@ export function sharedBody(
 }
 
 /** A behaviour the format holds as a field of the person, not as a trait of his `behavior`. */
-export const PERSON_FLAGS = ['frostBlows'] as const;
+const PERSON_FLAGS = ['frostBlows'] as const;
 export type PersonFlag = (typeof PERSON_FLAGS)[number];
 /** A behaviour „Zachowanie” switches on a person: a trait, or a flag of his own. */
 export type PersonSwitch = PersonTrait | PersonFlag;

@@ -232,7 +232,7 @@ function sameCells(a: ConstructionPlotFrame['cells'], b: ConstructionPlotFrame['
 }
 
 /** One outline loop, projected and radiused for `roundShape`. */
-interface OutlineLoop {
+export interface OutlineLoop {
   /** Handed to `roundShape`, which keeps the array but only reads it. */
   readonly points: { x: number; y: number; radius: number }[];
 }
@@ -252,12 +252,21 @@ function projectedLoops(
   plots: readonly Pick<ConstructionPlotFrame, 'cells'>[],
   elevation: ElevationField,
 ): OutlineLoop[] {
-  return plotOutlines(plots).map((loop) => ({
+  return projectOutlines(plotOutlines(plots), elevation);
+}
+
+/** `outlines`, as {@link plotOutlines} walks them, on the ground of `elevation`. */
+export function projectOutlines(
+  outlines: readonly (readonly { readonly u: number; readonly v: number }[])[],
+  elevation: ElevationField,
+): OutlineLoop[] {
+  return outlines.map((loop) => ({
     points: withCornerRadii(loop.map(({ u, v }) => projectUV(elevation, u, v))),
   }));
 }
 
-function traceLoops(context: GraphicsContext, loops: readonly OutlineLoop[]): void {
+/** Add every loop's rounded outline to `context` as paths, for the caller to fill or stroke. */
+export function traceLoops(context: GraphicsContext, loops: readonly OutlineLoop[]): void {
   for (const loop of loops) context.roundShape(loop.points, MAX_CORNER_RADIUS);
 }
 
@@ -299,15 +308,6 @@ export function fillPlotOutlines(
   paintPass(context, projectedLoops(plots, elevation), 0);
 }
 
-/** Add every plot's rounded outline to `context` as paths, for the caller to fill or stroke. */
-export function tracePlotOutlines(
-  context: GraphicsContext,
-  plots: readonly Pick<ConstructionPlotFrame, 'cells'>[],
-  elevation: ElevationField,
-): void {
-  traceLoops(context, projectedLoops(plots, elevation));
-}
-
 function sameIsland(a: readonly ConstructionPlotFrame[], b: readonly ConstructionPlotFrame[]): boolean {
   if (a.length !== b.length) return false;
   for (let i = 0; i < a.length; i++) {
@@ -343,7 +343,7 @@ function vertexBoxOf(plot: ConstructionPlotFrame): UVBox {
  * overlap, transitively, share an island, each island's plots in list order. An island's loops are then
  * exactly the loops the whole set walks around its squares, with the same start edges.
  */
-export function plotIslands(plots: readonly ConstructionPlotFrame[]): ConstructionPlotFrame[][] {
+function plotIslands(plots: readonly ConstructionPlotFrame[]): ConstructionPlotFrame[][] {
   const boxes = plots.map(vertexBoxOf);
   const parent = plots.map((_, i) => i);
   const root = (i: number): number => {
@@ -385,8 +385,8 @@ export function plotIslands(plots: readonly ConstructionPlotFrame[]): Constructi
  * frame of {@link nodeSquareCentre}, where a node diamond is an axis-aligned square - so the union
  * becomes unit grid squares whose rectilinear boundary is walked exactly. Loops
  * wind with the region on the left (holes wind opposite); at a corner-pinch vertex the walk prefers the
- * left turn, so loops never self-cross. Deterministic: squares and edges are visited in sorted-key order,
- * so the outlines do not depend on the caller's cell order.
+ * left turn, so loops never self-cross. Deterministic: the walks start from the least vertices in turn,
+ * so the outlines depend neither on the caller's cell order nor on where the plots stand.
  */
 export function plotOutlines(
   plots: readonly Pick<ConstructionPlotFrame, 'cells'>[],
@@ -417,7 +417,7 @@ export function plotOutlines(
     }
     dirs[dir] = true;
   };
-  for (const key of [...squares].sort()) {
+  for (const key of squares) {
     const [a = 0, b = 0] = key.split(',').map(Number);
     if (!squares.has(`${a},${b - 1}`)) addEdge(a, b, 0); // bottom: (a,b) → (a+1,b)
     if (!squares.has(`${a + 1},${b}`)) addEdge(a + 1, b, 1); // right: (a+1,b) → (a+1,b+1)
@@ -427,11 +427,15 @@ export function plotOutlines(
 
   // 3. Chain edges into loops, merging collinear runs.
   const loops: { u: number; v: number }[][] = [];
-  for (const [startKey, startDirs] of [...edges.entries()].sort(([x], [y]) => (x < y ? -1 : 1))) {
+  const starts = [...edges].map(([key, dirs]) => {
+    const [u = 0, v = 0] = key.split(',').map(Number);
+    return { u, v, dirs };
+  });
+  for (const start of starts.sort((x, y) => x.u - y.u || x.v - y.v)) {
     for (let startDir = 0; startDir < 4; startDir++) {
-      if (!startDirs[startDir]) continue;
+      if (!start.dirs[startDir]) continue;
       const loop: { u: number; v: number }[] = [];
-      let [u = 0, v = 0] = startKey.split(',').map(Number);
+      let { u, v } = start;
       let dir = startDir;
       for (;;) {
         const dirs = edges.get(`${u},${v}`);
@@ -470,7 +474,7 @@ const UNIT_Y = TILE_HALF_H / 2 / NODE_SQUARE_HALF;
 
 /** A node's square centre in the outline frame, rotated from its flat screen point so the node's
  *  diamond becomes the axis-aligned square of half-side {@link NODE_SQUARE_HALF}. */
-function nodeSquareCentre(col: number, row: number): { u: number; v: number } {
+export function nodeSquareCentre(col: number, row: number): { u: number; v: number } {
   const x = halfCellToScreenX(col, row) / UNIT_X;
   const y = halfCellToScreenY(row) / UNIT_Y;
   return { u: x + y, v: x - y };

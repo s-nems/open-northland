@@ -1,3 +1,4 @@
+import type { MapModel } from '@open-northland/editor/model';
 import { messages } from '@open-northland/i18n';
 import { button, element, isDisabled, write } from '@open-northland/ui/parts/dom';
 import { attachTipLayer } from '@open-northland/ui/parts/tip-layer';
@@ -49,6 +50,9 @@ export interface EditorDialogSpec {
   readonly scale: number;
   /** The close medallion's name; „Zamknij” unless said. */
   readonly closeLabel?: string;
+  /** The map the dialog tells about: any change of it, as an undo makes, closes the dialog unanswered,
+   *  since its words and the edit it asks for were made from the map before. */
+  readonly about?: Pick<MapModel, 'listen'>;
   /** After the dialog closed, by its owner, its close medallion or Esc. */
   readonly closed: () => void;
   /** The foot's buttons; without them the owner fills the whole body. */
@@ -107,6 +111,7 @@ export function openEditorDialog(spec: EditorDialogSpec): EditorDialog | AskingD
   const end = (): void => {
     if (ended) return;
     ended = true;
+    stopListening?.();
     openDialogs.delete(dialog);
     tips.dispose();
     chip.destroy();
@@ -118,6 +123,7 @@ export function openEditorDialog(spec: EditorDialogSpec): EditorDialog | AskingD
     dialog.close();
     end();
   };
+  const stopListening = spec.about?.listen(close);
   // Esc closes the dialog natively; its close event ends it then.
   dialog.addEventListener('close', end);
   window.onDismiss(close);

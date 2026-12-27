@@ -25,7 +25,7 @@ const SMOOTH_SHARES: Readonly<Record<Strength, readonly [number, number]>> = {
 const NOISE_STEPS: Readonly<Record<Strength, number>> = { 1: 5, 2: 10, 3: 25 };
 /** A held „Nierówności” takes another pattern this often, so a brush held still keeps roughening
  *  differently: four patterns a second. An editor design value. */
-export const NOISE_REROLL_MS = 250;
+const NOISE_REROLL_MS = 250;
 
 /** What „Wygładź” moves the heights under the brush toward: their mean, which levels the ground, or
  *  the plane fitted through them, which keeps the place's general slope. */
@@ -55,7 +55,7 @@ interface HeightStroke {
  * brush of `radius`: the step times `1 - distance / (radius + 1)`, rounded down. The falloff is an
  * editor design value.
  */
-export function heightFalloff(step: number, distance: number, radius: number): number {
+function heightFalloff(step: number, distance: number, radius: number): number {
   return Math.floor((step * (radius + 1 - distance)) / (radius + 1));
 }
 

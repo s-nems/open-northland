@@ -1,8 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { MapConversionView, mapConversionViewPath } from '@open-northland/map-format';
-import type { Log } from '../catalog/thumbnails.js';
-import { errorMessage } from '../log.js';
+import { errorMessage, type Log } from '../log.js';
 import { isMissing } from '../store.js';
 import type { ArchiveConverter } from './worker-converter.js';
 

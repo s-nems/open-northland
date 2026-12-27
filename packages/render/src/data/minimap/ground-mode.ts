@@ -100,7 +100,7 @@ function grade(
     const y = (LUMA_R * r + LUMA_G * g + LUMA_B * b) >> LUMA_SHIFT;
     const base = lumaOut[y] ?? 0;
     const greenShare = (g * WATER_GREEN_SHARE) >> SHARE_SHIFT;
-    const lead = Math.min(WATER_BLUE_LEAD, Math.max(0, b - (r > greenShare ? r : greenShare)));
+    const lead = Math.min(WATER_BLUE_LEAD, Math.max(0, b - Math.max(r, greenShare)));
     const chroma = landChroma + waterChromaPerLead * lead;
     out[i] = base + chroma * (r - y);
     out[i + 1] = base + chroma * (g - y);

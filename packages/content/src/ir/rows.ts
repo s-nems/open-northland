@@ -13,6 +13,7 @@ import type {
   JobPlays,
   LandscapeAttachArea,
   LandscapeBlockArea,
+  NightLights,
   ParticleGfx,
   Provenance,
   SoundBank,
@@ -20,6 +21,7 @@ import type {
   TrianglePatternType,
   TribeKind,
   VehicleGraphics,
+  VehicleLantern,
 } from '@open-northland/data';
 
 /** One decoded `[bobseq]` sequence: a named frame range in its imagelib's bob pool. */
@@ -253,6 +255,8 @@ export interface ContentIr {
   readonly buildingSoldierFlagPoints?: readonly BuildingFlagPointRow[];
   readonly buildingHolyFirePoints?: readonly BuildingHolyFirePoint[];
   readonly buildingChimneyPoints?: readonly BuildingChimneyPoint[];
+  readonly nightLights?: readonly NightLights[];
+  readonly vehicleLanterns?: readonly VehicleLantern[];
   readonly gatheringPipeline?: readonly GatheringPipelineRow[];
   readonly landscapeGfx?: readonly LandscapeGfxRow[];
   /** The `[landscapetype]` logic table - `LandscapeGfxRow.logicType` joins onto it. */

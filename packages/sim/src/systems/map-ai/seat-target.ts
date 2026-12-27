@@ -1,5 +1,11 @@
 import { hexDistanceBetween, type MapAiTask } from '@open-northland/data';
-import { diplomacyStance, type MapAiTarget, type MapAiTaskRecord, Owner } from '../../components/index.js';
+import {
+  diplomacyStance,
+  isIndestructible,
+  type MapAiTarget,
+  type MapAiTaskRecord,
+  Owner,
+} from '../../components/index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { NO_COMPONENT, type TerrainGraph } from '../../nav/terrain/index.js';
 import { anchorNodeOf, walkableLandOf } from '../ai-shared/node-geometry.js';
@@ -12,9 +18,10 @@ type AttackPlayer = Extract<MapAiTask, { kind: 'attackPlayer' }>;
  * building or person of the target seat, else the target seat's building nearest the rally point, else
  * its person nearest it, the lower id on a tie. Only what stands on the rally point's land is a target,
  * so the band can walk to it; a seat across water is a `landing`'s to strike, and a rally point on no
- * walkable land limits nothing. A task whose condition does not hold, whose seat does not stand as an
- * enemy to the target seat, or whose target seat has nothing on that land holds none. A held target
- * costs one read a turn; a pick costs the target seat's buildings, or its people.
+ * walkable land limits nothing. An {@link isIndestructible} building is no target, held or not: the band
+ * would swing at it for the rest of the game. A task whose condition does not hold, whose seat does not
+ * stand as an enemy to the target seat, or whose target seat has nothing on that land holds none. A held
+ * target costs one read a turn; a pick costs the target seat's buildings, or its people.
  */
 export function aimAtSeats(
   world: World,
@@ -32,7 +39,7 @@ export function aimAtSeats(
     }
     const land = walkableLandOf(terrain, { hx: def.rallyX, hy: def.rallyY });
     const held = record.target;
-    const at = held === undefined ? null : standing(world, terrain, held.entity, def.player, land);
+    const at = held === undefined ? null : targetSpot(world, terrain, held.entity, def.player, land);
     if (held !== undefined && at !== null) {
       // A person walks on; a building's anchor never moves.
       if (held.hx !== at.hx || held.hy !== at.hy) record.target = { entity: held.entity, ...at };
@@ -53,15 +60,16 @@ function onLand(terrain: TerrainGraph, at: { hx: number; hy: number }, land: num
   return land === NO_COMPONENT || landOf(terrain, at.hx, at.hy) === land;
 }
 
-/** Where `e` stands while it is still `player`'s, on the map and on `land`, else null. */
-function standing(
+/** Where `e` stands while it is still `player`'s to lose, on the map and on `land`, else null. */
+function targetSpot(
   world: World,
   terrain: TerrainGraph,
   e: Entity,
   player: number,
   land: number,
 ): { hx: number; hy: number } | null {
-  if (!world.isAlive(e) || world.tryGet(e, Owner)?.player !== player) return null;
+  if (!world.isAlive(e) || world.tryGet(e, Owner)?.player !== player || isIndestructible(world, e))
+    return null;
   // A person aboard a vehicle stands nowhere.
   const at = anchorNodeOf(world, e);
   return at !== null && onLand(terrain, at, land) ? at : null;
@@ -79,8 +87,8 @@ function nearestTarget(
   );
 }
 
-/** The entity of `owned`, ascending by id, standing on `land` nearest the task's rally point; the first
- *  on a tie. */
+/** The {@link targetSpot} of `owned`, ascending by id, nearest the task's rally point; the first on a
+ *  tie. */
 function nearestOf(
   world: World,
   terrain: TerrainGraph,
@@ -92,8 +100,8 @@ function nearestOf(
   let bestDistance = Number.POSITIVE_INFINITY;
   for (let i = 0; i < owned.length; i++) {
     const e = owned[i] as Entity;
-    const at = anchorNodeOf(world, e);
-    if (at === null || !onLand(terrain, at, land)) continue;
+    const at = targetSpot(world, terrain, e, def.player, land);
+    if (at === null) continue;
     const distance = hexDistanceBetween(at.hx, at.hy, def.rallyX, def.rallyY);
     if (distance >= bestDistance) continue;
     best = { entity: e, ...at };

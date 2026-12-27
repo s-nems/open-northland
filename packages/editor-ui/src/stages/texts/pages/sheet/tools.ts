@@ -36,14 +36,14 @@ export function toolbarView(
     voice: !view.editable ? offs.absent : view.made ? null : offs.voiceConverted,
     move: !view.editable ? offs.absent : view.made ? offs.moveMade : null,
   };
-  const off = (why: string, note: string | null = null): ToolbarView => ({
+  const off = (why: string): ToolbarView => ({
     style: { value: null, off: why },
     title: false,
     refused: {},
     align: { value: null, off: why },
     colour: { value: 'ink', off: why },
     insert,
-    note,
+    note: null,
   });
   if (!view.editable) return off(offs.absent);
   const [first] = acted;

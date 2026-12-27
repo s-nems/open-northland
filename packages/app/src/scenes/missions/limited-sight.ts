@@ -1,14 +1,8 @@
 import { grassTerrain } from '@open-northland/content/catalog/buildings';
-import {
-  cellAnchorNode,
-  FOG_STATE,
-  type Simulation,
-  SUCCESSFUL_IF,
-  systems,
-  TICKS_PER_SECOND,
-} from '@open-northland/sim';
+import { FOG_STATE, type Simulation, SUCCESSFUL_IF, systems, TICKS_PER_SECOND } from '@open-northland/sim';
 import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import { ARMED, spawnSettlerDirect } from '@open-northland/world/game/sandbox/index';
+import { humanFogAt } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
 
 /**
@@ -40,13 +34,6 @@ function build(sim: Simulation): void {
   spawnSettlerDirect(sim, ARMED.shortSword, WATCHMAN_AT.x, WATCHMAN_AT.y, WATCHMAN_PLAYER);
   sim.enqueueSetup({ kind: 'setDiplomacy', from: HUMAN_PLAYER, to: WATCHMAN_PLAYER, state: 'neutral' });
   sim.enqueueSetup({ kind: 'setDiplomacy', from: WATCHMAN_PLAYER, to: HUMAN_PLAYER, state: 'neutral' });
-}
-
-/** The human seat's raw fog state at visual cell (x, y). */
-function humanFogAt(sim: Simulation, at: { readonly x: number; readonly y: number }): number | undefined {
-  const node = cellAnchorNode(at.x, at.y);
-  const cell = systems.cellOfNode(node.hx, node.hy);
-  return sim.fog?.stateAt(HUMAN_PLAYER, cell.cx, cell.cy);
 }
 
 export const limitedSightScene: SceneDefinition = {

@@ -283,8 +283,7 @@ function groundKindsOf(
 /** What a node offers a sowing of landscape objects: the ground group most of its corners lie on and what
  *  keeps a sown thing off it, or why it takes nothing. */
 type LandscapeSpot =
-  | { readonly ground: GroundName | null; readonly blocked: SkippedBy | null }
-  | ScatterRefusal;
+  { readonly ground: GroundName | null; readonly blocked: SkippedBy | null } | ScatterRefusal;
 
 const isRefusal = (spot: LandscapeSpot): spot is ScatterRefusal => 'reason' in spot;
 

@@ -78,7 +78,7 @@ export function openConvertedDialog(deps: ConvertedDialogDeps): void {
     scale: deps.scale,
     closed: deps.closed,
   });
-  const section = (title: string, lines: readonly string[], note?: string): HTMLElement[] => {
+  const section = (title: string, lines: readonly string[]): HTMLElement[] => {
     if (lines.length === 0) return [];
     const heading = element('h3', 'editor-mapfile__heading');
     write(heading, title);
@@ -88,7 +88,7 @@ export function openConvertedDialog(deps: ConvertedDialogDeps): void {
       write(item, text);
       list.append(item);
     }
-    return [heading, list, ...(note === undefined ? [] : [noteLine(note)])];
+    return [heading, list];
   };
   const parts: HTMLElement[] = [];
   const { refused } = note.map;

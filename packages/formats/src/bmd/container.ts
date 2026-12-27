@@ -22,7 +22,7 @@
  * copy. It is documented in `docs/formats/GRAPHICS.md` and pinned by synthetic round-trip tests.
  */
 
-import { ByteCursor, ByteWriter, viewOf } from '../byte-cursor.js';
+import { ByteCursor, viewOf } from '../byte-cursor.js';
 import { readCMemory, StorableId } from '../storable.js';
 
 const BMD_ID = StorableId.CBobManager; // 0x3F4
@@ -190,68 +190,4 @@ export function decodeBmd(bytes: Uint8Array): Bmd {
     packedLineData: Uint8Array.from(packedLineData),
     lineControl,
   };
-}
-
-/** Writes one CMemory storable: `[u32 id=0x3E9][u32 ver=0][u32 size][size bytes]`. */
-function writeCMemory(w: ByteWriter, body: Uint8Array): void {
-  w.u32(StorableId.CMemory);
-  w.u32(0); // CMemory's default storable version
-  w.u32(body.length);
-  w.bytes(body);
-}
-
-/**
- * Inverse of {@link decodeBmd}, faithful to the original's own save layout so a decode can be
- * round-tripped without committing copyrighted assets. When `bobCount === 0` no raw blocks are
- * written, matching the original, and the packed-line `used-bytes` header equals the array's length
- * (a freshly-saved file has no slack).
- */
-export function encodeBmd(bmd: Bmd): Uint8Array {
-  const w = new ByteWriter();
-
-  w.u32(BMD_ID);
-  w.u32(bmd.version);
-  w.u32(bmd.firstBobId);
-  w.u32(bmd.bobCount);
-  w.u32(bmd.packedLineData.length); // packedLineDataUsedBytes
-  w.u32(bmd.lineControl.length); // lineControlCount
-  w.u32(bmd.generatedNonEmptyLines);
-  w.u32(bmd.generatedEmptyLines);
-  w.u32(bmd.generatedPackedLines);
-
-  if (bmd.bobCount === 0) {
-    return w.result();
-  }
-
-  if (bmd.bobs.length !== bmd.bobCount) {
-    throw new Error(`bmd: bobs.length ${bmd.bobs.length} does not match bobCount ${bmd.bobCount}`);
-  }
-
-  // (1) bob-data block.
-  const bobMem = new Uint8Array(bmd.bobCount * BOB_RECORD_BYTES);
-  const bobView = new DataView(bobMem.buffer);
-  for (let i = 0; i < bmd.bobCount; i++) {
-    const base = i * BOB_RECORD_BYTES;
-    const bob = bmd.bobs[i] as BobRecord;
-    bobView.setInt32(base + 0, bob.type | 0, true);
-    bobView.setInt32(base + 4, bob.area.x | 0, true);
-    bobView.setInt32(base + 8, bob.area.y | 0, true);
-    bobView.setInt32(base + 12, bob.area.width | 0, true);
-    bobView.setInt32(base + 16, bob.area.height | 0, true);
-    bobView.setUint32(base + 20, bob.misc >>> 0, true);
-  }
-  writeCMemory(w, bobMem);
-
-  // (2) packed-line block (raw bytes).
-  writeCMemory(w, bmd.packedLineData);
-
-  // (3) line-control block (u32 array -> little-endian bytes).
-  const lineMem = new Uint8Array(bmd.lineControl.length * 4);
-  const lineView = new DataView(lineMem.buffer);
-  for (let i = 0; i < bmd.lineControl.length; i++) {
-    lineView.setUint32(i * 4, bmd.lineControl[i] as number, true);
-  }
-  writeCMemory(w, lineMem);
-
-  return w.result();
 }

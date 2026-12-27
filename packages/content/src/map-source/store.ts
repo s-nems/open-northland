@@ -154,7 +154,7 @@ export interface InstalledMapStore {
    *  each asset read when fetched. */
   fetchFor(record: InstalledMapRecord): ContentFetch;
   /** Where the picture the map's row names shows from: the author's, or an editor map's terrain
-   *  preview; null without one, or for a file `shownMapPicture` refuses. */
+   *  preview; null without one, for a file `shownMapPicture` refuses, or while it cannot be read. */
   pictureUrl(record: InstalledMapRecord): Promise<string | null>;
 }
 
@@ -634,17 +634,21 @@ export function createInstalledMapStore(
       if (id === undefined || picture === undefined) return Promise.resolve(null);
       const { type } = picture;
       const key = `${record.mapId}:${record.revision}`;
-      let url = pictures.get(key);
-      if (url === undefined) {
-        url = storage
-          .readFile(record.mapId, picture.suffix)
-          .then((bytes) =>
-            bytes === null || !shownMapPicture(type, bytes)
-              ? null
-              : URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type })),
-          );
-        pictures.set(key, url);
-      }
+      const known = pictures.get(key);
+      if (known !== undefined) return known;
+      const url = storage.readFile(record.mapId, picture.suffix).then(
+        (bytes) =>
+          bytes === null || !shownMapPicture(type, bytes)
+            ? null
+            : URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type })),
+        (error: unknown) => {
+          // Read again at the next ask, unless the map changed meanwhile.
+          if (pictures.get(key) === url) pictures.delete(key);
+          diag.warn('content', 'a map picture is unreadable', { mapId: record.mapId, error: String(error) });
+          return null;
+        },
+      );
+      pictures.set(key, url);
       return url;
     },
   };

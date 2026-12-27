@@ -27,17 +27,29 @@ export async function fetchJsonOrNull<T>(
 }
 
 /**
+ * `load`, run once for the page: every caller shares its first result. A null, which is absent content or
+ * a fetch that failed just then, is not kept, so the next caller asks again.
+ */
+export function onceServed<T>(load: () => Promise<T | null>): () => Promise<T | null> {
+  let kept: Promise<T | null> | null = null;
+  return () => {
+    kept ??= load().then((value) => {
+      if (value === null) kept = null;
+      return value;
+    });
+    return kept;
+  };
+}
+
+/**
  * Load a texture by its URL (a bundled asset's, or `contentUrl` of a content path) if the server has
  * it, else `undefined` so the caller degrades. Never rejects: `undefined` is the only failure signal
  * its callers read. Only a failed load pays for a HEAD probe, which tells expected absence (quiet)
  * from a broken file or transport (warned).
  */
-export async function loadTextureIfPresent(
-  url: string,
-  scaleMode: 'nearest' | 'linear' = 'nearest',
-): Promise<TextureSource | undefined> {
+export async function loadTextureIfPresent(url: string): Promise<TextureSource | undefined> {
   try {
-    return await loadAtlasSource(url, scaleMode);
+    return await loadAtlasSource(url, 'nearest');
   } catch (err) {
     if (!(await isServed(url))) return undefined;
     diag.warn('content', `net: optional texture ${url} failed to load; its caller falls back`, err);
@@ -91,8 +103,13 @@ export async function readImageData(image: Blob, options?: ImageBitmapOptions): 
 /**
  * The bytes of `response`'s body, or null once they pass `cap`: a declared length past it is refused
  * unread, and the read stops at the first chunk past it. A response without a body holds no bytes.
+ * `onChunk` hears every chunk that arrived.
  */
-export async function readBodyCapped(response: Response, cap: number): Promise<Uint8Array | null> {
+export async function readBodyCapped(
+  response: Response,
+  cap: number,
+  onChunk?: () => void,
+): Promise<Uint8Array | null> {
   if (Number(response.headers.get('content-length')) > cap) return null;
   if (response.body === null) return new Uint8Array(0);
   const reader = response.body.getReader();
@@ -102,6 +119,7 @@ export async function readBodyCapped(response: Response, cap: number): Promise<U
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
+      onChunk?.();
       total += value.byteLength;
       if (total > cap) return null;
       chunks.push(value);

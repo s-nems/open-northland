@@ -17,7 +17,7 @@ import {
   resolveSpriteBobId,
 } from '../../src/data/sprites/index.js';
 import type { DrawnGeometry } from '../../src/gpu/sprite-pool/index.js';
-import type { AtlasFrame, DrawItem, SceneTerrain, SpriteAtlas, SpriteBindings } from '../../src/index.js';
+import type { AtlasFrame, DrawItem, SpriteAtlas, SpriteBindings } from '../../src/index.js';
 
 /**
  * Shared snapshot fixtures for the render tests. A `WorldSnapshot` is plain data with no class
@@ -82,10 +82,6 @@ export function settlerItem(state?: SpriteState, fields: SettlerItemFields = {})
     ...(fields.engaged ? { engaged: true } : {}),
   });
 }
-
-/** The smallest flat grid with both row parities, so a spec can place an entity on an odd
- *  (half-shifted) row. */
-export const FLAT_3x2: SceneTerrain = { width: 3, height: 2, typeIds: [1, 1, 2, 2, 1, 1] };
 
 /** A snapshot entity at a fractional tile position; Fixed is a scaled integer, so fractions are exact. */
 export function entity(

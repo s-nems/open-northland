@@ -3,6 +3,7 @@ import { buildGroundPatternIndex } from '@open-northland/content/map/terrain';
 import { loadMapSources } from '@open-northland/content/map-source/index';
 import { type PictureColour, pictureLegend } from '@open-northland/editor/terrain';
 import { bcp47Tag, compareLabels, currentLocale, mapTextLanguage } from '@open-northland/i18n';
+import { keyboardBackToOpener } from '../controls/keyboard-back.js';
 import type { EditorMessages } from '../i18n/index.js';
 import { type GroundSwatch, loadGroundSwatches } from '../view/ground-swatches.js';
 import { groundRulesOf } from '../view/scene.js';
@@ -28,16 +29,6 @@ export interface StartDialogsDeps {
   /** The interface scale of the plane the dialogs open over. */
   readonly scale: () => number;
   readonly ir: ContentIr;
-}
-
-/** What gives the keyboard back to the control that opened a dialog, once the dialog closed and left it
- *  nowhere; a control under another open dialog cannot take it. */
-function keyboardBack(): () => void {
-  const opener = document.activeElement;
-  return () => {
-    const at = document.activeElement;
-    if ((at === null || at === document.body) && opener instanceof HTMLElement) opener.focus();
-  };
 }
 
 /** The dialogs of `deps`, each reading what it shows once, when it first opens. */
@@ -71,7 +62,7 @@ export function createStartDialogs(deps: StartDialogsDeps): StartDialogs {
           swatches: () => (pictureSwatches ??= swatchesOf(shown.map((row) => row.material))),
         },
         create,
-        closed: keyboardBack(),
+        closed: keyboardBackToOpener(),
       });
     },
     gameMaps(open) {
@@ -80,7 +71,7 @@ export function createStartDialogs(deps: StartDialogsDeps): StartDialogs {
         scale: deps.scale(),
         rows: start.rows(),
         open,
-        closed: keyboardBack(),
+        closed: keyboardBackToOpener(),
       });
     },
     rows() {

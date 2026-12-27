@@ -5,13 +5,13 @@ import { MapStorageFullError } from '@open-northland/content/map-source/installe
 import { createMapSourceRegistry } from '@open-northland/content/map-source/sources';
 import { createInstalledMapStore } from '@open-northland/content/map-source/store';
 import { IR_VERSION } from '@open-northland/data/ir-version';
-import { encodePcx } from '@open-northland/formats/pcx';
 import { DEFAULT_IMPORT_LIMITS } from '@open-northland/map-import';
 import { zipSync } from 'fflate';
 import { describe, expect, it, vi } from 'vitest';
 import { memoryInstalledStorage } from '../../../../content/test/support/catalog-maps.js';
 import { encodeC2m } from '../../../../formats/test/fixtures/c2m.js';
 import { rampPalette } from '../../../../formats/test/fixtures/palette.js';
+import { encodePcx } from '../../../../formats/test/fixtures/pcx.js';
 import { CONVERSION_VIEW, plaintextMap } from '../../../../map-import/test/support/maps.js';
 import { testOpus } from '../../../../map-import/test/support/opus.js';
 

@@ -15,7 +15,7 @@ import { linkGlyph } from './link-glyph.js';
 /** The tribute chips a card shows before it counts the rest, an editor design value. */
 const TRIBUTES_SHOWN = 3;
 
-export const FLOW_GLYPH = {
+const FLOW_GLYPH = {
   /* A ring closing on its own arrow. */
   loopOn: lineGlyph('<path d="M19 12a7 7 0 1 1-2-4.9M19 4v4h-4"/>'),
   /* The same ring struck through. */

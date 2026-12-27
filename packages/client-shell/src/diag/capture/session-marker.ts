@@ -22,7 +22,7 @@ const MARKER_PREFIX = 'open-northland.session.';
 const LOG_PREFIX = 'open-northland.session-log.';
 
 /** The entries of the log's tail a marker keeps: enough to show what led up to the end. */
-export const MARKER_LOG_ENTRIES = 200;
+const MARKER_LOG_ENTRIES = 200;
 /** A tail entry's message is cut to this, and its data dropped when it serializes longer, so the
  *  tail stays a few tens of kilobytes. */
 const TAIL_MESSAGE_CHARS = 500;

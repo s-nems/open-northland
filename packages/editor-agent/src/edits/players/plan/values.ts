@@ -23,8 +23,7 @@ export interface RefScope {
 }
 
 type Resolved =
-  | { readonly ok: true; readonly value: unknown }
-  | { readonly ok: false; readonly problem: Problem };
+  { readonly ok: true; readonly value: unknown } | { readonly ok: false; readonly problem: Problem };
 
 const heldText = (refs: ReadonlySet<string>): string =>
   refs.size === 0
@@ -135,8 +134,7 @@ function issueProblems(issues: readonly z.core.$ZodIssue[], raw: unknown, path: 
 }
 
 export type RowParse<Row> =
-  | { readonly ok: true; readonly row: Row }
-  | { readonly ok: false; readonly problems: readonly Problem[] };
+  { readonly ok: true; readonly row: Row } | { readonly ok: false; readonly problems: readonly Problem[] };
 
 export function parseCondition(row: unknown, path: JsonPath): RowParse<PlanCondition> {
   const parsed = AiCondition.safeParse(row);

@@ -59,7 +59,7 @@ export interface FormPane {
   toTop(): void;
 }
 
-export function createFormPane(deps: FormPaneDeps): FormPane {
+function createFormPane(deps: FormPaneDeps): FormPane {
   const pane = element('aside', 'editor-flow-pane');
   pane.hidden = true;
   setStyleVar(pane, '--editor-flow-pane', `${session.width}px`);

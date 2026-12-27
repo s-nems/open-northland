@@ -114,7 +114,7 @@ export function vikingBuildingByTypeId(typeId: number): VikingBuilding | undefin
   return BY_TYPE_ID.get(typeId);
 }
 
-export function vikingBuildingById(id: string): VikingBuilding | undefined {
+function vikingBuildingById(id: string): VikingBuilding | undefined {
   return BY_ID.get(id);
 }
 

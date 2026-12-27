@@ -27,6 +27,7 @@ const MISSING_SEAT = 5;
 const ORE_YIELD = 3;
 const GAME = 'northland';
 const AUTHOR = 'Jozenkow';
+const TRAITS = { style: 'coop', nation: 'viking', difficulty: 'hard', resources: 'high', year: 2024 };
 
 /** A defender the file adds: a named swordsman of the computer's, beyond orders and glowing as a hero. */
 const PERSON = {
@@ -49,6 +50,7 @@ function additions(over: Record<string, unknown> = {}) {
     game: GAME,
     author: AUTHOR,
     roomDefaults: { oreYield: ORE_YIELD },
+    traits: TRAITS,
     ...over,
   };
 }
@@ -78,13 +80,14 @@ describe('a map folder with opennorthland.json', () => {
     const mode = { of, title: { pol: NAME }, description: { pol: 'Opis' } };
 
     const { meta } = map.documents;
-    expect(meta.listing).toMatchObject({ mode, roomDefaults: { oreYield: ORE_YIELD } });
+    expect(meta.listing).toMatchObject({ mode, roomDefaults: { oreYield: ORE_YIELD }, traits: TRAITS });
     expect([meta.origin, meta.author]).toMatchObject([{ kind: 'original', game: GAME }, { name: AUTHOR }]);
     expect(map.index).toMatchObject({
       mode: { of, name: mode.title, detail: mode.description },
       game: GAME,
       author: AUTHOR,
       roomDefaults: { oreYield: ORE_YIELD },
+      traits: TRAITS,
     });
   });
 

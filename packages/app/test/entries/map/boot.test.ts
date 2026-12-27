@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   contentHalted: Symbol('content halted'),
   webgl: vi.fn(),
   hostWorld: vi.fn(),
+  worldRenderer: vi.fn(),
 }));
 vi.mock('@open-northland/render', async (original) => ({
   ...(await original<typeof import('@open-northland/render')>()),
@@ -43,7 +44,7 @@ vi.mock('@open-northland/client-shell/settings/store', async (original) => {
 });
 vi.mock('@open-northland/content/ir/load', () => ({ loadIr: mocks.ir }));
 /** A world sheet that grows no art. */
-const GROWING = { sheet: {}, grow: async () => {}, growLooks: async () => false };
+const GROWING = { sheet: {}, grow: async () => {}, growLooks: async () => {} };
 vi.mock('@open-northland/content/sprite-sheet/index', () => ({ resolveGrowingSpriteSheet: mocks.sprites }));
 vi.mock('@open-northland/content/map/terrain', async (original) => ({
   ...(await original<typeof import('@open-northland/content/map/terrain')>()),
@@ -52,9 +53,7 @@ vi.mock('@open-northland/content/map/terrain', async (original) => ({
 vi.mock('@open-northland/world-view/runtime/world/bootstrap', () => ({
   CONTENT_HALTED: mocks.contentHalted,
   loadLocalizedRealContentOrHalt: mocks.realContent,
-  createWorldRenderer: () => {
-    throw new Error('the early exits never reach the renderer');
-  },
+  createWorldRenderer: mocks.worldRenderer,
 }));
 vi.mock('@open-northland/world-view/runtime/world/halt', async (original) => ({
   ...(await original<typeof import('@open-northland/world-view/runtime/world/halt')>()),
@@ -77,7 +76,8 @@ vi.mock('@open-northland/platform/browser-support', async (original) => ({
   webglAvailable: mocks.webgl,
 }));
 
-import { setActiveLocale } from '@open-northland/i18n';
+import { installNavigationGuard } from '@open-northland/client-shell/page/navigation-guard';
+import { messages, setActiveLocale } from '@open-northland/i18n';
 import {
   MAP_DOCUMENT_SUFFIXES,
   MAP_FORMAT_VERSION,
@@ -244,6 +244,26 @@ describe('assembleMapWorld with the world hosted during the art load', () => {
     expect(mocks.appDestroy).toHaveBeenCalledTimes(4);
   });
 
+  it('says so when the map files are lost on the way, and a reload plays the staged session after all', async () => {
+    const steps: string[] = [];
+    const uninstall = installNavigationGuard(() => steps.push('reload'));
+    const lost: ServedMap = { ...SERVED, fetch: () => Promise.reject(new TypeError('Failed to fetch')) };
+    const restage = async (): Promise<void> => void steps.push('restage');
+    try {
+      expect(await assemble({ ...plan(mocks.hostWorld), mapId: MAP_ID, served: lost, restage })).toBeNull();
+      const notice = document.querySelector('[role="alert"]');
+      const { net, updateNotice, hud } = messages();
+      expect(notice?.textContent).toContain(net.startFailedTitle);
+      const buttons = [...(notice?.querySelectorAll('button') ?? [])];
+      expect(buttons.map((button) => button.textContent)).toEqual([updateNotice.reload, hud.returnToMenu]);
+      buttons[0]?.click();
+      await vi.waitFor(() => expect(steps).toEqual(['restage', 'reload']));
+    } finally {
+      uninstall();
+      document.body.replaceChildren();
+    }
+  });
+
   it('offers the editor on a refused map of the editor, and not on one of a newer format', async () => {
     mocks.ir.mockResolvedValue({});
     mocks.source.mockReturnValue({ editor: true, entry: { players: [] } });
@@ -282,5 +302,21 @@ describe('assembleMapWorld with the world hosted during the art load', () => {
     await expect(assembled).rejects.toThrow('atlas unreadable');
     expect(mocks.haltOnFailedRestore).not.toHaveBeenCalled();
     expect(mocks.haltOnMissingContent).not.toHaveBeenCalled();
+  });
+
+  it('frees the renderer with its app when the boot fails after it stands', async () => {
+    const freed: string[] = [];
+    mocks.appDestroy.mockImplementation(() => freed.push('app'));
+    mocks.sprites.mockResolvedValue(GROWING);
+    mocks.worldRenderer.mockResolvedValue({
+      setTerrain: () => {
+        throw new Error('no room for the ground');
+      },
+      dispose: () => freed.push('renderer'),
+    });
+    const host = { snapshot: () => ({ tick: 0, entities: [] }) };
+    const hosted = { ...HOSTED, host } as unknown as HostedMapWorld;
+    await expect(assemble(plan(async () => hosted, false))).rejects.toThrow('no room for the ground');
+    expect(freed).toEqual(['renderer', 'app']);
   });
 });

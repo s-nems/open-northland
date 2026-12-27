@@ -25,9 +25,9 @@ import { BufferImageSource, type Container, Sprite, Texture } from 'pixi.js';
 export const OBJECT_REBAKE_INTERVAL_MS = 4000;
 /** The widest bake in raster widths per display px; a map shown wider upscales it. Measured on
  *  magiczny_las at DPR 2: the capped 2640x1172 bake takes about 930 ms on the worker. */
-export const MAX_BAKE_ZOOM = 2;
+const MAX_BAKE_ZOOM = 2;
 /** Wall ms a new bake size must hold before it bakes, so a wheel-zoom burst asks for one bake. */
-export const BAKE_SIZE_SETTLE_MS = 250;
+const BAKE_SIZE_SETTLE_MS = 250;
 
 export interface MinimapSurfaceDeps {
   readonly container: Container;

@@ -7,6 +7,7 @@ import {
   MAX_VERSION_LABEL_CHARS,
   type MapListedVersion,
   MapMusic,
+  MapTraits,
   OriginalGame,
   RoomDefaults,
   SubMapId,
@@ -101,6 +102,8 @@ const Listing = z.strictObject({
     .strictObject({ of: MapId.optional(), title: Title, description: Description.optional() })
     .optional(),
   roomDefaults: RoomDefaults.optional(),
+  /** What the map lists label the map with and filter by. */
+  traits: MapTraits.optional(),
 });
 
 /** The fields a converter cannot know, so a converted original has none of them and every other

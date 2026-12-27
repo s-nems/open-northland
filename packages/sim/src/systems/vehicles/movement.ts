@@ -2,6 +2,7 @@ import { hexDistanceBetween, type VehicleType } from '@open-northland/data';
 import type { AiOrderOrigin } from '../../components/ai/order.js';
 import {
   Chat,
+  isIndestructible,
   NODE_PROGRESS_FULL,
   Owner,
   Position,
@@ -9,6 +10,7 @@ import {
   supersedeVehicleOrders,
   unseatPassenger,
   Vehicle,
+  type VehicleAttackTarget,
   VehicleDrive,
   VehicleMarchRoute,
   VehicleRoute,
@@ -55,7 +57,7 @@ import {
 } from '../readviews/vehicles.js';
 import { atomicHoldsSettler } from '../settlers/atomics/busy.js';
 import { stationaryOwnedSettlers } from '../settlers/planner/spacing.js';
-import { endChat } from '../social/index.js';
+import { endChat } from '../social/gossip/drive.js';
 import type { NodeBuckets } from '../spatial/nodes.js';
 import { leaveCarrier } from './boarding.js';
 import { pinnedTraderAshore, turnToVehicle } from './crew.js';
@@ -1044,11 +1046,17 @@ export function moveVehicle(
   return true;
 }
 
-/** Whether `e` is shooting at a unit, house or vehicle: it holds one as its target and plays its attack
- *  clip. A battered map point never falls, so it is no fight to wait for. */
+/** Whether `e` is shooting at a unit, house or vehicle that can fall: it holds one as its target and plays
+ *  its attack clip. */
 function shootsAtUnitOrHouse(world: World, e: Entity): boolean {
-  const state = world.get(e, Vehicle);
-  return state.attack?.target.kind === 'entity' && state.attackClipStart !== null;
+  const { attack, attackClipStart } = world.get(e, Vehicle);
+  return attack !== null && attackClipStart !== null && !neverFalls(world, attack.target);
+}
+
+/** Whether an ordered attack on `target` goes on until another order: a battered map point never falls, nor
+ *  a house a script made indestructible. No other order waits for such a fight. */
+export function neverFalls(world: World, target: VehicleAttackTarget): boolean {
+  return target.kind === 'ground' || isIndestructible(world, target.entity);
 }
 
 /**

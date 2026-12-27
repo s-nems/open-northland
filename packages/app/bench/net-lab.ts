@@ -21,6 +21,7 @@ import {
  * the save `--save` starts a room from. `scripts/bench/net-lab.mjs` bundles it from source and
  * hard-fails without generated content.
  */
+
 /** The exit status of a run refused for its arguments, apart from a run that measured a mismatch. */
 const USAGE_EXIT_CODE = 2;
 

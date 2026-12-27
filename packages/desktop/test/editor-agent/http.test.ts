@@ -26,8 +26,6 @@ interface Sent {
 }
 
 const servers: McpHttpServer[] = [];
-/** Long enough for a request to reach its handler. */
-const ARRIVAL_MS = 50;
 /** A request timeout short enough for a test to outlast. */
 const SHORT_REQUEST_MS = 200;
 
@@ -159,8 +157,8 @@ describe('the editor agent HTTP server', () => {
     const held = await Promise.all(Array.from({ length: limits.connections }, () => opened(server.port)));
     await expect(send(server.port, { body: '{}' })).rejects.toThrow();
     for (const socket of held) socket.destroy();
-    await new Promise((resolve) => setTimeout(resolve, ARRIVAL_MS));
-    expect((await send(server.port, { body: '{}' })).status).toBe(202);
+    // Refused until the server has heard the held connections close.
+    await vi.waitFor(async () => expect((await send(server.port, { body: '{}' })).status).toBe(202));
 
     const stalled = await opened(server.port);
     stalled.write(`POST ${MCP_PATH} HTTP/1.1\r\nHost: ${LOOPBACK_ADDRESS}:${server.port}\r\n`);
@@ -269,7 +267,9 @@ describe('the editor agent HTTP server', () => {
     const held = new Promise<void>((resolve) => {
       release = resolve;
     });
+    let arrived = false;
     const slow = await listenMcp(async () => {
+      arrived = true;
       await held;
       return { status: 200, body: { done: true } };
     }, [0]);
@@ -277,7 +277,7 @@ describe('the editor agent HTTP server', () => {
       PortsTakenError,
     );
     const reply = send(slow.port, { body: '{}' });
-    await new Promise((resolve) => setTimeout(resolve, ARRIVAL_MS));
+    await vi.waitFor(() => expect(arrived).toBe(true));
     const closed = slow.close();
     release();
     expect((await reply).body).toBe('{"done":true}');

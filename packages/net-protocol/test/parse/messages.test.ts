@@ -134,6 +134,14 @@ const CLIENT_MESSAGES: readonly ClientMessage[] = [
     kind: 'setSettings',
     settings: { name: settings.name, seed: settings.seed, rules: settings.rules, speed: settings.speed },
   },
+  {
+    kind: 'setMap',
+    settings: { ...settings, world: { kind: 'map', mapId: 'other' } },
+    seats: [
+      { player: 0, mode: 'computer', claimable: true, offers: ['computer', 'idle'], color: 0 },
+      { player: 2, mode: 'idle', claimable: true, offers: ['idle', 'computer'], color: 2 },
+    ],
+  },
   { kind: 'start' },
   { kind: 'loaded', tick: 1, world: 0 },
   { kind: 'loaded', tick: 300, world: 240 },
@@ -1052,6 +1060,40 @@ describe('catalogue map announcements', () => {
     expect(() =>
       parseClientMessage({ kind: 'setSettings', settings: { ...settings, world: undefined, catalogMap } }),
     ).toThrow(/immutable/);
+  });
+
+  it('carries the creation fields through a map replacement', () => {
+    const seats = [{ player: 0, mode: 'computer', claimable: true, offers: ['computer', 'idle'], color: 0 }];
+    const message = {
+      kind: 'setMap',
+      settings: {
+        ...settings,
+        mapOrigin: 'catalog',
+        catalogMap,
+        mapVersion: { label: '1.0', changed: false },
+      },
+      seats,
+    };
+    expect(parseClientMessage(wire(message))).toEqual(message);
+    expect(() =>
+      parseClientMessage(
+        wire({
+          ...message,
+          settings: { ...message.settings, catalogMap: { ...catalogMap, mapId: 'other' } },
+        }),
+      ),
+    ).toThrow(/does not name the room's map/);
+    expect(() =>
+      parseClientMessage(
+        wire({
+          ...message,
+          seats: [
+            { player: 3, mode: 'idle', claimable: true, offers: ['idle'], color: 3 },
+            { player: 0, mode: 'idle', claimable: true, offers: ['idle'], color: 0 },
+          ],
+        }),
+      ),
+    ).toThrow(/ascending order/);
   });
 });
 

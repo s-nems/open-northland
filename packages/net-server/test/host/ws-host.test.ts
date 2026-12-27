@@ -8,8 +8,8 @@ import {
   type RoomSettings,
 } from '@open-northland/net-protocol';
 import { HEALTH_PATH, type RelayHost, startRelayHost } from '@open-northland/net-server';
-import { type Command, playerCommand } from '@open-northland/sim';
-import { afterEach, describe, expect, it } from 'vitest';
+import { playerCommand } from '@open-northland/sim';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HeadlessClient } from '../support/headless-client.js';
 import { buildTestWorld, restoreTestWorld } from '../support/test-world.js';
 
@@ -28,25 +28,35 @@ const SETTINGS: RoomSettings = {
   // The fastest clock: the run is paced by wall time over real sockets.
   speed: MAX_SPEED,
 };
+/** The least the session runs, past the bursts of orders its players give at one tick. */
 const RUN_TICKS = 24;
+const BURST_TICK = 8;
+/** The values one player's burst of orders sets, above any the run's other orders set. */
+const BURST_VALUE = 100_000;
+const BURST = Array.from({ length: 10 }, (_, order) => BURST_VALUE + order);
+/** The address the clients name: a host on every interface may share its port with another process's
+ *  loopback server, which would answer them. */
+const LOOPBACK = '127.0.0.1';
 /** RFC 6455 normal closure, which a browser may close with and give a reason. */
 const NORMAL_CLOSURE = 1000;
 const CLIENTS = 2;
 const POLL_MS = 10;
-const STEP_TIMEOUT_MS = 5000;
-const SESSION_TIMEOUT_MS = 30_000;
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
+const until = (condition: () => boolean, what: string): Promise<void> =>
+  vi.waitFor(
+    () => {
+      if (!condition()) throw new Error(`still waiting for ${what}`);
+    },
+    { interval: POLL_MS },
+  );
 
-async function until(condition: () => boolean, what: string): Promise<void> {
-  const deadline = performance.now() + STEP_TIMEOUT_MS;
-  while (!condition()) {
-    if (performance.now() > deadline) throw new Error(`timed out waiting for ${what}`);
-    await sleep(POLL_MS);
-  }
-}
+/** The burst `client` applied from `seat`. */
+const burstOf = (client: HeadlessClient, seat: number): number[] =>
+  (client.sim?.commands.log ?? []).flatMap(({ command }) =>
+    command.kind === 'setAssistantCounter' && command.player === seat && command.value >= BURST_VALUE
+      ? [command.value]
+      : [],
+  );
 
 interface Target {
   readonly url: string;
@@ -55,8 +65,8 @@ interface Target {
 
 async function target(): Promise<Target> {
   if (REMOTE_URL !== undefined) return { url: REMOTE_URL, host: null };
-  const host = await startRelayHost({ port: 0 });
-  return { url: `ws://127.0.0.1:${host.port}`, host };
+  const host = await startRelayHost({ port: 0, host: LOOPBACK });
+  return { url: `ws://${LOOPBACK}:${host.port}`, host };
 }
 
 /** The health endpoint beside the WebSocket: the same origin over plain HTTP. */
@@ -91,133 +101,99 @@ describe('websocket host', () => {
     host = null;
   });
 
-  it(
-    'plays a session between clients over real sockets',
-    async () => {
-      const count = CLIENTS;
-      const relay = await target();
-      host = relay.host;
-      const connections: Awaited<ReturnType<typeof connect>>[] = [];
-      try {
-        for (let i = 0; i < count; i++) connections.push(await connect(relay.url, `Player${i}`));
-        const clients = connections.map(({ client }) => client);
-        const creator = clients[0];
-        if (creator === undefined) throw new Error('missing creator');
-        for (const client of clients) client.hello();
-        await until(() => clients.every((client) => client.welcomed), 'welcome');
-        creator.createRoom(
-          SETTINGS,
-          clients.map((_, player) => ({
-            player,
-            mode: 'idle',
-            claimable: true,
-            offers: ['idle', 'computer'],
-            color: player,
-          })),
-        );
-        await until(() => creator.room !== null, 'the room');
-        const roomId = creator.room?.id ?? '';
-        for (const client of clients.slice(1)) client.joinRoom(roomId);
-        await until(() => creator.room?.members.length === count, 'the joins');
-        for (const [player, client] of clients.entries()) client.claimSeat(player);
-        await until(() => creator.room?.seats.every((seat) => seat.nick !== null) === true, 'the seats');
-        // Compatibility arrives independently on each connection; readiness waits for every report.
-        await until(
-          () => creator.room?.members.every((member) => member.compatibility !== null) === true,
-          'compatibility',
-        );
-        for (const client of clients) client.setReady(true);
-        await until(() => creator.room?.seats.every((seat) => seat.ready) === true, 'readiness');
-        creator.start();
-        await until(() => clients.every((client) => client.session !== null), 'the start');
-        await Promise.all(clients.map((client) => client.settled()));
-        await until(() => clients.every((client) => client.clockNotices.length > 0), 'the clock');
+  it('plays a session between clients over real sockets', async () => {
+    const count = CLIENTS;
+    const relay = await target();
+    host = relay.host;
+    const connections: Awaited<ReturnType<typeof connect>>[] = [];
+    try {
+      for (let i = 0; i < count; i++) connections.push(await connect(relay.url, `Player${i}`));
+      const clients = connections.map(({ client }) => client);
+      const creator = clients[0];
+      if (creator === undefined) throw new Error('missing creator');
+      for (const client of clients) client.hello();
+      await until(() => clients.every((client) => client.welcomed), 'welcome');
+      creator.createRoom(
+        SETTINGS,
+        clients.map((_, player) => ({
+          player,
+          mode: 'idle',
+          claimable: true,
+          offers: ['idle', 'computer'],
+          color: player,
+        })),
+      );
+      await until(() => creator.room !== null, 'the room');
+      const roomId = creator.room?.id ?? '';
+      for (const client of clients.slice(1)) client.joinRoom(roomId);
+      await until(() => creator.room?.members.length === count, 'the joins');
+      for (const [player, client] of clients.entries()) client.claimSeat(player);
+      await until(() => creator.room?.seats.every((seat) => seat.nick !== null) === true, 'the seats');
+      // Compatibility arrives independently on each connection; readiness waits for every report.
+      await until(
+        () => creator.room?.members.every((member) => member.compatibility !== null) === true,
+        'compatibility',
+      );
+      for (const client of clients) client.setReady(true);
+      await until(() => creator.room?.seats.every((seat) => seat.ready) === true, 'readiness');
+      creator.start();
+      await until(() => clients.every((client) => client.session !== null), 'the start');
+      await Promise.all(clients.map((client) => client.settled()));
+      await until(() => clients.every((client) => client.clockNotices.length > 0), 'the clock');
 
-        const captures = new Map<
-          HeadlessClient,
-          { hash: string; orders: readonly (readonly [number, number, Command])[] }
-        >();
-        let last = performance.now();
-        const deadline = last + SESSION_TIMEOUT_MS;
-        while (captures.size < clients.length) {
-          await sleep(POLL_MS);
+      const setCounter = (client: HeadlessClient, player: number, value: number): void => {
+        client.submit(
+          playerCommand(player, {
+            kind: 'setAssistantCounter',
+            player,
+            counter: 'extraMen',
+            value,
+            infinite: false,
+          }),
+        );
+      };
+      const hashes = clients.map(() => new Map<number, string>());
+      let last = performance.now();
+      // To the last burst order, not a tick: the link's lag decides at which tick an order applies.
+      await vi.waitFor(
+        () => {
           const now = performance.now();
-          if (now > deadline) throw new Error('clients did not finish the socket session');
           const elapsed = now - last;
           last = now;
-          for (const client of clients) {
-            if (captures.has(client)) continue;
+          for (const [index, client] of clients.entries()) {
             client.advance(elapsed, () => {
               const sim = client.sim;
-              if (sim === null) return;
               const seat = client.session?.localSeat;
-              if (typeof seat === 'number' && sim.tick === 8) {
-                for (let order = 0; order < 10; order++) {
-                  client.submit(
-                    playerCommand(seat, {
-                      kind: 'setAssistantCounter',
-                      player: seat,
-                      counter: 'extraMen',
-                      value: 100_000 + order,
-                      infinite: false,
-                    }),
-                  );
-                }
-              }
-              if (typeof seat === 'number' && sim.tick % count === seat) {
-                client.submit(
-                  playerCommand(seat, {
-                    kind: 'setAssistantCounter',
-                    player: seat,
-                    counter: 'extraMen',
-                    value: sim.tick,
-                    infinite: false,
-                  }),
-                );
-              }
-              if (sim.tick === RUN_TICKS)
-                captures.set(client, {
-                  hash: sim.hashState(),
-                  orders: sim.commands.log.map((entry) => [entry.applyTick, entry.sequence, entry.command]),
-                });
+              if (sim === null || typeof seat !== 'number') return;
+              hashes[index]?.set(sim.tick, sim.hashState());
+              if (sim.tick === BURST_TICK) for (const value of BURST) setCounter(client, seat, value);
+              if (sim.tick % count === seat) setCounter(client, seat, sim.tick);
             });
           }
-        }
-        const reference = captures.get(creator);
-        expect(reference).toBeDefined();
-        expect(creator.sim?.commands.log.length).toBeGreaterThan(0);
-        for (const client of clients) {
-          expect(captures.get(client), client.nick).toEqual(reference);
-          expect(client.errors, client.nick).toEqual([]);
-          expect(client.rejections, client.nick).toEqual([]);
-          expect(client.desyncs, client.nick).toEqual([]);
-          for (let seat = 0; seat < count; seat++) {
-            expect(
-              captures
-                .get(client)
-                ?.orders.flatMap(([, , command]) =>
-                  command.kind === 'setAssistantCounter' &&
-                  command.player === seat &&
-                  command.value >= 100_000
-                    ? [command.value]
-                    : [],
-                ),
-              `${client.nick}: burst from seat ${seat}`,
-            ).toEqual(Array.from({ length: 10 }, (_, order) => 100_000 + order));
+          for (const client of clients) {
+            expect(client.tick, client.nick).toBeGreaterThanOrEqual(RUN_TICKS);
+            for (let seat = 0; seat < count; seat++)
+              expect(burstOf(client, seat), `${client.nick}: burst from seat ${seat}`).toEqual(BURST);
           }
-        }
-        const orderedSeats = new Set(
-          creator.sim?.commands.log.flatMap(({ command }) =>
-            command.kind === 'setAssistantCounter' ? [command.player] : [],
-          ),
-        );
-        expect(orderedSeats.size).toBe(count);
-      } finally {
-        for (const { socket } of connections) socket.close();
+        },
+        { interval: POLL_MS },
+      );
+      const sharedTick = Math.min(...clients.map((client) => client.tick ?? 0));
+      const played = (client: HeadlessClient) =>
+        client.sim?.commands.log
+          .filter(({ applyTick }) => applyTick <= sharedTick)
+          .map(({ applyTick, sequence, command }) => [applyTick, sequence, command]);
+      for (const [index, client] of clients.entries()) {
+        expect(hashes[index]?.get(sharedTick), client.nick).toBe(hashes[0]?.get(sharedTick));
+        expect(played(client), client.nick).toEqual(played(creator));
+        expect(client.errors, client.nick).toEqual([]);
+        expect(client.rejections, client.nick).toEqual([]);
+        expect(client.desyncs, client.nick).toEqual([]);
       }
-    },
-    SESSION_TIMEOUT_MS,
-  );
+    } finally {
+      for (const { socket } of connections) socket.close();
+    }
+  });
 
   it('closes a connection that speaks before hello', async () => {
     const relay = await target();
@@ -236,11 +212,12 @@ describe('websocket host', () => {
       const disconnects: Record<string, unknown>[] = [];
       host = await startRelayHost({
         port: 0,
+        host: LOOPBACK,
         log: (event, fields = {}) => {
           if (event === 'disconnect') disconnects.push(fields);
         },
       });
-      const { client, socket } = await connect(`ws://127.0.0.1:${host.port}`, 'Ewa');
+      const { client, socket } = await connect(`ws://${LOOPBACK}:${host.port}`, 'Ewa');
       const welcomed = new Promise((resolve) => socket.addEventListener('message', resolve, { once: true }));
       client.hello();
       await welcomed;
@@ -253,8 +230,8 @@ describe('websocket host', () => {
   );
 
   it.skipIf(REMOTE_URL !== undefined)('tells its clients it restarts when it shuts down', async () => {
-    const local = await startRelayHost({ port: 0 });
-    const { socket } = await connect(`ws://127.0.0.1:${local.port}`, 'Dorota');
+    const local = await startRelayHost({ port: 0, host: LOOPBACK });
+    const { socket } = await connect(`ws://${LOOPBACK}:${local.port}`, 'Dorota');
     const closed = new Promise<CloseEvent>((resolve) => socket.addEventListener('close', resolve));
     await local.close();
     const event = await closed;
@@ -267,7 +244,7 @@ describe('websocket host', () => {
     host = relay.host;
     const port = new URL(relay.url).port;
     const answer = await new Promise<string>((resolve, reject) => {
-      const socket = connectTcp(Number(port), '127.0.0.1', () => {
+      const socket = connectTcp(Number(port), LOOPBACK, () => {
         socket.write('GET http://a:99999/ HTTP/1.1\r\nHost: relay\r\nConnection: close\r\n\r\n');
       });
       let text = '';

@@ -23,7 +23,7 @@ export const WARM_LABEL_BACK = 0x3a2c10;
 export const LABEL_PAD_X_PX = 6;
 export const LABEL_PAD_Y_PX = 3;
 export const LABEL_GAP_PX = 16;
-export const LABEL_BACK_ALPHA = 0.94;
+const LABEL_BACK_ALPHA = 0.94;
 const PLATE_EDGE_PX = 1;
 
 /** Where a plate's words stand in its container, and their size. */

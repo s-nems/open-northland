@@ -10,7 +10,7 @@ import {
 import { oneWayStops, stopBadge, TRANSFER_ICON_PX } from '../trade-window/route.js';
 
 /** "A → B · up to 10 · keep 2", or "A ⇄ B" for a balanced good. */
-export function transferSummary(transfer: TradeTransferModel): string {
+function transferSummary(transfer: TradeTransferModel): string {
   const copy = messages().hud.settlerPanel;
   const stops = oneWayStops(transfer.direction);
   if (stops === null) {
@@ -27,7 +27,7 @@ export function transferSummary(transfer: TradeTransferModel): string {
 }
 
 /** The same transfer in words, for the line's tooltip. */
-export function transferTooltip(transfer: TradeTransferModel): string {
+function transferTooltip(transfer: TradeTransferModel): string {
   const copy = messages().hud.settlerPanel;
   const stops = oneWayStops(transfer.direction);
   if (stops === null) {

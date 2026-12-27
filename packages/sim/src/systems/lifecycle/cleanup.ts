@@ -13,13 +13,15 @@ import {
 } from '../../components/index.js';
 import { eventAt } from '../../core/events.js';
 import type { ChangeFeed, Entity, World } from '../../ecs/world.js';
-import { unbindWorkersOf } from '../command/placement.js';
 import type { System, SystemContext } from '../context.js';
+import { releaseFieldsOf } from '../economy/fields.js';
 import { razedStockOf, scatterSpilledStock, spilledStockOf } from '../economy/goods-spill.js';
+import { unbindWorkersOf } from '../economy/jobs/index.js';
 import { evictResidentsOf } from '../family/households.js';
 import { retryFailedRoutes } from '../landscape/routes.js';
 import { dropRallyPoint } from '../orders/rally-point.js';
 import { releaseWallBreaches } from '../palisades/breach.js';
+import { replacePalisadeWithFoundation } from '../palisades/foundation.js';
 import { removePalisade } from '../palisades/index.js';
 import { razeSalvageOf } from '../stores/index.js';
 import { removeVehicle } from '../vehicles/remove.js';
@@ -58,8 +60,9 @@ export const cleanupSystem: System = (world, ctx) => {
         recordBuildingRazed(world, ownerOf(world, e), world.get(e, Building).buildingType, razer);
       }
       razeBuilding(world, ctx, e);
-    } else if (world.has(e, Palisade)) razePalisade(world, ctx, e);
-    else if (world.has(e, Vehicle)) removeVehicle(world, ctx, e, 'destroyed');
+    } else if (world.has(e, Palisade)) {
+      if (!replacePalisadeWithFoundation(world, ctx, e)) razePalisade(world, ctx, e);
+    } else if (world.has(e, Vehicle)) removeVehicle(world, ctx, e, 'destroyed');
     else reap(world, ctx, e);
   }
   const watch = watches.get(world);
@@ -140,13 +143,14 @@ export function razeBuilding(world: World, ctx: SystemContext, e: Entity): void 
   holdRuinSpill(world, ctx, spill);
 }
 
-/** Destroy a building and release every settler bound to it: its workers and the families living in it.
+/** Destroy a building and release what is bound to it: its workers, the families living in it and its fields.
  *  The razing path layers the event and the spilled stock on top of this. */
 export function removeBuildingSilently(world: World, ctx: SystemContext, e: Entity): void {
   releaseWallBreaches(world, ctx, e);
   dropRallyPoint(world, e);
   unbindWorkersOf(world, ctx, e);
   evictResidentsOf(world, e);
+  releaseFieldsOf(world, e);
   world.destroy(e);
   if (ctx.terrain !== undefined) retryFailedRoutes(world, ctx.terrain);
 }

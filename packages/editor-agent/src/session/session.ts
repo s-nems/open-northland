@@ -73,7 +73,7 @@ export interface AgentSession {
 
 /** The most undo steps of its own the layer remembers to tell an undo of. An agent design value: the
  *  player undoes the newest steps. */
-export const MAX_REMEMBERED_STEPS = 16;
+const MAX_REMEMBERED_STEPS = 16;
 
 /** A scope's rules, things, units, texts and pages by id as the layer saw them, and its folders' order. A
  *  folder object changes with every rule in it, so a folder is held by its label. */

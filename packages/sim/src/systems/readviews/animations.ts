@@ -1,7 +1,7 @@
 import { type AtomicAnimation, type ContentSet, inheritedAtomicBinding } from '@open-northland/data';
 import type { SettlerIdentity } from '../../components/index.js';
+import { CIVILIST_JOB } from '../../core/content-index/jobs.js';
 import { contentIndex } from '../../core/content-index.js';
-import { CIVILIST_JOB } from '../lifecycle/ageclass.js';
 import { playedIdentity } from './people/played-identity.js';
 
 /**

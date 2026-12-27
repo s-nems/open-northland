@@ -23,7 +23,7 @@ import { createRulesPage, decorateRulesEntry } from './rules.js';
 export type SystemMenuPage = 'save' | 'load';
 /** The menu's tip chip stands over its modal backdrop. */
 const SYSTEM_TIP_Z_INDEX = 2001;
-/** The line under „Wróć do edytora” that says the match's progress is not kept. */
+/** The line under the return to the editor that says the match's progress is not kept. */
 const EDITOR_HINT_ID = 'on-system-menu-editor-hint';
 export interface SystemMenu {
   toggle(): void;

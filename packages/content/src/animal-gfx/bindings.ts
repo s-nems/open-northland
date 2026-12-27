@@ -43,7 +43,7 @@ function animalGfxAtomicRow(
  * sequence is a clean ×8 strip. The wolves/lions author a second, faster `..._running` row;
  * the ordinary gait is the first valid row and the faster row is bound separately.
  */
-export function animalWalkSeqName(
+function animalWalkSeqName(
   ir: ContentIr | null,
   tribe: number,
   seqByName: ReadonlyMap<string, BobSeqRow>,

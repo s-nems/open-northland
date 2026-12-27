@@ -5,7 +5,8 @@ import { standsAtPost, towerPostFor } from '../../conflict/tower-post.js';
 import type { SystemContext } from '../../context.js';
 import { atomicDuration } from '../../readviews/animations.js';
 import { SLEEP_ATOMIC_ID, startAtomic, startMeal } from '../atomics/start.js';
-import { enterBuilding, stepOut, takePost } from '../indoors.js';
+import { enterBuilding } from '../enter-building.js';
+import { stepOut, takePost } from '../indoors.js';
 import { interactionCell, storedFoodGood } from '../targets/index.js';
 import { isUnreachableGoal, unreachableGoals } from '../unreachable-goals.js';
 

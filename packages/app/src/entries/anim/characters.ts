@@ -43,7 +43,7 @@ const CIVILIAN_LOOKS = [
 const WARRIOR_LOOKS = ['cr_hum_head_05', 'cr_hum_head_06', 'cr_hum_head_07', 'cr_hum_head_08'] as const;
 
 /** The character the gallery opens on. */
-export const DEFAULT_CHARACTER: VikingCharacter = {
+const DEFAULT_CHARACTER: VikingCharacter = {
   id: 'civilian',
   bodyBmd: 'cr_hum_body_00',
   imagelib: 'cr_hum_body_00.bmd',
@@ -95,7 +95,7 @@ export function findCharacter(id: string | null): VikingCharacter {
 }
 
 /** The served atlas stem for a roster body/head bmd, at the roster's own default palette. */
-export function characterStem(bmd: string, palette: string = DEFAULT_CHARACTER_PALETTE): string {
+function characterStem(bmd: string, palette: string = DEFAULT_CHARACTER_PALETTE): string {
   return lookStem(bmd, palette);
 }
 

@@ -54,11 +54,11 @@ export const CALM_PASSES_MAX = 2;
 /** Passes a tense stem holds before the fight rotates to another one. */
 export const TENSE_PASSES = 3;
 /** Seconds a calm cue fades out over before the next one. */
-export const CALM_FADE_S = 2.5;
+const CALM_FADE_S = 2.5;
 /** Seconds a calm cue rises over, so a rendered file's first downbeat does not punch in. */
 export const CALM_FADE_IN_S = 1.5;
 /** Seconds a tense cue fades out over when it hands over to the next one. */
-export const TENSE_FADE_S = 1.5;
+const TENSE_FADE_S = 1.5;
 /** Seconds a tense cue rises over: it cuts in under the outgoing cue's fade, so it lands fast but not
  *  as a click. */
 export const TENSE_FADE_IN_S = 0.3;

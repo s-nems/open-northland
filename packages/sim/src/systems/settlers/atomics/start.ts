@@ -37,7 +37,7 @@ import type { PlannerContext } from '../planner/context.js';
 import { interactionCell, unclaimedStockOf } from '../targets/index.js';
 import { unreachableGoalVeto } from '../unreachable-goals.js';
 import { atomicHoldsSettler } from './busy.js';
-import { pickBerry, takeMealUnit } from './effects/goods/index.js';
+import { pickBerry, takeMealUnit } from './effects/goods/consume.js';
 
 // An atomic id is only a content cross-reference and animation join key, pinned to the original's
 // `setatomic` bindings; the typed {@link AtomicEffect} carries the behavior the AtomicSystem applies.

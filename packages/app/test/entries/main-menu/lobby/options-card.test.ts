@@ -9,18 +9,10 @@ import { stripChoice, windowButton } from '../../../support/rules-window.js';
 
 describe('lobbyOptionsCard', () => {
   it("takes the advanced window's weather, day and night, storage and paper choices into the lobby options", () => {
-    const options = initialLobbyOptions(new URLSearchParams(), false);
+    const options = initialLobbyOptions(new URLSearchParams());
     const card = lobbyOptionsCard(options, false).element;
     document.body.append(card);
-    // jsdom lacks the popover API the dropdown opens with.
-    const proto = HTMLElement.prototype as Partial<Pick<HTMLElement, 'showPopover' | 'hidePopover'>>;
-    proto.showPopover = () => {};
-    proto.hidePopover = () => {};
-    onTestFinished(() => {
-      delete proto.showPopover;
-      delete proto.hidePopover;
-      card.remove();
-    });
+    onTestFinished(() => card.remove());
     const { weatherLabel, weatherModes, dayNightLabel, dayNightModes, advanced, storage, papers } =
       messages().mainMenu.lobby;
     const entry = card.querySelector<HTMLButtonElement>('.main-menu__advanced-entry');
@@ -65,7 +57,7 @@ describe('lobbyOptionsCard', () => {
   });
 
   it('takes a custom rule from its slider and its limit field, the standard preset restoring the standard game', () => {
-    const held: LobbyOptions = initialLobbyOptions(new URLSearchParams(), false);
+    const held: LobbyOptions = initialLobbyOptions(new URLSearchParams());
     const card = lobbyOptionsCard(held, false).element;
     document.body.append(card);
     onTestFinished(() => card.remove());
@@ -125,7 +117,7 @@ describe('lobbyOptionsCard', () => {
 
   it('greys out a rule while the rule it depends on is off, keeping its value and counting no change', () => {
     const held: LobbyOptions = {
-      ...initialLobbyOptions(new URLSearchParams(), false),
+      ...initialLobbyOptions(new URLSearchParams()),
       settlerNeeds: false,
       professionProgression: false,
     };

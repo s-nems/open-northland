@@ -143,6 +143,6 @@ export class WashMesh {
 
   destroy(): void {
     this.host.destroy({ children: true });
-    this.geometry.destroy();
+    this.geometry.destroy(true);
   }
 }

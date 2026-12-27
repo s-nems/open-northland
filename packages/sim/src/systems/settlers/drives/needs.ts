@@ -44,7 +44,7 @@ import {
   startAtomic,
   startMeal,
 } from '../atomics/start.js';
-import { enterBuilding } from '../indoors.js';
+import { enterBuilding } from '../enter-building.js';
 import type { PlannerSpacing } from '../planner/spacing.js';
 import {
   chooseMeal,

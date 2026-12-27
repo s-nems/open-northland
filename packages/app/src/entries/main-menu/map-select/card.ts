@@ -10,6 +10,7 @@ import { mapItemLineup } from '../lineup/model.js';
 import { lineupLabel } from '../lineup/view.js';
 import { gameSourceLabel } from './game-logo.js';
 import { defaultMapPreview, type MapPreviewView, mapPreviewUrl, mapPreviewViews } from './model.js';
+import { traitLines } from './traits.js';
 
 /**
  * The map details card shown by both map select and the lobby. The owning screen appends its own
@@ -57,7 +58,7 @@ export function metaLine(item: MapSelectItem): string {
 
 /** The card's credit line: the original game a map comes from, else its author; null when neither
  *  is known, as for a map downloaded from the catalogue. */
-export function creditLabel(item: MapSelectItem): string | null {
+function creditLabel(item: MapSelectItem): string | null {
   if (item.game !== undefined) return gameSourceLabel(item.game);
   if (item.author === undefined) return null;
   return formatMessage(messages().mainMenu.mapSelect.author, { author: item.author });
@@ -65,7 +66,7 @@ export function creditLabel(item: MapSelectItem): string | null {
 
 /** "Game types: <base>, <modes>" for a base map that offers modes, "Game type: <mode>" for a map that
  *  names the rules it plays by, else null. */
-export function modeTagLabel(item: MapSelectItem): string | null {
+function modeTagLabel(item: MapSelectItem): string | null {
   const select = messages().mainMenu.mapSelect;
   if (item.modes.length > 0) {
     const base = item.mode?.name ?? messages().mainMenu.lobby.mapModeOriginal;
@@ -101,7 +102,7 @@ export function refusedReason(item: MapSelectItem): string | null {
 }
 
 /** The version a map's author named, as it stands beside the title; null for a map without one. */
-export function versionLabel(item: MapSelectItem): string | null {
+function versionLabel(item: MapSelectItem): string | null {
   return item.version === undefined
     ? null
     : mapVersionText(item.version, messages().mainMenu.mapSelect.versionChanged);
@@ -133,7 +134,7 @@ const NARRATOR_GLYPH_PATH =
   'M6 4h8v13a3 3 0 0 1-3 3H5a2 2 0 0 1-2-2v-1h8M6 4a2 2 0 0 0-2 2v9M8.5 8.5h3M8.5 12h3M17 9.5a3.5 3.5 0 0 1 0 5M19.5 7a7 7 0 0 1 0 10';
 
 /** "Narrated briefing: <languages>" for a map whose briefing ships narration in any language, else null. */
-export function narrationLabel(item: MapSelectItem): string | null {
+function narrationLabel(item: MapSelectItem): string | null {
   if (item.narration.length === 0) return null;
   const select = messages().mainMenu.mapSelect;
   const languages = item.narration.map((lang) => select.narratedLanguageNames[lang]).join(', ');
@@ -199,6 +200,18 @@ function showRefusal(note: HTMLElement, item: MapSelectItem): void {
   note.replaceChildren(...parts, ...(item.refused.kind === 'draft' ? [` ${words.draftNote}`] : []));
 }
 
+/** The map's labels, each its caption and value. */
+function traitElements(item: MapSelectItem): readonly HTMLElement[] {
+  return traitLines(item).map(({ caption, value }) => {
+    const line = document.createElement('span');
+    line.className = 'main-menu__map-trait';
+    const shown = document.createElement('b');
+    shown.textContent = value;
+    line.append(`${caption}: `, shown);
+    return line;
+  });
+}
+
 export function createMapDetailsCard(translation?: MapDescriptionTranslation): MapDetailsCard {
   const select = messages().mainMenu.mapSelect;
 
@@ -238,6 +251,8 @@ export function createMapDetailsCard(translation?: MapDescriptionTranslation): M
   modeTag.className = 'main-menu__map-mode-tag';
   const credit = document.createElement('div');
   credit.className = 'main-menu__map-credit';
+  const traits = document.createElement('div');
+  traits.className = 'main-menu__map-traits';
   const narration = document.createElement('div');
   narration.className = 'main-menu__map-narration';
   const narrationText = document.createElement('span');
@@ -253,7 +268,7 @@ export function createMapDetailsCard(translation?: MapDescriptionTranslation): M
   refusal.setAttribute('role', 'note');
   const actions = document.createElement('div');
   actions.className = 'main-menu__map-actions';
-  details.append(name, tags, modeTag, meta, credit, narration, seats, refusal, description, actions);
+  details.append(name, tags, modeTag, meta, traits, credit, narration, seats, refusal, description, actions);
   card.append(frame, details);
   const languageMenu =
     translation === undefined ? null : mapTextLanguageMenu('main-menu__map-translate', translation.language);
@@ -293,6 +308,8 @@ export function createMapDetailsCard(translation?: MapDescriptionTranslation): M
       const mode = modeTagLabel(item);
       modeTag.textContent = mode ?? '';
       modeTag.hidden = mode === null;
+      traits.replaceChildren(...traitElements(item));
+      traits.hidden = traits.childElementCount === 0;
       const credited = creditLabel(item);
       credit.textContent = credited ?? '';
       credit.hidden = credited === null;

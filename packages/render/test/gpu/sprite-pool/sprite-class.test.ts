@@ -219,6 +219,25 @@ describe('LayerBinder - a paletted character body draws as a batched quad throug
   });
 });
 
+it("reads a settler's own palettes once the sheet took his people's look, though his item holds", () => {
+  const FRANK = 2;
+  const lut = syntheticHumanLut();
+  const base = sheet.characters;
+  if (base === undefined) throw new Error('the sheet has no characters');
+  const byTribe: Record<number, NonNullable<SpriteSheet['characters']>> = {};
+  const growth = { revision: 0 };
+  const growing: SpriteSheet = { ...sheet, palette: lut, characters: { ...base, byTribe }, growth };
+  const frank: DrawItem = { kind: 'settler', ref: 1, x: 0, y: 0, depth: 0, tribe: FRANK };
+  // Another human holds the first row, so a row of 0 means none.
+  new HumanPaletteRow().row(growing, { ...frank, ref: 2 });
+  const row = new HumanPaletteRow();
+  expect(row.row(growing, frank)).toBeGreaterThan(0);
+  // His people's body is a baked atlas, which reads no palette row.
+  byTribe[FRANK] = { byJob: {}, default: { ...base.default, indexed: false } };
+  growth.revision++;
+  expect(row.row(growing, frank)).toBe(0);
+});
+
 describe('LayerBinder - an animal settler is never paletted, even with the LUT loaded', () => {
   // The species atlases are baked recolours: reading them through the human palette LUT would treat
   // pixel colours as palette indices. The class is decided at creation and rechecked each frame.

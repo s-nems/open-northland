@@ -93,26 +93,3 @@ export class NodeMask implements BlockOverlay {
     return true;
   }
 }
-
-/**
- * Membership across several overlays without materializing their union. `size` may over-count nodes
- * shared between layers, but it is 0 exactly when every layer is empty. A read view that never mutates
- * a layer, so layers stay safe to share.
- */
-export class LayeredBlocks implements BlockOverlay {
-  private readonly layers: readonly BlockOverlay[];
-  constructor(layers: readonly BlockOverlay[]) {
-    this.layers = layers;
-  }
-  has(node: NodeId): boolean {
-    for (const layer of this.layers) {
-      if (layer.has(node)) return true;
-    }
-    return false;
-  }
-  get size(): number {
-    let total = 0;
-    for (const layer of this.layers) total += layer.size;
-    return total;
-  }
-}

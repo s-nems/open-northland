@@ -10,26 +10,32 @@ import { choiceField, type FormControl, type RecipeContext, textField } from './
 /** What a page field holds: a page the map has, a new page, or none where the field allows none. */
 export type PageDraft = { readonly held: PageId } | 'new' | 'none';
 
+/** The page fields of a recipe's draft: the page, and the title and text of a new one. */
+export interface PageFields {
+  page: PageDraft;
+  title: string;
+  body: string;
+}
+
 /** Whether the draft's page is one the map no longer holds. */
-export function pageGone(ctx: RecipeContext, draft: { readonly page: PageDraft }): boolean {
+function pageGone(ctx: RecipeContext, draft: Pick<PageFields, 'page'>): boolean {
   const { page } = draft;
   return typeof page !== 'string' && !ctx.scope.briefing.pages.some((each) => each.id === page.held);
 }
 
-/** A page field: a page the map holds, a new page with its title and text, or none where `optional`. */
+/** The page of a draft: a page the map holds, a new page with its title and text, or none where
+ *  `optional`. */
 export function pageField(
   ctx: RecipeContext,
   options: {
     readonly key: string;
     readonly label: string;
     readonly optional: boolean;
-    readonly read: () => { readonly page: PageDraft; readonly title: string; readonly body: string };
-    readonly write: (page: PageDraft) => void;
-    readonly title: (text: string) => void;
-    readonly body: (text: string) => void;
+    readonly draft: () => PageFields;
   },
 ): FormControl {
   const own = ctx.words.rules.recipes.field;
+  const { draft } = options;
   const NEW = 'new';
   const NONE = 'none';
   const select = choiceField(
@@ -42,14 +48,13 @@ export function pageField(
       ...ctx.scope.briefing.pages.map((page) => ({ id: page.id, label: shownMapText(page.label) })),
     ],
     () => {
-      const draft = options.read();
-      const { page } = draft;
-      if (pageGone(ctx, draft)) return '';
+      const { page } = draft();
+      if (pageGone(ctx, { page })) return '';
       return typeof page === 'string' ? page : page.held;
     },
     (id) => {
       const page = ctx.scope.briefing.pages.find((each) => each.id === id);
-      options.write(page !== undefined ? { held: page.id } : id === NONE ? 'none' : 'new');
+      draft().page = page !== undefined ? { held: page.id } : id === NONE ? 'none' : 'new';
     },
   );
   const language = { language: ctx.languageTag };
@@ -57,15 +62,19 @@ export function pageField(
     ctx,
     `${options.key}.title`,
     formatMessage(own.pageTitle, language),
-    () => options.read().title,
-    options.title,
+    () => draft().title,
+    (text) => {
+      draft().title = text;
+    },
   );
   const body = textField(
     ctx,
     `${options.key}.body`,
     formatMessage(own.pageBody, language),
-    () => options.read().body,
-    options.body,
+    () => draft().body,
+    (text) => {
+      draft().body = text;
+    },
     true,
   );
   const note = noteLine(own.pagesNote);
@@ -77,11 +86,8 @@ export function pageField(
     element: holder,
     show() {
       select.show();
-      setHidden(
-        room,
-        !playsAsMultiplayer(ctx.model.meta, ctx.scope.subMap) || options.read().page === 'none',
-      );
-      const fresh = options.read().page === 'new';
+      setHidden(room, !playsAsMultiplayer(ctx.model.meta, ctx.scope.subMap) || draft().page === 'none');
+      const fresh = draft().page === 'new';
       setHidden(title.element, !fresh);
       setHidden(body.element, !fresh);
       setHidden(note, !fresh);
@@ -94,17 +100,16 @@ export function pageField(
 }
 
 /** The page choice a page draft writes, or null for none. */
-export function pageChoice(draft: {
-  readonly page: PageDraft;
-  readonly title: string;
-  readonly body: string;
-}): PageChoice | null {
+export function pageChoice(draft: Readonly<PageFields>): PageChoice | null {
   const { page } = draft;
   if (page === 'none') return null;
   if (page === 'new') return { title: draft.title, body: draft.body };
   return page;
 }
 
-/** Whether a page draft still needs its text: a new page without a body. */
-export const pageWaits = (draft: { readonly page: PageDraft; readonly body: string }): boolean =>
-  draft.page === 'new' && draft.body.trim() === '';
+/** What the page of a draft still lacks: a page the map no longer holds, or the text of a new one,
+ *  which `body` names. */
+export function pageGaps(ctx: RecipeContext, draft: Readonly<PageFields>, body: string): readonly string[] {
+  if (pageGone(ctx, draft)) return [ctx.words.rules.recipes.field.page];
+  return draft.page === 'new' && draft.body.trim() === '' ? [body] : [];
+}

@@ -7,6 +7,7 @@ import {
   JobAssignment,
   Position,
   Stockpile,
+  SupplyRun,
   WorkFlag,
 } from '../../../../src/components/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
@@ -18,6 +19,13 @@ import { testContent } from '../../../fixtures/content.js';
 import { grassCellMap, grassNodeMap } from '../../../fixtures/terrain.js';
 import { DEER, fighterAtNode, HUNTER } from '../../conflict/combat-system/support.js';
 import { combatantAtNode, P0 } from '../../conflict/stances/support.js';
+import {
+  BAKEHOUSE,
+  buildingAt,
+  grassMap,
+  PLANK,
+  settlerAt,
+} from '../../economy/production/producer-supply/support.js';
 import { riverMap } from './gatherer-flag/support.js';
 
 /** The hunter's node and its flag's: the ground is the flag circle around it. */
@@ -75,7 +83,50 @@ describe('selected hunter work diagnostics', () => {
   });
 });
 
+/** The fixture's bakehouse, which turns wood into planks, with one post for a carrier beside its baker. */
+function workshopCarrier(shelf: [number, number][], stored: [number, number][] | null) {
+  const content = testContent();
+  const bakehouse = content.buildings.find((b) => b.typeId === BAKEHOUSE);
+  if (bakehouse === undefined) throw new Error('fixture has no bakehouse');
+  bakehouse.workers.push({ jobType: CARRIER, count: 1 });
+  const sim = new Simulation({ seed: 1, content, map: grassMap(8, 1) });
+  const shop = buildingAt(sim, BAKEHOUSE, 0, 0, shelf);
+  if (stored !== null) buildingAt(sim, HEADQUARTERS, 6, 0, stored);
+  const carrier = settlerAt(sim, 1, 0, CARRIER, shop);
+  return { sim, shop, carrier };
+}
+
 describe('selected carrier work diagnostics', () => {
+  it('names no post for a carrier nobody hired', () => {
+    const { sim, carrier } = workshopCarrier([], null);
+    sim.world.remove(carrier, JobAssignment);
+    sim.step();
+    expect(sim.workStatus(carrier)).toEqual({ kind: 'noWorkplace' });
+  });
+
+  it('reports nothing to carry for a workshop with no input to fetch, and no reason on an errand', () => {
+    const { sim, carrier } = workshopCarrier([], []);
+    sim.run(SETTLE_TICKS);
+    const before = sim.hashState();
+    expect(sim.workStatus(carrier)).toEqual({ kind: 'nothingToCarry' });
+    expect(sim.hashState()).toBe(before);
+
+    const fetching = workshopCarrier([], [[WOOD, 5]]);
+    fetching.sim.step();
+    expect(fetching.sim.world.has(fetching.carrier, SupplyRun)).toBe(true);
+    expect(fetching.sim.workStatus(fetching.carrier)?.kind).toBe('unknown');
+  });
+
+  it('names the finished product no store takes', () => {
+    const { sim, carrier } = workshopCarrier([[PLANK, 2]], null);
+    sim.run(SETTLE_TICKS);
+    expect(sim.workStatus(carrier)).toEqual({
+      kind: 'noOutputDestination',
+      goodType: PLANK,
+      reason: 'noStorage',
+    });
+  });
+
   function postedCarrier(): { sim: Simulation; carrier: Entity } {
     const sim = new Simulation({ seed: 1, content: testContent(), map: grassCellMap(12, 4) });
     const store = sim.world.create();

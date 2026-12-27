@@ -219,7 +219,7 @@ export function cpuCallTree(profile: Profiler.Profile): CallTree {
 }
 
 /** Any part of a CPU profile: `selfUs` holds the self microseconds to count per node. */
-export function cpuSelfTree(nodes: readonly CallTreeNode[], selfUs: ReadonlyMap<number, number>): CallTree {
+function cpuSelfTree(nodes: readonly CallTreeNode[], selfUs: ReadonlyMap<number, number>): CallTree {
   return { nodes, self: selfUs, unit: 'ms', perUnit: US_PER_MS };
 }
 

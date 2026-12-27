@@ -12,7 +12,7 @@ export interface Kit {
 }
 
 /** Design px of a kit good's icon. */
-export const KIT_ICON_PX = 20;
+const KIT_ICON_PX = 20;
 
 const kitGoods = (kit: Kit): number[] =>
   [kit.weaponGood, kit.armorGood].filter((good): good is number => good !== undefined);
@@ -22,7 +22,7 @@ const goodName = (naming: StatisticsNaming, good: number): string =>
 
 /** "Sword · Leather armour": the kit's goods, the person's kind before them for anyone but a soldier, and
  *  a soldier who holds neither unarmed. */
-export function kitName(naming: StatisticsNaming, kind: components.PersonKind, kit: Kit): string {
+function kitName(naming: StatisticsNaming, kind: components.PersonKind, kit: Kit): string {
   const copy = messages().hud.statisticsMilitary;
   const goods = kitGoods(kit).map((good) => goodName(naming, good));
   if (kind === 'soldier') return goods.length === 0 ? copy.unarmed : goods.join(' · ');

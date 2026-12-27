@@ -6,7 +6,6 @@ import {
   commitSetEdit,
   copyFits,
   copyObjects,
-  type ErasedObjects,
   eraseObjects,
   heldObjects,
   type LandscapeKind,
@@ -111,6 +110,9 @@ export interface SelectTool {
   pasting(): boolean;
   /** „Kopiuj”: the selection into the clipboard; false after saying why it holds none. */
   copy(): boolean;
+  /** Ctrl + X: the selection into the clipboard as „Usuń” takes it off, which keeps the copy before where
+   *  its question is cancelled. */
+  cut(): void;
   /** „Wklej”: the clipboard's ghost follows the pointer, a click pastes; says why not without one. */
   paste(): void;
   /** „Usuń”: take the selection off the map, asking first where that loses more than the objects. */
@@ -126,6 +128,8 @@ export interface SelectTool {
   /** Move `thing` to node `to`, as its typed position asks; why not in words, or null once it moved or
    *  a question asks first, which says why itself. */
   moveTo(thing: Thing, to: MapNode): string | null;
+  /** The node under the pointer, told as the view moves too, which the ghost follows. */
+  hover(node: Tile | null): void;
   /** The stage opened or closed, or the tool was chosen or put away: the map follows. */
   refresh(): void;
   dispose(): void;
@@ -283,6 +287,12 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
     return shiftRows(shifts);
   };
 
+  /** Takes back a drag the button still holds: nothing it carries moves. */
+  const dropDrag = (): void => {
+    input.cancel();
+    grabbed = null;
+    map.marks.rectangle(null);
+  };
   const setSelection = (next: ObjectSet): void => {
     selection = next;
     refused = null;
@@ -305,6 +315,8 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
       (change.kind === 'nodes' && OBJECT_LANES.has(change.lane) && selection.nodes.size > 0) ||
       change.kind === 'terrain';
     if (!touches) return;
+    // A drag of the selection is drawn from the map as it stood: another change of it ends the drag.
+    if (grabbed !== null) dropDrag();
     const held = heldObjects(scope, selection);
     if (held !== selection) selection = held;
     ringAgain();
@@ -377,25 +389,21 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
     if (left !== '') deps.toast(left);
     setSelection(edit.landed);
   };
-  /** Moves `set` by `by` as `edit` plans it, asking first where a rule's group holds a unit of it; the
-   *  question's answer plans the move again from the map as it stands then, and says why where it
-   *  refuses now. */
+  /** Moves `set` by `by` as `edit` plans it, asking first where a rule's group holds a unit of it; an
+   *  answer that moves only a part of `set` is planned on its own, and says why where it refuses. */
   const moveAsking = (set: ObjectSet, by: StepShift, edit: SetEdit, refuse: (text: string) => void): void => {
     asking = true;
     askAboutGroups({
       words: deps.words,
+      model,
       scope,
-      language: model.meta.language,
       objects: set,
       count: setSize(set),
       action: 'move',
       isHeadquarters: deps.isHeadquarters,
       scale: map.scale(),
       confirmed(chosen) {
-        const fresh =
-          chosen === set && model.generation === edit.generation
-            ? edit
-            : plan({ kind: 'move', set: chosen, by });
+        const fresh = chosen === set ? edit : plan({ kind: 'move', set: chosen, by });
         if (typeof fresh === 'string') refuse(fresh);
         else commit(fresh);
       },
@@ -525,78 +533,87 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
     { signal: lifetime.signal },
   );
 
-  const toErase = (set: ObjectSet): ErasedObjects => ({
-    nodes: set.nodes,
-    units: set.units,
-    shoals: new Set(
-      scope.terrain.fish.flatMap(({ hx, hy }, index) =>
-        set.shoals.has(nodeIndex(scope.terrain, hx, hy)) ? [index] : [],
-      ),
-    ),
-  });
+  /** The selection as the clipboard holds it, or null after saying why it holds none. */
+  const copied = (): ObjectClipboard['held'] => {
+    const taken = copyObjects(scope, selection);
+    if (taken === 'nothing') {
+      deps.toast(own.needsSelection);
+      return null;
+    }
+    if (taken === 'tooMany') {
+      deps.toast(tooManyText(setSize(selection)));
+      return null;
+    }
+    const { meta } = model;
+    return {
+      copied: taken,
+      source: { mapId: meta.header.map, title: shownMapText(mapNameOf(meta) ?? meta.header.map) },
+    };
+  };
+  const hold = (held: ObjectClipboard['held']): void => {
+    deps.clipboard.held = held;
+    deps.changed();
+    draw();
+  };
+  /** Takes the selection off the map, asking first where that loses more than the objects; `taken` runs
+   *  once it is off. */
+  const removeAsking = (taken: () => void): void => {
+    const count = setSize(selection);
+    if (count === 0) return;
+    dropDrag();
+    asking = true;
+    askAboutGroups({
+      words: deps.words,
+      model,
+      scope,
+      objects: selection,
+      count,
+      action: 'remove',
+      isHeadquarters: deps.isHeadquarters,
+      scale: map.scale(),
+      confirmed(chosen, chosenCount) {
+        const [unit] = chosenCount === 1 ? chosen.units : [];
+        const name = unit === undefined ? null : deps.unitName(unit);
+        const step =
+          name === null
+            ? { key: 'objects.steps.erase', params: { count: chosenCount } }
+            : { key: 'objects.properties.steps.remove', params: { kind: name } };
+        eraseObjects(model, deps.history, scope.subMap, chosen, { name: step, stage: 'objects' });
+        taken();
+      },
+      closed() {
+        asking = false;
+        deps.keyboardBack();
+        draw();
+      },
+    });
+  };
 
   return {
     selected: () => selection,
     select: setSelection,
     pasting: () => mode === 'paste',
     copy() {
-      const copied = copyObjects(scope, selection);
-      if (copied === 'nothing') {
-        deps.toast(own.needsSelection);
-        return false;
-      }
-      if (copied === 'tooMany') {
-        deps.toast(tooManyText(setSize(selection)));
-        return false;
-      }
-      const { meta } = model;
-      deps.clipboard.held = {
-        copied,
-        source: { mapId: meta.header.map, title: shownMapText(mapNameOf(meta) ?? meta.header.map) },
-      };
-      deps.changed();
-      draw();
+      const held = copied();
+      if (held === null) return false;
+      hold(held);
       return true;
+    },
+    cut() {
+      const held = copied();
+      if (held !== null) removeAsking(() => hold(held));
     },
     paste() {
       if (deps.clipboard.held === null) {
         deps.toast(own.needsCopy);
         return;
       }
+      dropDrag();
       mode = 'paste';
-      grabbed = null;
       deps.changed();
       draw();
     },
-    remove() {
-      const count = setSize(selection);
-      if (count === 0) return;
-      asking = true;
-      askAboutGroups({
-        words: deps.words,
-        scope,
-        language: model.meta.language,
-        objects: selection,
-        count,
-        action: 'remove',
-        isHeadquarters: deps.isHeadquarters,
-        scale: map.scale(),
-        confirmed(chosen, taken) {
-          const [unit] = taken === 1 ? chosen.units : [];
-          const name = unit === undefined ? null : deps.unitName(unit);
-          const step =
-            name === null
-              ? { key: 'objects.steps.erase', params: { count: taken } }
-              : { key: 'objects.properties.steps.remove', params: { kind: name } };
-          eraseObjects(model, deps.history, scope.subMap, toErase(chosen), { name: step, stage: 'objects' });
-        },
-        closed() {
-          asking = false;
-          deps.keyboardBack();
-          draw();
-        },
-      });
-    },
+    remove: () => removeAsking(() => {}),
     deselect: () => setSelection(NO_OBJECTS),
     selectAll() {
       const taken = thingsIn(scope, deps.kinds, EVERYWHERE, map.lift, deps.filter(), NO_OBJECTS);
@@ -625,14 +642,16 @@ export function createSelectTool(deps: SelectToolDeps): SelectTool {
       moveAsking(set, by, edit, deps.toast);
       return null;
     },
+    hover(node) {
+      if (!asking) input.hover(node);
+    },
     refresh() {
       const next = deps.selects();
       if (!next) {
-        input.cancel();
+        dropDrag();
         restOn(null);
-        grabbed = null;
+        refused = null;
         if (mode === 'paste') mode = 'select';
-        map.marks.rectangle(null);
         map.ghost(null);
       }
       shown = next;

@@ -10,6 +10,7 @@ import {
   spawnVehicleDirect,
 } from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
+import { ORDER_SEQUENCE } from './fleet.js';
 
 /**
  * An ox-less cart beside the player's small cattle herd: the cart waits for its draught animal, its goto
@@ -35,8 +36,6 @@ const GOTO_GOAL = { x: 12, y: 10 } as const;
 /** The second attach, well past the measured harness: seed 17 consumes the cow by tick 130. */
 const ATTACH_TICK = 400;
 const RUN_TICKS = 600;
-/** Claims positions no session transport hands out for those ticks. */
-const ORDER_SEQUENCE = 1_000_000;
 
 const { DraughtAnimal } = components;
 

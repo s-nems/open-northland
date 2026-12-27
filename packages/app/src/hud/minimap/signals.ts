@@ -1,4 +1,5 @@
 import { MAP_PING_MS, type WorldBounds } from '@open-northland/render';
+import { clamp01, easeInQuad, easeOutCubic, lerp } from '@open-northland/render/data';
 import type { HalfCellNode } from '@open-northland/sim';
 import type { Rect } from '@open-northland/ui/layout/geometry';
 import { MARKER_RIM_COLOUR } from '@open-northland/world-view/minimap/palette';
@@ -52,11 +53,6 @@ interface SignalFrame {
   /** How high over the spot the falling pin's point is. */
   readonly pinLift: number;
 }
-
-const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
-const easeOutCubic = (t: number): number => 1 - (1 - t) ** 3;
-const easeInQuad = (t: number): number => t * t;
-const lerp = (from: number, to: number, t: number): number => from + (to - from) * t;
 
 /** The ping `elapsed` ms after it was raised, or null once it has gone. */
 function signalFrame(elapsed: number): SignalFrame | null {

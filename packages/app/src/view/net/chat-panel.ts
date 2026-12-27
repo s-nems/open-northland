@@ -16,7 +16,7 @@ const EDGE_CLEARANCE_PX = 12;
 /** Design px between the navigation beam's top edge and the log's foot. */
 const BEAM_GAP = 8;
 /** Wall ms the log stays up after its newest line before it fades. */
-export const CHAT_LINGER_MS = 8000;
+const CHAT_LINGER_MS = 8000;
 /** Wall ms the log takes to fade out. */
 const FADE_MS = 600;
 /** Over the canvas and the perf readout; the system menu and every dialog sit above. */
@@ -85,7 +85,7 @@ export interface ChatLogPlacement {
 
 /** A fixed-width column centred on the beam's axis, its foot a gap above the beam's top, narrowed and
  *  slid only as far as the viewport's side edges demand. */
-export function chatLogPlacement(
+function chatLogPlacement(
   viewport: { readonly width: number; readonly height: number },
   beam: Rect,
   scale: number,

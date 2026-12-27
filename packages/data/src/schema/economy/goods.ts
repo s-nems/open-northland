@@ -24,7 +24,7 @@ export const GoodQuantity = z.strictObject({
 });
 export type GoodQuantity = z.infer<typeof GoodQuantity>;
 
-export const ProductionInput = GoodQuantity;
+const ProductionInput = GoodQuantity;
 export type ProductionInput = GoodQuantity;
 
 /**

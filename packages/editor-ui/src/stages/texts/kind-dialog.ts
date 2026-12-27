@@ -152,10 +152,9 @@ export function openKindDialog(deps: KindDialogDeps): EditorDialog {
     title: formatMessage(own.title, { kind: kindName }),
     width: DIALOG_WIDTH,
     scale: deps.scale,
-    closed: () => {
-      stop();
-      deps.closed();
-    },
+    // The lists tell the map as it stands.
+    about: model,
+    closed: deps.closed,
     actions: {
       cancel: own.cancel,
       primary: {
@@ -165,8 +164,6 @@ export function openKindDialog(deps: KindDialogDeps): EditorDialog {
       startOn: 'cancel',
     },
   });
-  // The lists tell the map as it stands; any change of it makes them stale.
-  const stop = model.listen(() => dialog.close());
   const section = (title: string, lines: readonly string[]): HTMLElement[] => {
     const heading = element('h3', 'editor-texts__kindhead');
     write(heading, title);

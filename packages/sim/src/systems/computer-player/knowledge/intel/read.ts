@@ -67,7 +67,7 @@ export function believedFighterPoints(
 /** The most times over {@link peakFighterPoints} lets a remembered army grow out of sight. Authored: on
  *  arabskie_wyspy_wolna_gra_mieszana armies first seen around minute 90 grew about tenfold by minute 150;
  *  the limit keeps a sighting made while the seat's own army was a handful from reading a hundredfold. */
-export const UNSEEN_ARMY_GROWTH_LIMIT = 8;
+const UNSEEN_ARMY_GROWTH_LIMIT = 8;
 
 /**
  * The most fighter points of `owner` that `seat` ever saw at once, never aged, grown in proportion as the

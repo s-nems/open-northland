@@ -8,27 +8,26 @@ import type {
   InfoLineView,
   MissionPresentationView,
   ScriptCameraHold,
-  ScriptHighlight,
   ScriptMusicChoice,
   SimEvent,
   WorldSnapshot,
 } from '@open-northland/sim';
-import { cameraFixAt, nodeOfPosition, TICKS_PER_SECOND } from '@open-northland/sim';
+import { cameraFixAt, TICKS_PER_SECOND } from '@open-northland/sim';
 import {
   createInfoRows,
   goalProgressRows,
   type MissionInfoRow,
 } from '@open-northland/world/game/map/info-lines';
-import { positionOf, standingEntity } from '@open-northland/world/game/snapshot/index';
 import { createLastAnswerCache, type SessionHost } from '@open-northland/world/session/index';
 import type { WeatherFeed } from '@open-northland/world-view/weather-feed';
-import type { HighlightOverlay, ScreenBox } from '../../hud/highlights.js';
+import type { HighlightOverlay } from '../../hud/highlights.js';
 import type { GameToolPanelHandle } from '../game-tool-panel.js';
 import { entityAnchor } from '../projections/entity-anchor.js';
 import type { UnitControls } from '../unit-controls/index.js';
 import { createScriptCamera } from './camera.js';
 import type { CameraJitter, ScriptEffects } from './effects.js';
 import type { GroundMarkers } from './ground-markers.js';
+import { createScriptHighlights } from './highlights.js';
 import type { ScriptMarkers } from './markers.js';
 import { mountMissionTrace } from './mission-trace.js';
 
@@ -38,10 +37,6 @@ const DIAG_CHANNEL = 'missions';
 const INFO_LINE_REFRESH_SECONDS = 2;
 const INFO_LINE_REFRESH_TICKS = INFO_LINE_REFRESH_SECONDS * TICKS_PER_SECOND;
 const NO_LINES: readonly MissionInfoRow[] = [];
-/** The box (screen px at zoom 1) a pointed-at human's bubble stands over: the figure and the marker's
- *  arrows above its head, centred on its ground anchor. */
-const PERSON_BOX_WIDTH = 40;
-const PERSON_BOX_HEIGHT = 64;
 
 /** A seat's info lines as the sim answered them, and the rows of its match goals' progress. */
 interface InfoLineAnswer {
@@ -118,7 +113,7 @@ export interface ScriptPresentation {
  * diagnostics log for what the script asked for and did not get.
  */
 export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPresentation {
-  const { host, toolPanel, controls, markers, groundMarkers, effects, weather, highlights } = deps;
+  const { host, toolPanel, controls, markers, groundMarkers, effects, weather } = deps;
   const trace = deps.missionTrace === true ? mountMissionTrace(host) : null;
   let linesTick = Number.NEGATIVE_INFINITY;
   let linesSeat: number | null = null;
@@ -126,55 +121,7 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
   const infoRows = createInfoRows(deps.mapText);
   let disposed = false;
   const scriptCamera = createScriptCamera(deps);
-  /** Every seat's highlights as the sim keeps them, and the seat they were last shown for. */
-  let scriptHighlights: readonly ScriptHighlight[] = [];
-  let highlightSeat: number | null | undefined;
-  const showHighlights = (): void => {
-    const seat = deps.seat();
-    highlightSeat = seat;
-    // A viewer of no seat sees every seat's, as with the map's notices.
-    const seen = scriptHighlights.filter((each) => seat === null || each.seat === null || each.seat === seat);
-    highlights.show(
-      seen.map(({ target, text }) => ({
-        target,
-        text: text === undefined ? null : (deps.mapText(text) ?? null),
-      })),
-    );
-    // One group highlighted for the seat and for every seat is one set of arrows.
-    markers.follow([
-      ...new Set(seen.flatMap(({ target }) => (target.kind === 'people' ? target.entities : []))),
-    ]);
-  };
-  /** Where a pointed-at human stands, world px, while the viewer sees its ground: a highlight never
-   *  shows a human the fog hides. */
-  const seenAnchor = (snapshot: WorldSnapshot, entity: number): { x: number; y: number } | null => {
-    const standing = standingEntity(snapshot, entity);
-    const position = standing === undefined ? undefined : positionOf(standing, snapshot.tick);
-    if (position === undefined) return null;
-    const node = nodeOfPosition(position.x, position.y);
-    if (deps.seesNode?.(node.hx, node.hy) === false) return null;
-    return entityAnchor(snapshot, entity, deps.elevation);
-  };
-  /** The first human of a people highlight seen on screen and not under the HUD, boxed for its bubble. */
-  const peopleBox = (
-    snapshot: WorldSnapshot,
-    camera: Camera,
-    screen: { readonly width: number; readonly height: number },
-    entities: readonly number[],
-  ): ScreenBox | null => {
-    const zoom = camera.scale ?? 1;
-    for (const entity of entities) {
-      const anchor = seenAnchor(snapshot, entity);
-      if (anchor === null) continue;
-      const x = anchor.x * zoom + camera.offsetX;
-      const y = anchor.y * zoom + camera.offsetY;
-      if (x < 0 || y < 0 || x > screen.width || y > screen.height) continue;
-      if (!deps.worldShowsAt(x, y)) continue;
-      const width = PERSON_BOX_WIDTH * zoom;
-      return { left: x - width / 2, top: y - PERSON_BOX_HEIGHT * zoom, width, bottom: y };
-    }
-    return null;
-  };
+  const highlights = createScriptHighlights({ ...deps, overlay: deps.highlights });
   /** Every seat's music choices as the sim keeps them, and the seat they were last heard for. */
   let scriptMusic: readonly ScriptMusicChoice[] = [];
   let musicSeat: number | null | undefined;
@@ -190,10 +137,7 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
   const reread = (changed: { readonly highlights: boolean; readonly music: boolean }): void => {
     void host.missionPresentation().then((saved) => {
       if (disposed) return;
-      if (changed.highlights) {
-        scriptHighlights = saved.highlights;
-        showHighlights();
-      }
+      if (changed.highlights) highlights.set(saved.highlights);
       if (changed.music) {
         scriptMusic = saved.music;
         playMusic();
@@ -228,8 +172,7 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
     groundMarkers?.restore(saved.groundMarkers);
     weather.writeAll(saved.weather);
     deps.darkness(saved.darknessPct, true);
-    scriptHighlights = saved.highlights;
-    showHighlights();
+    highlights.set(saved.highlights);
     scriptMusic = saved.music;
     playMusic();
     cameraHolds = saved.cameraHolds;
@@ -363,10 +306,9 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
       // Pushed every frame; the book keeps an unchanged list as it is.
       toolPanel.controller.setInfoLines(lines);
       const screen = deps.screen();
-      markers.update(camera, screen, nowMs, (entity) => seenAnchor(snapshot, entity));
-      if (seat !== highlightSeat) showHighlights();
+      markers.update(camera, screen, nowMs, (entity) => highlights.seenAnchor(snapshot, entity));
       if (seat !== musicSeat) playMusic();
-      highlights.frame((target) => peopleBox(snapshot, camera, screen, target.entities));
+      highlights.frame(snapshot, camera, screen);
     },
     dispose() {
       disposed = true;

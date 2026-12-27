@@ -12,8 +12,7 @@ import type { OverviewSpot } from './spot.js';
 /** What the pointer rests on: a rule's card or one of its marks, or a line of a seat's plan; a null
  *  `ref` stands for the whole plan. */
 export type FlowTarget =
-  | { readonly kind: 'rule'; readonly rule: RuleId }
-  | ({ readonly kind: 'plan' } & PlanSpot);
+  { readonly kind: 'rule'; readonly rule: RuleId } | ({ readonly kind: 'plan' } & PlanSpot);
 
 export type DrawnLink = FlowLink | PlanLink;
 
@@ -38,7 +37,7 @@ export interface LitContext {
  *  tribute it shows lights the rules at their other ends, a stub its links and their other stubs;
  *  anywhere else the card lights its drawn links, the rules they reach and the plan rows it sets a
  *  signal for. */
-export function ruleLit(context: LitContext, id: RuleId, mark: Element): Lit | null {
+function ruleLit(context: LitContext, id: RuleId, mark: Element): Lit | null {
   const card = context.flow.cards.get(id);
   if (card === undefined) return null;
   const relations = flowRelations(context.flow);
@@ -69,7 +68,7 @@ export function ruleLit(context: LitContext, id: RuleId, mark: Element): Lit | n
 
 /** What rule `id`'s card lights as a whole: its drawn links, stubs included, the rules they reach and the
  *  plan rows it sets a signal for. */
-export function cardLit(context: LitContext, id: RuleId): Lit {
+function cardLit(context: LitContext, id: RuleId): Lit {
   const drawn = flowRelations(context.flow).drawnAt(id, context.offShown);
   const links = new Set<DrawnLink>(drawn);
   const rules = new Set<RuleId>([id]);
@@ -86,7 +85,7 @@ export function cardLit(context: LitContext, id: RuleId): Lit {
 
 /** What row `ref` of `seat`'s plan lights, or the whole plan for null: the rules that set its signals
  *  and their arrows. */
-export function planLit(plans: PlanLinks, seat: Seat, ref: ConditionRef | null): Lit {
+function planLit(plans: PlanLinks, seat: Seat, ref: ConditionRef | null): Lit {
   const links = plans.ofRow(seat, ref);
   const rows = new Set(links.map((link) => rowKey(link.seat, link.ref)));
   if (ref !== null) rows.add(rowKey(seat, ref));

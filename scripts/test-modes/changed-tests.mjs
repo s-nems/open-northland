@@ -17,8 +17,8 @@ const EVERYTHING = [
   /^vitest\.config\.ts$/,
   /^package-lock\.json$/,
   /^tsconfig[^/]*\.json$/,
-  // The setup files every app test runs through.
-  /^packages\/app\/test\/support\/(clean-worker|dom-shims|fixed-locale|silence-diag)\.ts$/,
+  // The setup files the tests run through.
+  /^packages\/app\/test\/support\/(clean-worker|dom-shims|fixed-locale|long-waits|silence-diag)\.ts$/,
 ];
 /** What decides whether a map in the map format passes: the format and the tables of `data` it is checked by. */
 const MAP_FORMAT =

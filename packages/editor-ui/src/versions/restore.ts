@@ -75,14 +75,14 @@ export interface RestoreOrder {
  * Puts the documents and assets of a version back as the map's working copy, under the same id and
  * at the identity `restoredIdentity` gives. The version reads as an import reads a map's zip, an
  * older format lifted by `steps`. Before the write the map as it is stored is kept as an automatic
- * version; a restore that cannot keep it writes nothing.
+ * version, whose name it answers; a restore that cannot keep it writes nothing.
  */
 export async function restoreVersion(
   into: ImportInto,
   order: RestoreOrder,
   now: number,
   steps?: readonly FormatStep[],
-): Promise<void> {
+): Promise<string> {
   const { store, versions, fullOf } = into.save;
   const record = (await store.list()).find((item) => item.mapId === order.mapId && item.source === 'editor');
   if (record === undefined || inBin(record)) return refuse({ kind: 'removed' });
@@ -154,4 +154,5 @@ export async function restoreVersion(
       return refuse({ kind: 'full', where: fullOf, needs: restored.size });
     throw error;
   }
+  return kept.version.name;
 }

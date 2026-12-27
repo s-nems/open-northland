@@ -25,10 +25,11 @@ import { createNote } from '../../../controls/note.js';
 import type { EditorMessages } from '../../../i18n/index.js';
 import { counterNumber } from '../../../reading/counters.js';
 import type { RuleReading } from '../../../reading/reading.js';
-import { HOME_ATTRIBUTE, numberControl, switchControl } from '../form/fields.js';
+import { numberControl, switchControl } from '../form/fields.js';
 import { typedTexts } from '../form/parts.js';
 import { createThingHead } from '../things/head.js';
 import { explanationOf } from '../things/section.js';
+import type { ThingForm } from '../things/tab.js';
 import { createPlanUses, createUsesView } from '../things/uses.js';
 import { type CounterOptionDeps, createCounterOption } from './counter-option.js';
 import { createCounterValues } from './counter-values.js';
@@ -56,9 +57,9 @@ export interface CounterFormDeps {
   readonly option: Pick<CounterOptionDeps, 'text' | 'offered' | 'count'> & {
     readonly write: (id: CounterRef, option: OptionDraft | null) => void;
   };
-  /** Whether a counter may be shared: the map has sub-maps. */
   /** Give each player a counter of his own, or make it one counter again. */
   readonly perSeat: (id: CounterId, on: boolean) => void;
+  /** Whether a counter may be shared: the map has sub-maps. */
   readonly sharable: () => boolean;
   /** Share counter `id` with every map, or give each map that names it one of its own. */
   readonly share: (id: CounterId) => void;
@@ -74,13 +75,7 @@ export interface CounterFormDeps {
   readonly showAll: (counter: AnyCounter) => void;
 }
 
-export interface CounterForm {
-  readonly element: HTMLElement;
-  show(counter: AnyCounter): void;
-  focusName(): void;
-  /** Put the keyboard on the link to rule `rule`; whether the form lists it. */
-  focusRule(rule: RuleId): boolean;
-}
+export type CounterForm = ThingForm<AnyCounter>;
 
 /**
  * A counter's form: its name and number, what a counter is, whether every map shares it, the value it
@@ -93,24 +88,16 @@ export function createCounterForm(deps: CounterFormDeps): CounterForm {
   const own = words.signals;
   const root = element('article', 'editor-thing');
   root.tabIndex = -1;
-  root.setAttribute(HOME_ATTRIBUTE, '');
   let shown: AnyCounter | null = null;
   const head = createThingHead({
-    deleteLabel: words.things.delete,
-    explain: words.things.explainThing,
-    empty: words.things.nameEmpty,
-    taken: words.slots.taken,
+    words,
     rename: (typed) => (shown === null ? null : deps.rename(shown.id, typed)),
     delete: () => {
       if (shown !== null) deps.delete(shown.id);
     },
     home: () => root,
-    perSeat: {
-      label: words.things.perSeat,
-      tip: words.things.perSeatTip,
-      set: (on) => {
-        if (shown !== null && !isSharedCounter(shown.id)) deps.perSeat(shown.id as CounterId, on);
-      },
+    perSeat: (on) => {
+      if (shown !== null && !isSharedCounter(shown.id)) deps.perSeat(shown.id as CounterId, on);
     },
   });
   const startSection = element('section', 'editor-thing__setting');

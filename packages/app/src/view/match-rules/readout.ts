@@ -10,6 +10,7 @@ import {
   type WeatherMode,
 } from '@open-northland/lockstep';
 import { components, FOG_MODE, type FogSettings, fogSettings } from '@open-northland/sim';
+import { STANDARD_ALLIED_VISION } from '@open-northland/world/game/match/session-rules';
 
 const { isFogMode } = components;
 
@@ -188,13 +189,6 @@ export interface MatchRuleTexts {
   readonly custom: CustomRuleTexts;
 }
 
-/** What the played map and the kind of match count as the standard game. */
-export interface MatchRuleScope {
-  /** The ore richness the played map starts at; null for the authored stock. */
-  readonly standardOreYield: ResourceYieldFactor | null;
-  readonly standardAlliedVision: boolean;
-}
-
 /** One rule as a viewer reads it. */
 export interface RuleReading {
   readonly rule: MatchRuleName;
@@ -245,10 +239,11 @@ export function shownMapOf(fog: number | null): ShownMap {
 }
 
 /** Each offered rule of `rules` as a viewer reads it, flagged where the standard game plays it
- *  otherwise. A rule kept at the world's own, or playing no part, reads as standard. */
+ *  otherwise. A rule kept at the world's own, or playing no part, reads as standard, and so does the ore
+ *  richness the played map starts at, `standardOreYield`; null is the authored stock. */
 export function readMatchRules(
   rules: SessionRules,
-  scope: MatchRuleScope,
+  standardOreYield: ResourceYieldFactor | null,
   texts: MatchRuleTexts,
 ): Partial<Record<MatchRuleName, RuleReading>> {
   const read = (
@@ -282,7 +277,7 @@ export function readMatchRules(
   const map = shownMapOf(rules.fog);
   const weather = rules.weather ?? STANDARD_PRESET_RULES.weather;
   const dayNight = rules.dayNight ?? STANDARD_PRESET_RULES.dayNight;
-  const allied = flag('alliedVision', texts.alliedVision, rules.alliedVision, scope.standardAlliedVision);
+  const allied = flag('alliedVision', texts.alliedVision, rules.alliedVision, STANDARD_ALLIED_VISION);
   const reads: Partial<Record<MatchRuleName, RuleReading>> = {
     fogOfWar: flag('fogOfWar', texts.fogOfWar, revealed ? false : (fog?.fogOfWar ?? null), true),
     // A switched-on shared map names itself.
@@ -306,7 +301,7 @@ export function readMatchRules(
       'oreYield',
       texts.oreYield,
       factorLabel(texts.oreYield, rules.oreYield),
-      rules.oreYield !== scope.standardOreYield,
+      rules.oreYield !== standardOreYield,
     ),
     weather: read(
       'weather',

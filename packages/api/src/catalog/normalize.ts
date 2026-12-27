@@ -51,7 +51,7 @@ const KIND_KEYWORDS: readonly (readonly [keyword: string, kind: CatalogKind])[] 
 const SERIES_KEYWORD = 'serii';
 
 /** What the upstream's category text says about an entry; text no keyword places is `other`. */
-export function classifyCategory(label: string): { kind: CatalogKind; series: boolean } {
+function classifyCategory(label: string): { kind: CatalogKind; series: boolean } {
   const lower = label.toLowerCase();
   const kind = KIND_KEYWORDS.find(([keyword]) => lower.includes(keyword))?.[1] ?? 'other';
   return { kind, series: lower.includes(SERIES_KEYWORD) };

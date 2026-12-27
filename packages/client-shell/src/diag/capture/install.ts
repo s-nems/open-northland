@@ -14,7 +14,7 @@ const TAB_SESSION_KEY = 'open-northland.tab-session';
 
 /** A beat this much later than due means the main thread was blocked: a warning in the log, cheap
  *  enough to keep for every page. A freeze long enough to report is the watchdog's. */
-export const LONG_BLOCK_WARN_MS = 2000;
+const LONG_BLOCK_WARN_MS = 2000;
 
 const BEATS_PER_MARKER = MARKER_BEAT_MS / WATCHDOG_BEAT_MS;
 

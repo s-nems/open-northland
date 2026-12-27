@@ -1,6 +1,6 @@
 import { formatMessage, type Messages } from '@open-northland/i18n';
+import { seatNumber } from '@open-northland/world/game/match/seat-names';
 import type { DebugAction } from './actions-catalog.js';
-import { seatSlotNumber } from './owners.js';
 import type { AnimalEntry, CreaturePreset, HeroPreset } from './spawn-catalog.js';
 
 export interface AdminLabels {
@@ -36,7 +36,7 @@ export function createAdminLabels(
   const playerName = (player: number): string => {
     const colour = seatColourOf(player);
     return formatMessage(copy.ownerName, {
-      player: seatSlotNumber(player),
+      player: seatNumber(player),
       name: messages.animation.playerColors[colour] ?? String(colour),
     });
   };

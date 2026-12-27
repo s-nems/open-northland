@@ -3,9 +3,10 @@ import {
   CUSTOM_RULE_NAMES,
   type CustomSessionRules,
   type ResourceYieldFactor,
+  type SessionRules,
 } from '@open-northland/lockstep';
 import { fogModeName, LOBBY_FOG_MODES } from '@open-northland/world/game/fog';
-import { type GameRules, gameRuleControls } from '../lobby-controls/rules.js';
+import { gameRuleControls } from '../lobby-controls/rules.js';
 import { type LobbyOptions, lobbyRules } from './model.js';
 
 export interface LobbyOptionsCardExtras {
@@ -100,7 +101,7 @@ export function lobbyOptionsCard(
 }
 
 /** The custom rules a change names. */
-function customRulesOf(change: Partial<GameRules>): Partial<CustomSessionRules> {
+function customRulesOf(change: Partial<SessionRules>): Partial<CustomSessionRules> {
   return Object.fromEntries(
     CUSTOM_RULE_NAMES.flatMap((rule) => (rule in change ? [[rule, change[rule]]] : [])),
   );

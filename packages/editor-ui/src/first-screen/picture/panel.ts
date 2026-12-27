@@ -159,10 +159,10 @@ export function createPicturePanel(deps: PicturePanelDeps): PicturePanel {
   const colourOf = (material: string): number =>
     colours?.get(material)?.colour ?? legend.find((row) => row.material === material)?.colour ?? STRANGE_PINK;
 
-  /** The map preview of `plan` stretched over the map's size. */
   /** What the map preview last drew, a plan at a size, so a change of the name or another field
    *  redraws nothing; null asks for a redraw. */
   let drawn: { plan: PicturePlan | null; width: number; height: number } | null = null;
+  /** The map preview of `plan` stretched over the map's size. */
   function showMap(plan: PicturePlan | null): void {
     const size = deps.size();
     const width = size?.width ?? plan?.size.width ?? 0;

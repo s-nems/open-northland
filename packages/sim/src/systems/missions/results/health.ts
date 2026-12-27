@@ -1,10 +1,10 @@
-import { HOUSE_BEHAVIOUR, type ScriptEffect } from '@open-northland/data';
+import type { ScriptEffect } from '@open-northland/data';
 import {
   Age,
   Building,
   FROST_FULL,
   Health,
-  hasHouseBehaviour,
+  isIndestructible,
   ownerOf,
   Person,
   Position,
@@ -60,7 +60,7 @@ export function damageHousesInArea(
       (e) => ownerOf(world, e) === op.player && withinRange(world, e, op.point, op.range) && !spared(e),
     );
   for (const e of addressed.slice(0, HOUSE_DAMAGE_CAP)) {
-    if (hasHouseBehaviour(world, e, HOUSE_BEHAVIOUR.INDESTRUCTIBLE)) continue;
+    if (isIndestructible(world, e)) continue;
     const health = world.mut(e, Health);
     health.hitpoints = Math.max(0, health.hitpoints - hitpointsOf(health.max, op.amount, op.percent));
     markStructureDamaged(world, pass.ctx, e);

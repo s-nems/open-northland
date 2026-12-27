@@ -468,32 +468,16 @@ const CODE_LABELS: Readonly<Record<string, string>> = {
   Backquote: '`',
 };
 
-export interface BindingDisplayNames {
-  readonly space: string;
-  readonly mouseLeft: string;
-  readonly mouseMiddle: string;
-  readonly mouseRight: string;
-}
-
-function localeBindingNames(): BindingDisplayNames {
-  const text = messages().mainMenu.settings;
-  return {
-    space: text.keySpace,
-    mouseLeft: text.mouseLeft,
-    mouseMiddle: text.mouseMiddle,
-    mouseRight: text.mouseRight,
-  };
-}
-
 /** Player-facing label for a normalized binding chord. */
-export function keyDisplayLabel(binding: string, names: BindingDisplayNames = localeBindingNames()): string {
+export function keyDisplayLabel(binding: string): string {
+  const text = messages().mainMenu.settings;
   const parts = binding.split('+');
   const code = parts.pop() ?? binding;
   let codeLabel = CODE_LABELS[code] ?? code;
-  if (code === 'Space') codeLabel = names.space;
-  else if (code === 'Mouse0') codeLabel = names.mouseLeft;
-  else if (code === 'Mouse1') codeLabel = names.mouseMiddle;
-  else if (code === 'Mouse2') codeLabel = names.mouseRight;
+  if (code === 'Space') codeLabel = text.keySpace;
+  else if (code === 'Mouse0') codeLabel = text.mouseLeft;
+  else if (code === 'Mouse1') codeLabel = text.mouseMiddle;
+  else if (code === 'Mouse2') codeLabel = text.mouseRight;
   else codeLabel = /^Key([A-Z])$/.exec(code)?.[1] ?? codeLabel;
   const digit = /^Digit([0-9])$/.exec(code)?.[1];
   if (digit !== undefined) codeLabel = digit;

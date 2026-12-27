@@ -1,4 +1,4 @@
-import { freeLabel, type MapContent, type MapScopeModel } from '@open-northland/editor/model';
+import { freeLabel, type MapContent } from '@open-northland/editor/model';
 import {
   addGroup,
   type GroupKind,
@@ -7,8 +7,6 @@ import {
   type PlanUse,
   rulesNaming,
   type ScriptEdit,
-  type ScriptIndex,
-  type ThingLine,
 } from '@open-northland/editor/rules';
 import { groupViewsGone, type TextEdit } from '@open-northland/editor/texts';
 import { bcp47Tag, countText, formatMessage } from '@open-northland/i18n';
@@ -19,20 +17,23 @@ import {
   type ScriptDocument,
   type Unit,
 } from '@open-northland/map-format';
-import { element, setHidden } from '@open-northland/ui/parts/dom';
-import type { EditorMessages } from '../../../i18n/index.js';
 import { type GuardedMap, membersByGroup, type RuleMarks } from '../../../marks/rule-marks.js';
 import { shownLabel } from '../../../reading/names.js';
-import type { RuleReading } from '../../../reading/reading.js';
 import { byNumber } from '../../../rule-lines/entries.js';
 import { refusalText } from '../../../rule-lines/thing-refusal.js';
 import { noteCard } from '../../../shell/frame/panels.js';
 import { shownMapText } from '../../../shell/map-text.js';
 import type { Clothing } from '../../../units/clothing.js';
 import { THING_GLYPH } from '../kind-glyphs.js';
-import type { UseCandidate } from '../list/use-candidates.js';
 import type { ThingSection } from '../things/lists.js';
-import { createThingTab, listChange, type ThingChange, type ThingTab } from '../things/tab.js';
+import {
+  createThingTab,
+  formDetail,
+  listChange,
+  type ScopedTabDeps,
+  type ThingChange,
+  type ThingTab,
+} from '../things/tab.js';
 import { createGroupClothing } from './clothing.js';
 import { createGroupForm } from './form.js';
 
@@ -40,35 +41,18 @@ import { createGroupForm } from './form.js';
 const KINDS: readonly GroupKind[] = ['people', 'buildings', 'vehicles', 'animals'];
 const NO_MEMBERS: readonly Unit[] = [];
 
-export interface GroupsTabDeps {
-  readonly words: EditorMessages;
+export interface GroupsTabDeps extends ScopedTabDeps {
   /** The open map, whose briefing views of a person name its groups. */
   readonly model: MapContent;
-  /** The main map or the sub-map the view shows, which the stage edits. */
-  readonly scope: MapScopeModel;
-  readonly reading: RuleReading;
-  readonly index: ScriptIndex;
-  readonly commit: (edit: ScriptEdit) => void;
   /** Commit a script edit with the briefing edit `made`, as one undo step named as `made` is. */
   readonly commitPage: (edit: ScriptEdit, made: TextEdit) => void;
-  readonly toast: (text: string) => void;
-  /** The interface scale of the editor's plane, which a dialog's own plane takes. */
-  readonly scale: () => number;
-  /** Show this tab, before the keyboard goes into it. */
-  readonly reveal: () => void;
-  /** Open the rule of `line` on the Reguły tab, the keyboard on that line. */
-  readonly openLine: (line: ThingLine) => void;
   /** Open the computer plan of `use.seat` in Gracze, the keyboard on the field `use.path`, with the
    *  trail back here, where `back` gives the keyboard back. */
   readonly openPlan: (use: PlanUse, back: () => void) => void;
-  /** Show on the Reguły tab the rules that name `candidate`. */
-  readonly showUsers: (candidate: UseCandidate) => void;
   readonly map: GuardedMap;
   readonly marks: RuleMarks;
   /** The looks a people group may wear. */
   readonly clothing: Clothing;
-  /** The editor's frame, which a popover keeps inside. */
-  readonly frame: () => HTMLElement;
   /** The tab shows `group` with its placed `members`, chosen `anew` when another one than before; null
    *  for none. */
   readonly shown: (group: Group | null, members: readonly Unit[], anew: boolean) => void;
@@ -100,7 +84,7 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
     if (places.length === 0) return null;
     return places
       .map((place) => shownLabel(place.label) ?? words.rules.places.unnamed[place.kind])
-      .join(', ');
+      .join(words.shell.listJoiner);
   };
   /** Why „Dodaj” makes nothing now, in words, or null. */
   const refusalOf = (of: ScriptDocument): string | null => {
@@ -123,7 +107,6 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
   let pickEndedOn: ScriptDocument | null = null;
 
   return createThingTab<GroupKind, Group>({ ...deps, script }, (actions) => {
-    const detail = element('div', 'editor-thing-detail');
     const intro = noteCard(own.intro.title, own.intro.text);
     const picks = { words: slots, map: deps.map, marks: deps.marks };
     const clothing = createGroupClothing({
@@ -147,6 +130,7 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
         pickEndedOn = script();
       },
       toast: deps.toast,
+      toastUndo: deps.toastUndo,
       open: deps.openLine,
       openPlan: deps.openPlan,
       showAll: (group) =>
@@ -161,7 +145,6 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
       followers: followersOf,
       clothing,
     });
-    detail.append(intro, form.element);
 
     return {
       label: own.intro.title,
@@ -203,16 +186,8 @@ export function createGroupsTab(deps: GroupsTabDeps): ThingTab<Group> {
         made(edit.id);
       },
       detail: {
-        element: detail,
-        show(group) {
-          setHidden(intro, group !== null);
-          setHidden(form.element, group === null);
-          if (group !== null) form.show(group);
-        },
-        focusName: () => form.focusName(),
-        focusOpened: () => form.focusName(),
+        ...formDetail(intro, form),
         focusChanged: (was, group) => form.focusChanged(was, group),
-        focusRule: (rule) => form.focusRule(rule),
       },
       changed(before, now): ThingChange<Group> | null {
         if (before.groups !== now.groups) return listChange(before.groups, now.groups);

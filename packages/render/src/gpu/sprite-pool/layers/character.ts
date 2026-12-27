@@ -403,11 +403,13 @@ export function settlerCharacterOf(
   return item.kind === 'settler' && characters !== undefined ? characterForItem(characters, item) : undefined;
 }
 
-/** {@link stepsOnWholeTicks} per binding object: bindings are immutable sheet data. */
+/** {@link stepsOnWholeTicks} per object of a look's art, which is immutable: a sheet that grows adds
+ *  looks and leaves the ones it holds. */
 const wholeTickBindings = new WeakMap<object, boolean>();
 
-/** Whether every clip under `value` steps on whole ticks: no subtick clip, no fractional frame time. */
-function stepsOnWholeTicks(value: unknown): boolean {
+/** Whether every clip under `value`, a look's art or a part of it, steps on whole ticks: no subtick clip,
+ *  no fractional frame time. */
+export function stepsOnWholeTicks(value: unknown): boolean {
   if (typeof value !== 'object' || value === null) return true;
   const known = wholeTickBindings.get(value);
   if (known !== undefined) return known;
@@ -423,11 +425,6 @@ function stepsOnWholeTicks(value: unknown): boolean {
   }
   wholeTickBindings.set(value, whole);
   return whole;
-}
-
-/** Whether every frame time under the sheet's building bindings is a whole number of ticks. */
-export function buildingsStepOnWholeTicks(sheet: SpriteSheet): boolean {
-  return stepsOnWholeTicks(sheet.bindings.building);
 }
 
 /**

@@ -31,19 +31,19 @@ export type MixerVolumes = Readonly<Record<VolumeChannel, number>>;
 export const VOLUME_MAX = 100;
 /** The dB span a slider covers above its silent bottom. Approximation: the low end stays "barely there"
  *  while most of the travel sits where a player listens, rather than in a long nearly silent tail. */
-export const VOLUME_RANGE_DB = 40;
+const VOLUME_RANGE_DB = 40;
 /** Master slider default, about -8 dB: headroom for the bus sum before the master limiter.
  *  Approximation, tune by ear. */
-export const DEFAULT_MASTER_VOLUME = 80;
+const DEFAULT_MASTER_VOLUME = 80;
 /** Ambient slider default, about -6 dB: the beds, object ambience and weather sit under the action.
  *  Approximation, tune by ear. */
-export const DEFAULT_AMBIENT_VOLUME = 85;
+const DEFAULT_AMBIENT_VOLUME = 85;
 /** Music slider default, about -6 dB: the levelled score sits under the voices and the action rather
  *  than over them. Approximation; the original also opened its music volume below full, at 70 of 100,
  *  on a curve of its own. */
-export const DEFAULT_MUSIC_VOLUME = 85;
+const DEFAULT_MUSIC_VOLUME = 85;
 /** Default of every other bus slider: full scale, so the mix inside the bus decides. */
-export const DEFAULT_BUS_VOLUME = VOLUME_MAX;
+const DEFAULT_BUS_VOLUME = VOLUME_MAX;
 
 export const DEFAULT_VOLUMES: MixerVolumes = {
   master: DEFAULT_MASTER_VOLUME,

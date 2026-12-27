@@ -23,12 +23,12 @@ export const HUMAN_HEAD_ROW_OFFSET = 1;
 const ROWS_PER_HUMAN = 2;
 /** Rows wanted: 2,048 humans at once, far past a zoomed-out screen of a crowded map. Half of it is
  *  WebGL2's guaranteed `MAX_TEXTURE_SIZE`, the least {@link HumanPaletteLut.fitTo} can meet. */
-export const HUMAN_LUT_ROWS = 4096;
+const HUMAN_LUT_ROWS = 4096;
 /** Humans kept for the shared fallbacks a full LUT hands out (see {@link HumanPaletteLut.rowFor}). */
-export const SHARED_HUMANS = 64;
+const SHARED_HUMANS = 64;
 /** Row pairs after the shared ones kept for the glow palettes, one per player colour (the app's
  *  `PLAYER_COLOR_COUNT`), so no two colours drawn in one frame share a row. */
-export const TEAM_HUMANS = 24;
+const TEAM_HUMANS = 24;
 /** Team-colour slots and sexes a shared fallback key makes room for. */
 const PLAYER_KEYS = 256;
 const SEXES = 2;
@@ -230,10 +230,9 @@ export class HumanPaletteLut implements PaletteLut {
     this.sharedIdentity = createHumanPaletteIdentity({ body: '', head: '', random: [] });
   }
 
-  /** The row count that gives `humans` humans a private row pair each, beside `fixedRows` recoloured
-   *  palettes, for a LUT sized to a known cast. */
-  static rowsFor(humans: number, fixedRows = 0): number {
-    return (humans + Math.ceil(fixedRows / ROWS_PER_HUMAN) + SHARED_HUMANS + TEAM_HUMANS) * ROWS_PER_HUMAN;
+  /** The row count that gives `humans` humans a private row pair each, for a LUT sized to a known cast. */
+  static rowsFor(humans: number): number {
+    return (humans + SHARED_HUMANS + TEAM_HUMANS) * ROWS_PER_HUMAN;
   }
 
   get source(): TextureSource {

@@ -4,7 +4,7 @@ import { createHistory } from '@open-northland/editor/history';
 import { scopeOf } from '@open-northland/editor/model';
 import { groundRules } from '@open-northland/editor/terrain';
 import type { CellBox } from '@open-northland/render/data';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   bakedGround,
   GROUND_TRANSITIONS,
@@ -101,15 +101,6 @@ async function fills(side = 8) {
 const pickGround = (dialog: HTMLDialogElement | null, ground: string): void =>
   dialog?.querySelector<HTMLButtonElement>(`.editor-swatch[data-ground="${ground}"]`)?.click();
 
-beforeEach(() => {
-  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-    this.open = false;
-    this.dispatchEvent(new Event('close'));
-  };
-});
 afterEach(() => {
   vi.useRealTimers();
   document.body.replaceChildren();

@@ -5,7 +5,7 @@ import { formatMessage } from '@open-northland/i18n';
 import type { GroupId, ScriptDocument, UnitId } from '@open-northland/map-format';
 import { element, setHidden, setTip } from '@open-northland/ui/parts/dom';
 import type { GoodIconPainter } from '@open-northland/ui/parts/good-slot';
-import { focusedKey, focusFirstKey } from '../../../controls/control-key.js';
+import { keepingKeyFocus } from '../../../controls/control-key.js';
 import { createNote, noteLine } from '../../../controls/note.js';
 import type { EditorMessages } from '../../../i18n/index.js';
 import type { ShowPlace } from '../../../shell/map/show-on-map.js';
@@ -274,25 +274,25 @@ export function createOwnedProperties(deps: OwnedPropertiesDeps): OwnedPropertie
       drawnScript = scope.script;
       drawnTexts = scope.texts;
     }
-    const key = focusedKey(root);
-    frame.lay(header(unit), [
-      ...inspectorSections(
-        sections.map((section) => section(unit)),
-        deps.folds,
-      ),
-      ...keptLine(unit),
-    ]);
-    if (key !== null) focusFirstKey(root, [key], root);
+    keepingKeyFocus(root, () =>
+      frame.lay(header(unit), [
+        ...inspectorSections(
+          sections.map((section) => section(unit)),
+          deps.folds,
+        ),
+        ...keptLine(unit),
+      ]),
+    );
   }
 
   return {
     element: root,
     show(unit) {
       const { script, texts } = scope;
-      // An edit clears what the edits before it said.
       const edited = script !== drawnScript || texts !== drawnTexts;
-      if (edited) notices.clear();
       if (unit === shown && !edited) return;
+      // What an edit said goes with the next edit, and with the unit it was said of.
+      if (edited || unit?.id !== shown?.id) notices.clear();
       shown = unit;
       draw();
     },

@@ -131,8 +131,7 @@ export interface PlacementGround {
 /** What takes a node: a landscape object's body or margin by the object's name, or a unit of the script
  *  by the node it stands on. */
 export type NodeTaker =
-  | { readonly kind: 'object'; readonly name: string }
-  | { readonly kind: 'unit'; readonly at: MapNode };
+  { readonly kind: 'object'; readonly name: string } | { readonly kind: 'unit'; readonly at: MapNode };
 
 export interface PlacementPort {
   /** The ground of `scope` as its documents stand; null while the host has none to give, such as while

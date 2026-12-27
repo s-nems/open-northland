@@ -4,26 +4,23 @@ import { hexDistanceBetween } from '@open-northland/data';
 import {
   cellAnchorNode,
   components,
-  type Entity,
   nodeOfPosition,
   playerCommand,
   type Simulation,
-  SUCCESSFUL_IF,
   systems,
 } from '@open-northland/sim';
-import { ENEMY_PLAYER, HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
+import { ENEMY_PLAYER, HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import {
   ARMED,
   isPlayedAs,
-  PALISADE_WALL_GFX_INDEX,
   placeBuiltSandboxBuilding,
   resourceSpecFor,
   spawnSandboxSettlerDirect,
-  spawnSettlerDirect,
-  spawnVehicleDirect,
 } from '@open-northland/world/game/sandbox/index';
-import { enemyBuildings } from '../sandbox-queries.js';
+import { enemyBuildings, ownVehicles } from '../sandbox-queries.js';
+import { openingCamera, standPalisade } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
+import { type CatapultPost, crewedCatapult, ORDER_SEQUENCE } from './fleet.js';
 
 /**
  * A battery's attack-move on a defended village: three crewed catapults march on a spot behind the
@@ -37,13 +34,11 @@ const MAP_W = 50;
 const MAP_H = 24;
 
 /** Cell positions: each catapult with its commander three cells west. */
-const BATTERY: readonly { readonly catapult: [number, number]; readonly commander: [number, number] }[] = [
-  { catapult: [5, 7], commander: [2, 7] },
-  { catapult: [5, 12], commander: [2, 12] },
-  { catapult: [5, 17], commander: [2, 17] },
+const BATTERY: readonly CatapultPost[] = [
+  { catapult: { x: 5, y: 7 }, commander: { x: 2, y: 7 } },
+  { catapult: { x: 5, y: 12 }, commander: { x: 2, y: 12 } },
+  { catapult: { x: 5, y: 17 }, commander: { x: 2, y: 17 } },
 ];
-/** A commander this practised never scatters, so every stone lands on its mark. */
-const MASTER_CATAPULT_SKILL = 100;
 /** On the flanks of the advance, inside the battery's band and clear of its lanes. They hold their ground
  *  and outlast the run, so a battery that shot what it reaches first would never get past them. */
 const ENEMY_SWORDSMEN: readonly [number, number][] = [
@@ -76,28 +71,12 @@ const TOWER_HITPOINTS = 20_000;
 const MARCH_GOAL = { x: 42, y: 12 } as const;
 /** After every commander has walked to its door and stepped in. */
 const MARCH_ORDER_TICK = 40;
-/** Claims a position no session transport hands out for that tick. */
-const ORDER_SEQUENCE = 1_000_000;
 const CATAPULT_LOGIC_SIZE = 1;
 const RUN_TICKS = 1500;
 /** Between the battery and the wall, so the browser opens on the whole advance. */
 const CAMERA_AT = { hx: 40, hy: 24 } as const;
 
-const { Health, Position, Settler, SettlerProgress, Stance, Owner, Vehicle } = components;
-
-function placeWall(sim: Simulation, hy: number): void {
-  const terrain = sim.terrain;
-  if (terrain === undefined) throw new Error('vehicle-catapult-assault requires terrain');
-  const type = systems.palisadeType(terrain, PALISADE_WALL_GFX_INDEX);
-  if (type === undefined) throw new Error('vehicle-catapult-assault: no palisade record');
-  systems.createPalisade(sim.world, type, {
-    x: WALL_HX,
-    y: hy,
-    tribe: PRIMARY_TRIBE,
-    owner: ENEMY_PLAYER,
-    underConstruction: false,
-  });
-}
+const { Health, Owner, Position, Settler, Stance } = components;
 
 function plantWood(sim: Simulation): void {
   const wood = GATHERERS.find((g) => g.id === 'wood');
@@ -112,23 +91,13 @@ function plantWood(sim: Simulation): void {
 
 function build(sim: Simulation): void {
   for (let hy = 0; hy < 2 * MAP_H; hy++) {
-    if (Math.abs(hy - MAP_H) > GATE_HALF_ROWS) placeWall(sim, hy);
+    if (Math.abs(hy - MAP_H) > GATE_HALF_ROWS) standPalisade(sim, WALL_HX, hy, ENEMY_PLAYER);
   }
   plantWood(sim);
   const goal = cellAnchorNode(MARCH_GOAL.x, MARCH_GOAL.y);
   let sequence = ORDER_SEQUENCE;
-  for (const {
-    catapult: [cx, cy],
-    commander: [mx, my],
-  } of BATTERY) {
-    const catapult = spawnVehicleDirect(sim, VEHICLE_CATAPULT, cx, cy);
-    const commander = spawnSettlerDirect(sim, ARMED.shortSword, mx, my);
-    sim.world
-      .mut(commander, SettlerProgress)
-      .experience.set(systems.FIGHT_EXPERIENCE_TYPE.CATAPULT, MASTER_CATAPULT_SKILL);
-    sim.enqueue(
-      playerCommand(HUMAN_PLAYER, { kind: 'attachToVehicle', entity: commander, vehicle: catapult }),
-    );
+  for (const post of BATTERY) {
+    const catapult = crewedCatapult(sim, post);
     sim.enqueueAt(
       playerCommand(HUMAN_PLAYER, {
         kind: 'moveVehicle',
@@ -156,13 +125,6 @@ function build(sim: Simulation): void {
   }
 }
 
-function ownCatapults(sim: Simulation): Entity[] {
-  return sim
-    .vehiclesOf(HUMAN_PLAYER)
-    .filter((v) => v.vehicleType === VEHICLE_CATAPULT)
-    .map((v) => v.entity);
-}
-
 function livingEnemyArchers(sim: Simulation): number {
   let n = 0;
   for (const e of sim.world.query(Settler, Owner, Health)) {
@@ -177,17 +139,7 @@ export const vehicleCatapultAssaultScene: SceneDefinition = {
   seed: 37,
   terrain: grassTerrain(MAP_W, MAP_H),
   build,
-  missions: {
-    missions: [
-      {
-        active: true,
-        visible: false,
-        successfullIf: SUCCESSFUL_IF.all,
-        goals: [],
-        results: [{ opcode: 'SetCameraPosition', point: CAMERA_AT }],
-      },
-    ],
-  },
+  missions: openingCamera(CAMERA_AT),
   runTicks: RUN_TICKS,
   initialZoom: 1,
   checks: [
@@ -202,18 +154,15 @@ export const vehicleCatapultAssaultScene: SceneDefinition = {
     {
       label: 'the whole battery came through and every catapult is firing',
       predicate: (sim) => {
-        const battery = ownCatapults(sim);
-        return (
-          battery.length === BATTERY.length &&
-          battery.every((e) => sim.world.get(e, Vehicle).task === 'attacks')
-        );
+        const battery = ownVehicles(sim, VEHICLE_CATAPULT);
+        return battery.length === BATTERY.length && battery.every((v) => v.task === 'attacks');
       },
     },
     {
       label: 'the catapults stand apart, none touching another',
       predicate: (sim) => {
-        const at = ownCatapults(sim).map((e) => {
-          const p = sim.world.get(e, Position);
+        const at = ownVehicles(sim, VEHICLE_CATAPULT).map(({ entity }) => {
+          const p = sim.world.get(entity, Position);
           return nodeOfPosition(p.x, p.y);
         });
         return at.every((a, i) =>

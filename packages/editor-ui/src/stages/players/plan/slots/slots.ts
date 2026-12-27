@@ -275,7 +275,10 @@ export function createPlanSlots(deps: PlanSlotDeps): PlanSlots {
     },
     pickPlace: (place, noun, sentence, made, back) =>
       pickNewPlace(deps, editing, place, noun, sentence, made, back),
-    close: closeMenu,
+    close() {
+      popover?.drop();
+      closeMenu();
+    },
     current: () => dialog ?? chooser ?? (popover?.open === true ? popover : null),
     dispose() {
       dialog?.close();

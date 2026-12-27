@@ -41,11 +41,7 @@ export function segControl<T extends string>(
   return { root, setActive };
 }
 
-export function togglePill(
-  on: boolean,
-  onToggle: (on: boolean) => void,
-  titleFor?: (on: boolean) => string,
-): HTMLButtonElement {
+export function togglePill(on: boolean, onToggle: (on: boolean) => void): HTMLButtonElement {
   const pill = document.createElement('button');
   pill.type = 'button';
   pill.className = 'main-menu__toggle';
@@ -54,7 +50,6 @@ export function togglePill(
   const paint = (): void => {
     pill.classList.toggle('is-on', state);
     pill.setAttribute('aria-checked', String(state));
-    if (titleFor !== undefined) pill.title = titleFor(state);
   };
   paint();
   pill.addEventListener('click', () => {
@@ -117,7 +112,6 @@ export function settingsHeading(label: string): HTMLHeadingElement {
 
 export interface SettingRowOptions {
   readonly tip?: string;
-  readonly soon?: { readonly badge: string; readonly tip: string };
 }
 
 export function settingRow(label: string, control: HTMLElement, options?: SettingRowOptions): HTMLDivElement {
@@ -128,18 +122,6 @@ export function settingRow(label: string, control: HTMLElement, options?: Settin
   name.textContent = label;
   row.append(name, control);
   if (options?.tip !== undefined) row.dataset.tip = options.tip;
-  const soon = options?.soon;
-  if (soon !== undefined) {
-    row.classList.add('is-coming-soon');
-    row.dataset.tip = soon.tip;
-    const badge = document.createElement('span');
-    badge.className = 'main-menu__badge';
-    badge.textContent = soon.badge;
-    name.append(badge);
-    for (const el of [control, ...control.querySelectorAll('button, input')]) {
-      if (el instanceof HTMLButtonElement || el instanceof HTMLInputElement) el.disabled = true;
-    }
-  }
   return row;
 }
 

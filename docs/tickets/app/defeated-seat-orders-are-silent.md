@@ -3,10 +3,10 @@
 **Area:** app · **Focus:** `packages/app/src/view/unit-controls`, `packages/app/src/hud/dom` · **Priority:** P3
 
 While the sim refuses a seat's orders (`SessionHost.seatOrdersRefused`, or a spectator's watch), the
-HUD stands a line saying why, the construction entry reads unavailable, placements refuse to start
-and every order the HUD sends plays the fail cue. The action ring and the command controls of the
-settler, group, building and vehicle panels still look active: a defeated player only learns from the
-cue and the line that a press does nothing.
+construction entry reads unavailable, placements refuse to start and every order the HUD sends plays
+the fail cue; a defeated seat that is not watching also gets a standing line saying why. The action
+ring and the command controls of the settler, group, building and vehicle panels still look active: a
+defeated player only learns from the cue and the line that a press does nothing.
 
 ## Scope
 

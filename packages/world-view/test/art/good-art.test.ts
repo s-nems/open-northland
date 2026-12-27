@@ -31,7 +31,10 @@ describe('good icon pictures', () => {
     };
     vi.stubGlobal('document', { createElement: () => canvas });
   });
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
 
   it("shows the good's frame cut out of its sheet once, so a panel never makes the GPU upload the sheet", async () => {
     const { goodIconPicture } = await import('../../src/art/good-art.js');
@@ -43,5 +46,27 @@ describe('good icon pictures', () => {
     expect(await goodIconPicture('wood', pack, null)).toEqual(cropped);
     expect(await goodIconPicture('wood', pack, null)).toEqual(cropped);
     expect(draws).toEqual([[40, 12, 18, 14, 0, 0, 18, 14]]);
+  });
+
+  it('draws from the sheet it could not cut, and reports it only from a page still there', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.stubGlobal(
+        'Image',
+        class {
+          src = '';
+          decode = () => Promise.reject(new DOMException('cannot be decoded', 'EncodingError'));
+        },
+      );
+      const { diag } = await import('@open-northland/platform/log');
+      const warn = vi.spyOn(diag, 'warn').mockImplementation(() => undefined);
+      const { goodIconPicture } = await import('../../src/art/good-art.js');
+      expect(await goodIconPicture('wood', pack, null)).toEqual(SHEET);
+      expect(warn).not.toHaveBeenCalled();
+      vi.runAllTimers();
+      expect(warn).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -29,7 +29,7 @@ export const LocalizedText = z
 export type LocalizedText = z.infer<typeof LocalizedText>;
 
 /** One image in the languages that carry it, such as title artwork drawn with the translated name. */
-export const LocalizedAsset = z
+const LocalizedAsset = z
   .partialRecord(Language, MapAsset)
   .refine((asset) => Object.keys(asset).length > 0, 'Asset has no language');
 export type LocalizedAsset = z.infer<typeof LocalizedAsset>;

@@ -31,38 +31,30 @@ import { idNumber, SUB_MAP_CAMPAIGN_ID } from '../ids.js';
 import type { MapMusicChoice } from '../meta.js';
 import { FIRST_BUILDING_STAGE } from '../script/building.js';
 import type { Group, Place, SeatTribe } from '../script/document.js';
+import { type LineField, type LinePick, linePick, picksByKind } from '../script/line-table.js';
+import {
+  COUNTED_OWN,
+  HALF_TIME_MIN_SECONDS,
+  LINE_MASKS,
+  type LineValue,
+  NAMED_FORMS,
+  NORMAL_SIGHT,
+  SEAT_VALUES,
+  SHARE_WHOLE_PCT,
+  untaggedKind,
+  WEATHER_DENSITY_STEP,
+} from '../script/line-values.js';
 import {
   type ActionLine,
-  COUNTED_OWN,
   type ConditionLine,
   type FieldHolder,
   GOAL_FIELDS,
   GOAL_PICKS,
-  HALF_TIME_MIN_SECONDS,
-  type LineField,
-  type LinePick,
-  type LineValue,
-  linePick,
-  NAMED_FORMS,
-  NORMAL_SIGHT,
-  picksByKind,
   RESULT_FIELDS,
   RESULT_PICKS,
-  SEAT_VALUES,
-  SHARE_WHOLE_PCT,
   storedIn,
-  untaggedKind,
-  WEATHER_DENSITY_STEP,
 } from '../script/lines.js';
-import {
-  ANIMAL_TRAITS,
-  BUILDING_TRAITS,
-  bitOfName,
-  CHEST_CONTENTS,
-  type MaskTable,
-  namesMask,
-  PERSON_TRAITS,
-} from '../script/masks.js';
+import { BUILDING_TRAITS, bitOfName, namesMask } from '../script/masks.js';
 import { NUMBER_SOURCE_FIELDS, type NumberSource, numberSourceOf } from '../script/numbers.js';
 import { THIS_SEAT } from '../script/seats.js';
 import { type TintColour, tintValue } from '../tint.js';
@@ -212,13 +204,6 @@ function scriptMusic(scope: LineScope, value: ScriptMusicValue, where: string): 
 }
 
 const nameRef = (name: unknown): MissionNameRef => ({ ref: 'name', name: String(name) });
-
-/** The table each list of names of a mask's bits is read by. */
-const MASK_TABLES = {
-  personTraits: PERSON_TRAITS,
-  animalTraits: ANIMAL_TRAITS,
-  chestContents: CHEST_CONTENTS,
-} as const satisfies Readonly<Record<string, MaskTable>>;
 
 /** `figure`, a person's, without his people: the identity a ban and a paper name. */
 function figureIdentity(figure: Exclude<Figure, { readonly species: string }>): PersonIdentity {
@@ -469,7 +454,7 @@ function lowerField(
     case 'personTraits':
     case 'animalTraits':
     case 'chestContents':
-      params[first] = namesMask(MASK_TABLES[field.value], value as readonly string[]);
+      params[first] = namesMask(LINE_MASKS[field.value], value as readonly string[]);
       return;
     case 'buildingTrait':
       params[first] = bitOfName(BUILDING_TRAITS, String(value));
@@ -600,7 +585,7 @@ function lowerBuilding(
  * for; a field the line leaves out reads as its default. Throws `ScriptNotLowered` for an empty field,
  * an id that names nothing or a building the content has no look for.
  */
-export function lowerFields(
+function lowerFields(
   scope: LineScope,
   fields: readonly LineField[],
   line: FieldHolder,
@@ -654,7 +639,7 @@ function refusedPick(
  * widened, and the parameters the game does not read as the pick lowers them. Throws `ScriptNotLowered`
  * where no pick runs it, for an empty field or an id that names nothing.
  */
-export function lowerLine(
+function lowerLine(
   scope: LineScope,
   fields: Readonly<Record<string, readonly LineField[]>>,
   picks: Readonly<Record<string, readonly LinePick[]>>,

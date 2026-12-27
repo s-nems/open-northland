@@ -24,6 +24,7 @@ import { hexDistance, positionOfNode } from '../../nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import type { System, SystemContext } from '../context.js';
 import { removeSettlerSilently } from '../lifecycle/death.js';
+import { releaseFromHerd } from '../livestock/herd.js';
 import { ruledUnitPool } from '../match/strength-rules.js';
 import { isTravelling, redirectRoute } from '../movement/nav-state.js';
 import { awaitsDraughtAnimal } from '../readviews/vehicles.js';
@@ -119,6 +120,7 @@ function reseat(
  * transform keeps its own.
  */
 export function harnessVehicle(world: World, ctx: SystemContext, vehicle: Entity, animal: Entity): void {
+  releaseFromHerd(world, ctx, animal);
   removeSettlerSilently(world, animal);
   const types = contentIndex(ctx.content).vehicles;
   const state = world.get(vehicle, Vehicle);

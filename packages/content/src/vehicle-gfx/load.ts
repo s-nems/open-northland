@@ -59,12 +59,8 @@ async function loadOwnerLut(family: string | undefined): Promise<VehicleColourLu
   return { source, colours: source.pixelHeight, sailRanges: SHIP_SAIL_INDEX_RANGES };
 }
 
-/**
- * Load every vehicle body the IR binds, whatever tribes the world fields: the bodies are shared across
- * tribes (three cart palettes, two ship libraries), so the whole table costs five pages. With the ships'
- * owner LUT served, their libraries load as the indexed body instead of the baked first palette.
- */
-export async function loadVehicleSheet(ir: ContentIr | null, fallbackTribe: number): Promise<VehicleSheet> {
+/** The pages of every vehicle body the IR binds, and the owner-colour LUT, whatever tribes a world fields. */
+export async function loadVehicleFamilies(ir: ContentIr | null) {
   const rows = vehicleGraphicsRows(ir);
   const family = vehicleOwnerFamily(rows);
   const palette = await loadOwnerLut(family);
@@ -80,6 +76,16 @@ export async function loadVehicleSheet(ir: ContentIr | null, fallbackTribe: numb
       }
     }),
   );
+  return { rows, families, palette, ownerFamily };
+}
+
+/**
+ * Load every vehicle body the IR binds, whatever tribes the world fields: the bodies are shared across
+ * tribes (three cart palettes, two ship libraries), so the whole table costs five pages. With the ships'
+ * owner LUT served, their libraries load as the indexed body instead of the baked first palette.
+ */
+export async function loadVehicleSheet(ir: ContentIr | null, fallbackTribe: number): Promise<VehicleSheet> {
+  const { rows, families, palette, ownerFamily } = await loadVehicleFamilies(ir);
   const loaded = new Set(Object.keys(families));
   const frames: DrawableFrames = new Map(
     Object.entries(families).map(([stem, layer]) => {

@@ -65,14 +65,14 @@ export function mintRangeRing(radiusNodes: number, metric: RangeMetric, kind: Ra
   const ring = new Mesh({ geometry, texture: Texture.WHITE });
   ring.tint = RANGE_RING_COLOR[kind];
   ring.alpha = RANGE_RING_ALPHA;
-  ring.once('destroyed', () => geometry.destroy());
+  ring.once('destroyed', () => geometry.destroy(true));
   return ring;
 }
 
 /** An ellipse's outline as dashes of {@link RANGE_RING_DASH} split by {@link RANGE_RING_GAP}, measured
  *  along the outline so the flattened north and south arcs dash as densely as the east and west ones. Each
  *  dash is one strip {@link RANGE_RING_WIDTH} wide. */
-export function rangeRingStroke(rx: number, ry: number): RangeRingStroke {
+function rangeRingStroke(rx: number, ry: number): RangeRingStroke {
   const positions: number[] = [];
   const indices: number[] = [];
   const circumference = 2 * Math.PI * Math.max(rx, ry);

@@ -18,7 +18,13 @@
   "listing": {
     "types": [
       "singlePlayer"
-    ]
+    ],
+    "traits": {
+      "style": "economic",
+      "length": "short",
+      "resources": "medium",
+      "nation": "saracen"
+    }
   },
   "subMaps": [],
   "assets": []

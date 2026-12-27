@@ -10,11 +10,8 @@
 
 import type { HomeQualityUse } from '@open-northland/data';
 
-/** Added to each ir.json good typeId to mint its sandbox-scoped id, clearing the core ids (≤ 14). */
-export const EXTENDED_GOOD_TYPE_OFFSET = 100;
-
 export interface CatalogGood {
-  /** Sandbox-scoped `goodType`: {@link EXTENDED_GOOD_TYPE_OFFSET} plus the ir.json typeId. */
+  /** Sandbox-scoped `goodType`: the ir.json typeId plus 100, clear of the core ids (≤ 14). */
   readonly typeId: number;
   /** Stable machine id, verbatim from `ir.json`, and the `ls_goods` icon-manifest key. */
   readonly id: string;

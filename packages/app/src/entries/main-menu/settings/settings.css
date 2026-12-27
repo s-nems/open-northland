@@ -1,5 +1,5 @@
 /* Settings: category nav on the left, rows panel on the right, autosave note and
-   restore in the footer. Scaffold, header, seg/toggle/ghost/badge live in menu.css. */
+   restore in the footer. Scaffold, header, seg/toggle/ghost live in menu.css. */
 
 .main-menu__cursor-themes .main-menu__seg-btn {
   display: flex;
@@ -61,8 +61,8 @@
     background-color 150ms ease-out;
 }
 
-.main-menu__settings-tab:hover:not(.is-active):not(.is-coming-soon),
-.main-menu__settings-tab:focus-visible:not(.is-active):not(.is-coming-soon) {
+.main-menu__settings-tab:hover:not(.is-active),
+.main-menu__settings-tab:focus-visible:not(.is-active) {
   border-left-color: rgb(var(--accent-rgb) / 0.4);
 }
 
@@ -71,11 +71,6 @@
   color: var(--accent-bright);
   border-left-color: var(--accent);
   background: rgb(var(--accent-rgb) / 0.1);
-}
-
-.main-menu__settings-tab.is-coming-soon {
-  cursor: var(--cursor-default, default);
-  color: rgba(219, 232, 227, 0.35);
 }
 
 .main-menu__settings-panel {
@@ -125,7 +120,6 @@
   color: var(--text-body);
 }
 
-/* A disabled placeholder row: muted label, faded control, full-strength badge. */
 /* A shown-only value, such as the original game's folder: takes the row's free width, clips with an
    ellipsis and keeps the full text in its title. */
 .main-menu__settings-text {
@@ -138,14 +132,6 @@
   user-select: text;
   font: 400 calc(var(--u) * 22) / 1.3 var(--font-body);
   color: var(--text-muted);
-}
-
-.main-menu__settings-row.is-coming-soon .main-menu__settings-label {
-  color: rgba(219, 232, 227, 0.35);
-}
-
-.main-menu__settings-row.is-coming-soon > :not(.main-menu__settings-label) {
-  opacity: 0.45;
 }
 
 /* A key-cap chip: a button rebinds on click, `is-fixed` (a span) only documents, `is-capturing`

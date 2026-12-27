@@ -1,10 +1,10 @@
 import { VEHICLE_SHIP_BIG, VEHICLE_SHIP_SMALL } from '@open-northland/content/catalog/ids/index';
-import { JOB_CARRIER } from '@open-northland/content/catalog/jobs';
-import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '@open-northland/content/catalog/terrain';
-import { type CellTerrainMap, cellAnchorNode, type Simulation } from '@open-northland/sim';
-import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
+import type { Simulation } from '@open-northland/sim';
+import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import { spawnVehicleDirect } from '@open-northland/world/game/sandbox/index';
+import { groundWithWater } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
+import { seatCommander } from './fleet.js';
 
 /**
  * A crewed fleet lies idle off a ragged coast with a bay and a cape, and an islet across a strait south
@@ -34,38 +34,22 @@ const FLEET: readonly { readonly type: number; readonly x: number; readonly y: n
 ];
 const SETTLE_TICKS = 20;
 
-function coastTerrain(): CellTerrainMap {
-  const typeIds = new Array<number>(MAP_W * MAP_H);
-  for (let y = 0; y < MAP_H; y++) {
-    const coast = COAST_X[y] ?? MAP_W;
-    for (let x = 0; x < MAP_W; x++) {
-      const islet = x >= ISLET.minX && x <= ISLET.maxX && y >= ISLET.minY && y <= ISLET.maxY;
-      typeIds[y * MAP_W + x] = x >= coast && !islet ? TERRAIN_IMPASSABLE : TERRAIN_OPEN;
-    }
-  }
-  return { width: MAP_W, height: MAP_H, typeIds };
+function isWater(x: number, y: number): boolean {
+  const islet = x >= ISLET.minX && x <= ISLET.maxX && y >= ISLET.minY && y <= ISLET.maxY;
+  return x >= (COAST_X[y] ?? MAP_W) && !islet;
 }
 
 function build(sim: Simulation): void {
-  for (const { type, x, y } of FLEET) {
-    spawnVehicleDirect(sim, type, x, y);
-    const at = cellAnchorNode(x, y);
-    sim.enqueueSetup({
-      kind: 'spawnSettler',
-      jobType: JOB_CARRIER,
-      tribe: PRIMARY_TRIBE,
-      owner: HUMAN_PLAYER,
-      x: at.hx,
-      y: at.hy,
-      vehicle: { x: at.hx, y: at.hy, inside: true },
-    });
+  for (const ship of FLEET) {
+    spawnVehicleDirect(sim, ship.type, ship.x, ship.y);
+    seatCommander(sim, ship);
   }
 }
 
 export const vehicleDockFleetScene: SceneDefinition = {
   id: 'vehicle-dock-fleet',
   seed: 29,
-  terrain: coastTerrain(),
+  terrain: groundWithWater(MAP_W, MAP_H, isWater),
   build,
   runTicks: SETTLE_TICKS,
   initialZoom: 0.7,

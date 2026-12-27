@@ -17,7 +17,7 @@ export const sameNotice = (a: MapNotice, b: MapNotice): boolean =>
 
 /** The notice's words from the map's string table; null when the table lacks its title. A detail the
  *  table lacks is left out. */
-export function noticeText(
+function noticeText(
   notice: MapNotice,
   mapText: (stringId: number) => string | undefined,
 ): CentreNoticeText | null {

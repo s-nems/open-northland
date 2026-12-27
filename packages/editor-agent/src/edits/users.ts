@@ -1,6 +1,8 @@
+import { type MapContent, scopeOf } from '@open-northland/editor/model';
 import { actionRows, deleteLine, ownGroups, referentsIn } from '@open-northland/editor/rules';
-import type { QuestionField } from '@open-northland/editor/texts';
+import { groupViewsGone, type QuestionField } from '@open-northland/editor/texts';
 import {
+  type BriefingDocument,
   blockTexts,
   type ComputerSeat,
   computerReferences,
@@ -148,6 +150,39 @@ export function textUsers(id: TextId, batch: Batch): User[] {
   }
   for (const rule of rules) users.push(...ruleUsers(rule, id, batch));
   return [...new Map(users.map((user) => [user.text, user])).values()];
+}
+
+/** The scope's briefing pages as the batch leaves them: the stored ones it keeps, each as a create or
+ *  replace writes it, and the ones it creates. */
+function pagesAfter(batch: Batch): BriefingDocument {
+  const { briefing } = batch.documents;
+  const stored = new Set(briefing.pages.map((page) => page.id));
+  const kept = briefing.pages
+    .filter((page) => !batch.deleted.has(page.id))
+    .map((page) => batch.pages.get(page.id) ?? page);
+  const created = [...batch.pages.values()].filter((page) => !stored.has(page.id));
+  return { ...briefing, pages: [...kept, ...created] };
+}
+
+/** The briefing pages that show a person of group `id` once the batch is applied, which its deletion
+ *  would change. */
+export function pageUsers(id: string, batch: Batch): User[] {
+  const group = batch.documents.script.groups.find((each) => each.id === id);
+  if (group === undefined) return [];
+  const held = scopeOf(batch.map, batch.scope);
+  const next = { ...held, briefing: pagesAfter(batch) };
+  const map: MapContent = {
+    ...batch.map,
+    main: batch.scope === null ? next : batch.map.main,
+    subMaps: new Map(
+      [...batch.map.subMaps].map(([each, scope]) => [each, each === batch.scope ? next : scope]),
+    ),
+  };
+  const gone = groupViewsGone(map, batch.scope, group);
+  const swap = gone?.edit.swaps.find((each) => each.document === 'briefing');
+  if (swap === undefined || swap.document !== 'briefing') return [];
+  const changed = swap.next.pages.filter((page, at) => page !== swap.base.pages[at]);
+  return changed.map((page) => ({ text: `briefing page ${page.id} (a view of it)`, line: false }));
 }
 
 /**

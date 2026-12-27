@@ -2,7 +2,10 @@ import {
   type AssetId,
   type Language,
   MAP_MUSIC_NAMES,
+  MAP_TRAIT_VALUES,
   MAX_AUTHOR_CHARS,
+  type MapTraitLabel,
+  type MapTraits,
   type SubMapId,
 } from '@open-northland/data';
 import { type EditorDocument, MAP_KINDS, type MapModel } from '@open-northland/editor/model';
@@ -12,7 +15,7 @@ import {
   OFFERED_NAME_CHARS,
   type TextWords,
 } from '@open-northland/editor/texts';
-import { countText, formatMessage } from '@open-northland/i18n';
+import { countText, formatMessage, messages } from '@open-northland/i18n';
 import {
   MAX_DESCRIPTION_CHARS,
   MAX_TITLE_CHARS,
@@ -40,6 +43,8 @@ import type { TextKind } from './rows.js';
 const DESCRIPTION_ROWS = 5;
 /** The music select's choice of no music, and the prefix of a choice of one of the map's recordings. */
 const NO_MUSIC = 'none';
+/** A label's choice of no value, which no value of `MAP_TRAIT_VALUES` is. */
+const NO_TRAIT = 'none';
 const RECORDING_CHOICE = 'recording:';
 
 /** A text of the tab that has translations. */
@@ -67,9 +72,7 @@ const OWN_RULES = 'own:';
 /** What the map is a mode of: nothing, its own rules (an imported base map that names its own rules
  *  among its modes), or another map. */
 export type ModeOf =
-  | { readonly kind: 'none' }
-  | { readonly kind: 'ownRules' }
-  | { readonly kind: 'map'; readonly map: string };
+  { readonly kind: 'none' } | { readonly kind: 'ownRules' } | { readonly kind: 'map'; readonly map: string };
 
 type StaleTag = { readonly text: string; readonly tip: string } | null;
 
@@ -102,6 +105,8 @@ export interface MapTabView {
   /** A shown language of the text holds characters a field hides. */
   readonly hidden: Readonly<Record<'title' | 'description', boolean>>;
   readonly author: string;
+  /** What the map lists label the map with. */
+  readonly traits: MapTraits;
   /** The main map's music first, then each sub-map's. */
   readonly music: readonly MusicLineView[];
   readonly mode: ModeView;
@@ -118,8 +123,11 @@ export interface MapTabView {
 export interface MapTabEvents {
   /** The author chose the other kind, which asks before it changes anything. */
   kind(kind: EditorDocument['kind']): void;
-  text(field: MapTabText, language: Language, value: string): void;
+  /** Writes a text; the words of why the stored one stays, or null once it was taken. */
+  text(field: MapTabText, language: Language, value: string): string | null;
   author(value: string): void;
+  /** The author labelled the map, or took the label away for null. */
+  trait(label: MapTraitLabel, value: string | null): void;
   music(subMap: SubMapId | null, piece: MapMusicChoice | null): void;
   /** A recording uploaded to be the music of the main map (null) or a sub-map. */
   musicUpload(subMap: SubMapId | null, file: File): void;
@@ -197,9 +205,7 @@ export function createMapTab(
       kind: kindName,
       rows,
       max,
-      commit(language, value) {
-        events.text(which, language, value);
-      },
+      commit: (language, value) => events.text(which, language, value),
     });
   const name = pair('title', map.name, words.kinds.mapName, null, OFFERED_NAME_CHARS);
   const description = pair(
@@ -266,6 +272,30 @@ export function createMapTab(
   write(authorCaption, map.author);
   authorField.append(authorCaption, author, authorCounter);
 
+  // The lists' own words, so the author reads a label as the players will.
+  const traitWords = messages().mainMenu.mapSelect;
+  const traitRow = element('div', 'editor-texts__traits');
+  const traitSelects = (Object.keys(MAP_TRAIT_VALUES) as MapTraitLabel[]).map((label) => {
+    const valueWords: Readonly<Record<string, string>> = traitWords.traits[label];
+    const select = dropdownControl<string>({
+      label: traitWords.traitCaptions[label],
+      className: 'on-res-select',
+      entries: [
+        { id: NO_TRAIT, label: map.traitNone },
+        ...MAP_TRAIT_VALUES[label].map((value) => ({ id: value, label: valueWords[value] ?? value })),
+      ],
+      active: NO_TRAIT,
+      onPick: (id) => events.trait(label, id === NO_TRAIT ? null : id),
+    });
+    select.root.classList.add('on-res-field');
+    const field = element('label', 'editor-texts__single');
+    const caption = element('span', 'editor-texts__caption');
+    write(caption, traitWords.traitCaptions[label]);
+    field.append(caption, select.root);
+    traitRow.append(field);
+    return { label, select };
+  });
+
   type MusicChoice = string;
   const pieceEntries: DropdownChoice<MusicChoice>[] = MAP_MUSIC_NAMES.map((piece) => ({
     id: piece,
@@ -320,7 +350,10 @@ export function createMapTab(
     refusal.setAttribute('role', 'alert');
     const refusalList = element('ul', 'editor-files__errorlist');
     const dismiss = button('on-button');
-    dismiss.addEventListener('click', () => events.musicDismiss(subMap));
+    dismiss.addEventListener('click', () => {
+      events.musicDismiss(subMap);
+      add.focus();
+    });
     refusal.append(element('span', 'editor-files__errorglyph', GLYPH.warning), refusalList, dismiss);
     const recordingNote = noteLine(map.musicOwnNote);
     const row = element('div', 'editor-texts__musicrow');
@@ -351,6 +384,7 @@ export function createMapTab(
     heading(map.listing),
     name.root,
     description.root,
+    traitRow,
     heading(modeWords.heading),
     modeSection,
     heading(map.picture),
@@ -500,6 +534,7 @@ export function createMapTab(
       });
       showMode(view.mode, required, beside);
       showStored(author, view.author);
+      for (const { label, select } of traitSelects) select.setActive(view.traits[label] ?? NO_TRAIT);
       showMusic(view.music);
       setHidden(enough, view.kind !== 'skirmish');
       write(cardLine, shownMapText(view.card.line));
@@ -568,6 +603,7 @@ export function mapTabView(
     stale: { title: staleTag('title', title), description: staleTag('description', description) },
     hidden: { title: holdsHidden(title), description: holdsHidden(description) },
     author: meta.author?.name ?? '',
+    traits: meta.listing.traits ?? {},
     mode: modeView(meta.listing.mode, holdsHidden, staleTag),
     music: [
       {

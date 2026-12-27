@@ -1,10 +1,10 @@
-import { Stance } from '../../../../components/index.js';
 import type { PlayerCommand } from '../../../../core/commands/index.js';
 import type { Entity, World } from '../../../../ecs/world.js';
 import type { TerrainGraph } from '../../../../nav/terrain/index.js';
 import { MILITARY_MODE } from '../../../readviews/index.js';
 import { entityNode } from '../../../spatial/nodes.js';
 import { spokenFor } from '../errand.js';
+import { stanceOrder } from '../stance.js';
 import type { Raider } from './threat.js';
 
 /**
@@ -29,10 +29,12 @@ export function sortieOrders(
     if (spokenFor(world, e)) continue;
     // ATTACK before the walk, like a march order: a man sent home on DEFEND would blinker himself down to
     // the hold radius of wherever the run ended.
-    if (world.tryGet(e, Stance)?.mode !== MILITARY_MODE.ATTACK) {
-      commands.push({ kind: 'setStance', entity: e, mode: MILITARY_MODE.ATTACK });
-    }
-    commands.push({ kind: 'attackMoveUnit', entity: e, x: raider.x, y: raider.y });
+    commands.push(...stanceOrder(world, e, MILITARY_MODE.ATTACK), {
+      kind: 'attackMoveUnit',
+      entity: e,
+      x: raider.x,
+      y: raider.y,
+    });
   }
   return commands;
 }

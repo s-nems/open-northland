@@ -4,7 +4,7 @@ import type { RuleReading } from '../script/index.js';
 import { KIND_FIELDS } from './rule-filters.js';
 
 /** How many distinct differences a row names; the rest are counted. An agent design value. */
-export const MAX_DIFFERENCES = 8;
+const MAX_DIFFERENCES = 8;
 const ARROW = '->';
 
 /** The fields of a rule's own that a copy may set otherwise, in the order the JSON prints them. */

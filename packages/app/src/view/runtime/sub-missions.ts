@@ -3,7 +3,7 @@ import {
   withEditorReturn,
   withoutEditorReturn,
 } from '@open-northland/client-shell/address/editor-address';
-import type { ExitLatch, SwapEntry } from '@open-northland/client-shell/runtime/entry-exit';
+import type { EnterEntry, SwapEntry } from '@open-northland/client-shell/runtime/entry-exit';
 import { MapChangedSinceSave } from '@open-northland/client-shell/runtime/save-load/map-rules';
 import { messages } from '@open-northland/i18n';
 import { diag } from '@open-northland/platform/log';
@@ -18,18 +18,27 @@ import {
 } from '@open-northland/sim';
 import { replaySearch } from '@open-northland/world/game/match/session-url';
 import type { SessionHost } from '@open-northland/world/session/index';
-import { compressSaveText } from '@open-northland/world/session/save-files/codec';
+import { compressSaveText, type SaveBytes } from '@open-northland/world/session/save-files/codec';
 import type { ReplayOffer } from '../../hud/dom/match-result.js';
 import { openSubMissionWindow } from '../../hud/dom/sub-mission-window.js';
+import { answerWithin } from './save-load/answer-within.js';
+import { LEAVING_CAPTURE_LIMIT_MS } from './save-load/controller.js';
 import { clearPendingLoad, storePendingLoad } from './save-load/pending-store.js';
 import { relaunchSearch } from './save-load/relaunch.js';
 import type { SavedView } from './save-load/view-state.js';
+import type { WorldExit } from './world/exit.js';
+
+/** The search a replay leaves for, its start staged; `restage` stages that start again. */
+interface ReplayStart {
+  readonly search: string;
+  readonly restage?: () => Promise<void>;
+}
 
 export interface ReplayPlan {
   readonly scope: ReplayOffer['scope'];
-  /** The search the replay leaves for, staging its start first. Read when the player asks, since the
-   *  settings page rewrites `params` in play. */
-  readonly prepare: () => Promise<string>;
+  /** Stages the replay's start. Read when the player asks, since the settings page rewrites `params`
+   *  in play. */
+  readonly prepare: () => Promise<ReplayStart>;
 }
 
 /** The sub-mission this page plays as it starts, its parent kept as the entry froze it. */
@@ -45,7 +54,8 @@ export function replayPlan(
   parent: SaveGame | undefined,
   restart: RestartSubMission | undefined,
 ): ReplayPlan | null {
-  if (parent === undefined) return { scope: 'thisMap', prepare: async () => replaySearch(params) };
+  if (parent === undefined)
+    return { scope: 'thisMap', prepare: async () => ({ search: replaySearch(params) }) };
   if (restart === undefined) return null;
   return {
     scope: 'subMission',
@@ -53,20 +63,26 @@ export function replayPlan(
       const target = await restart();
       const search = relaunchSearch(target.header);
       if (search === null) throw new Error('Sub-mission has no map identity');
-      await storePendingLoad(await compressSaveText(serializeSaveGame(target)), true);
-      return formatSearch(keepingWayBack(new URLSearchParams(search), params));
+      const bytes = await compressSaveText(serializeSaveGame(target));
+      const restage = (): Promise<void> => storePendingLoad(bytes, true);
+      await restage();
+      return { search: formatSearch(keepingWayBack(new URLSearchParams(search), params)), restage };
     },
   };
 }
 
 /** Stage `plan` and leave for it, staying in this world with a warning when its start fails. */
-export function startReplay(plan: ReplayPlan, exit: ExitLatch, leave: (search: string) => void): void {
-  if (!exit.claim()) return;
-  plan.prepare().then(leave, async (err: unknown) => {
-    await clearPendingLoad().catch(() => undefined);
-    diag.warn('missions', `replay failed: ${String(err)}`);
-    exit.release();
-  });
+export function startReplay(plan: ReplayPlan, exit: WorldExit, enter: EnterEntry): void {
+  exit
+    .leave(
+      () =>
+        plan.prepare().catch(async (err: unknown) => {
+          await clearPendingLoad().catch(() => undefined);
+          throw err;
+        }),
+      async ({ search, restage }) => enter(search, restage),
+    )
+    ?.catch((err: unknown) => diag.warn('missions', `replay failed: ${String(err)}`));
 }
 
 /** The entry a save of the page `params` records: a save keeps no way back to the editor, so a later
@@ -93,8 +109,8 @@ export interface SubMissionDeps {
   readonly viewState?: () => SavedView | null;
   /** The presentation memory the parent save keeps, so the fog's memory returns with the groups. */
   readonly presentation?: () => string | null;
-  /** Records the session before this world gives way: each side of a handover is its own replay. */
-  readonly recordOnLeave: () => Promise<void>;
+  /** The world's ways out, a handover being one: each side of it is its own replay. */
+  readonly exit: WorldExit;
   readonly worldToken: string | null;
   /** The sub-map of the `worldToken` map the world plays; null for its main map. */
   readonly subMapId: string | null;
@@ -112,11 +128,78 @@ export interface SubMissionDeps {
   readonly finish: () => void;
 }
 
+/** The world a handover leads to: its staged save and the search that boots it. */
+interface Handover {
+  readonly search: string;
+  readonly bytes: SaveBytes;
+}
+
 export function createSubMissions(deps: SubMissionDeps): {
   onEvents(events: readonly SimEvent[]): boolean;
   isPending(): boolean;
 } {
   let busy = false;
+  /** The handover this world already gave way to, which it can prepare no second time. */
+  let gone: Handover | null = null;
+  const prepare = async (transition: SubMissionTransition): Promise<Handover> => {
+    if (deps.prepare === undefined || deps.worldToken === null)
+      throw new Error('This world cannot load sub-missions');
+    const capture = deps.captureSave ?? ((options: ExportSaveOptions) => deps.host.exportSave(options));
+    const captured = capture({
+      mapId: deps.worldToken,
+      ...(deps.subMapId === null ? {} : { subMapId: deps.subMapId }),
+      ...(deps.mapRulesFingerprint === null ? {} : { mapRulesFingerprint: deps.mapRulesFingerprint }),
+      entry: savedEntry(deps.params),
+      ...(deps.viewState !== undefined ? { view: deps.viewState() } : {}),
+      ...(deps.presentation !== undefined ? { presentation: deps.presentation() } : {}),
+      ...(deps.parent !== undefined ? { parent: deps.parent } : {}),
+    });
+    const current = await answerWithin(captured, LEAVING_CAPTURE_LIMIT_MS);
+    const target = parseSaveGame(await deps.prepare(transition, current));
+    const search = relaunchSearch(target.header);
+    if (search === null) throw new Error('Sub-mission has no map identity');
+    return {
+      search: formatSearch(keepingWayBack(new URLSearchParams(search), deps.params)),
+      bytes: await compressSaveText(serializeSaveGame(target)),
+    };
+  };
+  const handOver = async (handover: Handover): Promise<void> => {
+    try {
+      await storePendingLoad(handover.bytes, true);
+      await deps.swap(handover.search, () => {
+        gone = handover;
+        deps.teardown();
+      });
+    } catch (err) {
+      await clearPendingLoad().catch(() => undefined);
+      throw err;
+    }
+  };
+  const attempt = (transition: SubMissionTransition): void => {
+    const leaving = gone === null ? deps.exit.leave(() => prepare(transition), handOver) : handOver(gone);
+    if (leaving === null) {
+      deps.exit.onFree(() => attempt(transition));
+      return;
+    }
+    const dialog = openSubMissionWindow(deps.hudScale(), transition.kind);
+    leaving.then(
+      () => dialog.dispose(),
+      (err: unknown) => {
+        diag.warn('missions', `mission ${transition.mission}: sub-mission transition failed: ${String(err)}`);
+        const stay =
+          gone !== null
+            ? undefined
+            : () => {
+                busy = false;
+                deps.resume();
+              };
+        // A retry cannot return to a map changed since its save was taken.
+        if (err instanceof MapChangedSinceSave && stay !== undefined)
+          dialog.refused(messages().hud.loadErrors.mapChanged, stay);
+        else dialog.failed(() => attempt(transition), stay);
+      },
+    );
+  };
   const onEvents = (events: readonly SimEvent[]): boolean => {
     const event = events.find((event) => event.kind === 'missionSubMission');
     if (event === undefined) return false;
@@ -127,54 +210,8 @@ export function createSubMissions(deps: SubMissionDeps): {
       return true;
     }
     deps.pause();
-    let leaving = false;
-    const run = async (): Promise<void> => {
-      if (deps.prepare === undefined || deps.worldToken === null)
-        throw new Error('This world cannot load sub-missions');
-      const capture = deps.captureSave ?? ((options: ExportSaveOptions) => deps.host.exportSave(options));
-      const current = await capture({
-        mapId: deps.worldToken,
-        ...(deps.subMapId === null ? {} : { subMapId: deps.subMapId }),
-        ...(deps.mapRulesFingerprint === null ? {} : { mapRulesFingerprint: deps.mapRulesFingerprint }),
-        entry: savedEntry(deps.params),
-        ...(deps.viewState !== undefined ? { view: deps.viewState() } : {}),
-        ...(deps.presentation !== undefined ? { presentation: deps.presentation() } : {}),
-        ...(deps.parent !== undefined ? { parent: deps.parent } : {}),
-      });
-      const target = parseSaveGame(await deps.prepare(event.transition, current));
-      const search = relaunchSearch(target.header);
-      if (search === null) throw new Error('Sub-mission has no map identity');
-      await deps.recordOnLeave();
-      await storePendingLoad(await compressSaveText(serializeSaveGame(target)), true);
-      await deps.swap(formatSearch(keepingWayBack(new URLSearchParams(search), deps.params)), () => {
-        leaving = true;
-        deps.teardown();
-      });
-    };
     // Let the frame finish reading its renderer before the handover disposes it.
-    const attempt = (): void => {
-      const dialog = openSubMissionWindow(deps.hudScale(), event.transition.kind);
-      void run()
-        .then(() => dialog.dispose())
-        .catch(async (err: unknown) => {
-          await clearPendingLoad().catch(() => undefined);
-          diag.warn(
-            'missions',
-            `mission ${event.transition.mission}: sub-mission transition failed: ${String(err)}`,
-          );
-          const stay = leaving
-            ? undefined
-            : () => {
-                busy = false;
-                deps.resume();
-              };
-          // A retry cannot return to a map changed since its save was taken.
-          if (err instanceof MapChangedSinceSave && stay !== undefined)
-            dialog.refused(messages().hud.loadErrors.mapChanged, stay);
-          else dialog.failed(attempt, stay);
-        });
-    };
-    queueMicrotask(attempt);
+    queueMicrotask(() => attempt(event.transition));
     return true;
   };
   return { onEvents, isPending: () => busy };

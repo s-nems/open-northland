@@ -62,7 +62,7 @@ export function computeSpatialAtNode(
 }
 
 /** The pan of a normalised horizontal screen offset (-1..1 inside the canvas), clamped to the sides. */
-export function panAt(nx: number): number {
+function panAt(nx: number): number {
   return clamp(nx, -1, 1) * MAX_PAN;
 }
 

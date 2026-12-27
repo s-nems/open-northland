@@ -51,8 +51,7 @@ export interface OwnedRefused {
 /** An owned unit's edit: the script it makes and the units it put on a node they did not hold, the edited
  *  unit first; or why not. */
 export type OwnedChange =
-  | { readonly script: ScriptDocument; readonly placed: readonly Unit[] }
-  | OwnedRefused;
+  { readonly script: ScriptDocument; readonly placed: readonly Unit[] } | OwnedRefused;
 
 /** Whether a vehicle of type `vehicle` sails, as a ship does on water alone; every other vehicle drives on
  *  land. */
@@ -182,15 +181,11 @@ export function joinedStart(reach: StartReach | null, at: MapNode): Start | null
 
 /**
  * Why `unit` may not stand exactly on its node, naming the unit in the way, or null where it may, as
- * {@link placeOwned} and {@link restandOwned} would take it; the unit of id `replacing` leaves its node.
- * It costs the units near the node, so a pointer may ask it on every node it passes.
+ * {@link placeOwned} would take it. It costs the units near the node, so a pointer may ask it on every node
+ * it passes.
  */
-export function ownedRefusal(
-  unit: OwnedUnit,
-  replacing: UnitId | null,
-  scope: OwnedScope,
-): OwnedRefused | null {
-  const fitted = fit(unit, replacing, scope);
+export function ownedRefusal(unit: OwnedUnit, scope: OwnedScope): OwnedRefused | null {
+  const fitted = fit(unit, null, scope);
   return 'refused' in fitted ? fitted : null;
 }
 

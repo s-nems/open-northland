@@ -77,7 +77,7 @@ export function lineKit<R extends KitRow>(line: KitLine<R>): Kit {
 
 /** The row classes the tables share: a group that opens, shut or open, and an armour under it, apart
  *  when nobody wears it now. */
-export const KIT_ROW_CLASS = {
+const KIT_ROW_CLASS = {
   group: 'on-stats-kit-group',
   open: 'on-stats-kit-group--open',
   member: 'on-stats-kit-member',

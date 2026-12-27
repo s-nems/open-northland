@@ -10,10 +10,7 @@ import { STILL_CAMERA } from '../../../support/still-camera.js';
 const count = (have: number): readonly MissionInfoRow[] => [
   { kind: 'progress', label: 'Diamonds', have, need: 10 },
 ];
-const originalFonts = Object.getOwnPropertyDescriptor(document, 'fonts');
 afterEach(() => {
-  if (originalFonts) Object.defineProperty(document, 'fonts', originalFonts);
-  else Reflect.deleteProperty(document, 'fonts');
   document.body.replaceChildren();
   vi.unstubAllGlobals();
 });
@@ -77,7 +74,6 @@ it('refreshes counters on an open goal page even when the mission list stays unc
       disconnect(): void {}
     },
   );
-  Object.defineProperty(document, 'fonts', { configurable: true, value: { ready: new Promise(() => {}) } });
   let rows = count(3);
   const goals: [] = [];
   const book = createBookWindow({

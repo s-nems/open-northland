@@ -27,9 +27,11 @@ import {
   WET_STEP_FOOT_Y,
   WET_STEP_FRAME_H,
   WET_STEP_FRAME_W,
+  WET_STEP_FRAMES,
   WET_STEP_LIFE_TICKS,
   wetStepFrame,
   wetStepStrength,
+  wetStepStrip,
 } from '../../data/effects/index.js';
 import {
   halfCellToScreenX,
@@ -44,10 +46,10 @@ import { type ParticleRef, particleFrame } from '../../data/sprites/index.js';
 import { type ElevationField, terrainLiftAtNode } from '../../data/terrain/index.js';
 import type { DrawnWalker } from '../sprite-pool/index.js';
 import { layeredLayerFor } from '../sprite-pool/layers/layered.js';
+import { PaintedSheet } from '../textures/painted-sheet.js';
 import type { SpriteSheet } from '../textures/sprite-sheet.js';
 import type { TextureCache } from '../textures/texture-cache.js';
 import { worldBatched } from '../world-batch/batcher.js';
-import { WetStepTextures } from './wet-step-textures.js';
 
 /** One frame's inputs: the pool's drawn walkers and the clock and cull box the marks draw by. */
 export interface FootfallFrame {
@@ -128,7 +130,13 @@ export class FootfallLayer {
   private lastSnapshot: WorldSnapshot | undefined;
   /** The layer lookup's argument, reused across marks. */
   private readonly lookup = { layer: '', bob: 0 };
-  private readonly splashes = new WetStepTextures();
+  private readonly splashes = new PaintedSheet(() => ({
+    pixels: wetStepStrip(),
+    frameWidth: WET_STEP_FRAME_W,
+    frameHeight: WET_STEP_FRAME_H,
+    columns: WET_STEP_FRAMES,
+    scaleMode: 'nearest',
+  }));
 
   constructor(
     private readonly spriteLayer: Container,
@@ -174,8 +182,10 @@ export class FootfallLayer {
   private track(frame: FootfallFrame, ground: FootfallGround | null): void {
     const snapshot = frame.snapshot;
     if (snapshot === this.lastSnapshot) return;
-    this.lastSnapshot = snapshot;
     const tick = snapshot.tick;
+    // Nobody walks while the clock stands: the map editor placed the person anew, or built another world.
+    const placed = tick === this.lastSnapshot?.tick;
+    this.lastSnapshot = snapshot;
     this.dropExpired(tick);
     this.walking.clear();
     for (const walker of frame.walkers) {
@@ -195,8 +205,9 @@ export class FootfallLayer {
         continue;
       }
       if (steps.hx !== hx || steps.hy !== hy) {
+        if (placed) steps.stepping = false;
         // The middle row of a column step is passed over, never reached: the step runs on to (hx, hy).
-        if (!steps.stepping || !skipsColumnMiddle(steps.fromHx, steps.fromHy, steps.hy, hx, hy)) {
+        else if (!steps.stepping || !skipsColumnMiddle(steps.fromHx, steps.fromHy, steps.hy, hx, hy)) {
           if (steps.stepping) this.land(steps, walker.marksGround, components, frame, ground, tick);
           steps.stepping = hexDistanceBetween(steps.hx, steps.hy, hx, hy) <= MAX_STEP_NODES;
           steps.fromHx = steps.hx;
@@ -283,9 +294,8 @@ export class FootfallLayer {
   /** Draw a splash's frame for its age; every other node's splash mirrors, so a column of walkers varies. */
   private placeSplash(mark: Footfall, frame: FootfallFrame): void {
     const index = wetStepFrame(frame.renderTime - mark.tick);
-    const texture = index < 0 ? undefined : this.splashes.frame(index);
     let node = mark.node;
-    if (texture === undefined || !isVisible(frame.viewport, mark.x, mark.y)) {
+    if (index < 0 || !isVisible(frame.viewport, mark.x, mark.y)) {
       if (node !== undefined) node.visible = false;
       return;
     }
@@ -299,7 +309,7 @@ export class FootfallLayer {
       mark.node = node;
     }
     if (index !== mark.bob) {
-      node.texture = texture;
+      node.texture = this.splashes.frame(index);
       mark.bob = index;
     }
     node.visible = true;

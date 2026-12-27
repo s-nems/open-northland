@@ -21,6 +21,7 @@ import {
   drawnDecorQuad,
   FRAME_0,
   FRAME_1,
+  FULL_NIGHT,
   quadField,
   tallSprites,
   WIDE,
@@ -137,7 +138,7 @@ function layerState(layer: MapObjectLayer, spriteLayer: Container, records: read
   const meshes = (lane: Container) =>
     lane.children.map((chunk) => chunk.children.map((mesh) => meshState(mesh as Mesh)));
   const lights = new LightSiteList();
-  layer.collectLights(WIDE, lights);
+  layer.lightNight(FULL_NIGHT, WIDE, lights);
   return {
     bodies: meshes(layer.decorContainer),
     shadows: meshes(layer.decorShadowContainer),

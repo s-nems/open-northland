@@ -127,6 +127,11 @@ export class RelayLobby {
     this.send({ kind: 'setSettings', settings });
   }
 
+  /** The creator replaces the room's map and seats. */
+  setMap(settings: RoomSettings, seats: readonly RoomSeatSetup[]): void {
+    this.send({ kind: 'setMap', settings, seats });
+  }
+
   requestInitialSave(): void {
     this.send({ kind: 'requestInitialSave' });
   }

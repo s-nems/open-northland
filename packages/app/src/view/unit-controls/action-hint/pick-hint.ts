@@ -1,5 +1,6 @@
 import { entityById, type WorldSnapshot } from '@open-northland/sim';
-import type { BuildingPickKind, PickAim } from '../pick-mode.js';
+import type { BuildingPickKind } from '../building-picks.js';
+import type { PickAim } from '../pick-mode.js';
 import { type HintAction, type HintRefusal, moorAction, type PlanHint } from './plan-hint.js';
 
 /** The verb a building pick's press is named by, and the refusal of a building it turns down. */

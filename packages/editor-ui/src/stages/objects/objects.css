@@ -954,9 +954,6 @@
   grid-column: 1;
   overflow-wrap: anywhere;
 }
-.on-hud .editor-inspector .editor-objects__field.editor-inspector__wide > * {
-  grid-column: 1 / -1;
-}
 .on-hud :is(.editor-inspector, .editor-toolcard) .editor-objects__field[hidden],
 .on-hud :is(.editor-inspector, .editor-toolcard) .editor-objects__field > [hidden] {
   display: none;

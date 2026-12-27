@@ -5,7 +5,6 @@ import {
   halfTrianglesA,
   type NodeXY,
   ROAD_GROUND_PATTERN,
-  ROAD_TRANSITIONS,
   roadPaintOf,
   roadTransitionsOf,
   roadVariant,
@@ -74,7 +73,7 @@ const roadTextures: TerrainTextureSet = {
     return pageKey === undefined ? undefined : { pageKey, coordsA: coordsTuple, coordsB: coordsTuple };
   },
   transitionFor: (name) => {
-    const pageKey = roadPage(name, ROAD_TRANSITIONS, roadTransitionsOf(EARTH));
+    const pageKey = roadPage(name, roadTransitionsOf(ROAD_GROUND_PATTERN), roadTransitionsOf(EARTH));
     return pageKey === undefined
       ? undefined
       : {

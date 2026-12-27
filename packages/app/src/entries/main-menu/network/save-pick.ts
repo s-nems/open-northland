@@ -42,6 +42,8 @@ interface SavePickOptions {
   readonly onBack: () => void;
   /** The offered saves, newest first, each time the list is drawn. */
   readonly onSaves: (slots: readonly SaveSlotInfo[]) => void;
+  /** Switches this list to another picker, such as the map list of a room's map change. */
+  readonly alternate?: { readonly label: string; readonly action: () => void };
 }
 
 /** The stored saves on multiplayer maps in place of the room listing, which leaving the screen would
@@ -55,6 +57,14 @@ export function roomSavePick(options: SavePickOptions) {
   back.type = 'button';
   back.addEventListener('click', options.onBack);
   head.append(back, node('h1', 'main-menu__screen-title', copy.chooseSave));
+  if (options.alternate !== undefined) {
+    const tools = node('div', 'main-menu__head-tools');
+    const alternate = node('button', 'main-menu__ghost', options.alternate.label);
+    alternate.type = 'button';
+    alternate.addEventListener('click', options.alternate.action);
+    tools.append(alternate);
+    head.append(tools);
+  }
 
   const choose = button('on-button on-button--primary', GLYPH.next);
   choose.append(copy.choose);

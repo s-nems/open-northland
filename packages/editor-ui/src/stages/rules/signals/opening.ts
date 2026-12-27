@@ -140,7 +140,7 @@ export function createOpeningSection(deps: OpeningDeps): OpeningSection {
   const receiver = seatField('receiver', own.receiver, own.receiverHint);
 
   const textLabel = formatMessage(own.text, { language: deps.languageTag });
-  const text = quietTextField(element('input', 'editor-form__input editor-form__text'));
+  const text = quietTextField(element('input', 'editor-textfield editor-form__input editor-form__text'));
   text.type = 'text';
   text.setAttribute(KEY_ATTRIBUTE, 'opening.text');
   text.setAttribute('aria-label', textLabel);
@@ -155,7 +155,7 @@ export function createOpeningSection(deps: OpeningDeps): OpeningSection {
   write(goodsCaption, formatMessage(own.goods, { count: MISSION_TRIBUTE_GOODS }));
   const goodsBody = element('tbody', '');
   const goodsTable = element('table', 'editor-form__table');
-  const amountHeading = rangedLabel(form, own.amount, amounts, false);
+  const amountHeading = rangedLabel(form, own.amount, amounts);
   goodsTable.append(tableHead([{ label: own.good }, { label: amountHeading }]), goodsBody);
   const pick = dropdownControl<string>({
     label: form.goods.add,

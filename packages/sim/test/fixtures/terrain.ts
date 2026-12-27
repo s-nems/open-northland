@@ -32,6 +32,16 @@ export function waterColumnMap(width: number, height: number, column: number, fo
   return halfCellMapFromCells({ width, height, typeIds });
 }
 
+/** A square map of `cells` a side, grass in the west and open water from cell column `shore` on, the east
+ *  half unless told otherwise. */
+export function shoreMap(cells: number, shore = cells / 2): TerrainMap {
+  const typeIds = new Array<number>(cells * cells).fill(GRASS);
+  for (let row = 0; row < cells; row++) {
+    for (let col = shore; col < cells; col++) typeIds[row * cells + col] = WATER;
+  }
+  return halfCellMapFromCells({ width: cells, height: cells, typeIds });
+}
+
 /** {@link grassNodeMap} with an `lmpr`-style roughness lane, `roughnessAt(hx, hy)` sampled per node. */
 export function roughNodeMap(
   width: number,

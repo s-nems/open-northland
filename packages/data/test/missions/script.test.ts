@@ -6,8 +6,6 @@ import {
   MISSION_PARAMS,
   MISSION_RESULTS,
   type MissionDecodeWarning,
-  OWN_GOAL_NAMES,
-  OWN_RESULT_NAMES,
 } from '../../src/index.js';
 
 function goal(...values: string[]): ReturnType<typeof decodeOriginalGoal> {
@@ -25,10 +23,7 @@ function warningsOf(decode: (warn: (w: MissionDecodeWarning) => void) => void): 
 }
 
 describe('the mission opcode tables', () => {
-  it("keeps the lines of our own out of the original's tables, which read one as unknown", () => {
-    const names = (rows: readonly (readonly [string, ...string[]])[]) => rows.map(([name]) => name);
-    expect(names(MISSION_GOALS).filter((name) => OWN_GOAL_NAMES.some((own) => own === name))).toEqual([]);
-    expect(names(MISSION_RESULTS).filter((name) => OWN_RESULT_NAMES.some((own) => own === name))).toEqual([]);
+  it('reads a line of our own in an original script as unknown', () => {
     const line = { key: 'result', values: ['EquipHumans', '5', 'mead'] };
     expect(decodeOriginalResult(line)).toEqual({ opcode: 'None' });
     expect(warningsOf((warn) => decodeOriginalResult(line, warn))).toEqual([

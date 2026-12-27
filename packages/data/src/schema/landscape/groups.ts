@@ -3,7 +3,7 @@ import { Provenance } from '../record.js';
 
 /** One `GroupItem "<EditName>" <level> <weight>` line: a graphic the group places, the level it is
  *  placed at, and how often it is drawn against the group's other items. */
-export const LandscapeGroupItem = z.strictObject({
+const LandscapeGroupItem = z.strictObject({
   /** The {@link LandscapeGfx.editName} the item names, spelled as the graphic's record spells it. */
   graphic: z.string(),
   level: z.number().int().positive(),

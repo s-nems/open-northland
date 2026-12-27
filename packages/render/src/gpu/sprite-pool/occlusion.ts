@@ -78,15 +78,15 @@ const SEEN_STRIDE = 9;
 
 /** The ghost's tint where no team colour resolves: a sheet without a palette. Approximation, tuned by
  *  eye for legibility. */
-export const GHOST_TINT = 0xf0ede2;
+const GHOST_TINT = 0xf0ede2;
 /** The ring's alpha over the cover. Approximation, tuned by eye. */
 export const GHOST_ALPHA = 0.4;
 /** The fill's alpha alone, and under a ring, where it only tints the body the ring already traces.
  *  Approximation, tuned by eye. */
-export const GHOST_FILL_ALPHA = 0.45;
-export const GHOST_UNDER_RING_FILL_ALPHA = 0.2;
+const GHOST_FILL_ALPHA = 0.45;
+const GHOST_UNDER_RING_FILL_ALPHA = 0.2;
 /** Screen px the ring reaches past the body art. Approximation, tuned by eye for legibility. */
-export const GHOST_OUTLINE_RADIUS = 2;
+const GHOST_OUTLINE_RADIUS = 2;
 /** Bytes per palette entry: the team palettes are RGB triplets. */
 const RGB = 3;
 

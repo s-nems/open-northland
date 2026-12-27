@@ -1,11 +1,19 @@
+import type { ContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
-import { noteSettlerProgress, Settler, SettlerProgress } from '../../../../src/components/index.js';
+import {
+  noteSettlerProgress,
+  Settler,
+  SettlerProgress,
+  setSettlerJob,
+} from '../../../../src/components/index.js';
 import type { PlayerCommand } from '../../../../src/core/commands/index.js';
 import type { Entity } from '../../../../src/ecs/world.js';
 import type { Simulation } from '../../../../src/index.js';
+import { Promotions } from '../../../../src/systems/computer-player/technology/promotion.js';
 import { placing } from '../../../fixtures/buildings.js';
 import {
   aiSim,
+  BAKER,
   CIVILIST,
   collectModule,
   ctxOf,
@@ -25,9 +33,52 @@ import {
   VIKING,
 } from '../support.js';
 
+/** The miller's own track in {@link bakerContent}; one repeat is one point. */
+const MILLER_TRACK = 46;
+const BAKER_GATE_REPEATS = 10;
+
+/** {@link technologyContent} with the baker's trade earned at the mill. */
+function bakerContent(): ContentSet {
+  const base = technologyContent();
+  return {
+    ...base,
+    jobExperience: [
+      ...base.jobExperience,
+      {
+        typeId: MILLER_TRACK,
+        id: 'miller_general',
+        jobType: MILLER,
+        goodTypes: [],
+        experienceFactor: 1,
+        baseRepeatCounter: 0,
+      },
+    ],
+    tribes: base.tribes.map((t) =>
+      t.typeId !== VIKING
+        ? t
+        : {
+            ...t,
+            jobEnables: [...t.jobEnables, { jobType: MILLER, kind: 'job', targetId: BAKER }],
+            jobRequirements: [
+              ...t.jobRequirements,
+              {
+                requirement: 'need',
+                target: 'job',
+                targetId: BAKER,
+                amount: BAKER_GATE_REPEATS,
+                experienceTypes: [MILLER_TRACK],
+              },
+            ],
+          },
+    ),
+  };
+}
+
 /** A seat with a standing farm and mill, its farm worked by one farmer holding `farmerXp` on his track. */
-function seat(farmerXp: number): { sim: Simulation; farmer: Entity; run: () => PlayerCommand[] } {
-  const content = technologyContent();
+function seat(
+  farmerXp: number,
+  content = technologyContent(),
+): { sim: Simulation; farmer: Entity; run: () => PlayerCommand[] } {
   const sim = aiSim(1, content);
   placeHq(sim);
   // Forced: the mill stands before anyone discovered the miller its tier asks for.
@@ -79,5 +130,21 @@ describe('technology promotion', () => {
     const refill = posts(run(), farm, FARMER);
     expect(refill.length).toBeGreaterThan(0);
     expect(refill.some((c) => c.kind === 'assignWorker' && c.entity === farmer)).toBe(false);
+  });
+
+  it.each([
+    ['keeps a given miller at the mill while the seat has yet to discover his trade', 0, false],
+    ['moves the miller on to the bakery once a farmer earned his trade', MILLER_GATE_XP, true],
+  ])('%s', (_, farmerXp, moves) => {
+    const content = bakerContent();
+    const { sim, farmer } = seat(farmerXp, content);
+    const miller = [...sim.world.query(Settler)].find((e) => e !== farmer);
+    if (miller === undefined) throw new Error('setup: no second man');
+    setSettlerJob(sim.world, miller, MILLER);
+    sim.world.mut(miller, SettlerProgress).experience.set(MILLER_TRACK, BAKER_GATE_REPEATS);
+    noteSettlerProgress(sim.world, miller);
+    sim.step();
+    const promotions = new Promotions(sim.world, { ...ctxOf(sim), content }, SEAT, new Set());
+    expect(promotions.take(BAKER)).toBe(moves ? miller : null);
   });
 });

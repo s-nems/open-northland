@@ -21,7 +21,12 @@ const PIN_CLEARANCE = 8;
 export interface DiplomacyMapDeps {
   readonly minimap: Pick<
     MinimapHandle,
-    'setOverview' | 'placement' | 'focusOverviewButton' | 'overviewHost' | 'overviewCanvas'
+    | 'setOverview'
+    | 'placement'
+    | 'focusOverviewButton'
+    | 'closeOverviewFilters'
+    | 'overviewHost'
+    | 'overviewCanvas'
   >;
   readonly nations: () => readonly DiplomacyMapNation[];
   readonly snapshot: () => WorldSnapshot;
@@ -49,6 +54,8 @@ export interface DiplomacyMap {
   open(): boolean;
   close(): void;
   toggle(): void;
+  /** One Escape: the map's open filter drawer first; false when none was open. */
+  escape(): boolean;
   /** Once a frame: follow the map's pan and zoom, and read who stands where when due. */
   refresh(): void;
   dispose(): void;
@@ -247,6 +254,7 @@ export function createDiplomacyMap(deps: DiplomacyMapDeps): DiplomacyMap {
         close();
       } else deps.cue(open() ? 'confirm' : 'fail');
     },
+    escape: deps.minimap.closeOverviewFilters,
     refresh: () => {
       if (!opened) return;
       if (deps.unavailable()) {

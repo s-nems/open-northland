@@ -13,8 +13,7 @@ export type AutoVersionReason = (typeof AUTO_VERSION_REASONS)[number];
 
 /** A version the author named, or one the editor made on its own for a reason. */
 export type VersionKind =
-  | { readonly kind: 'manual' }
-  | { readonly kind: 'auto'; readonly reason: AutoVersionReason };
+  { readonly kind: 'manual' } | { readonly kind: 'auto'; readonly reason: AutoVersionReason };
 
 /** What a version's zip says of itself, read from its meta document without the schema, which a
  *  newer format's may not pass. */

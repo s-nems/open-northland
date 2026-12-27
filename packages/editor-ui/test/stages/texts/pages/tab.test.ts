@@ -4,6 +4,7 @@ import type { MapModel } from '@open-northland/editor/model';
 import type { MapDocuments, Page, PageId, Rule } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { textsFixture } from '../../../../../editor/test/fixtures/texts.js';
+import { stubObjectUrls } from '../../../support/game-sounds.js';
 import {
   buttonNamed,
   choose,
@@ -636,7 +637,6 @@ describe('the slots of a page`s files', () => {
   };
   const voicesOf = (model: { main: { briefing: { pages: readonly Page[] } } }) =>
     blocksOf(model).find((block) => block.kind === 'voice');
-  const ticks = () => new Promise((resolve) => setTimeout(resolve, 0));
 
   async function openWithUploads(map: MapDocuments = documents()) {
     const uploads = fakeUploads();
@@ -646,11 +646,9 @@ describe('the slots of a page`s files', () => {
     return { ...opened, answers: uploads.answers };
   }
 
+  let objectUrls: ReturnType<typeof stubObjectUrls>;
   beforeEach(() => {
-    vi.stubGlobal(
-      'URL',
-      Object.assign(URL, { createObjectURL: () => 'blob:file', revokeObjectURL: () => {} }),
-    );
+    objectUrls = stubObjectUrls();
   });
 
   it('sets the picture and each language`s recording from the map`s files, one undo step each', async () => {
@@ -691,28 +689,36 @@ describe('the slots of a page`s files', () => {
     const { model, history, toasts, answers } = await openWithUploads();
     const slow = later();
     answers.set('lektor.wav', slow.answer);
+    const beside = voiceSlot('Polski').querySelector('button');
+    beside?.focus();
     upload(voiceSlot('English'), 'lektor.wav', 'audio/wav');
-    await ticks();
+    // The panel drawn anew as the file converts keeps the keyboard, and with it stays open.
+    expect(document.activeElement).toBe(beside);
     expect(voiceSlot('English').querySelector('.editor-files__thumb')?.textContent).toBe('Konwertuję…');
     expect(voiceSlot('Polski').querySelector('.editor-files__thumb')?.getAttribute('data-converting')).toBe(
       'false',
     );
     slow.settle(recording(50));
-    await ticks();
+    await vi.waitFor(() =>
+      expect(history.nextUndo?.name).toEqual({
+        key: 'texts.steps.pageVoice',
+        params: { name: 'lektor.wav' },
+      }),
+    );
     const voice = model.meta.assets.at(-1)?.id;
     expect(voicesOf(model)).toEqual({ kind: 'voice', assets: { pol: VOICE_PL, eng: voice } });
-    expect(history.nextUndo?.name).toEqual({ key: 'texts.steps.pageVoice', params: { name: 'lektor.wav' } });
     // The English recording before it still plays on the converted page.
     expect(toasts.at(-1)).toBe('Nagranie „lektor.wav” zapisano jako Ogg Opus: 1 KiB.');
     expect(chosen(voiceSlot('English'))).toBe('lektor · 1 KiB');
 
     answers.set('fiord.png', Promise.resolve(picture(320, 200, { width: 320, height: 200 })));
     upload(pictureSlot(), 'fiord.png', 'image/png');
-    await ticks();
-    expect(toasts.at(-1)).toBe(
-      'Obraz „fiord.png” zapisano jako PNG: 1 KiB. Poprzedni plik „obraz nr 1” zostaje w zakładce Pliki jako nieużywany.',
+    await vi.waitFor(() =>
+      expect(toasts.at(-1)).toBe(
+        'Obraz „fiord.png” zapisano jako PNG: 1 KiB. Poprzedni plik „obraz nr 1” zostaje w zakładce Pliki jako nieużywany.',
+      ),
     );
-    expect(pictureSlot().querySelector('img')?.getAttribute('src')).toBe('blob:file');
+    expect(pictureSlot().querySelector('img')?.getAttribute('src')).toBe(objectUrls.made.at(-1));
     const fiord = model.meta.assets.at(-1)?.id;
     history.undo();
     expect(model.meta.assets.map((asset) => asset.id)).not.toContain(fiord);
@@ -731,9 +737,10 @@ describe('the slots of a page`s files', () => {
     );
     expect(blocksOf(model).map((block) => block.kind)).toEqual(['title', 'body', 'picture', 'voice']);
     slow.settle(picture(30, 20, { width: 30, height: 20 }));
-    await ticks();
-    const moved = blocksOf(model)[2];
-    expect(moved?.kind === 'picture' && moved.asset !== PICTURE).toBe(true);
+    await vi.waitFor(() => {
+      const moved = blocksOf(model)[2];
+      expect(moved?.kind === 'picture' && moved.asset !== PICTURE).toBe(true);
+    });
 
     const gone = later();
     answers.set('zatoka.png', gone.answer);
@@ -743,11 +750,12 @@ describe('the slots of a page`s files', () => {
       new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true }),
     );
     gone.settle(picture(40, 20, { width: 40, height: 20 }));
-    await ticks();
-    expect(blocksOf(model).map((block) => block.kind)).toEqual(['title', 'body', 'voice']);
-    expect(toasts.at(-1)).toBe(
-      'Strona zmieniła się, zanim plik się wczytał. „zatoka.png” czeka w Plikach: wstaw go jeszcze raz.',
+    await vi.waitFor(() =>
+      expect(toasts.at(-1)).toBe(
+        'Strona zmieniła się, zanim plik się wczytał. „zatoka.png” czeka w Plikach: wstaw go jeszcze raz.',
+      ),
     );
+    expect(blocksOf(model).map((block) => block.kind)).toEqual(['title', 'body', 'voice']);
   });
 
   it('says a file whose page went while it converted stays in „Pliki” alone, and names no file left unused', async () => {
@@ -758,9 +766,10 @@ describe('the slots of a page`s files', () => {
     const briefing = model.main.briefing;
     model.setDocument(null, 'briefing', { ...briefing, pages: briefing.pages.slice(1) }, ['texts', 'assets']);
     slow.settle(recording(50));
-    await ticks();
-    expect(toasts.at(-1)).toBe(
-      'Nagranie „lektor.wav” zapisano jako Ogg Opus: 1 KiB. Strony, dla której był, już nie ma: plik zostaje tylko w zakładce Pliki.',
+    await vi.waitFor(() =>
+      expect(toasts.at(-1)).toBe(
+        'Nagranie „lektor.wav” zapisano jako Ogg Opus: 1 KiB. Strony, dla której był, już nie ma: plik zostaje tylko w zakładce Pliki.',
+      ),
     );
     expect(model.meta.assets).toHaveLength(4);
   });
@@ -769,9 +778,11 @@ describe('the slots of a page`s files', () => {
     const { model, answers } = await openWithUploads();
     answers.set('lektor.wav', Promise.resolve(recording(30)));
     upload(pictureSlot(), 'lektor.wav', 'audio/wav');
-    await ticks();
-    const refusal = pictureSlot().querySelector<HTMLElement>('.editor-files__error');
-    expect(refusal?.textContent).toContain('Plik „lektor.wav” to nie obraz, a tu pasuje tylko obraz.');
+    const refusal = await vi.waitFor(() => {
+      const shown = pictureSlot().querySelector<HTMLElement>('.editor-files__error');
+      expect(shown?.textContent).toContain('Plik „lektor.wav” to nie obraz, a tu pasuje tylko obraz.');
+      return shown;
+    });
     expect(voiceSlot('Polski').querySelector<HTMLElement>('.editor-files__error')?.hidden).toBe(true);
     expect(document.activeElement).toBe(refusal?.querySelector('button'));
     expect(model.meta.assets).toHaveLength(3);
@@ -789,7 +800,7 @@ describe('the slots of a page`s files', () => {
     expect(play()?.getAttribute('aria-disabled')).toBe('true');
     answers.set('lektor.wav', Promise.resolve(recording(40)));
     upload(voiceSlot('English'), 'lektor.wav', 'audio/wav');
-    await ticks();
+    await vi.waitFor(() => expect(play()?.getAttribute('aria-disabled')).not.toBe('true'));
     click(play() as Element);
     expect(play()?.textContent).toBe('Pauza');
     click(play() as Element);
@@ -802,8 +813,7 @@ describe('the slots of a page`s files', () => {
     click(play() as Element);
     answers.set('drugi.wav', Promise.resolve(recording(60)));
     upload(voiceSlot('English'), 'drugi.wav', 'audio/wav');
-    await ticks();
-    expect(chosen(voiceSlot('English'))).toBe('drugi · 1 KiB');
+    await vi.waitFor(() => expect(chosen(voiceSlot('English'))).toBe('drugi · 1 KiB'));
     pickIn(voiceSlot('English'), 'lektor');
     expect(play()?.textContent).toBe('Odtwórz');
     // Nothing plays on out of view: another tab or another stage stops it.

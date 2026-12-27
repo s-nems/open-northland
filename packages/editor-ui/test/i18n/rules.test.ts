@@ -1,6 +1,6 @@
-import { vocabularyProblems } from '@open-northland/editor/rules';
 import { LOCALE_CODES } from '@open-northland/i18n';
 import { describe, expect, it } from 'vitest';
+import { vocabularyProblems } from '../../../editor/test/support/vocabulary-problems.js';
 import { loadEditorMessages } from '../../src/i18n/index.js';
 
 describe('rule vocabulary', () => {

@@ -30,7 +30,7 @@ const HOLE = 'hole';
 
 /** Design px the panel stands above the plane's bottom: the beam's height when the beam reaches under
  *  the panel's column on a narrow plane, else none. */
-export function selectionBottomInset(plane: { readonly width: number; readonly height: number }): number {
+function selectionBottomInset(plane: { readonly width: number; readonly height: number }): number {
   const beam = navBeamRect(plane, 1);
   return beam.x + beam.w > plane.width - SELECTION_PANEL_W ? beam.h : 0;
 }
@@ -72,14 +72,15 @@ export interface OrdersPress {
   readonly y: number;
 }
 
+/** A panel leaves out what its head never offers. */
 export interface SelectionPanelHandlers {
-  readonly onBrowse: (step: 1 | -1) => void;
-  readonly onOrders: (press: OrdersPress) => void;
+  readonly onBrowse?: (step: 1 | -1) => void;
+  readonly onOrders?: (press: OrdersPress) => void;
   /** The medallion beside the orders one: the profession list at once, without the ring. */
   readonly onProfession?: () => void;
-  readonly onKickerDoubleClick: () => void;
+  readonly onKickerDoubleClick?: () => void;
   /** The name the player typed and confirmed, trimmed; an empty one asks for the default name back. */
-  readonly onRename: (name: string) => void;
+  readonly onRename?: (name: string) => void;
   readonly onClose: () => void;
 }
 
@@ -116,8 +117,6 @@ export interface SelectionPanel {
    *  fits): the owner folds something. Reads the layout, so it is asked once per content change,
    *  never per tick. */
   overflow(): number;
-  /** The name field is open, so the owner leaves the title alone. */
-  renaming(): boolean;
   /** Once a frame after the paint: a shown tip follows its control (`TipLayer.refresh`). */
   refreshTip(): void;
   dispose(): void;
@@ -152,9 +151,9 @@ export function createSelectionPanel(
   if (kickerName === undefined || !(kickerCount instanceof HTMLElement)) throw new Error('selection: kicker');
   const kicker = element('p', 'on-kicker');
   kicker.append(prev, kickerText, next);
-  prev.addEventListener('click', () => handlers.onBrowse(-1));
-  next.addEventListener('click', () => handlers.onBrowse(1));
-  kickerText.addEventListener('dblclick', () => handlers.onKickerDoubleClick());
+  prev.addEventListener('click', () => handlers.onBrowse?.(-1));
+  next.addEventListener('click', () => handlers.onBrowse?.(1));
+  kickerText.addEventListener('dblclick', () => handlers.onKickerDoubleClick?.());
 
   const title = element('h2', 'on-selection__title');
   const plainName = element('span', '');
@@ -172,7 +171,7 @@ export function createSelectionPanel(
   heading.append(kicker, title, meta);
   // Gold, at the left where a new player looks first, so it must not read as one more chrome control.
   const orders = button('on-medallion on-medallion--gold on-selection__medallion', GLYPH.orders);
-  orders.addEventListener('click', (event) => handlers.onOrders({ x: event.clientX, y: event.clientY }));
+  orders.addEventListener('click', (event) => handlers.onOrders?.({ x: event.clientX, y: event.clientY }));
   const profession = handlers.onProfession === undefined ? null : professionMedallion(handlers.onProfession);
   const close = button('on-medallion on-selection__medallion', GLYPH.close);
   close.addEventListener('click', () => handlers.onClose());
@@ -197,7 +196,7 @@ export function createSelectionPanel(
     const name = field.value.trim();
     setHidden(field, true);
     setHidden(renameButton, false);
-    if (commit && name !== currentName) handlers.onRename(name);
+    if (commit && name !== currentName) handlers.onRename?.(name);
   };
   renameButton.addEventListener('click', () => {
     editing = true;
@@ -350,7 +349,6 @@ export function createSelectionPanel(
       return hit !== null && root.contains(hit);
     },
     overflow: () => Math.max(0, body.scrollHeight - body.clientHeight),
-    renaming: () => editing,
     refreshTip: () => tips.refresh(),
     dispose(): void {
       tips.dispose();

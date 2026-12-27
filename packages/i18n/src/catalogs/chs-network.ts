@@ -77,7 +77,6 @@ export const chsNetwork = {
   confirmLeave: '离开',
   stay: '留下',
   banned: '房主已将你移出房间，你无法再加入该房间。',
-  retry: '重试',
   saveInvalid: '此存档不能用于这张多人地图。',
   mapFilesDamaged: '你这份地图的某个文件缺失或已损坏：房间将发送不含图片和录音的地图。',
   mapFilmsDamaged: '你这份地图的某个视频缺失或已损坏：房间将发送不含该视频的地图。',

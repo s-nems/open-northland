@@ -20,7 +20,7 @@ const BOBS_INDEX_URL = '/bobs-index.json';
 
 /** The listing the pipeline wrote, or none: a document this build cannot read shows the "run the
  *  pipeline" message rather than a partial gallery. */
-export function parseBobsIndex(data: unknown): readonly BobsIndexEntry[] {
+function parseBobsIndex(data: unknown): readonly BobsIndexEntry[] {
   const parsed = BobsIndex.safeParse(data);
   return parsed.success ? parsed.data : [];
 }

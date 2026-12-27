@@ -17,7 +17,7 @@ export const PROXY_FILE = 'editor-agent-proxy.cjs';
 /** Followed by the game's version, which the proxy's answers report while the game is unreachable. */
 export const GAME_VERSION_FLAG = '--game-version';
 /** The oldest Node.js the proxy's bundle targets (`scripts/bundle.mjs`). */
-export const PROXY_NODE_RANGE = '>=18.0.0';
+const PROXY_NODE_RANGE = '>=18.0.0';
 const HOMEPAGE = 'https://opennorthland.org';
 /** A tool's description up to the end of its first sentence, which the install preview shows. */
 const FIRST_SENTENCE = /^.*?[.!?](?=\s|$)/s;

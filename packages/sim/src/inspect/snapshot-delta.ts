@@ -110,15 +110,7 @@ export interface EntityDelta {
 }
 
 type DeltaColumnFields =
-  | 'touchedGaps'
-  | 'changeOf'
-  | 'changes'
-  | 'layouts'
-  | 'names'
-  | 'numbers'
-  | 'floats'
-  | 'strings'
-  | 'values';
+  'touchedGaps' | 'changeOf' | 'changes' | 'layouts' | 'names' | 'numbers' | 'floats' | 'strings' | 'values';
 
 /** A delta listed by entity: what {@link packSnapshotDelta} stores by column. */
 export type EntitySnapshotDelta = Omit<SnapshotDelta, DeltaColumnFields> & {
@@ -846,7 +838,7 @@ export interface DeltaLayout {
 }
 
 /** The record layouts of `delta`, in its order. */
-export function deltaLayouts(delta: SnapshotDelta): DeltaLayout[] {
+function deltaLayouts(delta: SnapshotDelta): DeltaLayout[] {
   const column = delta.layouts;
   const out: DeltaLayout[] = [];
   let at = 0;
@@ -949,16 +941,6 @@ export class DeltaReader {
     if (kind === ARRAY_KIND) return this.array();
     return null;
   }
-}
-
-/** The written values of `delta` in turn, per touched entity in its change's `written` order. */
-export function deltaValues(delta: SnapshotDelta): unknown[] {
-  const reader = new DeltaReader(delta);
-  const out: unknown[] = [];
-  for (let i = 0; i < reader.touched.length; i++) {
-    for (const kind of reader.changeAt(i).kinds) out.push(reader.next(kind));
-  }
-  return out;
 }
 
 /** Store a delta listed by entity by column, the shape a stream emits. */

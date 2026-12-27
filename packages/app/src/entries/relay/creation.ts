@@ -14,12 +14,7 @@ import {
   drawSessionSeed,
   seedParam,
 } from '@open-northland/world/game/match/session-url';
-import {
-  authoredVacantMode,
-  offersDifficulty,
-  startingDifficulty,
-  vacantOffers,
-} from '../main-menu/lobby/roster-state.js';
+import { authoredSeatSetup } from '../main-menu/lobby/roster-state.js';
 
 interface RoomCreation {
   readonly settings: RoomSettings;
@@ -56,14 +51,6 @@ export async function roomCreation(params: URLSearchParams, mapId: string): Prom
       ...roomMapOptions(script, params),
       speed: floatParam(params, 'speed', DEFAULT_SESSION_SPEED),
     },
-    seats: mapLobbySlots(script).map((slot) => ({
-      player: slot.player,
-      mode: authoredVacantMode(slot),
-      offers: vacantOffers(slot),
-      claimable: slot.claimable && !slot.hidden,
-      color: slot.colorId,
-      authoredTribe: slot.tribeId,
-      ...(offersDifficulty(slot) ? { difficulty: startingDifficulty(slot) } : {}),
-    })),
+    seats: mapLobbySlots(script).map(authoredSeatSetup),
   };
 }

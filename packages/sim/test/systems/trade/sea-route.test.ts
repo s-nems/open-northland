@@ -38,7 +38,7 @@ import { interactionNode, vehicleAnchor } from '../../../src/systems/footprint/i
 import { removeSettlerSilently } from '../../../src/systems/lifecycle/death.js';
 import { noteUnreachableGoal } from '../../../src/systems/settlers/unreachable-goals.js';
 import { TRADE_DOCK_RETRY_TICKS } from '../../../src/systems/trade/index.js';
-import { mooringTargetOf } from '../../../src/systems/trade/ship.js';
+import { mooringSpotsNear } from '../../../src/systems/trade/ship.js';
 import { boardingNode } from '../../../src/systems/vehicles/crew.js';
 import { HULL_GAP_NODES } from '../../../src/systems/vehicles/dock.js';
 import { createVehicle, mooringSpotsOf, removeVehicle } from '../../../src/systems/vehicles/index.js';
@@ -719,8 +719,8 @@ describe("a player's order to a moored pinned ship with its trader ashore", () =
     const terrain = ctx.terrain;
     if (terrain === undefined) throw new Error('mapless sim');
     const door = doorOf(sim, east);
-    const target = mooringTargetOf(sim.world, ctx, terrain, ship, terrain.nodeAt(door.hx, door.hy));
-    if (target === null) throw new Error('no mooring on the east shore');
+    const [target] = mooringSpotsNear(sim.world, ctx, terrain, ship, terrain.nodeAt(door.hx, door.hy));
+    if (target === undefined) throw new Error('no mooring on the east shore');
     const { x, y } = terrain.coordsOf(target);
     order(sim, { kind: 'dockVehicle', vehicle: ship, x, y });
 

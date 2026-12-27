@@ -6,7 +6,7 @@ import {
   TRIANGLE_NODE_SPAN,
 } from '@open-northland/data';
 import { MIN_CONTINENT_NODES, roughnessInBox, shadeRule } from '@open-northland/map-format';
-import { type CellBox, growBox } from '@open-northland/render/data';
+import { type CellBox, growBox, joinedBox } from '@open-northland/render/data';
 import {
   type Bounds,
   type EditorTerrain,
@@ -61,15 +61,6 @@ export interface TerrainUpkeep {
   writesFrom(row: number): void;
   /** Once, after the edit's last write and before its `finish`. */
   settle(): void;
-}
-
-function joinBoxes(a: CellBox, b: CellBox): CellBox {
-  return {
-    minCol: Math.min(a.minCol, b.minCol),
-    maxCol: Math.max(a.maxCol, b.maxCol),
-    minRow: Math.min(a.minRow, b.minRow),
-    maxRow: Math.max(a.maxRow, b.maxRow),
-  };
 }
 
 /** How far below and west of a cell the shading rule reads a height. */
@@ -184,7 +175,7 @@ export function terrainUpkeep(
   /** Rewrites the transitions of `box`, the rows of it and of the cells waiting that a later write can
    *  still reach left waiting. */
   const rewriteSettled = (box: CellBox | null): void => {
-    const due = waiting === null ? box : box === null ? waiting : joinBoxes(waiting, box);
+    const due = box === null ? waiting : joinedBox(waiting, box);
     if (due === null) return;
     const last = Math.min(due.maxRow, unsettledFrom - 1);
     if (last >= due.minRow) overlays.rewrite({ ...due, maxRow: last });

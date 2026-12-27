@@ -33,13 +33,13 @@ export const FRONT_LINE_DEPTH_NODES = 24;
  *  least, and the steps it moves out by, in world-metric nodes (authored, owner ruling: the line stands
  *  well forward so the town grows behind it). The farthest building then stands 16 to 23 nodes behind the
  *  line, inside a tower's defence circle (the house bow's 29 map points) across the heading. */
-export const RIVAL_LINE_ADVANCE_NODES = 16;
+const RIVAL_LINE_ADVANCE_NODES = 16;
 const RIVAL_LINE_STEP_NODES = 8;
 
 /** The farthest share of the way from the base to where the line faces, in percent (owner ruling: towers
  *  stand forward but never in the rival's reach): half, so two rivals' lines never cross, and toward a
  *  rival the way ends at the building the line faces, one the seat knows of, never one hidden in the fog. */
-export const LINE_MAX_SHARE_PCT = 50;
+const LINE_MAX_SHARE_PCT = 50;
 
 /** Towers the seat wants standing, sites included, from {@link TOWER_LEAD_TICKS} before its first
  *  deadline, and how many more from that lead before each later one (owner ruling: the towers finish a
@@ -75,7 +75,7 @@ export function scheduledTowers(world: World, ctx: SystemContext, player: number
  *  stands as a site and shoots no one, and on mroczny_las a lower tower's upgrade stood 9 to over 12 game
  *  minutes after it opened; upgrades opened from minute 40 left every seat a tower or two short in the
  *  minute-50 wave. */
-export const TOWER_UPGRADE_QUIET_TICKS = minutesToTicks(15);
+const TOWER_UPGRADE_QUIET_TICKS = minutesToTicks(15);
 
 /** Whether `player`'s seat holds its upgrade to the tower tier `target` (content id): a forecast scripted
  *  attack lands within {@link TOWER_UPGRADE_QUIET_TICKS} (owner ruling: towers first, upgraded later). */
@@ -220,7 +220,7 @@ function baseNode(world: World, ctx: SystemContext, player: number): HalfCellNod
  * Integer px arithmetic, byte-identical across engines: divisions truncate, and a slot rounds half up to
  * its node.
  */
-export function frontLine(
+function frontLine(
   world: World,
   ctx: SystemContext,
   owned: readonly Entity[],

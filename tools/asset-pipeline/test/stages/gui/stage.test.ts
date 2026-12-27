@@ -1,11 +1,10 @@
 import { readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import { encodeBmd } from '@open-northland/formats/bmd/index';
-import { encodeCursor } from '@open-northland/formats/cur';
 import { decodePng } from '@open-northland/formats/png';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { sampleGlyphBmd } from '../../../../../packages/formats/test/fixtures/bmd.js';
+import { encodeBmd, sampleGlyphBmd } from '../../../../../packages/formats/test/fixtures/bmd.js';
 import { buildStringCif } from '../../../../../packages/formats/test/fixtures/cif.js';
+import { encodeCursor } from '../../../../../packages/formats/test/fixtures/cur.js';
 import { rampPalette } from '../../../../../packages/formats/test/fixtures/palette.js';
 import { paletteCarrier } from '../../../../../packages/formats/test/fixtures/pcx.js';
 import { collectReport } from '../../../src/report.js';

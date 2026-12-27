@@ -219,7 +219,7 @@ class PostHistory {
 }
 
 /** A living settler whose pool has nearly run out, and that a script has not made unharmable. */
-export function isDying(e: SnapshotEntity): boolean {
+function isDying(e: SnapshotEntity): boolean {
   const health = healthOf(e);
   return health !== undefined && !isInvulnerable(e) && systems.isNearDeath(health.hitpoints, health.max);
 }

@@ -21,6 +21,7 @@ import { type ZipOptions, type Zippable, zipSync } from 'fflate';
 import { detectArchiveFormat, type KeepEntry } from './archives/entries.js';
 import { unpackZip, ZipEntryRefused } from './archives/zip.js';
 import { MapImportError } from './errors.js';
+import { CONTROL_CHARACTER } from './file-name.js';
 import { mapFormatFileOf, mapsAmong } from './format-files.js';
 import { DEFAULT_IMPORT_LIMITS, type ImportLimits } from './limits.js';
 import { TreeBuilder } from './tree.js';
@@ -117,14 +118,7 @@ export function pickedFolderZip(files: ReadonlyMap<string, Uint8Array>): Uint8Ar
  * - `severalMaps`: the meta documents of more than one map.
  */
 export type MapZipRefusal =
-  | 'tooLarge'
-  | 'noMap'
-  | 'damaged'
-  | 'locked'
-  | 'overfull'
-  | 'badName'
-  | 'sameName'
-  | 'severalMaps';
+  'tooLarge' | 'noMap' | 'damaged' | 'locked' | 'overfull' | 'badName' | 'sameName' | 'severalMaps';
 
 /** The files of the one map a zip holds, by the suffixes their names give after the map id, before
  *  any of them is trusted; or why the zip is not read. */
@@ -149,13 +143,10 @@ const refuse = (refusal: MapZipRefusal): never => {
   throw new MapZipRefused(refusal);
 };
 
-/** A control character of any Unicode block, C0, DEL or C1. */
-const CONTROL = /\p{Cc}/u;
-
 /** Whether `name` names a path no map's zip holds: a control character, a path from the root or a
  *  drive, or a step out of the archive. */
 function unsafeName(name: string): boolean {
-  if (CONTROL.test(name)) return true;
+  if (CONTROL_CHARACTER.test(name)) return true;
   const parts = name.replace(/\\/g, '/').split('/');
   return parts[0] === '' || parts.some((part) => part === '..' || part.includes(':'));
 }

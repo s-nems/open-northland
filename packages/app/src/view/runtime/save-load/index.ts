@@ -1,16 +1,14 @@
 import { reloadDocument } from '@open-northland/client-shell/page/navigation-guard';
 import { browserSaveStore } from '@open-northland/client-shell/runtime/save-load/store-browser';
-import { entrySearch } from '@open-northland/platform/url-params';
 import type { SaveGame } from '@open-northland/sim';
 import { type SaveLoadDeps, type SaveLoadSession, saveLoadSession } from './controller.js';
 import { browserSaveDownload, pickSaveFile } from './file-access.js';
 import { storePendingLoad } from './pending-store.js';
-import { browserReplayStore } from './replay-store.js';
 
 export { type StagedSession, takeStagedSession } from './boot.js';
-export type { GameSaveOutcome, LoadOutcome, SaveLoadSession, SaveOutcome } from './controller.js';
+export type { GameSaveOutcome, LoadOutcome, SaveLoadSession } from './controller.js';
 export { saveLoadSession } from './controller.js';
-export { evaluateSaveFile, type LiveWorldIdentity, type SaveRejection } from './evaluate.js';
+export { evaluateSaveFile, type LiveWorldIdentity } from './evaluate.js';
 export { restoredControlGroups, type SavedView, savedView } from './view-state.js';
 
 export interface SaveLoadSessionOptions
@@ -21,7 +19,6 @@ export interface SaveLoadSessionOptions
     | 'presentation'
     | 'captureSave'
     | 'captureSaveFile'
-    | 'captureReplayFile'
     | 'worldSeed'
     | 'worldTitle'
     | 'captureThumbnail'
@@ -34,6 +31,7 @@ export interface SaveLoadSessionOptions
   readonly worldToken: string | null;
   readonly subMapId: string | null;
   readonly mapRulesFingerprint: string | null;
+  /** The search that relaunches this session's world and seats; absent, a save records none. */
   readonly entrySearch?: string;
   readonly setPaused: (paused: boolean) => void;
   readonly isPaused: () => boolean;
@@ -42,11 +40,10 @@ export interface SaveLoadSessionOptions
 export function createSaveLoadSession(opts: SaveLoadSessionOptions): SaveLoadSession {
   return saveLoadSession({
     ...opts,
-    entrySearch: opts.entrySearch ?? entrySearch(),
+    entrySearch: opts.entrySearch ?? null,
     reload: reloadDocument,
     stagePending: storePendingLoad,
     store: browserSaveStore(),
-    replayStore: browserReplayStore(),
     pickFile: pickSaveFile,
     downloadSave: browserSaveDownload,
   });

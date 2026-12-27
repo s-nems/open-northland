@@ -29,7 +29,7 @@ import type { ComputerModule } from './index.js';
 import { builderCap } from './workforce/staffing.js';
 
 /** How many idle men beyond the builder reserve hold the sons counter at zero (authored). */
-export const IDLE_MEN_HOLD_BIRTHS = 3;
+const IDLE_MEN_HOLD_BIRTHS = 3;
 
 /**
  * The HomeExpansion module (authored): the settlement assistant houses and weds the seat's women

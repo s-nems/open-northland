@@ -69,7 +69,6 @@ export function ownRoute(transfers: readonly TradeTransferModel[] = []): TradePa
         settlementSuspended: false,
       },
     ],
-    attachSlot: null,
     foreign: false,
     stock: {
       a: [stockRow(SWORD, MILITARY_TAB, SWORDS_AT_A), stockRow(FOOD, FOOD_TAB, FOOD_AT_A)],

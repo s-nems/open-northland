@@ -8,11 +8,9 @@ export {
 } from './corridor.js';
 export { type CorridorBodies, CorridorRoutes, isLongCorridorWalk } from './corridor-route.js';
 export {
-  FLOOD_GUARD_MAX_EXPLORED,
   findPath,
   findPathUntil,
   findPathWithin,
-  GOAL_EXHAUST_MAX_EXPLORED,
   type NodeStops,
   POCKET_PROBE_MAX_EXPLORED,
   RACE_SLICE_EXPLORED,

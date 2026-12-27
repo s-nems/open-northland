@@ -13,9 +13,10 @@ import {
   SEAT_VALUES,
 } from '@open-northland/map-format';
 import { type CatalogueEntry, SEAT_TRIBE, SHORTCUT_ROWS } from '../catalogue.js';
+import { goalRow, type RowView, resultRow } from '../rows.js';
 import { blankGoal, blankResult } from '../script/blank.js';
 import { entryWrites } from '../script/shortcuts.js';
-import { goalRow, goalSentence, type RowView, resultRow, resultSentence, shortcutSentence } from './line.js';
+import { goalSentence, resultSentence, shortcutSentence } from './line.js';
 import type { Sentence } from './sentence.js';
 import type { SentenceContext, SentenceNames } from './values.js';
 

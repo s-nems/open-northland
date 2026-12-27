@@ -32,6 +32,17 @@ const ROW_ICON_PX = 22;
 const rowGoods = (row: ChoiceRow): readonly string[] =>
   row.goodIds ?? (row.goodId === undefined ? [] : [row.goodId]);
 
+/** The most pages a pick stands on: a list and the page one of its rows opens. */
+const CHOICE_PAGES = 2;
+
+/** Cancel every open pick as its own Escape would, a page at a time. A window that takes the page over
+ *  calls it first: a native modal dialog keeps the top layer, and made inert it leaves nothing to press. */
+export function cancelOpenChoices(): void {
+  for (const dialog of document.querySelectorAll<HTMLDialogElement>('dialog[open]'))
+    for (let page = 0; page < CHOICE_PAGES && dialog.hasAttribute('open'); page++)
+      dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
+}
+
 /** Shared modal choice surface for professions, school courses and equipment. The native dialog owns
  * focus and keeps clicks and hotkeys away from the world, handing only the camera's gestures on, so the
  * map still moves under it; the contents use the regular HUD plane. */

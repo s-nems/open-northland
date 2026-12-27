@@ -149,12 +149,7 @@ export interface SeaScoutOperation extends OperationBase {
 }
 
 export type Operation =
-  | AssaultOperation
-  | HoldOperation
-  | LandingOperation
-  | RaidOperation
-  | RescueOperation
-  | SeaScoutOperation;
+  AssaultOperation | HoldOperation | LandingOperation | RaidOperation | RescueOperation | SeaScoutOperation;
 
 export interface ComputerOperationsState {
   /** The next operation's id, per seat. */

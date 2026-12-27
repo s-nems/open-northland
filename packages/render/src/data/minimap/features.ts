@@ -1,3 +1,4 @@
+import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { clamp } from '../math.js';
 import { staggerBlur } from './grid.js';
 import { MINIMAP_DEPOSIT_KINDS, type MinimapDepositKind } from './scene.js';
@@ -65,8 +66,6 @@ const DEPOSITS_FOR_FULL_FIELD = 0.5;
 const PLACEMENT_STRIDE = 3;
 const CHANGE_STRIDE = 4;
 const DEPOSIT_KINDS = MINIMAP_DEPOSIT_KINDS.length;
-/** Half-cell lattice nodes per cell along each axis. */
-const NODES_PER_CELL = 2;
 
 /**
  * Bin classified placements into per-cell canopy density and deposit kind and density. A node counts
@@ -127,8 +126,8 @@ function count(
   delta: number,
 ): void {
   const { width, height } = counts;
-  const row = clamp(Math.floor(hy / NODES_PER_CELL), 0, height - 1);
-  const col = clamp(Math.floor((hx - (row & 1)) / NODES_PER_CELL), 0, width - 1);
+  const row = clamp(Math.floor(hy / HALF_CELLS_PER_CELL), 0, height - 1);
+  const col = clamp(Math.floor((hx - (row & 1)) / HALF_CELLS_PER_CELL), 0, width - 1);
   const cell = row * width + col;
   if (feature === 'forest') {
     counts.trees[cell] = (counts.trees[cell] ?? 0) + delta;

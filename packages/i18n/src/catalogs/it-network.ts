@@ -81,7 +81,6 @@ export const itNetwork = {
   confirmLeave: 'Esci',
   stay: 'Resta',
   banned: "L'host ti ha rimosso dalla stanza. Non puoi più entrarvi.",
-  retry: 'Riprova',
   saveInvalid: 'Questo salvataggio non può essere usato per questa mappa multiplayer.',
   mapFilesDamaged:
     'Nella tua copia di questa mappa un file manca o è danneggiato: la stanza invierà la mappa senza immagini e registrazioni.',

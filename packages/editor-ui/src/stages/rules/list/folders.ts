@@ -20,6 +20,8 @@ export interface FolderActionsDeps {
   /** Commit an edit of the script that changes the editor's document too, as one undo step. */
   readonly commitEditor: (edit: EditorScriptEdit) => void;
   readonly toast: (text: string) => void;
+  /** A passing note of a step, with „Cofnij”. */
+  readonly toastUndo: (text: string) => void;
   /** The interface scale of the editor's plane, which a dialog's own plane takes. */
   readonly scale: () => number;
   /** How the list names a folder of `label`, the `at`-th. */
@@ -64,7 +66,7 @@ export function createFolderActions(deps: FolderActionsDeps): FolderActions {
   };
   const removeNow = (id: FolderId, name: string): void => {
     deps.commitEditor(removeFolder(deps.editor(), deps.script(), id));
-    deps.toast(formatMessage(said.removed, { name }));
+    deps.toastUndo(formatMessage(said.removed, { name }));
     deps.focusList();
   };
 

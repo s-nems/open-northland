@@ -6,11 +6,11 @@ import {
   type ElevationField,
   halfCellToScreenX,
   halfCellToScreenY,
+  REFUSED_TINT,
   type Viewport,
 } from '@open-northland/render';
 import { type BitmapText, Container, Graphics, Sprite, type Texture } from 'pixi.js';
 import { AMOUNT_BESIDE_X_PX, AMOUNT_BESIDE_Y_PX, amountNumber } from '../../layers/amounts.js';
-import { REFUSED_TINT } from '../../layers/lines.js';
 import { UNTINTED } from '../../layers/map-label.js';
 import { type NodeGrid, visibleNodes } from '../../layers/range.js';
 import type { WorldBox } from '../../marks/hexagon.js';

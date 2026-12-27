@@ -179,14 +179,7 @@ export function isRanged(weapon: Pick<KnowledgeWeapon, 'mainType'>): boolean {
 }
 
 export type BlowStepId =
-  | 'base'
-  | 'block'
-  | 'defense'
-  | 'direction'
-  | 'experience'
-  | 'floor'
-  | 'strength'
-  | 'targetExperience';
+  'base' | 'block' | 'defense' | 'direction' | 'experience' | 'floor' | 'strength' | 'targetExperience';
 
 /** One step of a blow: `value` is the damage after it, `applies` says whether the rules run it here. */
 export interface BlowStep {

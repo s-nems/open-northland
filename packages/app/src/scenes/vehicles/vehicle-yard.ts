@@ -8,7 +8,7 @@ import type { Simulation } from '@open-northland/sim';
 import { cellAnchorNode, components, systems } from '@open-northland/sim';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
 import { placeBuiltSandboxBuilding, spawnWorkersAtDoor } from '@open-northland/world/game/sandbox/index';
-import { goodBySlug } from '../sandbox-queries.js';
+import { goodBySlug, ownVehicles } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
 
 /**
@@ -88,7 +88,7 @@ export const vehicleYardScene: SceneDefinition = {
   checks: [
     {
       label: 'the joinery turned out at least one handcart for the player',
-      predicate: (sim) => sim.vehiclesOf(HUMAN_PLAYER).some((v) => v.vehicleType === VEHICLE_HANDCART),
+      predicate: (sim) => ownVehicles(sim, VEHICLE_HANDCART).length > 0,
     },
     {
       label: 'the joiners keep building: a yard site stands or a cart was just launched',

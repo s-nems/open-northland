@@ -99,11 +99,13 @@ export function lobbyScreen(
   // Swapping the map goes through the header back button or Esc, so the card carries no actions here.
   let played = item;
   // The lobby hides the description, so the card's language menu only sets what the mission book reads in.
-  const mapTexts = menuMapTexts(() => card.show(played));
+  const mapTexts = menuMapTexts(() => showPlayed());
   const side = document.createElement('aside');
   side.className = 'main-menu__lobby-side';
   const card = createMapDetailsCard({ language: mapTexts.language });
-  card.show(item);
+  /** The card of the map played alone: its modes' labels are not what is about to start. */
+  const showPlayed = (): void => card.show({ ...played, modes: [] });
+  showPlayed();
 
   const launchPanel = document.createElement('div');
   launchPanel.className = 'main-menu__lobby-launch';
@@ -141,7 +143,7 @@ export function lobbyScreen(
     played = next;
     optionsCard.paint();
     showMapOptions();
-    card.show(played);
+    showPlayed();
     players = played.players;
     lineup = mapItemLineup(played, players);
     stance = seatStanceReader(played.relations);

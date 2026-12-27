@@ -67,8 +67,6 @@ export interface ReportSecrets {
   readonly names: RegExp | null;
 }
 
-export const NO_SECRETS: ReportSecrets = { values: [], names: null };
-
 const REGEX_SPECIAL = /[.*+?^${}()|[\]\\]/g;
 /** Neither side of a scrubbed nick may continue a word. */
 const WORD_CHAR = '[\\p{L}\\p{N}_]';

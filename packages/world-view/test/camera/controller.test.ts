@@ -372,6 +372,16 @@ describe('createCameraController pan bindings', () => {
     ctl.dispose();
   });
 
+  it('lets go of the held pan keys as the bindings change, the numpad among them', () => {
+    const { ctl, press } = install();
+    press('ArrowLeft');
+    press('Numpad4');
+    expect(panStep(ctl)).toBeGreaterThan(0);
+    ctl.setBindings({ ...DEFAULT_KEY_BINDINGS, panLeft: 'KeyJ', selectHeroes: 'Numpad4' });
+    expect(panStep(ctl)).toBe(0);
+    ctl.dispose();
+  });
+
   it('leaves an arrow a focused control already took', () => {
     const { ctl, press } = install();
     press('ArrowLeft', { defaultPrevented: true });
@@ -782,7 +792,10 @@ describe('createCameraController view options', () => {
     expect(view.grabCursor()).toBeNull();
     expect(view.pickCursor()).toBe('crosshair');
     expect(leftDragPans(view)).toBe(false);
+    // A rebuilt view draws on a copy of this canvas, which would keep the grab for good.
+    view.press('Space');
     view.ctl.dispose();
+    expect(view.grabCursor()).toBeNull();
 
     const game = install();
     game.press('Space');
@@ -873,6 +886,23 @@ describe('createCameraController view options', () => {
     expect((shown.minY + shown.maxY) / 2).toBeCloseTo(700);
     expect(shown.maxX - shown.minX).toBeCloseTo((CANVAS_W - 300) / 2);
     expect(shown.maxY - shown.minY).toBeCloseTo((CANVAS_H - 100) / 2);
+    ctl.dispose();
+  });
+
+  it('keeps a world point it centred there while a wheel zoom about another point glides out', () => {
+    const { ctl, canvasEvents } = installView();
+    canvasEvents.emit('wheel', {
+      clientX: 100,
+      clientY: 100,
+      deltaY: -1,
+      preventDefault: (): void => undefined,
+    });
+    ctl.centreOn(1000, 700);
+    glide(ctl);
+    expect(ctl.camera().scale).toBeCloseTo(1.1);
+    const shown = ctl.uncoveredView();
+    expect((shown.minX + shown.maxX) / 2).toBeCloseTo(1000);
+    expect((shown.minY + shown.maxY) / 2).toBeCloseTo(700);
     ctl.dispose();
   });
 

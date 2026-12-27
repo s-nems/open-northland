@@ -27,13 +27,14 @@ export type OriginalNameSpace = ContentNameSpace | 'houses';
 /** Names an original map spells that the pack spells otherwise, by space, each to the pack's spelling. */
 export type OriginalSpellings = { readonly [Space in OriginalNameSpace]?: Readonly<Record<string, string>> };
 
-/** `name` of `space` as the pack spells it now. */
+/** `name` of `space` as the pack spells it now. A map's file may spell any name, `constructor` too. */
 export function currentName<Space extends string>(
   aliases: { readonly [Key in Space]?: Readonly<Record<string, string>> },
   space: Space,
   name: string,
 ): string {
-  return aliases[space]?.[name] ?? name;
+  const renamed = aliases[space];
+  return renamed !== undefined && Object.hasOwn(renamed, name) ? (renamed[name] ?? name) : name;
 }
 
 interface AuthoredBuildingMatch {

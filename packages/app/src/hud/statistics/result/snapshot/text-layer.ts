@@ -44,7 +44,7 @@ function escapeXml(text: string): string {
 }
 
 /** `U+0000-00FF, U+0131, U+4??` as code point intervals. */
-export function unicodeRanges(value: string): [number, number][] {
+function unicodeRanges(value: string): [number, number][] {
   if (value.trim() === '') return [[0, UNICODE_MAX]];
   return value.split(',').flatMap((part): [number, number][] => {
     const match = /U\+([0-9a-f?]+)(?:-([0-9a-f]+))?/i.exec(part.trim());
@@ -183,7 +183,7 @@ const INKLESS = /^[\p{White_Space}\p{Cc}\p{Cf}\p{Cs}\p{Cn}]$/u;
 
 /** A marking character within the face's ranges, one of the runs' when they hold any: a face may be
  *  used for a space alone, and words wait for it all the same. '' when the ranges hold none. */
-export function probeChar(face: Pick<Face, 'ranges'>, texts: readonly Pick<SnapshotText, 'text'>[]): string {
+function probeChar(face: Pick<Face, 'ranges'>, texts: readonly Pick<SnapshotText, 'text'>[]): string {
   for (const run of texts) {
     for (const char of run.text) {
       if (!INKLESS.test(char) && covers(face, char.codePointAt(0) ?? 0)) return char;
@@ -233,12 +233,7 @@ function probeElements(probes: readonly Probe[], top: number): string {
 }
 
 /** Whether each of the first `cells` squares of side `cell` in a row of `width` px holds a mark. */
-export function everyCellMarked(
-  pixels: Uint8ClampedArray,
-  width: number,
-  cell: number,
-  cells: number,
-): boolean {
+function everyCellMarked(pixels: Uint8ClampedArray, width: number, cell: number, cells: number): boolean {
   for (let index = 0; index < cells; index++) {
     let marked = false;
     for (let y = 0; y < cell && !marked; y++) {

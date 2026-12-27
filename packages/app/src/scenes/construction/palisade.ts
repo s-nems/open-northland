@@ -23,6 +23,7 @@ import {
   type SandboxPerson,
   spawnSettlerDirect,
 } from '@open-northland/world/game/sandbox/index';
+import { standPalisade } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
 
 /**
@@ -71,34 +72,15 @@ const RAIDER_GOAL = { hx: BREACH.hx, hy: 34 } as const;
 export const PALISADE_GATE_CLOSE_TICK = 400;
 export const PALISADE_GATE_REOPEN_TICK = 600;
 export const PALISADE_RUN_TICKS = 1_100;
+const RAIDER_HOLD_FIRE_TICK = 980;
+const RAIDER_MOVE_TICK = 1_000;
 
 /** The scene's scripted orders take the last position of their tick. The session numbers a live order
  *  from 0 up within its tick, so a player's order in the same tick can never claim the same position. */
 const SCRIPTED_SEQUENCE = Number.MAX_SAFE_INTEGER;
 
-const { Damaged, Health, Owner, Palisade, Position, Settler, Stockpile, UnderConstruction } = components;
-
-function standingPalisade(
-  sim: Simulation,
-  gfxIndex: number,
-  hx: number,
-  hy: number,
-  owner = HUMAN_PLAYER,
-): Entity {
-  const terrain = sim.terrain;
-  if (terrain === undefined) throw new Error('palisade scene requires terrain');
-  const type = systems.palisadeType(terrain, gfxIndex);
-  if (type === undefined) throw new Error(`palisade scene has no fallback record ${gfxIndex}`);
-  const entity = systems.createPalisade(sim.world, type, {
-    x: hx,
-    y: hy,
-    tribe: PRIMARY_TRIBE,
-    owner,
-    underConstruction: false,
-  });
-  if (entity === null) throw new Error(`palisade scene could not create record ${gfxIndex}`);
-  return entity;
-}
+const { Damaged, Health, Owner, Palisade, Position, Settler, Stockpile, UnderConstruction, WallFoundation } =
+  components;
 
 function atNode(sim: Simulation, e: Entity, hx: number, hy: number): boolean {
   const p = sim.world.get(e, Position);
@@ -131,11 +113,12 @@ function enemySoldierSouthOfBarrier(sim: Simulation): boolean {
   return false;
 }
 
-export function palisadeBreachIsOpen(sim: Simulation): boolean {
-  return palisadeAt(sim, BREACH.hx, BREACH.hy) === null;
+function palisadeBreachIsOpen(sim: Simulation): boolean {
+  const wall = palisadeAt(sim, BREACH.hx, BREACH.hy);
+  return wall === null || sim.world.has(wall, WallFoundation);
 }
 
-export function raiderCrossedBreach(sim: Simulation): boolean {
+function raiderCrossedBreach(sim: Simulation): boolean {
   return enemySoldierSouthOfBarrier(sim);
 }
 
@@ -143,16 +126,16 @@ function build(sim: Simulation): void {
   let breach: Entity | null = null;
   let gate: Entity | null = null;
   for (let hx = 0; hx < MAP_W * 2; hx++) {
-    const wall = standingPalisade(sim, PALISADE_WALL_GFX_INDEX, hx, BARRIER_HY);
+    const wall = standPalisade(sim, hx, BARRIER_HY);
     if (hx === BREACH.hx) breach = wall;
     if (hx === GATE.hx) gate = wall;
   }
   if (breach === null) throw new Error('palisade scene did not create its breach target');
   if (gate === null) throw new Error('palisade scene did not create its gate conversion target');
 
-  standingPalisade(sim, PALISADE_WALL_GFX_INDEX, CONNECTION_HUB.hx, CONNECTION_HUB.hy);
+  standPalisade(sim, CONNECTION_HUB.hx, CONNECTION_HUB.hy);
   for (const neighbour of hexNeighboursOf(CONNECTION_HUB.hx, CONNECTION_HUB.hy)) {
-    standingPalisade(sim, PALISADE_WALL_GFX_INDEX, neighbour.hx, neighbour.hy);
+    standPalisade(sim, neighbour.hx, neighbour.hy);
   }
 
   // These neighbouring anchors deliberately pass through the normal placement check. Their build
@@ -228,11 +211,11 @@ function build(sim: Simulation): void {
   at(900, { kind: 'setPalisadeGate', palisade: gate, open: false });
 
   at(1, { kind: 'attackUnit', entity: raider, target: breach });
-  // Once the focused attack has landed its tenth blow, hold fire so autonomous target selection does
-  // not pull the soldier sideways onto the neighbouring posts. The later player move is issued after
-  // the gate has closed and can succeed only through the destroyed segment.
-  at(320, { kind: 'setStance', entity: raider, mode: systems.MILITARY_MODE.IGNORE });
-  at(720, { kind: 'moveUnit', entity: raider, x: RAIDER_GOAL.hx, y: RAIDER_GOAL.hy });
+  // Real content's short sword takes its house column off per blow, so the wall needs 75 swings there
+  // (the sandbox catalog only 15). Hold fire after the last real-content blow, then move after the gate's
+  // final close so the soldier can only cross through the destroyed segment.
+  at(RAIDER_HOLD_FIRE_TICK, { kind: 'setStance', entity: raider, mode: systems.MILITARY_MODE.IGNORE });
+  at(RAIDER_MOVE_TICK, { kind: 'moveUnit', entity: raider, x: RAIDER_GOAL.hx, y: RAIDER_GOAL.hy });
 }
 
 export function palisadeGateIsOpen(sim: Simulation): boolean {

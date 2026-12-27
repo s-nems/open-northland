@@ -74,4 +74,26 @@ describe('„Scal marsze w trasę”', () => {
     expect(map.marks()?.routes).toEqual([expect.objectContaining({ kind: 'route', label: 'Trasa 1' })]);
     expect(history.nextUndo?.name.key).toBe('rules.steps.marchChainMerged');
   });
+
+  it('says in one toast which rule went and which waits for nothing without it', async () => {
+    const script = vehicleMarches();
+    const { toasts } = await openRulesStage({
+      ...script,
+      folders: script.folders.map((folder) => ({
+        ...folder,
+        rules: folder.rules.map((rule) => {
+          // The second march is all its rule does, and the third rule waits for that rule alone.
+          if (rule.id === 'r2') return { ...rule, actions: rule.actions.slice(-1) };
+          if (rule.id === 'r3') return { ...rule, conditions: [{ kind: 'ruleLastHeld', rule: 'r2' }] };
+          return rule;
+        }),
+      })),
+    });
+    click(ruleRow(1));
+    click(document.querySelector('[data-focus="actions:3:tool"]') as Element);
+    click(buttonNamed('Scal'));
+    expect(toasts).toHaveLength(1);
+    expect(toasts[0]).toContain('Scalono w trasę Trasa 1.');
+    expect(toasts[0]).toContain('Te reguły czekały na usuniętą regułę');
+  });
 });

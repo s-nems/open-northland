@@ -101,6 +101,7 @@ export const MapsIndexEntry = z.strictObject({
   /** The version its meta document names; absent for a map its author gave none. */
   version: MapListedVersion.optional(),
   roomDefaults: MapMeta.shape.roomDefaults,
+  traits: MapMeta.shape.traits,
   /** What the player picks before the game, in the menu's order. Absent for a map that offers nothing. */
   options: z.array(MapOption).max(MAX_MAP_OPTIONS).optional(),
   /** Present on a map other maps of its source joined as sub-maps: its fingerprint as a conversion

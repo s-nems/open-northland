@@ -122,7 +122,8 @@ describe("an editor map's terrain preview", () => {
     const reopened = openMapModel(stored.map);
     const pixel = async (): Promise<RgbaImage> => ({ width: 1, height: 1, rgba: new Uint8Array(4) });
     const later = saverOf(reopened, true, () => directLink(open, encode), { preview: pixel });
-    await later.storePreview();
+    void later.storePreview();
+    await later.settled();
     const kept = await record();
     expect(kept.index.picture).toBeDefined();
     expect((await storedMap(storage, COPY_ID)).meta.identity.revision).toBe(stored.meta.identity.revision);

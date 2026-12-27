@@ -5,16 +5,12 @@ export {
   type ActionOrderId,
 } from './commands.js';
 export {
-  ACTION_ARM_PX,
-  ACTION_RING_UI_FACTOR,
   type ActionArm,
   type ActionGroup,
   type ActionRingLayout,
   actionRingScale,
   BOTTOM_ARM,
   hitTestActionRing,
-  INNER_LEFT_ARM,
-  LEFT_ARM,
   layoutActionRing,
   type PlacedActionCommand,
   RIGHT_ARM,

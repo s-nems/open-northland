@@ -41,19 +41,25 @@ const MEAT_HARVEST = 34;
 /** Node offsets from the headquarters: inside the base's hunting ground, and past its chase leash on a
  *  map wide enough to hold it. */
 const NEAR_GAME_DX = 10;
+/** A flag off the base, and game on that flag's ground but outside the base's. */
+const FAR_FLAG_DX = 70;
+const FAR_GAME_DX = 100;
 /** A crew with men to spare once the opening posts and the builder reserve are filled. */
 const SURPLUS_CREW = 16;
 /** The fixture's eaten good, and a store of it that feeds every settler twice over. */
 const FOOD = 3;
 const FULL_LARDER = 200;
 
-/** {@link huntingContent} plus a deer, a warrantable type and so game. */
+/** {@link huntingContent} plus a deer, a warrantable type and so game, whose meat the hunter takes. */
 function gameContent(): ContentSet {
   const base = huntingContent();
   return parseContentSet(
     withLooks({
       ...base,
       goods: [...base.goods, { typeId: MEAT, id: 'meat', weight: 1, atomics: { harvest: MEAT_HARVEST } }],
+      jobs: base.jobs.map((job) =>
+        job.typeId === HUNTER ? { ...job, allowedAtomics: [MEAT_HARVEST] } : job,
+      ),
       tribes: [...base.tribes, { typeId: DEER, id: 'deer', kind: 'animal' }],
       animals: [...base.animals, { id: 'deer', tribeType: DEER, warrantable: true, hitpointsAdult: 1000 }],
     }),
@@ -94,13 +100,16 @@ function spawnDeer(sim: Simulation, x: number, y: number): Entity {
 }
 
 /** A seat with an HQ, four men and a deer grazing beside it, its hunter already posted. */
-function postedHunt(content: ContentSet = gameContent()): {
+function postedHunt(
+  content: ContentSet = gameContent(),
+  width = 64,
+): {
   sim: Simulation;
   content: ContentSet;
   hunter: Entity;
   deer: Entity;
 } {
-  const sim = new Simulation({ seed: 1, content, map: grassNodeMap(64, 32) });
+  const sim = new Simulation({ seed: 1, content, map: grassNodeMap(width, 32) });
   placeHq(sim);
   spawnMen(sim, 4);
   const deer = spawnDeer(sim, HQ_X + NEAR_GAME_DX, HQ_Y);
@@ -191,6 +200,14 @@ describe('workforce module - the opening hunter', () => {
     sim.step();
     const again = [...collectModule.run(sim.world, { ...ctxOf(sim), content }, SEAT)];
     expect(again.filter((c) => c.kind === 'assignWorker' && c.jobPriority?.includes(HUNTER))).toEqual([]);
+  });
+
+  it('keeps a hunter whose flag moved off the base while game grazes round the flag', () => {
+    const { sim, content, hunter, deer } = postedHunt(gameContent(), 192);
+    sim.world.destroy(deer);
+    sim.enqueueSetup({ kind: 'setWorkFlag', entity: hunter, x: HQ_X + FAR_FLAG_DX, y: HQ_Y });
+    spawnDeer(sim, HQ_X + FAR_GAME_DX, HQ_Y);
+    expect(retirements(sim, content, hunter)).toEqual([]);
   });
 
   it('sends food hunters out while the store runs short of food, and calls them back once it fills', () => {

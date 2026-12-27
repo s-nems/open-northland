@@ -284,6 +284,15 @@ export function linkPrograms(
 ): ReadonlyMap<string, Promise<LinkResult>> {
   // Every source is resolved before the first GL call, so a dropped one leaves no link behind.
   const sources = programs.map((program) => ({ name: program.name, ...glProgramText(program) }));
+  return linkTexts(gl, sources, onFinished);
+}
+
+/** {@link linkPrograms} for texts as Pixi compiles them. */
+export function linkTexts(
+  gl: LinkingContext,
+  sources: readonly ProgramText[],
+  onFinished: () => void = () => undefined,
+): ReadonlyMap<string, Promise<LinkResult>> {
   const ends = new Map<string, Promise<LinkResult>>();
   const resolvers = new Map<string, (result: LinkResult) => void>();
   for (const { name } of sources) {
@@ -300,7 +309,8 @@ export function linkPrograms(
   return ends;
 }
 
-interface ProgramText {
+/** A program's two stages as Pixi hands them to the driver. */
+export interface ProgramText {
   readonly name: string;
   readonly vertex: string;
   readonly fragment: string;

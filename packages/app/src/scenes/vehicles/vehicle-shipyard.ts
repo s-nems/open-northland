@@ -4,12 +4,12 @@ import {
   VEHICLE_CATAPULT,
   VEHICLE_SHIP_SMALL,
 } from '@open-northland/content/catalog/ids/index';
-import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '@open-northland/content/catalog/terrain';
 import type { Simulation } from '@open-northland/sim';
-import { type CellTerrainMap, cellAnchorNode, components, systems } from '@open-northland/sim';
+import { cellAnchorNode, components, systems } from '@open-northland/sim';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
 import { placeBuiltSandboxBuilding, spawnWorkersAtDoor } from '@open-northland/world/game/sandbox/index';
-import { goodBySlug } from '../sandbox-queries.js';
+import { goodBySlug, ownVehicles } from '../sandbox-queries.js';
+import { groundWithWater } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
 
 /**
@@ -36,14 +36,6 @@ const JOINERS = 3;
 const RUN_TICKS = 5_000;
 
 const { JobAssignment, Settler } = components;
-
-function shoreTerrain(): CellTerrainMap {
-  const typeIds = new Array<number>(MAP_W * MAP_H);
-  for (let y = 0; y < MAP_H; y++) {
-    for (let x = 0; x < MAP_W; x++) typeIds[y * MAP_W + x] = y < SHORE_Y ? TERRAIN_IMPASSABLE : TERRAIN_OPEN;
-  }
-  return { width: MAP_W, height: MAP_H, typeIds };
-}
 
 function build(sim: Simulation): void {
   const depot = cellAnchorNode(DEPOT.x, DEPOT.y);
@@ -72,7 +64,7 @@ function build(sim: Simulation): void {
 export const vehicleShipyardScene: SceneDefinition = {
   id: 'vehicle-shipyard',
   seed: 19,
-  terrain: shoreTerrain(),
+  terrain: groundWithWater(MAP_W, MAP_H, (_x, y) => y < SHORE_Y),
   build,
   runTicks: RUN_TICKS,
   progression: false,
@@ -80,12 +72,11 @@ export const vehicleShipyardScene: SceneDefinition = {
   checks: [
     {
       label: 'the joinery launched a small ship, lying moored on the water',
-      predicate: (sim) =>
-        sim.vehiclesOf(HUMAN_PLAYER).some((v) => v.vehicleType === VEHICLE_SHIP_SMALL && v.moored),
+      predicate: (sim) => ownVehicles(sim, VEHICLE_SHIP_SMALL).some((v) => v.moored),
     },
     {
       label: 'the joinery launched a catapult on the land',
-      predicate: (sim) => sim.vehiclesOf(HUMAN_PLAYER).some((v) => v.vehicleType === VEHICLE_CATAPULT),
+      predicate: (sim) => ownVehicles(sim, VEHICLE_CATAPULT).length > 0,
     },
     {
       label: 'no vehicle was ever shelved as a ware',

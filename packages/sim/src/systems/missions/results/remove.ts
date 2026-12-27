@@ -2,6 +2,7 @@ import { Person, Position } from '../../../components/index.js';
 import type { HalfCellNode } from '../../../nav/halfcell.js';
 import { removeBuildingSilently } from '../../lifecycle/cleanup.js';
 import { removeSettlerSilently } from '../../lifecycle/death.js';
+import { releaseFromHerd } from '../../livestock/herd.js';
 import type { MissionPass } from '../pass.js';
 import { missionAnimals, missionHouses, missionHumans, withinRange } from '../targets.js';
 
@@ -12,7 +13,10 @@ export function removeScriptedHumans(pass: MissionPass, id: number): void {
 }
 
 export function removeScriptedAnimals(pass: MissionPass, id: number): void {
-  for (const e of missionAnimals(pass.world, id)) removeSettlerSilently(pass.world, e);
+  for (const e of missionAnimals(pass.world, id)) {
+    releaseFromHerd(pass.world, pass.ctx, e);
+    removeSettlerSilently(pass.world, e);
+  }
 }
 
 /** Take every human within `range` of the point off the board, whoever owns it. */

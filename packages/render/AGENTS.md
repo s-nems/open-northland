@@ -22,6 +22,8 @@ sim may run in a worker. `src/data/` stays free of Pixi, because audio and headl
 - A new "what draws over what" case picks a pass or a same-anchor paint step in `data/scene/depth.ts`, not a
   sort-row override of its own: the order of the passes is the original's.
 - Team colour remaps a palette band. It is not a tint of the whole sprite.
+- The sprite sheet grows in place: a people or a building look joins it while the world draws. Anything kept
+  from what the sheet drew compares `sheetRevision` besides the sheet.
 - A building's art is found by its look alone (`readBuildingLook`). A settler's art keys by the job he is
   played as (`playedJobOf`), a head-count by `PersonJobOf`.
 

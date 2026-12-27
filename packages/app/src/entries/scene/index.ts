@@ -12,6 +12,7 @@ import { loadMapObjects, type MapObjectsData } from '@open-northland/content/obj
 import { messages, sceneCopy, scenePages, sceneStrings } from '@open-northland/i18n';
 import { LockstepDriver, LoopbackTransport } from '@open-northland/lockstep';
 import { diag } from '@open-northland/platform/log';
+import { formatSearch } from '@open-northland/platform/url-params';
 import type { TerrainTextureSet } from '@open-northland/render';
 import {
   buildSpriteScene,
@@ -73,7 +74,7 @@ import { mountSceneStages } from './stages.js';
  * boot halts on the missing-content notice instead of drawing a flat world.
  */
 
-export const SCENE_BOOT_PHASES = [
+const SCENE_BOOT_PHASES = [
   'graphics',
   'content',
   'world',
@@ -191,11 +192,7 @@ export async function renderSceneMode(canvas: HTMLCanvasElement, params: URLSear
   const playerColourOf =
     playerColours === undefined ? undefined : (player: number) => playerColours[player] ?? player;
   const renderer = await createWorldRenderer(app, params, sheet, playerColourOf);
-  const lookGrowth = bindLookGrowth(
-    art,
-    () => host.snapshot(),
-    () => renderer.sheetGrew(),
-  );
+  const lookGrowth = bindLookGrowth(art, () => host.snapshot());
   renderer.setTerrain(terrainGrid, terrain);
   // A presentation pack's own ground has no per-cell colours for a building's foot to take on.
   const groundColours =
@@ -263,7 +260,7 @@ export async function renderSceneMode(canvas: HTMLCanvasElement, params: URLSear
     initialViewport,
     renderer,
     sheet,
-    showLook: (look) => showLooks(art, [look], () => renderer.sheetGrew()),
+    showLook: (look) => showLooks(art, [look]),
     onEvents: lookGrowth,
     // A presentation pack's trees have no falling clips of their own.
     ...(pack === null && ir !== null ? { fellingClips: await loadFellingClips(ir, sim.content.goods) } : {}),
@@ -271,7 +268,6 @@ export async function renderSceneMode(canvas: HTMLCanvasElement, params: URLSear
     ...(pack === null && ir !== null
       ? { loadMarkerObjects: (objects: MapObjectsData) => loadMapObjects(objects, ir) }
       : {}),
-    ...(scene.graphicTribes !== undefined ? { tribes: scene.graphicTribes } : {}),
     ...(playerColourOf !== undefined ? { playerColourOf } : {}),
     host,
     driver: netPanel === null ? driver : stillWhileHeld(driver, netPanel),
@@ -283,6 +279,7 @@ export async function renderSceneMode(canvas: HTMLCanvasElement, params: URLSear
     mapSize: { width: scene.terrain.width, height: scene.terrain.height },
     worldToken,
     worldSeed: sim.seed,
+    saveEntrySearch: formatSearch(new URLSearchParams({ scene: sceneId })),
     missionBriefSource: sceneBriefSource(scene),
     ...(netPanel === null ? {} : { netPanel }),
     ...(stagedSave !== null ? { restoredView: stagedSave.header.view } : {}),

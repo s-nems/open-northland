@@ -524,7 +524,17 @@ function planTrade(plan: PlannerContext, pass: PlannerPass, hx: number, hy: numb
     return true;
   }
 
-  if (planBuilder(plan, pass.spacing, pass.constructionClaims, pass.repairCrews, pass.siteSupply, pass.idle))
+  if (
+    planBuilder(
+      plan,
+      pass.spacing,
+      pass.constructionClaims,
+      pass.repairCrews,
+      pass.siteSupply,
+      pass.idle,
+      pass.foundationSafety,
+    )
+  )
     return true;
 
   if (planSiteStaff(plan, pass.spacing, hx, hy)) return true;
@@ -579,7 +589,13 @@ export function checkCutOff(pass: PlannerPass, plan: PlannerContext): boolean {
   const { world, ctx, terrain, entity: e } = plan;
   reconcileCutOff(world, ctx, terrain, e, plan.jobType, plan.limit, pass.seatDoors, () =>
     jobCanBuild(ctx.content, plan.jobType)
-      ? builderWorkBeyondReach(plan, pass.spacing, pass.constructionClaims, pass.siteSupply)
+      ? builderWorkBeyondReach(
+          plan,
+          pass.spacing,
+          pass.constructionClaims,
+          pass.siteSupply,
+          pass.foundationSafety,
+        )
       : null,
   );
   return guideLostSettler(pass, e, plan.limit);

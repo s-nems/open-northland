@@ -117,7 +117,7 @@ export const library = {
   },
   removeToTrash: {
     title: 'Удалить карту «{name}»?',
-    body: 'Карта попадёт в корзину системы.',
+    body: 'Карта попадёт в корзину.',
     confirm: 'Удалить',
   },
   removeMissing: {

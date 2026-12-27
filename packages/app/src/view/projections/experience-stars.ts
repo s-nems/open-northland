@@ -3,21 +3,17 @@ import type { ExperienceStar } from '@open-northland/render';
 // The Pixi-free entry: the root barrel would drag Pixi into headless callers.
 import { isIndoorSettler, ONE } from '@open-northland/render/data';
 import {
+  bucketedWhere,
   bucketsReach,
-  type EntitySnapshot,
   entityById,
   indexesOf,
-  type SnapshotIndexSpec,
   systems,
   type TileBox,
-  TileBuckets,
   type WorldSnapshot,
-  walkLegReach,
 } from '@open-northland/sim';
 import {
   heldJobType,
   ownerPlayerOf,
-  placedPositionOf,
   playedJobType,
   positionOf,
   type SnapshotEntity,
@@ -148,35 +144,18 @@ function collectCandidates(snapshot: WorldSnapshot, box: TileBox, inputs: Experi
   return count;
 }
 
-/** The people whose personal fight experience reaches the first star, bucketed by `Position`. The test
- *  needs no content, so the trade is the reader's. */
-export const SEASONED_FIGHTERS: SnapshotIndexSpec<TileBuckets<EntitySnapshot>> = {
-  name: 'star wearers',
-  reads: { values: ['SettlerProgress'], presence: ['Person', 'Position'] },
-  empty: () => new TileBuckets(),
-  differs: (held, fresh) => held.differenceFrom(fresh),
-  add: placeFighter,
-  remove: (buckets, e) => {
-    buckets.delete(e.id);
-  },
-  replace: (buckets, _previous, next) => placeFighter(buckets, next),
-  // Most touched entities are ones this index never holds.
-  swapAll: (buckets, nexts, current) => {
-    buckets.eachHeld(nexts, current, (next) => {
-      const pos = placedPositionOf(next);
-      if (pos !== undefined)
-        buckets.move(next.id, next, pos.x / ONE, pos.y / ONE, walkLegReach(next.components.Position));
-    });
-  },
-};
-
-function placeFighter(buckets: TileBuckets<EntitySnapshot>, e: EntitySnapshot): void {
-  const pos = placedPositionOf(e);
-  if (pos !== undefined && e.components.Person !== undefined && isSeasoned(e)) {
-    buckets.set(e.id, e, pos.x / ONE, pos.y / ONE, walkLegReach(e.components.Position));
-  } else buckets.delete(e.id);
-}
+/** The people whose personal fight experience reaches the first star. The test needs no content, so the
+ *  trade is the reader's. */
+export const SEASONED_FIGHTERS = bucketedWhere(
+  isSeasoned,
+  'star wearers',
+  { values: ['SettlerProgress'], presence: ['Person'] },
+  'few',
+);
 
 function isSeasoned(e: SnapshotEntity): boolean {
-  return starTier(systems.personalFightPoints(settlerExperienceOf(e.components))) > 0;
+  return (
+    e.components.Person !== undefined &&
+    starTier(systems.personalFightPoints(settlerExperienceOf(e.components))) > 0
+  );
 }

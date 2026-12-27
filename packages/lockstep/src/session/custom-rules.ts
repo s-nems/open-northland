@@ -39,9 +39,9 @@ export const PERCENT_RULE_RANGES = {
   needsRate: { least: MIN_RULE_PCT, most: MAX_NEEDS_RATE_PCT },
 } as const;
 
-export const DAMAGE_PERCENTS = percentChoices(PERCENT_RULE_RANGES.damage.most);
-export const HITPOINT_PERCENTS = percentChoices(PERCENT_RULE_RANGES.hitpoints.most);
-export const NEEDS_RATE_PERCENTS = percentChoices(PERCENT_RULE_RANGES.needsRate.most);
+const DAMAGE_PERCENTS = percentChoices(PERCENT_RULE_RANGES.damage.most);
+const HITPOINT_PERCENTS = percentChoices(PERCENT_RULE_RANGES.hitpoints.most);
+const NEEDS_RATE_PERCENTS = percentChoices(PERCENT_RULE_RANGES.needsRate.most);
 
 export const BUILDING_COST_FACTORS = [2, 3, 5, MAX_BUILDING_COST_FACTOR] as const;
 export type BuildingCostFactor = (typeof BUILDING_COST_FACTORS)[number];
@@ -179,14 +179,10 @@ export const STANDARD_CUSTOM_RULES: CustomSessionRules = Object.freeze({
   playerLoot: null,
 });
 
-/** Read the custom rules of a session's `rules` record; throws on a value no session may hold. */
-export function parseCustomRules(raw: Readonly<Record<string, unknown>>): CustomSessionRules {
-  const read = <K extends CustomRuleName>(rule: K): CustomSessionRules[K] => {
-    const value = raw[rule];
-    if (!offersCustomRule(rule, value))
-      throw new Error(`rules.${rule} must name an offered value or be null`);
-    return value;
-  };
+/** Every custom rule at what `read` gives for it. */
+export function customRulesFrom(
+  read: <K extends CustomRuleName>(rule: K) => CustomSessionRules[K],
+): CustomSessionRules {
   return {
     aiDamage: read('aiDamage'),
     playerDamage: read('playerDamage'),
@@ -204,6 +200,16 @@ export function parseCustomRules(raw: Readonly<Record<string, unknown>>): Custom
     aiLoot: read('aiLoot'),
     playerLoot: read('playerLoot'),
   };
+}
+
+/** Read the custom rules of a session's `rules` record; throws on a value no session may hold. */
+export function parseCustomRules(raw: Readonly<Record<string, unknown>>): CustomSessionRules {
+  return customRulesFrom((rule) => {
+    const value = raw[rule];
+    if (!offersCustomRule(rule, value))
+      throw new Error(`rules.${rule} must name an offered value or be null`);
+    return value;
+  });
 }
 
 /** The `setCustomRules` change that sets `rules` in a world whose `aiSeats` are machine players; null

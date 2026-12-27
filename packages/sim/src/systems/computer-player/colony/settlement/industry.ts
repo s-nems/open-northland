@@ -7,15 +7,7 @@ import type { StepGround } from '../spot.js';
 /** A chain of buildings a colony raises for its own people or for home. The temple follows a weapon
  *  industry, whose workers must pray. */
 export type Industry =
-  | 'baking'
-  | 'brewing'
-  | 'husbandry'
-  | 'armoury'
-  | 'smithy'
-  | 'druid'
-  | 'amulets'
-  | 'carpentry'
-  | 'temple';
+  'baking' | 'brewing' | 'husbandry' | 'armoury' | 'smithy' | 'druid' | 'amulets' | 'carpentry' | 'temple';
 
 /** A deposit a colony's land may hold, as {@link SiteFacts} reads it. */
 export type DepositFact = 'wood' | 'iron' | 'gold' | 'mushroom';

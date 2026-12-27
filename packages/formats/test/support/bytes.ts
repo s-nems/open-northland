@@ -15,3 +15,21 @@ export const u32Into =
   (v: number): void => {
     out.push(...le32(v));
   };
+
+/** Little-endian writer that grows as it is appended to, for the container encoders. */
+export class ByteWriter {
+  private readonly out: number[] = [];
+
+  /** The low 32 bits of `v`, so a negative i32 field writes as its two's complement. */
+  u32(v: number): void {
+    this.out.push(...le32(v));
+  }
+
+  bytes(b: Uint8Array): void {
+    for (const byte of b) this.out.push(byte);
+  }
+
+  result(): Uint8Array {
+    return Uint8Array.from(this.out);
+  }
+}

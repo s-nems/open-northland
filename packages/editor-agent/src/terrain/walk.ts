@@ -26,7 +26,7 @@ export interface Reach {
  * two nodes both ways on the lattice's edges, so the steps between two nodes are the same either way;
  * two walks differ where they start or end on other nodes, as inside a building or at its door.
  */
-export function walksFrom(
+function walksFrom(
   walking: WalkingGround,
   flood: WalkFlood,
   from: MapNode,

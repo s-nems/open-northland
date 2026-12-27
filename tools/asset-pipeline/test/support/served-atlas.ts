@@ -18,7 +18,8 @@ export async function decodeAtlasImage(bytes: Uint8Array): Promise<RgbaImage> {
   return { width: info.width, height: info.height, rgba: new Uint8Array(data) };
 }
 
-/** Writes the catalog's `bobs/atlases.json` and reads one stem back from it, as the app does. */
+/** Writes the catalog's `bobs/atlases.json` and reads one stem back from it, as the app does. Await one
+ *  read before the next: two at once meet each other's half-written file. */
 export async function readServedManifest(atlases: BobAtlasCatalog, stem: string): Promise<AtlasManifest> {
   await atlases.writeDocument();
   const raw = await readFile(join(atlases.outDir, BOB_ATLASES_PATH), 'utf8');

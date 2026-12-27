@@ -14,7 +14,7 @@ import {
 // components its placement reads change, and a reader resolves the ids it asks for.
 
 /** Ascending entity ids under each key, with the key each held id sits under. */
-export class IdGroups extends Map<number, number[]> {
+class IdGroups extends Map<number, number[]> {
   readonly keyOfId = new Map<number, number>();
 }
 
@@ -61,7 +61,7 @@ export function idsGroupedBy(
 }
 
 /** Ascending entity ids under each key, with the distinct keys each held id sits under. */
-export class IdMultiGroups extends Map<number, number[]> {
+class IdMultiGroups extends Map<number, number[]> {
   readonly keysOfId = new Map<number, readonly number[]>();
 }
 

@@ -1,3 +1,4 @@
+import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { FOG_STATE, type FogView } from '@open-northland/sim';
 import { rowStagger } from '../projection/index.js';
 import { scaleColour } from '../terrain/index.js';
@@ -32,6 +33,21 @@ export function fogCellOfTile(tileX: number, tileY: number): { cx: number; cy: n
 export function fogTileVisible(view: FogView, tileX: number, tileY: number): boolean {
   const { cx, cy } = fogCellOfTile(tileX, tileY);
   return view.stateAt(cx, cy) === FOG_STATE.VISIBLE;
+}
+
+/**
+ * Whether `gate`, a fog answer by tile position such as {@link fogTileVisible}'s, holds for the cell of
+ * half-cell node `(hx, hy)`. No gate is the fog switched off, which hides nothing.
+ */
+export function fogOpenAtNode(
+  gate: ((tileX: number, tileY: number) => boolean) | undefined,
+  hx: number,
+  hy: number,
+): boolean {
+  if (gate === undefined) return true;
+  const row = hy / HALF_CELLS_PER_CELL;
+  // Less the row's stagger, which the gate adds back to find the cell: the node's own, `(hx, hy)` halved.
+  return gate((hx - rowStagger(row)) / HALF_CELLS_PER_CELL, row);
 }
 
 /** Whether the fog view's player ever explored the ground at a tile position: the terrain shows. */

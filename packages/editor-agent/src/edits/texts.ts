@@ -14,6 +14,8 @@ import { inUseProblem, lineRulesOf, removeNamingLines, textUsers } from './users
 
 /** The characters of each language a result or a refusal quotes. An agent design value. */
 const QUOTED_CHARS = 60;
+/** The way to a new text a refusal of a field that names one shows. */
+export const TEXT_SHORTCUT = 'or create a text op with "as": "$name" and pass that $name';
 
 /** A text record a batch writes, new or over a stored one, and the map languages it lacks. */
 export interface TextWrite {

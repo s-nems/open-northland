@@ -12,7 +12,7 @@ import { UNREACHABLE_GOAL_MEMO_SIZE, UNREACHABLE_GOAL_MEMO_TICKS } from '../sett
 export const UNREACHABLE_TARGET_MEMO_TICKS = UNREACHABLE_GOAL_MEMO_TICKS;
 
 /** How many given-up enemies one combatant remembers, the economy memo's cap for the same cycling reason. */
-export const UNREACHABLE_TARGET_MEMO_SIZE = UNREACHABLE_GOAL_MEMO_SIZE;
+const UNREACHABLE_TARGET_MEMO_SIZE = UNREACHABLE_GOAL_MEMO_SIZE;
 
 /** Record that `e`'s chase gave `target` up, so its acquisition skips the enemy. Re-noting a remembered enemy
  *  refreshes its deadline rather than adding a duplicate. */

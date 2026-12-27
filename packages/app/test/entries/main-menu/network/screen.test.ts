@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 
 import * as storeBrowser from '@open-northland/client-shell/runtime/save-load/store-browser';
+import * as mapsIndex from '@open-northland/content/map/maps-index';
+import { type MapSelectItem, mapItem } from '@open-northland/content/map-source/listing';
+import type { VerifiedMapDocuments } from '@open-northland/content/transfer/index';
+import { MAP_TYPE } from '@open-northland/data';
 import { messages } from '@open-northland/i18n';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import {
@@ -13,6 +17,7 @@ import {
   type ServerMessage,
 } from '@open-northland/net-protocol';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import * as creation from '../../../../src/entries/main-menu/network/creation.js';
 import {
   type NetworkScreenServices,
   networkScreen,
@@ -69,6 +74,7 @@ function fakeConnection() {
     sayInHall: vi.fn(),
     leaveRoom: vi.fn(),
     joinRoom: vi.fn(),
+    createRoom: vi.fn(),
     requestMap: vi.fn(),
   };
   const connection = {
@@ -102,18 +108,22 @@ function fakeConnection() {
   };
 }
 
-const fakeAssets = (() => ({
+const fakeAssetsCoordinator = {
   prepare: vi.fn(),
   observe: vi.fn(),
   observeMessage: vi.fn(),
   retry: vi.fn(),
-  verifiedMap: () => null,
+  verifiedMap: (): VerifiedMapDocuments | null => null,
+  mapListing: (): MapSelectItem | null => null,
   mapSlots: () => null,
   mapRelations: () => null,
   initialSave: () => null,
   savedRoster: () => null,
   dispose: vi.fn(),
-})) as unknown as NetworkScreenServices['assets'];
+};
+const fakeAssets = (() => fakeAssetsCoordinator) as unknown as NetworkScreenServices['assets'];
+const assetsWith = (overrides: Partial<typeof fakeAssetsCoordinator>) =>
+  (() => ({ ...fakeAssetsCoordinator, ...overrides })) as unknown as NetworkScreenServices['assets'];
 
 beforeEach(() => {
   vi.stubGlobal(
@@ -134,13 +144,14 @@ afterEach(() => {
 function connectedScreen(
   fake: ReturnType<typeof fakeConnection>,
   startGame: NetworkScreenServices['startGame'],
+  assets: NetworkScreenServices['assets'] = fakeAssets,
 ): ReturnType<typeof networkScreen> {
   const screen = networkScreen(
     vi.fn(),
     vi.fn(),
     new URLSearchParams({ relay: 'ws://relay.test/' }),
     { cue: vi.fn() } as unknown as Parameters<typeof networkScreen>[3],
-    { connect: () => fake.connection, assets: fakeAssets, startGame, ping: async () => null },
+    { connect: () => fake.connection, assets, startGame, ping: async () => null },
   );
   document.body.append(screen.element);
   const nick = screen.element.querySelector<HTMLInputElement>('input[autocomplete="nickname"]');
@@ -198,6 +209,29 @@ it('shows the games, players and chat the relay pushes to the hall, and says a l
   input.value = ' hej ';
   input.form?.requestSubmit();
   expect(fake.client.sayInHall).toHaveBeenCalledExactlyOnceWith('hej');
+  screen.dispose();
+});
+
+it('shows the room map title and card from the verified map when this client lacks the listing', () => {
+  const item: MapSelectItem = mapItem({
+    id: 'forest',
+    fingerprint: 'b'.repeat(64),
+    name: { pol: 'Puszcza' },
+    minimap: false,
+    mapTypes: [MAP_TYPE.MULTI_PLAYER_FREE],
+  });
+  const assets = assetsWith({
+    verifiedMap: () => ({ mapId: 'forest', fingerprint: 'b'.repeat(64) }),
+    mapListing: () => item,
+  });
+  const fake = fakeConnection();
+  const screen = connectedScreen(fake, vi.fn(), assets);
+  fake.relay({ kind: 'room', room: room('lobby') });
+  const header = screen.element.querySelector('.network-room__heading .network-room__muted');
+  const card = screen.element.querySelector<HTMLElement>('.network-room__map-card');
+  expect(header?.textContent).toContain('Puszcza');
+  expect(card?.hidden).toBe(false);
+  expect(card?.textContent).toContain('Puszcza');
   screen.dispose();
 });
 
@@ -349,25 +383,63 @@ it("asks a locked room's password in its row, keeps the typing through a repaint
   screen.dispose();
 });
 
-it('asks before Esc leaves a room, and a second Esc keeps the seat', async () => {
+it('asks the relay for one room however often Create is pressed, and for another after a refusal', async () => {
+  vi.spyOn(mapsIndex, 'loadMapList').mockResolvedValue([
+    {
+      id: 'forest',
+      fingerprint: 'b0'.repeat(32),
+      minimap: false,
+      players: [
+        {
+          player: 0,
+          type: 'human',
+          tribeId: 1,
+          colorId: 0,
+          claimable: true,
+          hidden: false,
+          aiAllowed: true,
+          noneAllowed: true,
+          hasComputerControl: false,
+        },
+      ],
+    },
+  ]);
+  const created = { settings: room('lobby').settings, seats: [], initial: null, handle: {} };
+  vi.spyOn(creation, 'prepareRoomCreation').mockResolvedValue(created as never);
+  const fake = fakeConnection();
+  const screen = connectedScreen(fake, vi.fn());
+  const submit = screen.element.querySelector<HTMLButtonElement>('.network-menu__create [type="submit"]');
+  await vi.waitFor(() => expect(submit?.disabled).toBe(false));
+
+  submit?.click();
+  await vi.waitFor(() => expect(fake.client.createRoom).toHaveBeenCalledOnce());
+  await vi.waitFor(() =>
+    expect(screen.element.querySelector('.network-menu__create [role="status"]')?.textContent).toBe(''),
+  );
+  expect(submit?.disabled).toBe(true);
+
+  fake.relay({ kind: 'rejected', of: 'createRoom', reason: { code: 'retryTooSoon' } });
+  expect(submit?.disabled).toBe(false);
+  screen.dispose();
+});
+
+it('asks before Esc leaves a room, wherever the focus is, and a second Esc keeps the seat', async () => {
   const fake = fakeConnection();
   const screen = connectedScreen(fake, vi.fn());
   const copy = messages().network;
   fake.relay({ kind: 'room', room: room('lobby') });
-  const press = (): void => {
-    const target = document.activeElement ?? screen.element;
-    target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-  };
   const dialog = (): HTMLElement | null => document.querySelector('.main-menu__dialog');
 
-  press();
+  // A button the room took away leaves the focus on the page.
+  (document.activeElement as HTMLElement | null)?.blur();
+  expect(screen.escape?.()).toBe(true);
   expect(dialog()?.textContent).toContain(copy.leaveTitle);
-  press();
+  document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   await Promise.resolve();
   expect(dialog()).toBeNull();
   expect(fake.client.leaveRoom).not.toHaveBeenCalled();
 
-  press();
+  screen.escape?.();
   const leave = [...(dialog()?.querySelectorAll('button') ?? [])].find(
     (b) => b.textContent === copy.confirmLeave,
   );

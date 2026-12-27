@@ -76,8 +76,6 @@ export type Objective =
   | { readonly kind: 'meetPlayer'; readonly player: number; readonly other: number }
   | { readonly kind: 'unknown'; readonly opcode: string };
 
-export type ObjectiveKind = Objective['kind'];
-
 /**
  * How an objective bears on a verdict: `decides` is a goal of the mission naming the seat,
  * `prerequisite` a goal of a mission that leads to it, `supply` a goal of a mission that hands over

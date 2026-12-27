@@ -3,7 +3,6 @@ export {
   MAP_ADDITIONS_VERSION,
   MapAddedPerson,
   MapAdditionsFile,
-  MapAuthor,
   MapObject,
   MapObjectEdit,
   OriginalGame,
@@ -19,4 +18,11 @@ export {
   mapHoldsNode,
   OPTION_CHOICES,
 } from './limits.js';
-export { MAX_AUTHOR_CHARS, MAX_ROOM_FACTOR, RoomDefaults } from './meta-fields.js';
+export {
+  MAP_TRAIT_VALUES,
+  MAX_AUTHOR_CHARS,
+  MAX_ROOM_FACTOR,
+  type MapTraitLabel,
+  MapTraits,
+  RoomDefaults,
+} from './meta-fields.js';

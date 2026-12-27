@@ -1,8 +1,5 @@
-/**
- * Where a report lands and how the comparison finds one again. `ON_BENCH_JSON` used to be the only way
- * to keep a report, so a baseline survived only when the operator thought to ask for one in advance and
- * every A/B started from an empty hand.
- */
+/** Where a report lands and how the comparison finds one again. Every run is kept, so a baseline exists
+ *  without having been planned. */
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { BenchReport, BenchWorld } from './report/index.js';

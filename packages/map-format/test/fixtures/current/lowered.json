@@ -15843,6 +15843,238 @@
     "subMaps": {},
     "verdict": "plays"
   },
+  "race_fjord": {
+    "main": {
+      "joined": {
+        "animals": {},
+        "buildings": {},
+        "objects": {
+          "birch": 0
+        },
+        "people": {
+          "fjordfolk porter": [1, 1]
+        },
+        "vehicles": {}
+      },
+      "pages": {},
+      "script": {
+        "entities": {
+          "animals": [],
+          "buildings": [],
+          "familyLinks": [],
+          "guides": [],
+          "humans": [
+            {
+              "hx": 2,
+              "hy": 2,
+              "player": 0,
+              "role": "porter",
+              "tribe": "fjordfolk"
+            }
+          ],
+          "vehicles": []
+        },
+        "script": {
+          "ai": [],
+          "diplomacy": [],
+          "humanNames": [],
+          "humanPalettes": [],
+          "misc": [],
+          "missions": [],
+          "players": [
+            {
+              "colorId": 0,
+              "player": 0,
+              "tribeId": 1,
+              "type": "human"
+            },
+            {
+              "colorId": 1,
+              "player": 1,
+              "tribeId": 2,
+              "type": "ai"
+            },
+            {
+              "colorId": 4,
+              "player": 2,
+              "tribeId": 2,
+              "type": "ai"
+            }
+          ],
+          "relationFlags": [],
+          "specialItems": [],
+          "tradeAgreements": [],
+          "weather": []
+        }
+      },
+      "terrain": {
+        "brightness": [0, 0, 0, 0, 0, 130, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        "continents": [
+          1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+          1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 0,
+          0, 0
+        ],
+        "elevation": [8, 11, 14, 17, 10, 13, 16, 19, 12, 15, 0, 0, 14, 17, 0, 0],
+        "fishSwarms": [],
+        "ground": {
+          "a": [0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 2, 2, 1, 0, 2, 2],
+          "b": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 0, 0, 2, 2],
+          "patterns": ["heath 01", "heath 02", "shallows 01"]
+        },
+        "height": 4,
+        "lattice": {
+          "edges": [
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0
+          ],
+          "kinds": [
+            2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+            2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 0, 0, 2, 2, 2, 2,
+            2, 0, 0, 0
+          ]
+        },
+        "objects": {
+          "levels": [2],
+          "owners": [null],
+          "placements": [1, 1, 0],
+          "types": ["birch"]
+        },
+        "roads": [],
+        "roughness": [
+          2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+          2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 0, 0, 2, 2, 2, 2, 2, 0,
+          0, 0
+        ],
+        "transitions": {
+          "a1": [0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0],
+          "a2": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          "b1": [0, 0, 0, 0, 0, 0, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0],
+          "b2": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          "types": ["heath shore 1"]
+        },
+        "width": 4
+      }
+    },
+    "subMaps": {},
+    "verdict": "plays"
+  },
+  "swift_fjord": {
+    "main": {
+      "joined": {
+        "animals": {},
+        "buildings": {},
+        "objects": {
+          "birch": 0
+        },
+        "people": {
+          "fjordfolk porter": [1, 1]
+        },
+        "vehicles": {}
+      },
+      "pages": {},
+      "script": {
+        "entities": {
+          "animals": [],
+          "buildings": [],
+          "familyLinks": [],
+          "guides": [],
+          "humans": [
+            {
+              "hx": 2,
+              "hy": 2,
+              "player": 0,
+              "role": "porter",
+              "tribe": "fjordfolk"
+            }
+          ],
+          "vehicles": []
+        },
+        "script": {
+          "ai": [],
+          "diplomacy": [],
+          "humanNames": [],
+          "humanPalettes": [],
+          "misc": [],
+          "missions": [],
+          "players": [
+            {
+              "colorId": 0,
+              "player": 0,
+              "tribeId": 1,
+              "type": "human"
+            },
+            {
+              "colorId": 1,
+              "player": 1,
+              "tribeId": 2,
+              "type": "ai"
+            },
+            {
+              "colorId": 4,
+              "player": 2,
+              "tribeId": 2,
+              "type": "ai"
+            }
+          ],
+          "relationFlags": [],
+          "specialItems": [],
+          "tradeAgreements": [],
+          "weather": []
+        }
+      },
+      "terrain": {
+        "brightness": [0, 0, 0, 0, 0, 130, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        "continents": [
+          1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+          1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 0,
+          0, 0
+        ],
+        "elevation": [8, 11, 14, 17, 10, 13, 16, 19, 12, 15, 0, 0, 14, 17, 0, 0],
+        "fishSwarms": [],
+        "ground": {
+          "a": [0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 2, 2, 1, 0, 2, 2],
+          "b": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 0, 0, 2, 2],
+          "patterns": ["heath 01", "heath 02", "shallows 01"]
+        },
+        "height": 4,
+        "lattice": {
+          "edges": [
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0
+          ],
+          "kinds": [
+            2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+            2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 0, 0, 2, 2, 2, 2,
+            2, 0, 0, 0
+          ]
+        },
+        "objects": {
+          "levels": [2],
+          "owners": [null],
+          "placements": [1, 1, 0],
+          "types": ["birch"]
+        },
+        "roads": [],
+        "roughness": [
+          2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+          2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 0, 0, 2, 2, 2, 2, 2, 0,
+          0, 0
+        ],
+        "transitions": {
+          "a1": [0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0],
+          "a2": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          "b1": [0, 0, 0, 0, 0, 0, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0],
+          "b2": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          "types": ["heath shore 1"]
+        },
+        "width": 4
+      }
+    },
+    "subMaps": {},
+    "verdict": "plays"
+  },
   "wonder_fjord": {
     "main": {
       "joined": {

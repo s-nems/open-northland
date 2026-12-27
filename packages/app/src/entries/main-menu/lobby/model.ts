@@ -31,6 +31,7 @@ import {
   mapOreYield,
   onOffParam,
   resourceYieldParam,
+  STANDARD_ALLIED_VISION,
   storageCapacityParam,
   weatherModeParam,
 } from '@open-northland/world/game/match/session-rules';
@@ -78,17 +79,17 @@ export interface LobbyOptions {
   mapOptions?: MapOptionChoices | undefined;
 }
 
-/** Progression, needs and papers default on, so only an explicit `off` in the URL clears the box. Allied vision
- *  is not carried between menu visits: the caller picks it for the kind of game. Every lobby starts
- *  without a peace. A custom rule the URL does not name plays the standard game. */
-export function initialLobbyOptions(params: URLSearchParams, alliedVision: boolean): LobbyOptions {
+/** Progression, needs and papers default on, so only an explicit `off` in the URL clears the box. Allied
+ *  vision and the peace are not read from the URL: every lobby starts at their standard. A custom rule the
+ *  URL does not name plays the standard game. */
+export function initialLobbyOptions(params: URLSearchParams): LobbyOptions {
   return {
     fog: choiceParam(params, 'fog', LOBBY_FOG_MODES) ?? DEFAULT_FOG_MODE,
     professionProgression: onOffParam(params, 'progression') !== false,
     settlerNeeds: onOffParam(params, 'needs') !== false,
     weather: weatherModeParam(params) ?? DEFAULT_WEATHER_MODE,
     dayNight: dayNightModeParam(params) ?? DEFAULT_DAY_NIGHT_MODE,
-    alliedVision,
+    alliedVision: STANDARD_ALLIED_VISION,
     peace: null,
     storageCapacity: storageCapacityParam(params),
     basicYield: resourceYieldParam(params, 'basicYield'),
@@ -126,10 +127,10 @@ const CLASSIC_MAP_FOG: Readonly<Record<LobbyFogModeName, LobbyFogModeName>> = {
 };
 
 /** The options a local lobby opens `mapTypes` with: a multiplayer map offers the map setting, a
- *  single-player one plays the classic map, and both start with allied vision on. */
+ *  single-player one plays the classic map. */
 export function localLobbyOptions(params: URLSearchParams, mapTypes: readonly number[]): LobbyOptions {
   const multiplayer = isMultiplayerMapType(mapTypes);
-  const options = initialLobbyOptions(params, true);
+  const options = initialLobbyOptions(params);
   return multiplayer ? options : { ...options, fog: CLASSIC_MAP_FOG[options.fog] };
 }
 

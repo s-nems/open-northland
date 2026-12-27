@@ -15,7 +15,8 @@ import type { BuildingPanelModel, StockRow } from '../../details-panel/model/ind
 import { stockTabLabels } from '../../good-categories.js';
 import type { BuildingPanelDeps } from './actions.js';
 import { createGoodLine, type GoodLine, syncLines, withEffect } from './good-line.js';
-import { createMinimumRow, type MinimumGood } from './minimum.js';
+import { createMinimumRow } from './minimum.js';
+import type { PickedGood } from './picked-good-row.js';
 import { createPriorityRow } from './priority.js';
 import { createSharingFold } from './sharing.js';
 
@@ -176,7 +177,7 @@ export function createStockSection(
   };
 
   /** The picked good as the setting lines name it, or null while none is picked. */
-  const pickedGood = (model: BuildingPanelModel): MinimumGood | null => {
+  const pickedGood = (model: BuildingPanelModel): PickedGood | null => {
     const row = picked === null ? undefined : model.stock.find((line) => line.goodType === picked);
     return row === undefined ? null : { goodType: row.goodType, goodId: row.goodId, label: row.label };
   };

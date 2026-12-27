@@ -54,6 +54,8 @@ export interface ResolvedLayer {
    *  breathes in size and offset per frame and must not move the box. It still draws and still
    *  pixel-hit-tests. */
   readonly boundsExempt?: boolean;
+  /** A building's door standing open, drawn over the doorway of its body. */
+  readonly openDoor?: true;
   /**
    * A cast-shadow layer: always also {@link boundsExempt}, and additionally excluded from the pixel hit
    * test, since clicking the darkened ground beside a caster must not select it.

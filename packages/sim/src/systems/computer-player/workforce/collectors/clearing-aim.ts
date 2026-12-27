@@ -21,11 +21,11 @@ import {
   type BuildLineId,
   type BuildOrder,
   linesByPriority,
-  overflowBuildReachNodes,
   type StepKey,
-  seatTuning,
   stepKey,
-} from '../../build-order/index.js';
+} from '../../build-order/order/entries.js';
+import { overflowBuildReachNodes } from '../../build-order/order/limits.js';
+import { seatTuning } from '../../build-order/order/seat-order.js';
 import { CLEARING_GOOD_IDS } from './wanted-goods.js';
 
 /** How far from a tree or rock's anchor its walk body may block ground, in Manhattan half-cell nodes

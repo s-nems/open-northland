@@ -2,8 +2,8 @@ import type { Stats } from 'node:fs';
 import { type FileHandle, open, stat } from 'node:fs/promises';
 import { EMPTY_NEWS_DOCUMENT, type NewsDocument, type Validated } from '@open-northland/data';
 import { type Body, jsonBody } from '../catalog/snapshot.js';
-import type { Log } from '../catalog/thumbnails.js';
-import { errorMessage } from '../log.js';
+import { errorMessage, type Log } from '../log.js';
+import { isMissing } from '../store.js';
 import { newsSizeProblem, parseNewsBytes } from './document.js';
 
 const MISSING = 'missing';
@@ -13,10 +13,6 @@ const EMPTY_BODY = jsonBody(EMPTY_NEWS_DOCUMENT);
  *  that keeps the size and the modification time. */
 function identityOf(stats: Stats): string {
   return `${stats.dev}:${stats.ino}:${stats.size}:${stats.mtimeMs}:${stats.ctimeMs}`;
-}
-
-function isMissing(error: unknown): boolean {
-  return error instanceof Error && 'code' in error && error.code === 'ENOENT';
 }
 
 /** A path the server cannot even stat keeps one identity per error code, so it is logged once. */

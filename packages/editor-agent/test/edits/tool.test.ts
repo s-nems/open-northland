@@ -4,13 +4,14 @@ import { ScriptDocument } from '@open-northland/map-format';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openedFixture } from '../../../editor/test/fixtures/map.js';
 import { largeScript, rulesScript } from '../../../editor/test/fixtures/rules.js';
-import { applyEdits, EXAMPLE_BATCH } from '../../src/edits/index.js';
+import { applyEdits } from '../../src/edits/index.js';
 import { MAX_CHECKED_BATCHES, MAX_REMEMBERED_REQUESTS } from '../../src/edits/requests.js';
 import { endingEtag, settingEtag } from '../../src/players/index.js';
 import type { MapPort } from '../../src/ports/index.js';
 import { etagOf, foldRule } from '../../src/script/index.js';
 import { type AgentSession, createAgentSession } from '../../src/session/index.js';
 import { agentMapPort, agentModel, agentPorts, type TestPorts } from '../support/agent-map.js';
+import { EXAMPLE_BATCH } from '../support/example-batch.js';
 import { terrainPorts } from '../support/terrain-map.js';
 
 const endingEtagOf = (map: MapPort) =>
@@ -381,7 +382,7 @@ describe('apply_edits', () => {
     const map = mapOf(ports);
     const before = held(map);
     const session = createAgentSession();
-    const batch = { ...(EXAMPLE_BATCH as object), request_id: 'q2' };
+    const batch = { ...EXAMPLE_BATCH, request_id: 'q2' };
 
     const tried = await apply(ports, { ...batch, dry_run: true }, session);
     const refused = await apply(
@@ -463,7 +464,7 @@ describe('apply_edits applying a checked batch', () => {
     const ports = englishPorts();
     const map = mapOf(ports);
     const session = createAgentSession();
-    const tried = await apply(ports, { ...(EXAMPLE_BATCH as object), dry_run: true }, session);
+    const tried = await apply(ports, { ...EXAMPLE_BATCH, dry_run: true }, session);
     const token = tokenOf(tried.text);
 
     const applied = await apply(ports, { apply: token, note: 'Beach quest' }, session);

@@ -12,7 +12,7 @@ const NO_FLAG_FACE = '-';
 
 /** The flag field of the connection form: the stored choice, or a guess from the browser's languages
  *  until the player makes one. */
-export function flagPicker(languages: readonly string[] = navigator.languages) {
+export function flagPicker() {
   const copy = messages().network;
   const stored = storedFlag();
   // A stored choice of none stays none; an unmade choice, or a flag this build cannot draw, is guessed.
@@ -21,7 +21,7 @@ export function flagPicker(languages: readonly string[] = navigator.languages) {
       ? undefined
       : stored !== undefined && hasFlag(stored)
         ? stored
-        : guessFlag(languages, hasFlag);
+        : guessFlag(navigator.languages, hasFlag);
   const choices: DropdownChoice<string>[] = [
     { id: NONE, label: copy.noFlag, short: NO_FLAG_FACE },
     ...flagCodes().flatMap((code) => {

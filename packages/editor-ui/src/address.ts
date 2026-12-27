@@ -14,6 +14,7 @@ import {
 } from '@open-northland/client-shell/address/editor-address';
 import { heldPicturePlan, holdPicturePlan } from './first-screen/picture/handoff.js';
 import { DEFAULT_GROUND, DEFAULT_SIDE, type NewMapRequest, typedName } from './first-screen/request.js';
+import type { RestoredVersion } from './versions/stored-map.js';
 
 /** The stage a map opens on when its address names none the editor has. */
 export const OPENING_STAGE: StageId = 'terrain';
@@ -70,22 +71,33 @@ export const editsMap = (params: URLSearchParams): boolean => !asksToPlay(params
  *  that finds it still there opens the library (`editsMap`). */
 export const playedInPlace = (mapId: string): EditorReturn => ({ mapId, stage: OPENING_STAGE, subMap: null });
 
-/** `?restored=<version>`: the map opens just after a restore wrote that version of it into it. */
+/** `?restored=<version>&before=<version>`: the map opens just after a restore wrote the first version of
+ *  it into it and kept it as it was as the second. */
 const RESTORED_PARAM = 'restored';
+const BEFORE_RESTORE_PARAM = 'before';
 
 /** Whether the address `params` opens a map a restore just wrote. */
 export const opensRestored = (params: URLSearchParams): boolean => params.has(RESTORED_PARAM);
 
-/** The name of the version a restore just wrote into the map the address `params` opens; null for an
- *  address of no restore, or one that names none. */
-export const restoredVersion = (params: URLSearchParams): string | null => params.get(RESTORED_PARAM) || null;
+/** What the restore did that just wrote the map the address `params` opens; null for an address of no
+ *  restore, or one that names no version. */
+export function restoredVersion(params: URLSearchParams): RestoredVersion | null {
+  const version = params.get(RESTORED_PARAM);
+  return version ? { version, before: params.get(BEFORE_RESTORE_PARAM) ?? '' } : null;
+}
 
 /** `href` without what it asks once the map is open: the question about the match start, the fix to
  *  show, the word that it came back from a match and the word that a restore wrote it, so a reload
  *  opens the map without any of them. */
 export function withoutAsking(href: string): URL {
   const url = new URL(href);
-  for (const once of [PLAY_PARAM, EDITOR_FIX_PARAM, EDITOR_RETURNED_PARAM, RESTORED_PARAM])
+  for (const once of [
+    PLAY_PARAM,
+    EDITOR_FIX_PARAM,
+    EDITOR_RETURNED_PARAM,
+    RESTORED_PARAM,
+    BEFORE_RESTORE_PARAM,
+  ])
     url.searchParams.delete(once);
   return url;
 }
@@ -99,11 +111,16 @@ export function openingSearch(mapId: string, play: boolean, carried: URLSearchPa
   return `?${search}`;
 }
 
-/** The editor's address for map `mapId`, into which a restore just wrote its version `version` (null
- *  for a map file read in its place), with the page's carried settings `carried`. */
-export function restoredSearch(mapId: string, version: string | null, carried: URLSearchParams): string {
+/** The editor's address for map `mapId`, into which a restore just wrote a version (null for a map file
+ *  read in its place), with the page's carried settings `carried`. */
+export function restoredSearch(
+  mapId: string,
+  restored: RestoredVersion | null,
+  carried: URLSearchParams,
+): string {
   const search = new URLSearchParams(openingSearch(mapId, false, carried));
-  search.set(RESTORED_PARAM, version ?? '');
+  search.set(RESTORED_PARAM, restored?.version ?? '');
+  if (restored !== null) search.set(BEFORE_RESTORE_PARAM, restored.before);
   return `?${search}`;
 }
 

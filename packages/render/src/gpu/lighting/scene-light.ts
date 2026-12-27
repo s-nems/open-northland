@@ -116,6 +116,9 @@ export class SceneLight {
   private readonly added = new GlowSprites(this.mapRoot, 'add');
   private readonly flares = new GlowSprites(this.container, 'add');
   private map: RenderTexture | null = null;
+  /** The light map a resize replaced. The composite's shader binds it until it draws, and destroying a
+   *  bound source is a Pixi warning, so it goes with the next night frame. */
+  private replacedMap: RenderTexture | null = null;
   /** Baked when the first night asks for it. */
   private glow: Texture | null = null;
   private target: LightGrade = NEUTRAL_GRADE;
@@ -244,6 +247,8 @@ export class SceneLight {
   destroy(): void {
     this.mapRoot.destroy({ children: true });
     this.container.destroy({ children: true });
+    this.replacedMap?.destroy(true);
+    this.replacedMap = null;
     this.map?.destroy(true);
     this.map = null;
     this.glow?.destroy(true);
@@ -263,20 +268,22 @@ export class SceneLight {
       const perRadius = (2 * zoom) / GLOW_TEXTURE_SIZE;
       for (const light of lights) {
         const look = LIGHT_LOOKS[light.kind];
-        const strength = lightShare(light.kind, light.seed, level, frame.gameSeconds);
+        const strength = light.strength * lightShare(light.kind, light.seed, level, frame.gameSeconds);
         if (strength <= 0) continue;
         const x = camera.offsetX + light.x * zoom;
         const y = camera.offsetY + light.y * zoom;
         const pool = (look.merges ? this.merged : this.added).next(glow);
         pool.position.set(x, y);
-        pool.scale.set(look.radius * perRadius, look.radius * perRadius * POOL_SQUASH);
-        pool.tint = look.colour;
+        const across = (look.radius + light.spread) * perRadius;
+        pool.scale.set(across, look.lies ? across * POOL_SQUASH : across);
+        const colour = light.colour ?? look.colour;
+        pool.tint = colour;
         pool.alpha = strength * look.strength;
         if (look.flareStrength > 0) {
           const flare = this.flares.next(glow);
-          flare.position.set(x, y - FLARE_HEIGHT_PX * zoom);
-          flare.scale.set(look.flareRadius * perRadius);
-          flare.tint = look.colour;
+          flare.position.set(x, look.lies ? y - FLARE_HEIGHT_PX * zoom : y);
+          flare.scale.set((look.flareRadius + light.spread) * perRadius);
+          flare.tint = colour;
           flare.alpha = strength * look.flareStrength;
         }
       }
@@ -292,6 +299,8 @@ export class SceneLight {
     const height = Math.max(1, Math.ceil(screenH));
     const resolution = renderer.resolution * LIGHT_MAP_SCALE;
     const map = this.map;
+    this.replacedMap?.destroy(true);
+    this.replacedMap = null;
     if (
       map !== null &&
       map.width === width &&
@@ -303,7 +312,7 @@ export class SceneLight {
     const next = RenderTexture.create({ width, height, resolution, antialias: false });
     next.source.scaleMode = 'linear';
     this.map = next;
-    map?.destroy(true);
+    this.replacedMap = map;
     return next;
   }
 }

@@ -1,14 +1,8 @@
-/* The editor's shared controls: a named slider and the exact number typed beside one. */
+/* The editor's shared controls: a named slider and the exact number typed beside one. A number's rules
+   name the text field's class (editor.css) too, so they win whichever sheet loads first. */
 
-.on-hud .editor-number {
-  min-height: var(--editor-min-target);
+.on-hud .editor-textfield.editor-number {
   padding: 4px 6px;
-  border: 1px solid var(--wood-lo);
-  border-radius: 3px;
-  background: linear-gradient(#1b2823, #22322c);
-  box-shadow: inset 0 2px 4px #0008;
-  color: var(--text-hi);
-  font: inherit;
 }
 .on-hud .editor-slider {
   display: grid;
@@ -40,7 +34,9 @@
   align-items: center;
   gap: 2px;
 }
-.on-hud .editor-stepper__button {
+/* A small square button, its glyph alone on it: a stepper's minus and plus, a tool beside the thing it
+   acts on. */
+.on-hud .editor-square-button {
   display: grid;
   place-items: center;
   width: var(--editor-min-target);
@@ -54,16 +50,9 @@
   border-style: dashed;
   color: var(--muted);
 }
-.on-hud .editor-stepper__field {
+.on-hud .editor-textfield.editor-stepper__field {
   width: 4.2em;
-  min-height: var(--editor-min-target);
   padding: 2px 6px;
-  border: 1px solid var(--wood-lo);
-  border-radius: 3px;
-  background: linear-gradient(#1b2823, #22322c);
-  box-shadow: inset 0 2px 4px #0008;
-  color: var(--text-hi);
-  font: inherit;
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -103,31 +92,22 @@
     0 0 6px #efd28f88;
 }
 
-/* A colour pick: the chosen colour on a field-like button, the chevron saying it opens a choice. */
-.on-hud .editor-colourpick {
+/* A pick: the chosen colour or clothing on a field-like button, the chevron saying it opens a choice. */
+.on-hud .editor-pick {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   justify-self: start;
   min-height: var(--editor-min-target);
-  padding: 4px 10px 4px 4px;
   border: 1px solid var(--wood-lo);
   border-radius: 3px;
   background: linear-gradient(#1b2823, #22322c);
   cursor: var(--cursor-pointer, pointer);
 }
-.on-hud .editor-colourpick:hover {
+.on-hud .editor-pick:hover {
   border-color: var(--bronze);
 }
-.on-hud .editor-colourpick__chip {
-  width: 44px;
-  height: 22px;
-  border: 1px solid #000a;
-  border-radius: 2px;
-  background: var(--editor-colour-fill, #999);
-  box-shadow: inset 0 0 0 1px #fff3;
-}
-.on-hud .editor-colourpick::after {
+.on-hud .editor-pick::after {
   content: "";
   width: 6px;
   height: 6px;
@@ -136,9 +116,20 @@
   border-width: 0 2px 2px 0;
   rotate: 45deg;
 }
-.on-hud .editor-colourpick[aria-expanded="true"]::after {
+.on-hud .editor-pick[aria-expanded="true"]::after {
   margin-block: 3px 0;
   rotate: 225deg;
+}
+.on-hud .editor-colourpick {
+  padding: 4px 10px 4px 4px;
+}
+.on-hud .editor-colourpick__chip {
+  width: 44px;
+  height: 22px;
+  border: 1px solid #000a;
+  border-radius: 2px;
+  background: var(--editor-colour-fill, #999);
+  box-shadow: inset 0 0 0 1px #fff3;
 }
 .on-hud .editor-popover.editor-colourpick__panel {
   padding: 10px;

@@ -7,7 +7,7 @@ import type { StatisticsTabDeps } from '../../tab.js';
 import { ALL_OPPONENTS, type Opponent, type OpponentFilter } from './kills.js';
 
 /** Opponents a strip of chips shows; past them the filter is a dropdown. */
-export const MAX_OPPONENT_CHIPS = 4;
+const MAX_OPPONENT_CHIPS = 4;
 
 export interface OpponentPicker {
   readonly element: HTMLElement;

@@ -14,6 +14,16 @@ function editsTheMap(field: Element | null): boolean {
   );
 }
 
+/** Commits what the focused field holds, as a field does when it loses the keyboard, which it then takes
+ *  back: what reads the map next holds what the field shows. */
+export function commitTyping(): void {
+  const typed = document.activeElement;
+  if (typed instanceof HTMLInputElement || typed instanceof HTMLTextAreaElement) {
+    typed.blur();
+    typed.focus({ preventScroll: true });
+  }
+}
+
 /** The events after which the focused field may hold typing, or may have given it to the map. */
 const TURNING_EVENTS = ['input', 'change', 'focusin', 'focusout', 'keydown'] as const;
 

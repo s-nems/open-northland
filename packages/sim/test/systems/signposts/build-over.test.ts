@@ -10,6 +10,7 @@ import {
   buildingsPlaced,
   ctxOf,
   GRASS,
+  grassMap,
   HUT,
   HUT_FOOTPRINT,
   mappedSim,
@@ -32,6 +33,8 @@ const NEIGHBOUR = { x: 28, y: 10 };
 const ISLAND_CELLS = { min: 4, max: 6 };
 const ISLAND_MAP_CELLS = 12;
 const NODES_PER_CELL = 2;
+/** The side of the default grass map of {@link mappedSim}, in cells. */
+const MAP_CELLS = 16;
 
 const HUT_WALLS_AND_DOOR: readonly FootprintCell[] = [...HUT_FOOTPRINT.familyBody, HUT_FOOTPRINT.door];
 
@@ -134,6 +137,22 @@ describe('building over signposts', () => {
     const sites = signpostNetwork(sim.world).get(P0) ?? [];
     expect(sites.find((s) => s.entity === covered)).toMatchObject({ hx: moved.x, hy: moved.y });
     expectCachesExact(sim);
+  });
+
+  it('pushes no post onto a bridge deck', () => {
+    const open = mappedSim();
+    const onOpenGround = post(open, ANCHOR.x, ANCHOR.y, P0);
+    placeHut(open, P0);
+    const deck = nodeOf(open, onOpenGround);
+
+    const noRoadsOrWalls = new Uint8Array(terrainOf(open).nodeCount);
+    noRoadsOrWalls[terrainOf(open).nodeAt(deck.x, deck.y)] = 1;
+    const bridged = mappedSim({ ...grassMap(MAP_CELLS, MAP_CELLS), noRoadsOrWalls });
+    const beside = post(bridged, ANCHOR.x, ANCHOR.y, P0);
+    placeHut(bridged, P0);
+
+    expect(bridged.world.isAlive(beside)).toBe(true);
+    expect(nodeOf(bridged, beside)).not.toEqual(deck);
   });
 
   it('moves a post off the door and several posts to distinct nodes', () => {

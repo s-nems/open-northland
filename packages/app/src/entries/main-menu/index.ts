@@ -19,6 +19,7 @@ import { clearPendingLoad } from '../../view/runtime/save-load/pending-store.js'
 import { catalogueScreen } from './catalogue/screen.js';
 import { initialCatalogueMemory } from './catalogue/view.js';
 import { creditsScreen } from './credits.js';
+import { holdsText } from './dom.js';
 import { mountFullscreenPrompt } from './fullscreen-prompt.js';
 import { knowledgeScreen } from './knowledge.js';
 import { lobbyScreen } from './lobby/index.js';
@@ -160,7 +161,7 @@ export async function renderMainMenu(canvas: HTMLCanvasElement, params: URLSearc
   // Set from the click, not from the handover: the entry's module has to download first, and the
   // screens must not start another game or walk back to a different map in the meantime.
   let launching = false;
-  const launch: LaunchEntry = (search) => {
+  const launch: LaunchEntry = (search, onFailed) => {
     if (launching) return;
     launching = true;
     root.classList.add('is-launching');
@@ -169,6 +170,7 @@ export async function renderMainMenu(canvas: HTMLCanvasElement, params: URLSearc
       if (root.isConnected) {
         launching = false;
         root.classList.remove('is-launching');
+        onFailed?.();
       }
       // Save bytes the load screen staged for this entry: no boot will claim them now.
       void clearPendingLoad();
@@ -291,16 +293,7 @@ export async function renderMainMenu(canvas: HTMLCanvasElement, params: URLSearc
     // A modal dialog over the screen owns the keys, its closing Escape too.
     if (document.querySelector('dialog[open]') !== null) return;
     if (event.key === 'Escape') {
-      // Esc inside a non-empty text field is the field's own clear; only an empty field lets it
-      // bubble up into back-navigation.
-      const field = event.target;
-      if (
-        field instanceof HTMLInputElement &&
-        (field.type === 'search' || field.type === 'text') &&
-        field.value !== ''
-      )
-        return;
-      if (screenEscape?.() === true) return;
+      if (launching || holdsText(event.target) || screenEscape?.() === true) return;
       const target = backOf(screen);
       if (target !== null) show(target);
       return;

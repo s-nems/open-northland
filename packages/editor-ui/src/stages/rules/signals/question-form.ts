@@ -1,4 +1,3 @@
-import { localizedMapText } from '@open-northland/content/map/strings';
 import {
   type ButtonIcon,
   type Language,
@@ -23,7 +22,6 @@ import {
   MAX_TEXT_CHARS,
   type Question,
   type QuestionId,
-  type RuleId,
   type TextId,
   type TextsDocument,
 } from '@open-northland/map-format';
@@ -35,9 +33,10 @@ import type { RuleReading } from '../../../reading/reading.js';
 import type { PageFiles } from '../../texts/files/panel.js';
 import { type QuestionSlotPlace, samePlace } from '../../texts/files/session.js';
 import { createFileSlot, type FileSlot } from '../../texts/files/slot.js';
-import { type Control, HOME_ATTRIBUTE, removeButton, selectControl, textControl } from '../form/fields.js';
+import { type Control, removeButton, selectControl, textControl, textRead } from '../form/fields.js';
 import { createThingHead } from '../things/head.js';
-import { explanationOf, sectionHead } from '../things/section.js';
+import { explanationOf, sectionHead, settingRow } from '../things/section.js';
+import type { ThingForm } from '../things/tab.js';
 import { createUsesView, lackLine } from '../things/uses.js';
 import { buttonIconMarkup, createIconPicker, NO_ICON_GLYPH, NO_ICON_KEY } from './button-icon.js';
 import './questions.css';
@@ -78,33 +77,11 @@ export interface QuestionFormDeps {
   readonly addAnswered: (question: Question, answer: number) => void;
 }
 
-export interface QuestionForm {
-  readonly element: HTMLElement;
-  show(question: Question): void;
-  focusName(): void;
-  /** Put the keyboard on the link to rule `rule`; whether the form lists it. */
-  focusRule(rule: RuleId): boolean;
+export interface QuestionForm extends ThingForm<Question> {
   /** Put the keyboard on the words of answer `answer` once the form shows it. */
   focusAnswer(answer: number): void;
-}
-
-/** A label over a control and its explanation, the note under them. */
-function setting(
-  words: EditorMessages['rules'],
-  label: string,
-  control: HTMLElement,
-  note: Note | null,
-  ...explained: string[]
-): HTMLElement {
-  const section = element('section', 'editor-thing__setting');
-  const line = element('div', 'editor-form__line');
-  const name = element('span', '');
-  write(name, label);
-  const means = explanationOf(words, label, ...explained);
-  line.append(name, control, means.button);
-  section.append(line, means.text, ...(note === null ? [] : [note.element]));
-  note?.clearsOnLeaving(section);
-  return section;
+  /** Answer `answer` went: the keyboard goes to the cross of the one in its place, else to „Dodaj”. */
+  focusAfterRemoval(answer: number): void;
 }
 
 /** One answer's line of the form: its words, the button that opens its pictures and its cross. */
@@ -126,17 +103,13 @@ export function createQuestionForm(deps: QuestionFormDeps): QuestionForm {
   const own = words.questions;
   const root = element('article', 'editor-thing');
   root.tabIndex = -1;
-  root.setAttribute(HOME_ATTRIBUTE, '');
   let shown: Question | null = null;
   /** The answer whose pictures stand open under it, or null. */
   let picking: number | null = null;
   /** The answer whose words take the keyboard at the next show, or null. */
   let focusing: number | null = null;
   const head = createThingHead({
-    deleteLabel: words.things.delete,
-    explain: words.things.explainThing,
-    empty: words.things.nameEmpty,
-    taken: words.slots.taken,
+    words,
     rename: (typed) => (shown === null ? null : deps.rename(shown.id, typed)),
     delete: () => {
       if (shown !== null) deps.delete(shown.id);
@@ -166,9 +139,7 @@ export function createQuestionForm(deps: QuestionFormDeps): QuestionForm {
       read(question) {
         const id = held(question);
         const record = id === undefined ? undefined : deps.texts().texts[id];
-        const written = record?.[deps.language()] ?? '';
-        const fallback = written === '' ? localizedMapText(record, deps.language()) : undefined;
-        return { text: written, fallback: fallback ?? none };
+        return textRead(record, deps.language(), none);
       },
       open: () => true,
       waits: '',
@@ -310,7 +281,7 @@ export function createQuestionForm(deps: QuestionFormDeps): QuestionForm {
       picking = number;
       picture.setAttribute('aria-expanded', 'true');
       line.after(picker.element);
-      picker.show(shown?.answers[number - 1]?.icon ?? null, true);
+      picker.show(shown?.answers[number - 1]?.icon ?? null);
       setHidden(picker.element, false);
       picker.focus();
     });
@@ -384,15 +355,15 @@ export function createQuestionForm(deps: QuestionFormDeps): QuestionForm {
       if (shown !== null) deps.addAnswered(shown, number);
     }),
   );
-  const pictureSection = setting(words, own.picture, element('span', ''), null, own.pictureNote);
+  const pictureSection = settingRow(words, own.picture, element('span', ''), null, own.pictureNote);
   pictureSection.append(pictureBox);
   root.append(
     head.element,
-    setting(words, titleLabel, title.element, titleNote, own.titleNote),
-    setting(words, textLabel, text.element, textNote, own.textNote),
+    settingRow(words, titleLabel, title.element, titleNote, own.titleNote),
+    settingRow(words, textLabel, text.element, textNote, own.textNote),
     pictureSection,
     answersSection,
-    setting(words, own.computer, computer.element, null, own.computerNote),
+    settingRow(words, own.computer, computer.element, null, own.computerNote),
     uses.element,
     unasked.element,
     ...unanswered.map((each) => each.element),
@@ -430,7 +401,7 @@ export function createQuestionForm(deps: QuestionFormDeps): QuestionForm {
         );
       }
       if (picking !== null && picking > count) closePictures();
-      if (picking !== null) picker.show(question.answers[picking - 1]?.icon ?? null, true);
+      if (picking !== null) picker.show(question.answers[picking - 1]?.icon ?? null);
       const full = count >= MISSION_QUESTION_MAX_ANSWERS;
       addAnswer.disabled = full;
       setTip(addAnswer, full ? formatMessage(own.answersFull, { count: MISSION_QUESTION_MAX_ANSWERS }) : '');
@@ -453,6 +424,11 @@ export function createQuestionForm(deps: QuestionFormDeps): QuestionForm {
     focusRule: (rule) => uses.focusRule(rule),
     focusAnswer(answer) {
       focusing = answer;
+    },
+    focusAfterRemoval(answer) {
+      const left = Math.min(answer, shown?.answers.length ?? 0);
+      const cross = answers[left - 1]?.remove;
+      (cross === undefined || cross.disabled ? addAnswer : cross).focus();
     },
   };
 }

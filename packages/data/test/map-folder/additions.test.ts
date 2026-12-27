@@ -6,6 +6,7 @@ const FILE = {
   version: MAP_ADDITIONS_VERSION,
   mode: { of: 'SPECJALNA- FORTECA', name: MODE_NAME_STRING },
   roomDefaults: { oreYield: 3 },
+  traits: { style: 'coop', year: 2024 },
 };
 
 describe('MapAdditionsFile', () => {
@@ -26,6 +27,7 @@ describe('MapAdditionsFile', () => {
       { ...FILE, extra: true },
       { ...FILE, mode: { ...FILE.mode, extra: true } },
       { ...FILE, roomDefaults: { ...FILE.roomDefaults, basicYield: 2 } },
+      { ...FILE, traits: { ...FILE.traits, mood: 'grim' } },
     ])
       expect(MapAdditionsFile.safeParse(bad).success).toBe(false);
   });

@@ -37,7 +37,7 @@ export interface PetNames {
 
 /** Whether a trimmed `name` may be given: 1..{@link SETTLER_NAME_MAX_CHARS} code points and no
  *  control characters. */
-export function isAcceptedPetName(name: string): boolean {
+function isAcceptedPetName(name: string): boolean {
   return name.length > 0 && codePointLength(name) <= SETTLER_NAME_MAX_CHARS && !hasControlCharacter(name);
 }
 

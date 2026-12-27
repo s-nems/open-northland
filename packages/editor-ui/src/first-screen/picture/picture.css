@@ -75,11 +75,6 @@
 /* Why the picture lays no map, or what of it the legend does not know, as a form's refusal reads. */
 .on-hud .editor-picture__problem {
   margin: 0;
-  padding: 4px 8px;
-  border-left: 3px solid var(--warning);
-  background: #0003;
-  color: var(--text-hi);
-  font-size: 13px;
   line-height: 1.35;
 }
 /* The commonest colours outside the legend, after the sentence that names their share. */

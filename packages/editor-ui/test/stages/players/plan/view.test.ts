@@ -47,7 +47,7 @@ const planControl = (key: string) =>
   document.querySelector<HTMLElement>(`.editor-plan [data-focus="${key}"]`);
 
 describe('the computer plan', () => {
-  it('takes a pick as one undo step with the keyboard back on its slot, and a removal empties what named the row', async () => {
+  it('takes a pick as one undo step with the keyboard back on its slot', async () => {
     const { model, history } = await openPlayersStage(PLANNED, 'scenario');
     const before = JSON.stringify(model.main.script);
     click(control('seat.1.number') as Element);
@@ -62,13 +62,37 @@ describe('the computer plan', () => {
     expect(document.activeElement).toBe(planControl('conditions:0:slot:seat'));
     history.undo();
     expect(JSON.stringify(model.main.script)).toBe(before);
+  });
+
+  it('asks before a condition other lines use goes, naming them, and empties their fields in one step', async () => {
+    const { model, history } = await openPlayersStage(PLANNED, 'scenario');
+    const before = JSON.stringify(model.main.script);
+    click(control('seat.1.number') as Element);
     await drawn();
+    openDetailTab(DETAIL_TAB.conditions);
     click(planControl('conditions:0:remove') as Element);
+    const listed = [...document.querySelectorAll('.editor-dialog__list li')].map((line) => line.textContent);
+    expect(listed.map((line) => line?.split(':')[0])).toEqual(['warunek 5', 'zadanie 1']);
+    expect(document.activeElement?.textContent).toBe('Anuluj');
+    click(document.activeElement as Element);
+    expect(document.querySelector('.editor-dialog')).toBeNull();
+    expect(JSON.stringify(model.main.script)).toBe(before);
+    expect(document.activeElement).toBe(planControl('conditions:0:remove'));
+
+    click(planControl('conditions:0:remove') as Element);
+    click(document.querySelector('.editor-dialog .editor-danger') as Element);
     const [plan] = model.main.script.computer;
     expect(plan?.conditions).toEqual([{ id: 'c4', kind: 'delayedChange', of: null, delaySeconds: 60 }]);
     expect(plan?.tasks.map((task) => task.condition)).toEqual([null, 'c4']);
+    expect(document.activeElement).toBe(planControl('conditions:0:remove'));
     history.undo();
     expect(JSON.stringify(model.main.script)).toBe(before);
+    await drawn();
+    // Nothing uses a task, so it goes at once.
+    openDetailTab(DETAIL_TAB.tasks);
+    click(planControl('actions:1:remove') as Element);
+    expect(document.querySelector('.editor-dialog')).toBeNull();
+    expect(model.main.script.computer[0]?.tasks).toHaveLength(1);
   });
 
   it('shows an option that is off as an icon without words, and writes a press as one undo step of Gracze', async () => {

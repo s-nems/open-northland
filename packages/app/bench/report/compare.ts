@@ -22,13 +22,7 @@ const UNTRUSTED_NOISE_BAND_PCT = 20;
 const NOISE_FLOOR_MS = 0.01;
 
 export type DeltaVerdict =
-  | 'slower'
-  | 'faster'
-  | 'within-noise'
-  | 'below-floor'
-  | 'added'
-  | 'removed'
-  | 'unmeasured';
+  'slower' | 'faster' | 'within-noise' | 'below-floor' | 'added' | 'removed' | 'unmeasured';
 
 export interface DeltaRow {
   readonly name: string;

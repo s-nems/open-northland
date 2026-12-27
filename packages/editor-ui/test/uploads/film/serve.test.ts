@@ -49,7 +49,10 @@ describe('serving films to the page', () => {
       release = () => resolve(null);
     });
     const drawn: number[] = [];
-    serveFilms(fake, () => (drawn.push(drawn.length), drawn.length === 1 ? held : Promise.resolve(null)));
+    serveFilms(fake, () => {
+      drawn.push(drawn.length);
+      return drawn.length === 1 ? held : Promise.resolve(null);
+    });
     const file = new Blob([webmFilm()]);
     send({ id: 1, kind: 'convert', file });
     send({ id: 2, kind: 'convert', file });

@@ -1,12 +1,13 @@
 import { grassTerrain } from '@open-northland/content/catalog/buildings';
-import { components, nodeOfPosition, type Simulation, systems } from '@open-northland/sim';
-import { ENEMY_PLAYER, HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
+import { components, nodeOfPosition, type Simulation } from '@open-northland/sim';
+import { ENEMY_PLAYER, HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import {
   ARMED,
   PALISADE_HORIZONTAL_GATE_CLOSED_GFX_INDEX,
   PALISADE_WALL_GFX_INDEX,
   spawnSettlerDirect,
 } from '@open-northland/world/game/sandbox/index';
+import { standPalisade } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
 
 const WIDTH = 36;
@@ -25,21 +26,10 @@ const { AttackOrder, Health, Owner, Palisade, Position, Settler } = components;
 
 /** The open gate is far east of the attack. The squad should breach the western wall from the south. */
 function build(sim: Simulation): void {
-  const terrain = sim.terrain;
-  if (terrain === undefined) throw new Error('open-gate-attack needs terrain');
   for (let hx = 0; hx < WIDTH * 2; hx++) {
     if (hx !== GATE_X && Math.abs(hx - GATE_X) <= 2) continue;
     const gfx = hx === GATE_X ? PALISADE_HORIZONTAL_GATE_CLOSED_GFX_INDEX : PALISADE_WALL_GFX_INDEX;
-    const type = systems.palisadeType(terrain, gfx);
-    if (type === undefined) throw new Error('missing palisade type');
-    const wall = systems.createPalisade(sim.world, type, {
-      x: hx,
-      y: WALL_ROW,
-      tribe: PRIMARY_TRIBE,
-      owner: ENEMY_PLAYER,
-      underConstruction: false,
-    });
-    if (wall === null) throw new Error('missing palisade');
+    const wall = standPalisade(sim, hx, WALL_ROW, ENEMY_PLAYER, gfx);
     if (hx === GATE_X) sim.enqueueSetup({ kind: 'setPalisadeGate', palisade: wall, open: true });
   }
   for (let row = 0; row < SQUAD_ROWS; row++) {

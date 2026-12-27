@@ -314,6 +314,7 @@ export const planWords = {
   window: { title: 'Auswahl: {noun}' },
   usersTitle: 'Zeilen, die sie nutzen',
   removeRow: 'Diese Zeile des Plans entfernen',
+  removeCondition: 'Diese Bedingung löschen?',
   handle: 'Zum Umordnen ziehen (Alt + ↑ / ↓)',
   goCondition: 'Zu dieser Bedingung gehen',
   options: {

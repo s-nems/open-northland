@@ -145,7 +145,8 @@ export interface SlotMenus {
   /** Go where the target's slot leads, as its popover's way there does: to the rule, place, group,
    *  tribute, briefing page or text it names. Whether it led anywhere. */
   follow(target: SlotTarget): boolean;
-  /** Close a slot's popover, as when another rule opens. */
+  /** Close a slot's popover, as when another rule opens or the form leaves the view: a value it refused
+   *  goes with it. */
   close(): void;
   /** The popover or dialog of a slot while one is open, which takes the keys. */
   current(): { close(): void } | null;
@@ -688,7 +689,10 @@ export function createSlotMenus(deps: SlotMenuDeps): SlotMenus {
       field?.focus({ preventScroll: true });
       field?.select();
     },
-    close: closeMenu,
+    close() {
+      popover?.drop();
+      closeMenu();
+    },
     current: () => makers.dialog() ?? (popover?.open === true ? popover : null),
     dispose() {
       makers.dialog()?.close();

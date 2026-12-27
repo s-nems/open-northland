@@ -219,22 +219,16 @@ function firstIdFrom(ids: readonly number[], id: number): number {
 }
 
 /**
- * Plots the enabled layers in the ground raster's px, bottom to top: road sites, signposts and flags,
- * buildings, animals and people, vehicles, unopened chests. Each layer walks only its own component
- * index, and buildings, vehicles and chests also the world view's memory of them on explored ground, so
- * a plot costs the plotted entities, never the whole entity list. Laid roads are the road layer's. Within
- * a layer soldiers stamp after civilians, and a layer's rims all go under its fills, so a crowd reads as one
- * rimmed blob while a later layer's rims still part it from the one below. Hostile owners' markers leave
- * the layers and stamp after all of them, rims then fills, so an intruder keeps its own rim on top of the
- * viewer's crowd, buildings and vehicles instead of melting into them. Selected settlers and vehicles
- * stamp next, each in a light halo under its rim, so the player finds the units they hold. Heroes stamp
- * last of all, whoever owns them: losing one loses most games, so no crowd or intruder covers one; a
- * selected hero's halo goes down with the others.
+ * Plots the enabled layers in the ground raster's px, in the order of {@link WALKS}; laid roads are the
+ * road layer's. Each layer walks only its own component index, and buildings, vehicles and chests also
+ * the world view's memory of them, so a plot costs the plotted entities, never the whole entity list. A
+ * layer's rims all go under its fills, so a crowd reads as one rimmed blob. Hostile owners' markers stamp
+ * after every layer, so an intruder keeps its own rim on top of the viewer's crowd instead of melting
+ * into it; then the selection, so the player finds the units they hold; heroes last, whoever owns them,
+ * since losing one loses most games.
  *
  * A plot may run over several steps, each walking on by id from where the last stopped, so a big map's
- * plot spreads over frames instead of stalling one; each carrier is read once, off the snapshot of the
- * step that reaches it. The held markers keep their slots across plots, so a replot grows no arrays once
- * a game has shown its largest picture.
+ * plot spreads over frames; each carrier is read once, off the snapshot of the step that reaches it.
  */
 export class MinimapDotPlot {
   private readonly plain = new HeldMarks();

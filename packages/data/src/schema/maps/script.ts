@@ -161,7 +161,7 @@ export type MapMultiplayerSlot = z.infer<typeof MapMultiplayerSlot>;
 
 /** The `[multiplayer]` section: per-slot lobby options, `playerhideinmenu` slots the lobby never
  *  lists, and `playerfixcolors` locking the authored colours. Unknown lines stay lossless in `other`. */
-export const MapMultiplayer = z.strictObject({
+const MapMultiplayer = z.strictObject({
   slotOptions: z.array(MapMultiplayerSlot).default([]),
   hiddenSlots: z.array(z.number().int().nonnegative()).default([]),
   fixedColors: z.boolean().optional(),

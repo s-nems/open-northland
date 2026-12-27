@@ -486,34 +486,54 @@ function positionOf(entity: EntitySnapshot): { readonly x: number; readonly y: n
   return pos as { readonly x: number; readonly y: number };
 }
 
-/** Every positioned entity bucketed by its `Position`, in fractional tile units, a walker by the start of
- *  its leg with the leg's reach. Only gaining or losing the component replaces an entry: a step lands in
- *  `swapAll`, which meets every touched entity and re-buckets a held one with its new object, so a move
- *  costs one lookup instead of a replace and a swap. */
-const BY_POSITION: SnapshotIndexSpec<TileBuckets<EntitySnapshot>> = {
-  name: 'position buckets',
-  reads: { presence: ['Position'] },
-  empty: () => new TileBuckets(),
-  differs: (held, fresh) => held.differenceFrom(fresh),
-  add: (buckets, entity) => {
+/**
+ * The positioned entities `matches` accepts, bucketed by their `Position` in fractional tile units, a
+ * walker by the start of its leg with the leg's reach. `reads` names what `matches` reads besides the
+ * `Position`. Only those, or gaining or losing the `Position`, replace an entry: a step lands in
+ * `swapAll`, which re-buckets a held entity with its new object, so a move costs one lookup instead of a
+ * replace and a swap. `heldOfTouched` says how many of the entities a delta touches the index holds: with
+ * `most` a swap tries each of them, with `few` it walks the smaller of the buckets and the run.
+ */
+export function bucketedWhere(
+  matches: (entity: EntitySnapshot) => boolean,
+  name: string,
+  reads: SnapshotIndexReads,
+  heldOfTouched: 'most' | 'few',
+): SnapshotIndexSpec<TileBuckets<EntitySnapshot>> {
+  const place = (buckets: TileBuckets<EntitySnapshot>, entity: EntitySnapshot): void => {
     const pos = positionOf(entity);
-    if (pos !== null) buckets.set(entity.id, entity, pos.x / ONE, pos.y / ONE, walkLegReach(pos));
-  },
-  remove: (buckets, entity) => {
-    buckets.delete(entity.id);
-  },
-  replace: (buckets, previous, next) => {
-    const pos = positionOf(next);
-    if (pos === null) buckets.delete(previous.id);
-    else buckets.set(next.id, next, pos.x / ONE, pos.y / ONE, walkLegReach(pos));
-  },
-  swapAll: (buckets, nexts) => {
-    for (const next of nexts) {
-      const pos = positionOf(next);
-      if (pos !== null) buckets.move(next.id, next, pos.x / ONE, pos.y / ONE, walkLegReach(pos));
-    }
-  },
-};
+    if (pos !== null && matches(entity)) {
+      buckets.set(entity.id, entity, pos.x / ONE, pos.y / ONE, walkLegReach(pos));
+    } else buckets.delete(entity.id);
+  };
+  return {
+    name,
+    reads: { ...reads, presence: ['Position', ...(reads.presence ?? [])] },
+    empty: () => new TileBuckets(),
+    differs: (held, fresh) => held.differenceFrom(fresh),
+    add: place,
+    remove: (buckets, entity) => {
+      buckets.delete(entity.id);
+    },
+    replace: (buckets, _previous, next) => place(buckets, next),
+    swapAll:
+      heldOfTouched === 'most'
+        ? (buckets, nexts) => {
+            for (const next of nexts) rebucket(buckets, next);
+          }
+        : (buckets, nexts, current) => {
+            buckets.eachHeld(nexts, current, (next) => rebucket(buckets, next));
+          },
+  };
+}
+
+/** Move `next` to the bucket it stands in now, when `buckets` holds it. */
+function rebucket(buckets: TileBuckets<EntitySnapshot>, next: EntitySnapshot): void {
+  const pos = positionOf(next);
+  if (pos !== null) buckets.move(next.id, next, pos.x / ONE, pos.y / ONE, walkLegReach(pos));
+}
+
+const BY_POSITION = bucketedWhere(() => true, 'position buckets', {}, 'most');
 
 /**
  * The positioned entities that may stand inside `box` (tile units, inclusive): a superset by up to one

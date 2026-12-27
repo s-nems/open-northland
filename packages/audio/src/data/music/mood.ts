@@ -42,7 +42,7 @@ export const WEALTHY_POPULATION = 60;
 
 /** Where a wealthy settlement stops being one. The gap below {@link WEALTHY_POPULATION} is what keeps a
  *  birth and a death either side of the line from flipping the variant back and forth. */
-export const WEALTHY_POPULATION_DROP = 50;
+const WEALTHY_POPULATION_DROP = 50;
 
 /** Stance to theme mood: the segment suffixes and the stance values name the same three states. */
 const THEME_MOOD_BY_STANCE: Readonly<Record<DiplomacyState, ThemeMood>> = {

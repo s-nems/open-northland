@@ -18,40 +18,21 @@ import { armourFetchOrders, barracksPriorityOrders, outfitGrantOrders } from './
 import { rallyOrders } from './rally-stand.js';
 import { siegeCrewOrders } from './siege-crew.js';
 
-export {
-  type ArmyCensus,
-  fighterWeaponClass,
-  TOWER_POST_STRENGTH,
-  takeCensus,
-  type WeaponMix,
-  weaponMix,
-} from '../../ai-shared/military/census.js';
+export { takeCensus } from '../../ai-shared/military/census.js';
 export {
   enemyFire,
-  MAP_AI_DEFENCE_REACH_POINTS,
   MAP_AI_PEACE_ARCHERS_PER_CLASS,
-  seatRaiders,
-  THREAT_STAND_DOWN_MARGIN_NODES,
   TOWER_GARRISON_ARCHERS,
   threatWatchNodes,
-  towerPostOrders,
 } from '../../ai-shared/military/defence/index.js';
-export { campaignObjective, campaignTarget } from './campaign.js';
-export {
-  COIN_DRILL_REACH_NODES,
-  coinDrillPorters,
-  SECOND_DRILL_PORTER_DRILLERS,
-  THIRD_DRILL_PORTER_DRILLERS,
-} from './coin-drill.js';
+export { campaignObjective } from './campaign.js';
 export {
   GATHER_MARCH_TIMEOUT_TICKS,
-  GATHER_QUORUM_PERCENT,
   GATHER_STANDOFF_NODES,
   GATHER_TOWER_CLEARANCE_HEX,
   GATHER_WAIT_TICKS,
   SIEGE_MARCH_MIN_CATAPULTS,
   SIEGE_TIMEOUT_TICKS,
-  SIEGE_TOWER_RADIUS_NODES,
 } from './march/index.js';
 export {
   ASSAULT_RING_RADIUS_NODES,
@@ -60,33 +41,17 @@ export {
   WAVE_MIN_SOLDIERS,
 } from './muster.js';
 export {
-  type OperationView,
-  seatOperationsOf,
-} from './operations/index.js';
-export {
   RAID_BAND_MEN,
-  RAID_DELAY_MAX_TICKS,
-  RAID_DELAY_MIN_TICKS,
   RAID_LOOK_EVERY_DECISIONS,
-  RAID_SEAT_CHANCE_PCT,
 } from './operations/raid.js';
 export { SOLDIER_OUTFIT_GOOD_IDS } from './outfit.js';
 export {
   ARMY_CAP_SOLDIERS,
-  LATE_WAVE,
   OPENING_WAVE,
   WAVE_GATHER_TICKS,
-  WAVE_RAMP_TICKS,
   waveBandAt,
 } from './plan.js';
-export {
-  type CrewedCatapult,
-  crewedCatapults,
-  PARK_RING_MAX_NODES,
-  PARK_RING_MIN_NODES,
-  PARK_SPACING_NODES,
-  parkingOrders,
-} from './siege-crew.js';
+export { crewedCatapults, PARK_RING_MAX_NODES } from './siege-crew.js';
 
 /** Autonomous campaign and siege crews consume only the force left after authored assignments and
  * settlement defence. The shared defence system owns the home orders. Owner's ruling: the assistant arms

@@ -1,9 +1,14 @@
-import { teamSwatchHex } from '@open-northland/client-shell/accessibility/team-colour';
+import { teamColourVersion, teamSwatchHex } from '@open-northland/client-shell/accessibility/team-colour';
 import { messages } from '@open-northland/i18n';
 import { GLYPH } from '@open-northland/ui/icons';
 import { type KeyBindings, keyDisplayLabel } from '@open-northland/ui/keybindings';
 import type { ObserverSeatEntry } from '@open-northland/world/game/match/observer-seats';
-import { seatNumber, withComputerLevel, withSeatNick } from '@open-northland/world/game/match/seat-names';
+import {
+  numberedSeat,
+  seatNumber,
+  withComputerLevel,
+  withSeatNick,
+} from '@open-northland/world/game/match/seat-names';
 import { PLAYERS_SIGHT, type ViewerSeat, type WatchTarget } from '@open-northland/world/game/viewer-seat';
 import { watchActionOf } from '../../spectator-keys.js';
 
@@ -40,13 +45,12 @@ export function observerSeatLabels(
   seats: readonly ObserverSeatEntry[],
   nickOf?: (player: number) => string | undefined,
 ): (seat: number) => string {
-  const copy = messages().hud;
   const nameCount = new Map<string, number>();
   for (const { name } of seats) {
     if (name !== undefined) nameCount.set(name, (nameCount.get(name) ?? 0) + 1);
   }
   const numbered = (seat: number, name: string | undefined): string => {
-    if (name === undefined) return `${copy.player} ${seatNumber(seat)}`;
+    if (name === undefined) return numberedSeat(seat);
     return (nameCount.get(name) ?? 0) > 1 ? `${name} ${seatNumber(seat)}` : name;
   };
   return (seat) => {
@@ -138,6 +142,7 @@ export function createObserverPicker(deps: ObserverPickerDeps): ObserverPicker {
   const entries = new Map<WatchTarget, HTMLButtonElement>();
   const entryKeys = new Map<WatchTarget, HTMLElement>();
   const seatNames = new Map<number, HTMLElement>();
+  const seatSwatches = new Map<number, HTMLElement>();
   const entry = (seat: WatchTarget, parent: HTMLElement): void => {
     const option = document.createElement('button');
     option.type = 'button';
@@ -150,7 +155,9 @@ export function createObserverPicker(deps: ObserverPickerDeps): ObserverPicker {
       name.className = 'on-seat__name';
       name.textContent = labelOf(seat);
       seatNames.set(seat, name);
-      option.append(swatch(colourOf(seat)), name);
+      const colour = swatch(colourOf(seat));
+      seatSwatches.set(seat, colour);
+      option.append(colour, name);
     } else {
       option.classList.add('on-seat--mode');
       option.title = labelOf(seat);
@@ -215,12 +222,18 @@ export function createObserverPicker(deps: ObserverPickerDeps): ObserverPicker {
 
   let shown: WatchTarget | undefined;
   let shownNick: string | undefined;
+  let colours = teamColourVersion();
   return {
     element: root,
     isOpen: () => !list.hidden,
     refresh: () => {
       root.hidden = deps.enabled?.() === false;
       const seat = watchedOf(deps.viewer);
+      if (teamColourVersion() !== colours) {
+        colours = teamColourVersion();
+        for (const [player, mark] of seatSwatches) mark.style.background = colourOf(player);
+        chosenSwatch.style.background = colourOf(seat);
+      }
       const watchesSeat = typeof seat === 'number';
       const nick = watchesSeat ? deps.nickOf?.(seat) : undefined;
       if (seat === shown && nick === shownNick) return;

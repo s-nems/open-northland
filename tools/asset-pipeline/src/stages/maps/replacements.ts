@@ -142,13 +142,19 @@ function placed(copy: MapDocuments, original: MetaDocument): MapDocuments {
 /**
  * The meta document of a fixed copy shipped in place of the map `original` describes. The map keeps
  * what makes it that map in the game: its id, identity, origin, title, author and its place in the
- * menus and its campaign (listing types, campaign slot, multiplayer-only and mode). The rest is the
- * copy's: description, language, music, room defaults, picture, sub-maps and assets.
+ * menus and its campaign (listing types, campaign slot, multiplayer-only, mode and traits). The rest is
+ * the copy's: description, language, music, room defaults, picture, sub-maps and assets.
  */
 export function placedMeta(copy: MetaDocument, original: MetaDocument): MetaDocument {
   const { checkedAgainst: _checked, author: _author, ...own } = copy;
-  const { campaignMission: _slot, multiplayerOnly: _only, mode: _mode, ...listing } = copy.listing;
-  const { types, campaignMission, multiplayerOnly, mode } = original.listing;
+  const {
+    campaignMission: _slot,
+    multiplayerOnly: _only,
+    mode: _mode,
+    traits: _traits,
+    ...listing
+  } = copy.listing;
+  const { types, campaignMission, multiplayerOnly, mode, traits } = original.listing;
   return {
     ...own,
     header: original.header,
@@ -163,6 +169,7 @@ export function placedMeta(copy: MetaDocument, original: MetaDocument): MetaDocu
       ...(campaignMission === undefined ? {} : { campaignMission }),
       ...(multiplayerOnly === undefined ? {} : { multiplayerOnly }),
       ...(mode === undefined ? {} : { mode }),
+      ...(traits === undefined ? {} : { traits }),
     },
   };
 }

@@ -7,6 +7,16 @@ import {
 } from '@open-northland/ui/keybindings';
 import { showsStored, typedOver } from '../controls/stored-text.js';
 
+/** Whether a popover the browser shows is open, which closes itself on Esc. */
+export function popoverShown(): boolean {
+  try {
+    return document.querySelector(':popover-open') !== null;
+  } catch {
+    // A browser without popovers shows none.
+    return false;
+  }
+}
+
 /** What a key asks of the shell. */
 export type ShellKey =
   | 'undo'
@@ -43,7 +53,7 @@ export const GRID_LETTER = 'g';
 export const FIRST_STAGE_DIGIT = 1;
 export const LAST_STAGE_DIGIT = 6;
 /** The shell's keys that reach it from anywhere. */
-export const HELP_KEY = 'F1';
+const HELP_KEY = 'F1';
 export const PLAY_KEY = 'F5';
 export const PROBLEM_KEY = 'F4';
 export const ESCAPE_KEY = 'Escape';

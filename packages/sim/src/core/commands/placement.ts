@@ -54,17 +54,6 @@ export interface PlacePalisadeCommand {
   readonly force?: boolean;
   /** Stand where a building only keeps room for its upgrade; that upgrade razes the segment. */
   readonly overUpgradeGround?: boolean;
-  /** Map AI only: the blocker and wall stamps the site may stand over, node by node, where the map
-   *  stood the seat's wall. */
-  readonly waivedGround?: readonly PalisadeGroundWaiver[];
-}
-
-/** On one body node of a wall site, how many blocker and other wall stamps the site may stand over. */
-export interface PalisadeGroundWaiver {
-  readonly x: number;
-  readonly y: number;
-  readonly obstacle: number;
-  readonly walls: number;
 }
 
 /** Order a road on one half-cell node: a site a builder lays with the road's stone. Seat envelopes own

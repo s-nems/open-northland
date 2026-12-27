@@ -35,8 +35,7 @@ function warningFindings(findings: readonly Finding[], scope: Batch['scope']): r
 
 /** What a subject names: a thing by its id, or a seat. */
 type Subject =
-  | { readonly kind: 'id'; readonly id: string }
-  | { readonly kind: 'seat'; readonly seat: number };
+  { readonly kind: 'id'; readonly id: string } | { readonly kind: 'seat'; readonly seat: number };
 
 const isAbout = (subjects: readonly Subject[], { thing }: ProblemSubject): boolean =>
   subjects.some((subject) =>

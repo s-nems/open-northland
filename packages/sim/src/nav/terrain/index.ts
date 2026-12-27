@@ -5,7 +5,7 @@ export {
   NO_COMPONENT,
   TerrainGraph,
 } from './graph.js';
-export { type LandscapeProps, resolveLandscapeProps } from './landscape-props.js';
+export type { LandscapeProps } from './landscape-props.js';
 export {
   type LandscapeGround,
   type LandscapeMapInput,
@@ -15,8 +15,8 @@ export {
   type ScriptLandscapePlacement,
   type ScriptLandscapeType,
 } from './landscapes.js';
-export { ENTER_BIT, TERRAIN_FLAG, type Traversal } from './lattice.js';
+export { TERRAIN_FLAG, type Traversal } from './lattice.js';
 export * from './lattice-distance.js';
 export * from './map.js';
 export type { NodeId } from './node-id.js';
-export { type Step, StepBuffer } from './step-buffer.js';
+export { StepBuffer } from './step-buffer.js';

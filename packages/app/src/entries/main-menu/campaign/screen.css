@@ -1,36 +1,13 @@
-@import "@open-northland/ui/theme.css";
-
-/* The Campaign tab of New Game in the reworked look of the multiplayer and catalogue screens
-   (network.css): HUD tokens, the bronze primary and deep-green bronze-ruled panels. It fills the
-   space the map list leaves under the screen head. */
+/* The Campaign tab of New Game in the look of bronze.css. It fills the space the map list leaves under
+   the screen head. */
 .campaign-screen {
   --u-unscaled: clamp(1px, 100vh / 1080, 1.4px);
-  --u: clamp(
-    var(--u-dense-floor),
-    var(--u-unscaled) *
-    var(--ui-factor),
-    max(var(--u-dense-width-cap), var(--u-unscaled))
-  );
-  --accent: var(--bronze);
-  --accent-bright: var(--bronze-hi);
-  --accent-rgb: 201 162 98;
-  --text-primary: var(--text-hi);
-  --text-body: var(--text);
-  --text-muted: var(--muted);
   --text-label: var(--muted);
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
   gap: calc(var(--u) * 20);
-  color: var(--text);
-  font: calc(var(--u) * 17) / 1.4 var(--font-body);
-}
-
-.campaign-screen *,
-.campaign-screen *::before,
-.campaign-screen *::after {
-  box-sizing: border-box;
 }
 
 .campaign-screen
@@ -393,14 +370,7 @@
   display: flex;
   flex-direction: column;
   gap: calc(var(--u) * 10);
-  padding: calc(var(--u) * 14) calc(var(--u) * 14) calc(var(--u) * 14);
-  border: 1px solid var(--bronze-lo);
-  border-radius: 4px;
-  background: linear-gradient(135deg, #273832f5, #182521fa);
-  box-shadow:
-    0 12px 36px #0005,
-    inset 0 0 0 3px #182521,
-    inset 0 0 0 4px #7a5f4040;
+  padding: calc(var(--u) * 14);
 }
 
 .campaign-screen__side-title {

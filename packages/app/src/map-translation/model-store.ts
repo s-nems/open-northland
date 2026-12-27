@@ -1,4 +1,4 @@
-import { completed, openDb } from '@open-northland/platform/idb';
+import { inTransaction, openDb } from '@open-northland/platform/idb';
 import { diag } from '@open-northland/platform/log';
 import { type ModelFile, TRANSLATE_MODELS } from './model-files.js';
 import { translateModelBaseUrl } from './model-url.js';
@@ -39,25 +39,7 @@ async function inDb<T>(mode: IDBTransactionMode, run: (txn: IDBTransaction) => T
   const db = await openDb(DB_NAME, (created) => {
     created.createObjectStore(FILES);
   });
-  try {
-    const txn = db.transaction(FILES, mode);
-    const done = completed(txn);
-    try {
-      const result = run(txn);
-      await done;
-      return result;
-    } catch (error) {
-      try {
-        txn.abort();
-      } catch {
-        /* The transaction may already have aborted. */
-      }
-      await done.catch(() => undefined);
-      throw error;
-    }
-  } finally {
-    db.close();
-  }
+  return inTransaction(db, FILES, mode, run);
 }
 
 /** The hex SHA-256 of `bytes`, as the pinned snapshot names it. */

@@ -146,6 +146,8 @@ export interface MinimapHandle {
   readonly overviewCanvas: HTMLCanvasElement;
   /** Hand the keyboard to the button that opens the overview. */
   focusOverviewButton(): void;
+  /** Shut the overview's filter drawer; false when it was shut. */
+  closeOverviewFilters(): boolean;
   dispose(): void;
 }
 
@@ -168,6 +170,7 @@ interface MinimapView {
   placement(): MinimapPlacement;
   readonly host: HTMLElement;
   focusOverviewButton(): void;
+  closeFilters(): boolean;
   dispose(): void;
 }
 
@@ -234,6 +237,7 @@ function mountBothMaps(opts: MinimapOptions, overviewCanvas: OverviewCanvas): Mi
     overviewHost: overview.host,
     overviewCanvas: overviewCanvas.canvas,
     focusOverviewButton: corner.focusOverviewButton,
+    closeOverviewFilters: overview.closeFilters,
     dispose: () => {
       overview.dispose();
       overviewCanvas.dispose();
@@ -567,6 +571,7 @@ function mountMinimapView(
     placement: () => ({ layout, bounds }),
     host: chrome.root,
     focusOverviewButton: chrome.focusOverviewButton,
+    closeFilters: chrome.closeFilters,
     dispose: () => {
       input.dispose();
       chrome.dispose();

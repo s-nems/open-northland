@@ -495,7 +495,7 @@ describe('the settler panel model', () => {
     expect(model.family).toBeNull();
     expect(model.production).toBeNull();
     expect(model.equipmentRows).toEqual([]);
-    expect(model.meta).toContain(`${OTHER_SEAT}`);
+    expect(model.meta).toContain(`${OTHER_SEAT + 1}`);
     expect(model.meta).toContain(messages().hud.diplomacyStances.neutral);
   });
 
@@ -599,6 +599,27 @@ describe('the settler panel model', () => {
     expect(model.trade?.transfers).toEqual([]);
     expect(model.status.state).toBe('walking');
     expect(model.status.detail).toContain(model.trade?.stops[1]?.label ?? '?');
+  });
+
+  it('calls a foreign seat by its name in play, else by its number from one', () => {
+    const stop = { offers: [], imports: [], settlement: false, settles: false, lent: false };
+    const view = {
+      stops: [{ ...stop, slot: 0, house: WORKSHOP, foreign: true }],
+      cart: null,
+      cargo: [],
+      ship: null,
+      shipCargo: [],
+      shipState: 'notNeeded',
+    } as unknown as TraderView;
+    const shop = buildingEntity(WORKSHOP, BUILDING_JOINERY, {
+      components: { Owner: { player: OTHER_SEAT } },
+    });
+    const trader = { id: SETTLER, components: owned({ Settler: { tribe: 1, jobType: JOB_TRADER } }) };
+    const ctx: UnitPanelModelContext = { ...sandboxCtx(), traderView: () => view };
+    const stopLabel = (seatNameOf?: (player: number) => string | undefined) =>
+      settlerModel([shop, trader], { ...ctx, seatNameOf }).trade?.stops[0]?.label;
+    expect(stopLabel()).toContain(String(OTHER_SEAT + 1));
+    expect(stopLabel((player) => (player === OTHER_SEAT ? 'Ragnar' : undefined))).toMatch(/ · Ragnar$/);
   });
 
   it('gives a route of two own houses both stock tables and one transfer per marked good', () => {

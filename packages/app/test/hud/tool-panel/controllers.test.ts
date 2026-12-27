@@ -28,6 +28,7 @@ import { stubDiplomacyMap } from '../../support/tool-panel-stubs/diplomacy-map.j
 import { stubDiplomacyWindow } from '../../support/tool-panel-stubs/diplomacy-window.js';
 import { stubKnowledgeWindow } from '../../support/tool-panel-stubs/knowledge-window.js';
 import { stubMissionBook } from '../../support/tool-panel-stubs/mission-book.js';
+import { OPEN_GROUND } from '../../support/tool-panel-stubs/placement-seams.js';
 import { stubPlacementStrip } from '../../support/tool-panel-stubs/placement-strip.js';
 import { stubResidentsWindow } from '../../support/tool-panel-stubs/residents-window.js';
 import { stubStatisticsWindow } from '../../support/tool-panel-stubs/statistics-window.js';
@@ -46,6 +47,8 @@ const STONE_KIT_FIRST_ROW = 900;
 const CORNER_AFTER_LEVEL_WALL = 2;
 const VIKING = 1;
 const FRANK = 2;
+/** A seat other than the player's, which the admin tool lays for. */
+const ENEMY_SEAT = 1;
 const STOCK = 7;
 const JOINERY = 23;
 const LOOKS = houseLooksFromContent(sandboxContent());
@@ -205,9 +208,11 @@ describe('placement controller', () => {
     const strip = stubPlacementStrip();
     const cancels: (Paper | null)[] = [];
     const placement = createPlacementController({
+      ...OPEN_GROUND,
       ctx,
       strip,
       labelByType: new Map([[23, 'Joinery']]),
+      wallKit: [],
       enqueue: (c) => commands.push(c),
       screenToTile,
       canPlaceAt,
@@ -347,6 +352,17 @@ describe('placement controller', () => {
     placement.handleClick(10, 10);
     expect(placement.isActive()).toBe(false);
     expect(cancels).toEqual([null, null]);
+  });
+
+  it('keeps a tool taken up during a Shift run when Shift is let go', () => {
+    const { placement, cancels } = mount(() => ({ col: 5, row: 9 }));
+    placement.enter(joinery());
+    placement.setShift(true);
+    placement.handleClick(100, 100);
+    placement.enterRoad({ owner: ENEMY_SEAT, tribe: FRANK });
+    placement.setShift(false);
+    expect(placement.activeRoadOwner()).toBe(ENEMY_SEAT);
+    expect(cancels).toEqual([]);
   });
 
   it('a Shift click still waiting on the sim places before letting Shift go ends the run', async () => {

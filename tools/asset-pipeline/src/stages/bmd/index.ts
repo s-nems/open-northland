@@ -1,8 +1,3 @@
-export { type GraphicsBindingSet, jobBaseGraphicsToBindings, resolveGraphicsBindings } from './bindings.js';
-export {
-  type BmdConversion,
-  convertBmdTree,
-  convertEffectBmdTree,
-  convertShadowBmdTree,
-} from './convert.js';
+export { jobBaseGraphicsToBindings, resolveGraphicsBindings } from './bindings.js';
+export { convertBmdTree, convertEffectBmdTree, convertShadowBmdTree } from './convert.js';
 export { domPictureStems } from './dom-pictures.js';

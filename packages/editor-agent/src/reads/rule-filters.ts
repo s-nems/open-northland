@@ -14,7 +14,8 @@ import {
 } from '@open-northland/map-format';
 import { z } from 'zod';
 import { refusalLine } from '../call/index.js';
-import { fieldNote, VALUE_TEXTS } from '../catalogue/index.js';
+import { fieldNote } from '../catalogue/lines.js';
+import { VALUE_TEXTS } from '../catalogue/values.js';
 import { agentLines, type RuleReading } from '../script/index.js';
 import { nearestWords, splitWords } from '../words/index.js';
 import { scopedId } from './ids.js';
@@ -132,8 +133,7 @@ export interface WhereScope {
 }
 
 type ValueRead =
-  | { readonly ok: true; readonly value: Scalar }
-  | { readonly ok: false; readonly refusal: string };
+  { readonly ok: true; readonly value: Scalar } | { readonly ok: false; readonly refusal: string };
 
 /**
  * `written` as a line stores it in a field of `values`: an id of the scope bare, as a line holds it

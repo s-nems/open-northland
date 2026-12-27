@@ -36,8 +36,8 @@ export interface AlphaMask {
   readonly width: number;
   readonly height: number;
   readonly bits: Uint8Array;
-  /** Fills the band holding row `y` when its bits are not read yet; absent on a mask built whole. */
-  readonly ensureRow?: (y: number) => void;
+  /** Fills the band holding row `y` when its bits are not read yet. */
+  readonly ensureRow: (y: number) => void;
 }
 
 /** Where a texel's coverage byte sits: its channel, in texels of `stride` bytes. */
@@ -68,17 +68,6 @@ function packRows(
   }
 }
 
-export function buildAlphaMask(
-  rgba: Uint8Array | Uint8ClampedArray,
-  width: number,
-  height: number,
-  coverageChannel = ALPHA_CHANNEL,
-): AlphaMask {
-  const bits = new Uint8Array(Math.ceil((width * height) / 8));
-  packRows(bits, rgba, width, 0, height, rgbaCoverage(coverageChannel));
-  return { width, height, bits };
-}
-
 /**
  * A mask whose bands are read on demand through `readRows`, which answers the pixels of `rows` page
  * rows from `y0` laid out as `layout` says, or `null` when they cannot be read (the band then stays
@@ -107,7 +96,7 @@ export function lazyAlphaMask(
 /** Out-of-range coordinates read as transparent. */
 export function maskSolidAt(mask: AlphaMask, x: number, y: number): boolean {
   if (x < 0 || y < 0 || x >= mask.width || y >= mask.height) return false;
-  mask.ensureRow?.(y);
+  mask.ensureRow(y);
   const i = y * mask.width + x;
   return ((mask.bits[i >> 3] ?? 0) & (1 << (i & 7))) !== 0;
 }

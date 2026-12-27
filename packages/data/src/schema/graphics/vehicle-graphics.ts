@@ -7,7 +7,7 @@ const FacingFrames = z.array(z.array(z.number().int().nonnegative()));
 
 /** A `[gfxanimatomic]` record of the vehicle job: `action` 2 is the wait, 81 the catapult shot, 4 the
  *  ships' second hull. */
-export const VehicleClip = z.strictObject({
+const VehicleClip = z.strictObject({
   action: AtomicId,
   dirFrames: FacingFrames,
 });
@@ -15,7 +15,7 @@ export type VehicleClip = z.infer<typeof VehicleClip>;
 
 /** A `[gfxwalkatomic]` record of the vehicle job: the drive, keyed by the hauled good (`0` unloaded; the
  *  ships author `wood` for their loaded hull). */
-export const VehicleGait = z.strictObject({
+const VehicleGait = z.strictObject({
   goodType: TypeId,
   dirFrames: FacingFrames,
   /** `gfxturnframelist` per facing when the record authors in-place turns; only the ships do. */

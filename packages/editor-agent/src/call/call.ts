@@ -25,8 +25,7 @@ export interface Call {
 }
 
 export type CallAnswer =
-  | { readonly ok: true; readonly call: Call }
-  | { readonly ok: false; readonly reply: ToolReply };
+  { readonly ok: true; readonly call: Call } | { readonly ok: false; readonly reply: ToolReply };
 
 export type RefusalCode = 'noMap' | 'scopeRequired' | 'unknownScope';
 

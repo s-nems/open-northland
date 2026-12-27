@@ -58,7 +58,7 @@ const order = (name: string): RestoreOrder => ({
 
 const into = (save: SaveStore) => ({ save, content: LOWERING, names: CONTENT_NAMES });
 
-async function refusalOf(run: Promise<void>) {
+async function refusalOf(run: Promise<unknown>) {
   try {
     await run;
   } catch (error) {
@@ -81,7 +81,7 @@ describe('restoring a version of a map', () => {
     const named = await storedMap(storage, COPY_ID);
     expect(mapVersion(named.meta)).toEqual({ label: LABEL, changed: true });
 
-    await restoreVersion(into(save), order(NAMED), NOW);
+    const keptAs = await restoreVersion(into(save), order(NAMED), NOW);
     const restored = await storedMap(storage, COPY_ID);
     expect(restored.meta.identity).toEqual({
       revision: 4,
@@ -92,11 +92,9 @@ describe('restoring a version of a map', () => {
     expect(restored.map.main.terrain).not.toEqual(named.map.main.terrain);
 
     // The map as it stood is kept first; put back, it reads "4.0 + changes" again.
-    const before = (await save.versions.list(COPY_ID)).find(
-      (each) => each.kind === 'auto' && each.reason === 'beforeRestore',
-    );
-    expect(before).toMatchObject({ revision: 3, label: LABEL });
-    await restoreVersion(into(save), order(before?.name ?? ''), NOW);
+    const before = (await save.versions.list(COPY_ID)).find((each) => each.name === keptAs);
+    expect(before).toMatchObject({ kind: 'auto', reason: 'beforeRestore', revision: 3, label: LABEL });
+    await restoreVersion(into(save), order(keptAs), NOW);
     const again = await storedMap(storage, COPY_ID);
     expect(again.meta.identity).toMatchObject({ revision: 5, version: { label: LABEL, revision: 4 } });
     expect(mapVersion(again.meta)).toEqual({ label: LABEL, changed: true });

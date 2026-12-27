@@ -1,5 +1,12 @@
 import { type ContentSet, type FootprintCell, footprintCellDx, type GoodFarming } from '@open-northland/data';
-import { Building, Crop, LandscapeResource, Position, Resource } from '../../components/index.js';
+import {
+  Building,
+  Crop,
+  LandscapeResource,
+  Position,
+  Resource,
+  StrandedField,
+} from '../../components/index.js';
 import { contentIndex, jobAllowsAtomic } from '../../core/content-index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import {
@@ -186,11 +193,22 @@ export function applySow(
   stampResourceFootprintOrFallback(world, ctx.content, e, effect.goodType);
   world.add(e, Crop, {
     goodType: effect.goodType,
-    farm: effect.farm,
+    // A farm razed under the swing leaves a field of nobody's, as releaseFieldsOf leaves the standing ones.
+    farm: world.isAlive(effect.farm) ? effect.farm : null,
     stage: 1,
     stages: spec.farming.stages,
     yieldUnits: spec.farming.yieldPerField,
   });
+}
+
+/** Release the fields of `farm` before it is destroyed: they stand on like the map's own, for any farm in
+ *  reach to work. */
+export function releaseFieldsOf(world: World, farm: Entity): void {
+  for (const e of world.query(Crop)) {
+    if (world.get(e, Crop).farm !== farm) continue;
+    world.mut(e, Crop).farm = null;
+    world.remove(e, StrandedField);
+  }
 }
 
 /** Turn a placed growing-field landscape into a workable crop outside standing building zones. Its

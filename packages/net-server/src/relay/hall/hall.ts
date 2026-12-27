@@ -14,7 +14,7 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 /** How long a line of the relay's chat stays, besides the `MAX_HALL_CHAT_LINES` cap. */
 export const HALL_CHAT_KEPT_MS = 14 * MS_PER_DAY;
 /** How long a nick that left stays in the recent list. */
-export const SEEN_KEPT_MS = 7 * MS_PER_DAY;
+const SEEN_KEPT_MS = 7 * MS_PER_DAY;
 /** Lines one peer address may say at once; after that one more each `HALL_CHAT_REFILL_MS`. */
 export const HALL_CHAT_BURST = 5;
 export const HALL_CHAT_REFILL_MS = 2000;

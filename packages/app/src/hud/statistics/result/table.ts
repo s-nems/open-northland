@@ -7,7 +7,7 @@ import { formatSimMinutes } from '../../summary/model.js';
 import { POINTS_PARTS, pointsShares, type ResultRow } from './model.js';
 
 /** The table opens in finishing order. */
-export const DEFAULT_RESULT_SORT: GridSort = { column: 'rank', descending: false };
+const DEFAULT_RESULT_SORT: GridSort = { column: 'rank', descending: false };
 
 /** Design px of the columns: the result's glyph, the points with their bar, the peak and each count. */
 const RANK_TRACK = '28px';

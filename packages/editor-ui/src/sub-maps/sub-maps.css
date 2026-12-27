@@ -1,23 +1,5 @@
 /* The top bar's menu of the map's maps (sub-maps/menu.ts): the map shown, and under it the main map and
    its sub-maps with what adds, renames and deletes one. */
-.on-hud .editor-scope {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 1;
-  min-width: 0;
-  max-width: 200px;
-  min-height: 34px;
-  padding: 4px 10px;
-  border: 1px solid #8d7549;
-  border-radius: 6px;
-  background: rgb(0 0 0 / 0.22);
-  color: #fff6de;
-  font: 500 13px var(--font-body);
-  white-space: nowrap;
-  cursor: pointer;
-}
-.on-hud .editor-scope:hover,
 .on-hud .editor-scope[aria-expanded="true"] {
   border-color: var(--bronze);
 }
@@ -126,14 +108,6 @@
 .on-hud .editor-scope__field {
   flex: 1;
   min-width: 0;
-  min-height: var(--editor-min-target);
-  padding: 5px 8px;
-  border: 1px solid var(--wood-lo);
-  border-radius: 3px;
-  background: linear-gradient(#1b2823, #22322c);
-  box-shadow: inset 0 2px 4px #0008;
-  color: var(--text-hi);
-  font: inherit;
 }
 .on-hud .editor-scope__add {
   display: inline-flex;

@@ -1,5 +1,5 @@
 /** Words that find nearly everything, in a map's rules and in the catalogue, and so are no query. */
-export const STOP_WORDS: ReadonlySet<string> = new Set([
+const STOP_WORDS: ReadonlySet<string> = new Set([
   'a',
   'an',
   'and',

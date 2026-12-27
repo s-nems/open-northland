@@ -16,7 +16,7 @@ import { gatherMasteryExperience } from './mastery.js';
 const { DeliveryFlag, Position, WorkFlag } = components;
 
 /** Work radius in node-distance: the sim's default gatherer flag radius. */
-export const GATHERER_WORK_RADIUS = components.DEFAULT_WORK_FLAG_RADIUS;
+const GATHERER_WORK_RADIUS = components.DEFAULT_WORK_FLAG_RADIUS;
 
 /** Turns the app's felling and deposit balance into a node spec; `x`/`y` are half-cell node coords. */
 export function resourceSpecFor(g: GathererSpec, x: number, y: number): ResourceNodeSpec {
@@ -82,17 +82,12 @@ export function placeResourceNode(
 export const BUSH_FRUITS_GFX = 802;
 
 /**
- * Direct scene assembly, valid pre-tick-0 only. `x`/`y` are whole tiles and become the anchor node.
- * `gfxIndex` is a render-variant tag, inert headless. The bush spawns ripe.
+ * Direct scene assembly, valid pre-tick-0 only. `x`/`y` are whole tiles and become the anchor node. The
+ * bush spawns ripe.
  */
-export function placeSandboxBerryBush(
-  sim: Simulation,
-  x: number,
-  y: number,
-  gfxIndex: number = BUSH_FRUITS_GFX,
-): Entity {
+export function placeSandboxBerryBush(sim: Simulation, x: number, y: number): Entity {
   const node = cellAnchorNode(x, y);
-  return systems.createBerryBush(sim.world, { x: node.hx, y: node.hy, gfxIndex });
+  return systems.createBerryBush(sim.world, { x: node.hx, y: node.hy, gfxIndex: BUSH_FRUITS_GFX });
 }
 
 /**

@@ -18,8 +18,7 @@ export type ScopeAnswer =
   | { readonly ok: false; readonly refusal: ScopeRefusal };
 
 export type IdAnswer =
-  | { readonly ok: true; readonly id: string }
-  | { readonly ok: false; readonly refusal: ScopeRefusal };
+  { readonly ok: true; readonly id: string } | { readonly ok: false; readonly refusal: ScopeRefusal };
 
 /** How a response names `scope`. */
 export const scopeName = (scope: SubMapId | null): string => scope ?? MAIN_SCOPE;

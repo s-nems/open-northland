@@ -156,7 +156,7 @@ function heartOutline(): readonly number[] {
 const HEART_OUTLINE = heartOutline();
 
 /** The part of the heart outline at or below `cutY` (y grows down), clipped against that line. */
-export function heartBelow(cutY: number): number[] {
+function heartBelow(cutY: number): number[] {
   const out: number[] = [];
   const count = HEART_OUTLINE.length / 2;
   for (let i = 0; i < count; i++) {

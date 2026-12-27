@@ -219,6 +219,7 @@ export class WeatherSky {
     this.bolt.destroy();
     this.field.destroy();
     this.container.destroy({ children: true });
+    this.wispUpscale.destroy();
   }
 
   private particleLayers(): PrecipitationLayer[] {

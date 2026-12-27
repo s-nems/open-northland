@@ -229,7 +229,7 @@ export function vehicleBlockerCells(world: World, content: ContentSet, e: Entity
 }
 
 /** One delivery flag's contribution: its cell on the MARKER channel. */
-export function markerBlockerCells(world: World, e: Entity, visit: BlockerVisit): void {
+function markerBlockerCells(world: World, e: Entity, visit: BlockerVisit): void {
   const p = world.tryGet(e, Position);
   if (p === undefined) return;
   const { hx, hy } = nodeOfPosition(p.x, p.y);

@@ -1,7 +1,7 @@
 import type { EquipClass } from '@open-northland/data';
 
 /** The gathered goods and coin carry their real `goodtypes.ini` typeIds, so a placed wood or stone
- *  resolves against either content base. The rest ride `EXTENDED_GOOD_TYPE_OFFSET`, with synthetic
+ *  resolves against either content base. The rest ride 100 above theirs, with synthetic
  *  goods in a band above. */
 
 export const GOOD_NONE = 0;
@@ -18,7 +18,7 @@ export const GOOD_MUSHROOM = 14;
 const SYNTHETIC_GOOD_BASE = 200;
 export const GOOD_PLANK = SYNTHETIC_GOOD_BASE;
 
-// The ids below are the raw `goodtypes.ini` id at `EXTENDED_GOOD_TYPE_OFFSET` (100), the same ids the
+// The ids below are the raw `goodtypes.ini` id plus 100, the same ids the
 // global goods catalog declares, so an equipped good is the same good as the one stored in a warehouse.
 export const GOOD_WATER = 101;
 export const GOOD_WHEAT = 104;

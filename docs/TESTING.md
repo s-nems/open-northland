@@ -73,10 +73,13 @@ ones your change made redundant.
   value by hand or from source data, never by running the code under test.
 - Use the cheapest layer that proves it, under a second, with the fewest ticks and the smallest world.
   Real time, thousand-unit scale and real maps go to the slow or real-content tier.
-- No project isolates modules, so files in a worker share one module registry: restore what a test patches,
-  and do not depend on being first to import a module. `vi.mock` cannot re-apply to a loaded module; use
-  `vi.resetModules()` and a dynamic import.
-- Wait on a condition or fake timers, never on a delay.
+- No project isolates modules, so files in a worker share one module registry: restore what a test patches
+  without `vi`, and do not depend on being first to import a module. `vi.mock` cannot re-apply to a loaded
+  module; use `vi.resetModules()` and a dynamic import. To look for a test that depends on the files before
+  it, add `--sequence.shuffle.files --sequence.seed=<n>` to a run.
+- Parts of a page jsdom lacks go to `packages/app/test/support/dom-shims.ts`, not into one test.
+- Wait on a condition or fake timers, never on a delay. `vi.waitFor` and tests have generous limits in
+  `vitest.config.ts`; do not set shorter ones.
 
 Do not write a test that:
 

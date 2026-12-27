@@ -4,7 +4,6 @@ import { type PlaceChoice, subMapTrip } from '@open-northland/editor/rules';
 import { formatMessage } from '@open-northland/i18n';
 import type { AreaId, Place } from '@open-northland/map-format';
 import { element, setHidden, write } from '@open-northland/ui/parts/dom';
-import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { noteLine } from '../../../controls/note.js';
 import { shownLabel } from '../../../reading/names.js';
 import { placeWhere } from '../../../rule-lines/entries.js';
@@ -147,7 +146,6 @@ export function createSubMapForm(ctx: RecipeContext): RecipeView {
       write(busy, back ? formatMessage(said.exitTaken, { player: ctx.reading.names.seatText(seat) }) : '');
       setHidden(busy, !back);
     },
-    focus: () => root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}]`)?.focus(),
     missing() {
       const gaps: string[] = [];
       if (liveReacher(ctx, who()) === null) gaps.push(said.parts.who);

@@ -21,7 +21,6 @@ export {
   atInteractionNode,
   constructionWorkCell,
   constructionWorkCells,
-  type InteractionNode,
   interactionNode,
   positionedInteractionCell,
   positionedStanceCells,
@@ -31,7 +30,6 @@ export {
 } from './interaction.js';
 export {
   canPlaceBuilding,
-  canPlaceWorkFlag,
   findVehicleSite,
   isShipHouse,
   lookPlacementProbe,
@@ -43,11 +41,9 @@ export {
   reusableVehicleSite,
   SHIP_SITE_RINGS,
   SITE_REACH_RADIUS_NODES,
-  type SiteReach,
   shipSiteWorkCells,
   siteReachFor,
   VEHICLE_SITE_RINGS,
-  type VehicleSiteVerdict,
   vehicleSiteRings,
   vehicleSiteWorkPoint,
   workFlagBlockerCounts,

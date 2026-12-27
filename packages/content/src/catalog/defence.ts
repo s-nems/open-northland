@@ -7,7 +7,7 @@
  * takes nothing from the room the townspeople run into. Keyed by `ir.json` id-slug, so one table serves
  * both content bases.
  */
-export const SHELTER_CAPACITY_BY_ID: Readonly<Record<string, number>> = {
+const SHELTER_CAPACITY_BY_ID: Readonly<Record<string, number>> = {
   headquarters: 30,
   tower_01: 20,
 };

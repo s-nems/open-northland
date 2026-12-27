@@ -1,7 +1,7 @@
-import { encodePcx } from '@open-northland/formats/pcx';
 import { decodePng } from '@open-northland/formats/png';
 import { describe, expect, it } from 'vitest';
 import { rampPalette } from '../../formats/test/fixtures/palette.js';
+import { encodePcx } from '../../formats/test/fixtures/pcx.js';
 import { minimapToPng } from '../src/minimap.js';
 
 describe('minimapToPng', () => {

@@ -11,7 +11,7 @@ const REQUEST_BASE_TIMEOUT_MS = 90_000;
 const SLOWEST_UPLOAD_BYTES_PER_S = 4 * 1024;
 
 /** How long a request carrying `bytes` may take, up to what the largest addendum needs (35 minutes). */
-export function requestTimeoutMs(bytes: number): number {
+function requestTimeoutMs(bytes: number): number {
   const sent = Math.min(bytes, REPORT_UPLOAD_LIMITS.addendum.bytes);
   return REQUEST_BASE_TIMEOUT_MS + (sent / SLOWEST_UPLOAD_BYTES_PER_S) * MS_PER_SECOND;
 }
@@ -72,11 +72,9 @@ export async function postReport(
   body: Uint8Array<ArrayBuffer>,
   part: ReportPart,
   id: string,
-  fetchImpl: typeof fetch = fetch,
-  api: string = apiBaseUrl(),
 ): Promise<SendResult> {
   try {
-    const response = await fetchImpl(reportUrl(api, part, id), {
+    const response = await fetch(reportUrl(apiBaseUrl(), part, id), {
       method: 'POST',
       headers: { 'content-type': 'text/plain' },
       body,

@@ -116,7 +116,7 @@ export const library = {
   },
   removeToTrash: {
     title: 'Usunąć mapę „{name}”?',
-    body: 'Mapa trafi do kosza systemowego.',
+    body: 'Mapa trafi do kosza.',
     confirm: 'Usuń',
   },
   removeMissing: {

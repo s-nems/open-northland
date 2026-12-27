@@ -9,13 +9,14 @@ import { byExperience, experienceRank, tradeExperience } from '../../ai-shared/w
 import type { SpareForce } from '../../ai-shared/workforce/pool.js';
 import type { SystemContext } from '../../context.js';
 import { isUnwed } from '../../family/eligibility.js';
-import { needSubjectOf, settlerMeetsNeed } from '../../progression/index.js';
+import { jobEnabled, needSubjectOf, settlerMeetsNeed } from '../../progression/index.js';
 import { isServedConstructionSite } from '../../settlers/targets/index.js';
 import { isCarrierJob } from '../../stores/index.js';
 import { earnedTradeWorkshop } from '../build-order/steps/food-first.js';
 import { type ComputerProfile, shareOf } from '../difficulty.js';
 import { LATE_GAME_FROM_TICKS } from '../game-phase.js';
 import type { Promotions } from '../technology/promotion.js';
+import { technologyTable } from '../technology/requirements.js';
 import type { Schooling } from '../technology/schooling.js';
 import { inFoodChain } from './food.js';
 import { buildingStaffing, type HeldStaff, LATE_GAME_CIVILIANS, type SeatStaffing } from './staffing-plan.js';
@@ -30,7 +31,7 @@ export type StaffingTier = 'food' | 'min' | 'target' | 'surplus';
  *  population and weapons). Authored: observed on battle_for_the_four_hills_multiplayer, small seats whose
  *  builders, gatherers, potter and mason came first left the farm, the animal farm and the bakery without
  *  a hand for long stretches, their stores empty of food and the homes closed. */
-export const FOOD_CHAIN_FIRST_HANDS = 1;
+const FOOD_CHAIN_FIRST_HANDS = 1;
 
 /** The reserve's floor while a build-order placement finds no spot (authored): every man the open sites
  *  do not call for ({@link stalledBuilderLimit}) fells and digs the room the placement waits for. */
@@ -209,8 +210,48 @@ export function staffBuildings(
   return commands;
 }
 
-/** Whether `e` qualifies for `job` (`settlerMeetsNeed`), judged once per {@link SeatStaffing}: the
- *  staffing passes ask the same men again, and nothing they read changes within a decision. */
+/**
+ * Post each spare man of a trade the seat has not discovered, as a map's given joiner, in a standing
+ * workplace of it with a post free, whether or not its plan wants a hand there: a man retrained out of such
+ * a trade cannot take it back. It runs before any other work claims from `force`.
+ */
+export function staffGivenCraftsmen(
+  world: World,
+  ctx: SystemContext,
+  seat: SeatStaffing,
+  force: SpareForce,
+  tally: StaffingTally,
+): PlayerCommand[] {
+  const commands: PlayerCommand[] = [];
+  const index = contentIndex(ctx.content);
+  for (const building of seat.owned) {
+    const type = index.buildings.get(world.get(building, Building).buildingType);
+    if (type?.kind !== 'workplace' || !isBuilt(world, building)) continue;
+    for (const slot of type.workers) {
+      if (!isOperatorJob(ctx, slot.jobType)) continue;
+      const given = (e: Entity): boolean =>
+        world.get(e, Settler).jobType === slot.jobType && !seatKnowsJob(world, ctx, seat, e, slot.jobType);
+      for (let held = tally.get(building)?.get(slot.jobType) ?? 0; held < slot.count; held++) {
+        const man = force.take(given);
+        if (man === null) break;
+        commands.push({ kind: 'assignWorker', entity: man, building, jobPriority: [slot.jobType] });
+        incrementStaffing(tally, building, slot.jobType);
+      }
+    }
+  }
+  return commands;
+}
+
+/** Whether the seat has discovered `job` for `e`'s nation: a post takes a man into no other trade. A nation
+ *  without a technology table gates no trade. */
+function seatKnowsJob(world: World, ctx: SystemContext, seat: SeatStaffing, e: Entity, job: number): boolean {
+  const { tribe } = world.get(e, Settler);
+  return technologyTable(ctx.content, tribe) === null || jobEnabled(world, ctx, seat.player, tribe, job);
+}
+
+/** Whether a post of `job` takes `e`: he meets its need and holds the trade or the seat knows it. Judged
+ *  once per {@link SeatStaffing}: the staffing passes ask the same men again, and nothing they read changes
+ *  within a decision. */
 function meetsJob(world: World, ctx: SystemContext, seat: SeatStaffing, e: Entity, job: number): boolean {
   let byJob = jobVerdictsBySeat.get(seat);
   if (byJob === undefined) {
@@ -224,7 +265,9 @@ function meetsJob(world: World, ctx: SystemContext, seat: SeatStaffing, e: Entit
   }
   let verdict = byEntity.get(e);
   if (verdict === undefined) {
-    verdict = settlerMeetsNeed(world, ctx, needSubjectOf(world, e), 'job', job);
+    verdict =
+      settlerMeetsNeed(world, ctx, needSubjectOf(world, e), 'job', job) &&
+      (world.get(e, Settler).jobType === job || seatKnowsJob(world, ctx, seat, e, job));
     byEntity.set(e, verdict);
   }
   return verdict;
@@ -323,11 +366,13 @@ export function releaseSurplusOperators(
     (job) => isOperatorJob(ctx, job),
     // A store or a barracks staffs transport only, so its hunters, fishers and trainees are not the plan's
     // to release.
-    (plan, type) =>
-      type.kind !== 'workplace'
-        ? Number.POSITIVE_INFINITY
-        : Math.max(plan.operatorMin, plan.operatorTarget, plan.operatorSurplus ?? 0),
+    (plan, type) => (type.kind !== 'workplace' ? Number.POSITIVE_INFINITY : mostOperators(plan)),
   );
+}
+
+/** The operators of the highest tier `plan` staffs. */
+function mostOperators(plan: BuildingStaffing): number {
+  return Math.max(plan.operatorMin, plan.operatorTarget, plan.operatorSurplus ?? 0);
 }
 
 /** One trade's staff at a workplace, in the canonical settler walk's order. */
@@ -340,7 +385,8 @@ interface StaffRow {
  * Hand back as builders each built building's staff of the `role` trades beyond the plan's `keep` count,
  * per trade. The most experienced on the trade's general track keep their posts, the lowest id on a tie,
  * so the kept set is deterministic. A man mid-action or holding a load is left until he is free, since
- * the trade change would cancel the one or drop the other.
+ * the trade change would cancel the one or drop the other, and a man of a trade the seat has not discovered
+ * ({@link staffGivenCraftsmen}) keeps his post until it has.
  */
 function releaseSurplus(
   world: World,
@@ -392,6 +438,7 @@ function releaseSurplus(
         const e = surplus[k] as Entity;
         if (world.has(e, CurrentAtomic) || world.has(e, Carrying)) continue;
         if (seat.apprentices?.has(e) ?? false) continue; // earning a discovery at this post
+        if (!seatKnowsJob(world, ctx, seat, e, job)) continue;
         commands.push({ kind: 'setJob', entity: e, jobType: builderJob });
       }
     }

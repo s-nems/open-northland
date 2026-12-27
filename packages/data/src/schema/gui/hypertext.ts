@@ -24,7 +24,7 @@ export const HypertextParagraph = z.strictObject({
 export type HypertextParagraph = z.infer<typeof HypertextParagraph>;
 
 /** Empty lines between two runs: a line end on a line that holds nothing yet. */
-export const HypertextBlank = z.strictObject({
+const HypertextBlank = z.strictObject({
   kind: z.literal('blank'),
   lines: z.number().int().positive(),
 });
@@ -53,7 +53,7 @@ export const HypertextUserIcon = z.tuple([
 export type HypertextUserIcon = z.infer<typeof HypertextUserIcon>;
 
 /** User icons that shared one line, laid out inline and wrapped like words. */
-export const HypertextIconRow = z.strictObject({
+const HypertextIconRow = z.strictObject({
   kind: z.literal('icons'),
   icons: z.array(HypertextUserIcon).min(1),
   align: HypertextAlign.optional(),

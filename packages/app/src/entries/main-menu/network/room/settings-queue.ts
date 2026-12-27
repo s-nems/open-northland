@@ -31,6 +31,7 @@ function applyPatch(settings: LobbySettings, patch: SettingsPatch): LobbySetting
 export function roomSettingsQueue(send: (settings: LobbySettings) => void) {
   let disposed = false;
   let roomId: string | null = null;
+  let worldKey = '';
   let editable = false;
   let base: LobbySettings | null = null;
   let flight: LobbySettings | null = null;
@@ -51,8 +52,10 @@ export function roomSettingsQueue(send: (settings: LobbySettings) => void) {
   return {
     update(room: RoomView, canEdit: boolean): void {
       if (disposed) return;
-      if (room.id !== roomId || !canEdit || room.state !== 'lobby') clear();
+      const nextWorld = `${JSON.stringify(room.settings.world)}:${room.settings.initialSave?.fingerprint ?? ''}`;
+      if (room.id !== roomId || nextWorld !== worldKey || !canEdit || room.state !== 'lobby') clear();
       roomId = room.id;
+      worldKey = nextWorld;
       editable = canEdit && room.state === 'lobby';
       const settings = lobbySettingsOf(room.settings);
       base = settings;
@@ -71,6 +74,7 @@ export function roomSettingsQueue(send: (settings: LobbySettings) => void) {
       editable = false;
       base = null;
       roomId = null;
+      worldKey = '';
     },
   };
 }

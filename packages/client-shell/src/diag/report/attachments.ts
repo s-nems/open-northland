@@ -36,7 +36,7 @@ export interface AttachmentOffers {
 /** Bytes per `String.fromCharCode` call, under every engine's argument limit. */
 const BASE64_CHUNK = 0x8000;
 
-export function base64Of(bytes: Uint8Array): string {
+function base64Of(bytes: Uint8Array): string {
   let binary = '';
   for (let at = 0; at < bytes.length; at += BASE64_CHUNK) {
     binary += String.fromCharCode(...bytes.subarray(at, at + BASE64_CHUNK));

@@ -1,7 +1,7 @@
 import type { BuildingState, LiveBuilding } from '../../buildings.js';
 
 /** Buildings the "Produces" list names one by one; more fold into one line per building type. */
-export const PRODUCERS_LISTED_MOST = 6;
+const PRODUCERS_LISTED_MOST = 6;
 
 export interface ProducerRow {
   readonly building: LiveBuilding;

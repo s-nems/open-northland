@@ -33,10 +33,7 @@ function source(id: string, mapType: number): MapSource {
   return { entry, stale: false, fetch: () => Promise.reject(new Error('No map files in this test')) };
 }
 
-// jsdom lays nothing out, so it has no scrolling to do.
-const scrollIntoView = Element.prototype.scrollIntoView;
 beforeEach(() => {
-  Element.prototype.scrollIntoView = () => undefined;
   // A spy, not `vi.mock`: another file in the worker may have loaded the module first.
   vi.spyOn(mapSources, 'playableMapSources').mockResolvedValue([
     source('arena', MAP_TYPE.MULTI_PLAYER_FREE),
@@ -44,7 +41,6 @@ beforeEach(() => {
   ]);
 });
 afterEach(() => {
-  Element.prototype.scrollIntoView = scrollIntoView;
   vi.restoreAllMocks();
   document.body.replaceChildren();
 });

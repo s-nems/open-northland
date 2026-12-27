@@ -11,7 +11,8 @@
 import type { MapDatSize } from './container.js';
 import type { MapLayer } from './layers.js';
 
-export const HALF_CELLS_PER_CELL = 4;
+/** The half-cell nodes one map cell covers, two along each axis. */
+export const NODES_PER_CELL = 4;
 
 /**
  * The `lmlt` value marking a half-cell with no landscape object. Raw non-zero values are the IR
@@ -74,10 +75,10 @@ export interface MapDatTerrainMap {
  */
 export function lmltToTerrainMap(layer: MapLayer, size: MapDatSize): MapDatTerrainMap {
   const cells = size.width * size.height;
-  const expected = cells * HALF_CELLS_PER_CELL;
+  const expected = cells * NODES_PER_CELL;
   if (layer.cells.length !== expected) {
     throw new Error(
-      `mapdat: lmlt layer has ${layer.cells.length} bytes, expected ${expected} (${size.width}×${size.height} × ${HALF_CELLS_PER_CELL} half-cells)`,
+      `mapdat: lmlt layer has ${layer.cells.length} bytes, expected ${expected} (${size.width}×${size.height} × ${NODES_PER_CELL} half-cells)`,
     );
   }
   const g = layer.cells;

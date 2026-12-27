@@ -130,7 +130,7 @@ function listedMap(
   script: MapScriptRows | null,
 ): MapsIndexEntry {
   const { meta, briefing } = map.documents;
-  const { types, campaignMission: campaign, multiplayerOnly, mode, roomDefaults } = meta.listing;
+  const { types, campaignMission: campaign, multiplayerOnly, mode, roomDefaults, traits } = meta.listing;
   const players = script === null ? [] : mapLobbySlots(script);
   const relations = script === null ? [] : mapSeatRelations(script);
   const narration = narratedLanguages(briefing);
@@ -168,6 +168,7 @@ function listedMap(
     ...(meta.author === undefined ? {} : { author: meta.author.name }),
     ...(version === undefined ? {} : { version }),
     ...(roomDefaults === undefined ? {} : { roomDefaults }),
+    ...(traits === undefined ? {} : { traits }),
     ...(options.length === 0 ? {} : { options }),
   };
 }

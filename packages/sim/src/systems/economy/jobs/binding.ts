@@ -168,3 +168,19 @@ export function releaseEmployment(world: World, ctx: SystemContext, e: Entity): 
   if (jobType != null) syncWorkFlagToJob(world, ctx, e, jobType);
   world.remove(e, ProductionCounters);
 }
+
+/**
+ * Release every settler bound to `building` before it is destroyed, so no {@link JobAssignment} dangles on
+ * a dead entity. The released settler keeps its trade and loses only the post: employment is directed, so a
+ * trade taken away here is one nothing gives back.
+ *
+ * Matches are collected before mutating because `world.remove` deletes from the `JobAssignment` store that
+ * `world.query` may be iterating.
+ */
+export function unbindWorkersOf(world: World, ctx: SystemContext, building: Entity): void {
+  const bound: Entity[] = [];
+  for (const e of world.query(Settler, JobAssignment)) {
+    if (world.get(e, JobAssignment).workplace === building) bound.push(e);
+  }
+  for (const e of bound) releaseEmployment(world, ctx, e);
+}

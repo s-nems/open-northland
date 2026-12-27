@@ -159,7 +159,10 @@ export function createRuleTexts(deps: RuleTextsDeps): RuleTexts {
     describe: (row) => rowView(row, currentEntry(row), context()),
     commit(row, language, value, joined) {
       deps.commitText(currentEntry(row), language, value);
-      if (joined) deps.toast(table.joinedLines);
+      // A name the format requires keeps its last language, so emptying it changed nothing.
+      const kept = value.trim() === '' && currentEntry(row).words[language] !== undefined;
+      if (kept) deps.toast(words.rules.things.nameEmpty);
+      else if (joined) deps.toast(table.joinedLines);
     },
     open: openRow,
     drop(row) {
@@ -168,9 +171,10 @@ export function createRuleTexts(deps: RuleTextsDeps): RuleTexts {
       const at = listed.indexOf(row);
       deps.commit(dropText(model, place.subMap, place.text), null);
       relistAndDraw();
-      deps.toast(table.dropped, { label: words.shell.undo, run: () => deps.undo() });
+      deps.toast(table.dropped, { label: words.shell.undo, run: () => deps.undo(), undoesStep: true });
       const next = listed[Math.min(at, listed.length - 1)];
-      if (next !== undefined) tableView.focus({ key: next.key, slot: 0 });
+      if (next === undefined) unusedButton.focus();
+      else tableView.focus({ key: next.key, slot: 0 });
     },
   });
   const emptyNote = element('div', 'editor-texts__empty');

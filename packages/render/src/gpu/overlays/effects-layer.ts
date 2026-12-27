@@ -9,11 +9,11 @@ import {
   type WreckMark,
   wreckAlpha,
 } from '../../data/effects/index.js';
+import { fogOpenAtNode } from '../../data/fog/index.js';
 import {
   halfCellToScreenX,
   halfCellToScreenY,
   isVisible,
-  rowStagger,
   type Viewport,
 } from '../../data/projection/index.js';
 import { anchorTileBox } from '../../data/scene/build/entity-source.js';
@@ -139,8 +139,7 @@ export class CombatEffectsLayer {
       if (pile === null) continue;
       const alpha = boneAlpha(renderTime - pile.tick, this.bonesFade);
       if (alpha <= 0) continue;
-      if (fogExplored !== undefined && !fogExplored((pile.hx - rowStagger(pile.hy / 2)) / 2, pile.hy / 2))
-        continue;
+      if (!fogOpenAtNode(fogExplored, pile.hx, pile.hy)) continue;
       let held = this.boneNodes.get(pile.id);
       const lift = terrainLiftAtNode(elevation, pile.hx, pile.hy);
       const node = this.placeMark(pile.hx, pile.hy, lift, viewport, held?.container, () =>

@@ -1,8 +1,8 @@
 import {
   findChunk,
-  HALF_CELLS_PER_CELL,
   type MapDat,
   type MapDatSize,
+  NODES_PER_CELL,
   unpackMapLayer,
 } from '@open-northland/formats/mapdat/index';
 
@@ -19,11 +19,11 @@ export interface DecodedMap {
 export function halfCellLane({ map, size }: DecodedMap, tag: string, what: string): Uint8Array | undefined {
   const chunk = findChunk(map, tag);
   if (chunk === undefined) return undefined;
-  const expected = size.width * size.height * HALF_CELLS_PER_CELL;
+  const expected = size.width * size.height * NODES_PER_CELL;
   const lane = unpackMapLayer(chunk, expected).cells;
   if (lane.length !== expected) {
     throw new Error(
-      `mapdat: ${tag} ${what} lane has ${lane.length} half-cells, expected ${expected} (${size.width}×${size.height} × ${HALF_CELLS_PER_CELL})`,
+      `mapdat: ${tag} ${what} lane has ${lane.length} half-cells, expected ${expected} (${size.width}×${size.height} × ${NODES_PER_CELL})`,
     );
   }
   return lane;

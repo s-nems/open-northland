@@ -18,7 +18,7 @@ const HASH_FRACTION_ONE = 2 ** 24;
 const CORNERS = 4;
 
 /** The 0..1 value of lattice cell (x, y), wrapped on the period: the GLSL `coverHash` of that cell. */
-export function coverLatticeValue(x: number, y: number): number {
+function coverLatticeValue(x: number, y: number): number {
   const mask = COVER_NOISE_PERIOD - 1;
   const qx = Math.imul(x & mask, COVER_HASH_SCALE[0]);
   const qy = Math.imul(y & mask, COVER_HASH_SCALE[1]);
@@ -26,7 +26,7 @@ export function coverLatticeValue(x: number, y: number): number {
 }
 
 /** Texel (x, y) holds cells (x, y), (x + 1, y), (x, y + 1) and (x + 1, y + 1), row-major. */
-export function coverNoiseLattice(): Float32Array {
+function coverNoiseLattice(): Float32Array {
   const period = COVER_NOISE_PERIOD;
   const out = new Float32Array(period * period * CORNERS);
   for (let y = 0; y < period; y++) {

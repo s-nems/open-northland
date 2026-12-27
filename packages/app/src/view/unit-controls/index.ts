@@ -30,10 +30,10 @@ import { entityAnchor } from '../projections/entity-anchor.js';
 import { memoBySnapshot, rangeRingsOf } from '../projections/index.js';
 import { type ChestContentsNaming, chestContentsLabel } from './action-hint/chest-contents.js';
 import { createActionHint } from './action-hint/controller.js';
-import { createHintLabel, hintLine } from './action-hint/label.js';
+import { createHintLabel, type HintLine, hintLine } from './action-hint/label.js';
 import { natureName, natureTargetOf } from './action-hint/nature-name.js';
 import { pickHint } from './action-hint/pick-hint.js';
-import { type HintContext, planHint } from './action-hint/plan-hint.js';
+import { type HintContext, type PlanHint, planHint } from './action-hint/plan-hint.js';
 import { orderRecipients } from './action-ring/index.js';
 import { createClickHits } from './click-hits.js';
 import {
@@ -66,18 +66,11 @@ import { createPickModeController, pickPressCue } from './pick-mode.js';
 import {
   dockLandingOf,
   type RightClickContext,
-  type RightClickMods,
+  type RightClickHit,
   rightClickHitAt,
   rightClickMods,
 } from './right-click/context.js';
-import {
-  type BoardOrOrdersPlan,
-  type RightClickOrders,
-  resolveBoardOrOrders,
-  resolveRightClick,
-  resolveRightClickOrders,
-} from './right-click/press.js';
-import { resolveVehicleRightClick, type VehiclePlan } from './right-click/vehicles.js';
+import { createRightClickController } from './right-click/controller.js';
 import { createUnitSelection } from './selection.js';
 import { createSelectionCursor } from './selection-cursor.js';
 import { createSelectionVoice } from './selection-voice.js';
@@ -85,7 +78,7 @@ import type { UnitControls, UnitControlsOptions } from './types.js';
 import { createUnitTargets } from './unit-targets.js';
 import { createWorkAreaOverlay } from './work-area.js';
 
-export type { UnitControls, UnitControlsOptions } from './types.js';
+export type { UnitControls } from './types.js';
 
 import { buildingLabelsFromContent } from '@open-northland/content/labels';
 
@@ -93,15 +86,6 @@ import { buildingLabelsFromContent } from '@open-northland/content/labels';
 const DOUBLE_CLICK = 2;
 /** `MouseEvent.button` of the right button. */
 const RIGHT_BUTTON = 2;
-
-/** A right-click press as it landed. A fallback that runs once the sim's answer arrives resolves the
- *  press again at its world point for its selection, however far the camera or the selection moved
- *  meanwhile. */
-interface RightClickPress {
-  readonly world: { readonly x: number; readonly y: number };
-  readonly selected: ReadonlySet<number>;
-  readonly mods: RightClickMods;
-}
 
 /**
  * App-layer select-and-command input: it reads the mouse and keyboard and issues sim commands through
@@ -114,11 +98,12 @@ export async function createUnitControls(opts: UnitControlsOptions): Promise<Uni
   const enqueue = opts.enqueue;
   opts = { ...opts, enqueue: (command) => pendingGroundOrders.submit(command, enqueue) };
   const { canvas } = opts;
+  const readOnly = (): boolean => opts.readOnly?.() === true;
   // The GUI click: a press that takes a selection or commands someone confirms, one that calls an armed
   // pick off fails. Original behavior: the confirming right click and a single selecting click play
   // `click_confirm`, a cancel plays `click_fail`, and a drag select or a click on empty ground plays
   // nothing.
-  const { cue, deferGroundConfirmation } = createOrderFeedback(opts.onUiCue);
+  const { cue, orderCue, deferGroundConfirmation } = createOrderFeedback(opts.onUiCue, readOnly);
   const selectionVoice = createSelectionVoice(opts.voices, cue);
   const isUnit = (id: number): boolean => {
     const entity = entityById(opts.snapshot(), id);
@@ -172,6 +157,12 @@ export async function createUnitControls(opts: UnitControlsOptions): Promise<Uni
   );
   const orderMarkers = createOrderMarkers(() => performance.now());
   const targetFlashes = createTargetFlashes(() => performance.now());
+  const markOrder: typeof orderMarkers.place = (node, kind) => {
+    if (!readOnly()) orderMarkers.place(node, kind);
+  };
+  const flashTarget: typeof targetFlashes.flash = (entity, tone) => {
+    if (!readOnly()) targetFlashes.flash(entity, tone);
+  };
   const lostGoals = createLostGoals(nodeBounds(opts.mapSize).width);
   /** A gatherer's or a fisher's workplace pick also plants its flag, so the panel's one button serves
    *  both ways the trade works. A post that takes a flag keeps it in the Area row instead, so that pick
@@ -215,6 +206,7 @@ export async function createUnitControls(opts: UnitControlsOptions): Promise<Uni
     answered,
     ringCommand,
     cue,
+    orderCue,
     onOrderLimit: refuseOrderLimit,
   });
 
@@ -246,21 +238,6 @@ export async function createUnitControls(opts: UnitControlsOptions): Promise<Uni
   };
   const marquee = createSelectionMarquee({ toWorld, toClient });
 
-  /** While a fallback runs, the order controllers read its press's selection. */
-  let replaying: RightClickPress | null = null;
-  const orderSelection = (): ReadonlySet<number> => replaying?.selected ?? selection.ids();
-  const replayed =
-    (press: RightClickPress, run: () => unknown): (() => void) =>
-    () => {
-      const outer = replaying;
-      replaying = press;
-      try {
-        run();
-      } finally {
-        replaying = outer;
-      }
-    };
-
   /** The half-cell node a click on the world view names, under the terrain lift it was drawn with. */
   const nodeAt = (clientX: number, clientY: number): Tile => {
     const w = toWorld(clientX, clientY);
@@ -272,6 +249,37 @@ export async function createUnitControls(opts: UnitControlsOptions): Promise<Uni
     targets: unitTargets,
     viewer: opts.viewer,
     ...(opts.elevation !== undefined ? { elevation: opts.elevation } : {}),
+  });
+
+  const rightClickContext = (): RightClickContext => ({
+    snapshot: opts.snapshot(),
+    content: opts.content,
+    viewer: opts.viewer,
+    asks: {
+      tradeHouse: opts.askAttachTradeHouse !== undefined,
+      equip: opts.requestEquipPicks !== undefined,
+      mooring: opts.askMooring !== undefined,
+      attach: opts.askAttachToVehicle !== undefined,
+      formation: opts.requestFormationSlots !== undefined,
+      pinShip: opts.askPinTradeShip !== undefined,
+    },
+  });
+
+  const rightClick = createRightClickController({
+    context: rightClickContext,
+    selected: selection.ids,
+    targets: unitTargets,
+    elevation: opts.elevation,
+    clickHits,
+    orders: () => orders,
+    vehicleOrders: () => vehicleOrders,
+    onOrderLimit: refuseOrderLimit,
+    openSettler: (settler, event) => {
+      applySelection([settler], false);
+      chrome.actions().open({ x: event.clientX, y: event.clientY });
+    },
+    cue,
+    orderCue,
   });
 
   const pickMode = createPickModeController({
@@ -298,10 +306,10 @@ export async function createUnitControls(opts: UnitControlsOptions): Promise<Uni
     tradeHouseAttachAnswer: opts.tradeHouseAttachAnswer,
     vehicleAttachAnswer: opts.vehicleAttachAnswer,
     tradeShipPinAnswer: opts.tradeShipPinAnswer,
-    cue,
+    cue: orderCue,
     answered,
     ...(opts.attachPicksVersion !== undefined ? { answersVersion: opts.attachPicksVersion } : {}),
-    flashTarget: targetFlashes.flash,
+    flashTarget,
   });
 
   const selectionCursor = createSelectionCursor({
@@ -363,7 +371,7 @@ export async function createUnitControls(opts: UnitControlsOptions): Promise<Uni
       chrome.actions().close();
       return ringCommand(id, ids);
     },
-    cue,
+    cue: orderCue,
   });
 
   /** Members that died or left the world drop out; an emptied selection ends its pick and ring as a
@@ -397,7 +405,7 @@ export async function createUnitControls(opts: UnitControlsOptions): Promise<Uni
     drivenVehicles: () => vehicleOrders.selectedOwnVehicles(),
     deferGroundConfirmation,
     answered,
-    selected: orderSelection,
+    selected: rightClick.selected,
     targets: unitTargets,
     snapshot: opts.snapshot,
     content: opts.content,
@@ -415,13 +423,13 @@ export async function createUnitControls(opts: UnitControlsOptions): Promise<Uni
         : (movers) => opts.voices?.refuse({ members: movers, fallback: 'fail' }),
     askAttachTradeHouse: opts.askAttachTradeHouse,
     onTradeRefused: refuseTradeHouse,
-    markOrder: orderMarkers.place,
-    flashTarget: targetFlashes.flash,
+    markOrder,
+    flashTarget,
   });
 
   const vehicleOrders = createVehicleOrderController({
     onOrderLimit: refuseOrderLimit,
-    selected: orderSelection,
+    selected: rightClick.selected,
     targets: unitTargets,
     snapshot: opts.snapshot,
     content: opts.content,
@@ -435,16 +443,16 @@ export async function createUnitControls(opts: UnitControlsOptions): Promise<Uni
     mooring: opts.mooring,
     answered,
     pendingGroundOrders,
-    markOrder: orderMarkers.place,
-    flashTarget: targetFlashes.flash,
+    markOrder,
+    flashTarget,
   });
 
   const overviewPress = createOverviewOrders({
     pickMode,
+    rightClick,
     orders: () => orders,
-    vehicleOrders: () => vehicleOrders,
     workFlagBinding: () => opts.bindings.workFlagOrder,
-    cue,
+    cue: orderCue,
   });
 
   const hintContext = (): HintContext => ({
@@ -458,11 +466,6 @@ export async function createUnitControls(opts: UnitControlsOptions): Promise<Uni
         ships.length > 0 && vehicleOrders.previewBerths(ships, tile, RIGHT_CLICK_SNAP_NODES).length > 0,
     },
   });
-
-  const markerSettlerAt = (world: { readonly x: number; readonly y: number }): number | null => {
-    const proxy = clickHits.settlerProxyAt(world.x, world.y);
-    return proxy === null || proxy.covered ? null : proxy.ref;
-  };
 
   // An observer reads what a closed chest holds off the label; the building names load on first use.
   let buildingLabels: ReadonlyMap<number, string> | null = null;
@@ -479,31 +482,34 @@ export async function createUnitControls(opts: UnitControlsOptions): Promise<Uni
   };
   const chestContents = (chest: SnapshotEntity): string | null => chestContentsLabel(chestNaming, chest);
 
-  /** The label names what the armed pick's press, else a right press, would do at the point, resolved
-   *  as that press resolves it. */
-  const hintLineAt = (clientX: number, clientY: number, mods: ModifierState) => {
-    const world = toWorld(clientX, clientY);
-    const selected = selection.ids();
-    const hit = rightClickHitAt(unitTargets, world, opts.elevation);
-    const hint = pickMode.isArmed()
-      ? pickHint(opts.snapshot(), pickMode.aimAt(clientX, clientY, dockLandingOf(mods)))
-      : selected.size === 0
-        ? null
-        : planHint(hintContext(), {
-            hit,
-            doorMarker: clickHits.doorMarkerAt(world.x, world.y),
-            markerSettler: markerSettlerAt(world),
-            selected,
-            settlers: unitTargets.ownedSettlersIn(selected),
-            mods: rightClickMods(mods),
-            workFlag: matchesMouseBinding({ ...mods, button: RIGHT_BUTTON }, opts.bindings.workFlagOrder),
-          });
+  /** What the armed pick's press, else a right press, would do at the point, resolved as that press
+   *  resolves it; null where it does nothing, or in a session that takes no orders. */
+  const hintAt = (
+    clientX: number,
+    clientY: number,
+    hit: RightClickHit,
+    mods: ModifierState,
+  ): PlanHint | null => {
+    if (readOnly()) return null;
+    if (pickMode.isArmed())
+      return pickHint(opts.snapshot(), pickMode.aimAt(clientX, clientY, dockLandingOf(mods), mods.shiftKey));
+    if (selection.ids().size === 0) return null;
+    const workFlag = matchesMouseBinding({ ...mods, button: RIGHT_BUTTON }, opts.bindings.workFlagOrder);
+    return planHint(
+      hintContext(),
+      rightClick.inputAt(toWorld(clientX, clientY), hit, rightClickMods(mods), workFlag),
+    );
+  };
+
+  const hintLineAt = (clientX: number, clientY: number, mods: ModifierState): HintLine | null => {
+    const hit = rightClickHitAt(unitTargets, toWorld(clientX, clientY), opts.elevation);
+    const hint = hintAt(clientX, clientY, hit, mods);
     const target = natureTargetOf(hit, hint);
     const nameContext = {
       snapshot: opts.snapshot(),
       content: opts.content,
       uiString: opts.domHud.uiString,
-      ...(opts.readOnly?.() === true ? { chestContents } : {}),
+      ...(readOnly() ? { chestContents } : {}),
     };
     const name = target === null ? null : natureName(nameContext, target, hit);
     return hintLine(name, hint, (jobType) => jobDisplayName(opts.content, jobType));
@@ -523,6 +529,7 @@ export async function createUnitControls(opts: UnitControlsOptions): Promise<Uni
     ],
     blocked: (x, y) =>
       opts.hintSuppressed?.() === true ||
+      opts.mapPing?.armed() === true || // the next press is the ping's
       marquee.active() ||
       opts.claimPointer?.(x, y) === true ||
       chrome.claimsPointer(x, y) ||
@@ -559,111 +566,21 @@ export async function createUnitControls(opts: UnitControlsOptions): Promise<Uni
     const pick = pickMode.handleMouseDown(e);
     if (pick !== null) {
       const pickCue = pickPressCue(pick);
-      if (pickCue !== null) cue(pickCue);
+      if (pickCue !== null) orderCue(pickCue);
       return;
     }
     const workFlag = matchesMouseBinding(e, opts.bindings.workFlagOrder);
     if (e.button === RIGHT_BUTTON) {
-      rightPress(e, workFlag);
+      rightClick.press(e, toWorld(e.clientX, e.clientY), workFlag);
       return;
     }
     if (workFlag) {
       const hit = rightClickHitAt(unitTargets, toWorld(e.clientX, e.clientY), opts.elevation);
-      if (orders.issueWorkFlagAt(hit.tile, hit.resource?.goodType ?? null)) cue('confirm');
+      if (orders.issueWorkFlagAt(hit.tile, hit.resource?.goodType ?? null)) orderCue('confirm');
       return;
     }
     if (e.button !== 0) return; // middle belongs to the camera controller's pan
     marquee.begin(e.clientX, e.clientY);
-  };
-
-  const rightClickContext = (): RightClickContext => ({
-    snapshot: opts.snapshot(),
-    content: opts.content,
-    viewer: opts.viewer,
-    asks: {
-      tradeHouse: opts.askAttachTradeHouse !== undefined,
-      equip: opts.requestEquipPicks !== undefined,
-      mooring: opts.askMooring !== undefined,
-      attach: opts.askAttachToVehicle !== undefined,
-      formation: opts.requestFormationSlots !== undefined,
-      pinShip: opts.askPinTradeShip !== undefined,
-    },
-  });
-
-  /** What the frame now drawn shows at the press's world point, for its selection: read as the press
-   *  lands, and again as a fallback runs. */
-  const inputAt = (press: RightClickPress) => ({
-    hit: rightClickHitAt(unitTargets, press.world, opts.elevation),
-    selected: press.selected,
-    settlers: unitTargets.ownedSettlersIn(press.selected),
-    mods: press.mods,
-  });
-
-  /** The click executes the plan it resolved, so a hover reading the same plan names what it does. */
-  const rightPress = (e: MouseEvent, workFlag: boolean): void => {
-    const world = toWorld(e.clientX, e.clientY);
-    const press: RightClickPress = { world, selected: new Set(selection.ids()), mods: rightClickMods(e) };
-    const input = inputAt(press);
-    const plan = resolveRightClick(rightClickContext(), {
-      ...input,
-      doorMarker: clickHits.doorMarkerAt(world.x, world.y),
-      markerSettler: markerSettlerAt(world),
-      workFlag,
-    });
-    switch (plan.kind) {
-      case 'workFlag':
-        if (orders.issueWorkFlagAt(plan.tile, plan.goodType, plan.units)) cue('confirm');
-        return;
-      case 'markerSettler':
-        applySelection([plan.settler], false);
-        chrome.actions().open({ x: e.clientX, y: e.clientY });
-        cue('confirm');
-        return;
-      case 'rallyPoint':
-        orders.issueRallyPoint(plan.building, plan.tile);
-        cue('confirm');
-        return;
-      case 'orderLimit':
-        refuseOrderLimit();
-        return;
-      case 'pinShip': {
-        // The pin waits on the sim with no cue yet: the sim's answer or the click it hands on plays one.
-        const refused = replayed(press, () => {
-          const fallback = resolveBoardOrOrders(rightClickContext(), inputAt(press), plan.onBuilding);
-          if (issueBoardOrOrders(fallback, e, press)) cue('confirm');
-        });
-        vehicleOrders.issueShipPin(plan.pin, () => cue('confirm'), refused);
-        return;
-      }
-      case 'attach':
-      case 'orders':
-        if (issueBoardOrOrders(plan, e, press)) cue('confirm');
-    }
-  };
-
-  /** Settlers the vehicle under the cursor refuses take the usual right-click once it answered. */
-  const issueBoardOrOrders = (plan: BoardOrOrdersPlan, e: MouseEvent, press: RightClickPress): boolean => {
-    if (plan.kind === 'orders') return issueOrders(plan, e, press);
-    const usual = (): boolean =>
-      issueOrders(resolveRightClickOrders(rightClickContext(), inputAt(press), plan.onBuilding), e, press);
-    return vehicleOrders.issueAttachPlan(plan.attach, press.mods.queued, replayed(press, usual)) || usual();
-  };
-
-  const vehiclesAt = (press: RightClickPress): VehiclePlan => {
-    const { hit, selected, mods } = inputAt(press);
-    return resolveVehicleRightClick(rightClickContext(), selected, hit, mods);
-  };
-
-  /** Settlers and vehicles selected together both take the click. */
-  const issueOrders = (plan: RightClickOrders, e: MouseEvent, press: RightClickPress): boolean => {
-    const settlersTook = orders.issueSettlerPlan(plan.settlers, e);
-    // A trader riding its cart takes a house onto its route instead of driving the cart there.
-    const vehiclesTook =
-      orders.issueRiderPlan(
-        plan.riders,
-        replayed(press, () => vehicleOrders.issueVehiclePlan(vehiclesAt(press), press.mods.queued)),
-      ) || vehicleOrders.issueVehiclePlan(plan.vehicles, press.mods.queued);
-    return settlersTook || vehiclesTook;
   };
 
   const onMouseMove = (e: MouseEvent): void => {
@@ -807,12 +724,18 @@ export async function createUnitControls(opts: UnitControlsOptions): Promise<Uni
     if (e.key === 'Shift') endShiftChain();
   };
 
+  /** The button or the Shift key let go in another window never reports it here. */
+  const onBlur = (): void => {
+    marquee.cancel();
+    endShiftChain();
+  };
+
   canvas.addEventListener('mousedown', onMouseDown);
   window.addEventListener('mousemove', onMouseMove);
   window.addEventListener('mouseup', onMouseUp);
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
-  window.addEventListener('blur', endShiftChain);
+  window.addEventListener('blur', onBlur);
 
   return {
     panelModelContext: chrome.modelContext,
@@ -861,7 +784,7 @@ export async function createUnitControls(opts: UnitControlsOptions): Promise<Uni
     berthPreview: (tile) => {
       const docking = pickMode.dockShips();
       if (docking.length > 0) return vehicleOrders.previewBerths(docking, tile, DOCK_PICK_SNAP_NODES);
-      if (pickMode.isArmed()) return [];
+      if (pickMode.isArmed() || opts.mapPing?.armed() === true) return [];
       return vehicleOrders.previewBerths(vehicleOrders.rightClickShips(), tile, RIGHT_CLICK_SNAP_NODES);
     },
     settlerProxyAt: (x, y) => {
@@ -906,7 +829,7 @@ export async function createUnitControls(opts: UnitControlsOptions): Promise<Uni
       window.removeEventListener('mouseup', onMouseUp);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
-      window.removeEventListener('blur', endShiftChain);
+      window.removeEventListener('blur', onBlur);
       answered.dispose();
       pendingGroundOrders.dispose();
       orders.dispose();

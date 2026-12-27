@@ -66,6 +66,49 @@ it("offers no demolition on another seat's wall", () => {
   expect(h.remove().hidden).toBe(true);
 });
 
+it('names a foundation, hides gate controls and offers to remove it', () => {
+  const h = setup();
+  const model = panelModelOf(
+    wall({
+      Palisade: { built: 0, gate: { open: false, counterpartGfxIndex: 700 } },
+      Health: { hitpoints: 1, max: 100 },
+      UnderConstruction: { labor: 0 },
+      WallFoundation: {},
+    }),
+  );
+  expect(model).toMatchObject({
+    foundation: true,
+    underConstruction: true,
+    gateOpen: false,
+    gateMode: 'closed',
+  });
+  h.panel.update(model);
+  expect(h.text('.on-palisade-panel__state')).toBe(hud.palisadePanel.foundation);
+  expect(h.text('.on-palisade-panel__hint')).toBe(hud.palisadePanel.foundationHint);
+  expect(h.shown('.on-palisade-panel__hint')).toBe(true);
+  expect(h.shown('.on-palisade-panel__controls')).toBe(false);
+  expect(h.remove().getAttribute('aria-label')).toBe(hud.cancelFoundation);
+  h.remove().click();
+  expect(h.deps.demolish).toHaveBeenCalledWith(5);
+});
+
+it('names a stone piece foundation as stone and offers to remove it', () => {
+  const h = setup();
+  const model = panelModelOf(
+    wall({
+      Palisade: { built: 0, gate: null, piece: true },
+      Health: { hitpoints: 1, max: 400 },
+      UnderConstruction: { labor: 0 },
+      WallFoundation: {},
+    }),
+  );
+  expect(model).toMatchObject({ stone: true, foundation: true, underConstruction: true, gateOpen: null });
+  h.panel.update(model);
+  expect(h.plane.textContent).toContain(hud.stoneWall);
+  expect(h.text('.on-palisade-panel__state')).toBe(hud.palisadePanel.foundation);
+  expect(h.remove().getAttribute('aria-label')).toBe(hud.cancelFoundation);
+});
+
 it('withdraws a road site instead of demolishing it, and hides for any other selection', () => {
   const h = setup();
   h.panel.update({
@@ -78,6 +121,7 @@ it('withdraws a road site instead of demolishing it, and hides for any other sel
     stone: false,
     foreign: false,
     underConstruction: true,
+    foundation: false,
     roadSite: true,
     siteStatus: hud.roadSiteBuilderComing,
   });

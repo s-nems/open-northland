@@ -989,7 +989,7 @@ type BandSlots = Pick<MeleeSlots, 'isOpen' | 'isTaken'>;
  * around `from` outward first, since the winners lie on the first rings holding such a band cell; when
  * those rings would cost more than the band itself, it walks the band instead.
  */
-export function nearestFreeInBand(
+function nearestFreeInBand(
   terrain: TerrainGraph,
   from: NodeId,
   targetCell: NodeId,

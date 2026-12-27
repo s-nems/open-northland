@@ -18,15 +18,15 @@ export const POOL_RETRIGGER_S = 0.08;
 export const WORLD_VOICE_CAP = 48;
 /** An identical key restarts no sooner than this, so a burst of one emitter's events plays once, unless
  *  the shot names its own {@link OneShot.cooldownS}. Approximation: the common anti machine-gun window. */
-export const KEY_COOLDOWN_S = 0.12;
+const KEY_COOLDOWN_S = 0.12;
 /** The length a clip is taken to run before the engine has decoded it. Approximation: the median
  *  one-shot of the decoded bank runs 0.8-1.1 s. */
-export const DEFAULT_CLIP_LENGTH_S = 1;
+const DEFAULT_CLIP_LENGTH_S = 1;
 /** Wavs of a pool left free to pick from: the rest are the last ones played and wait their turn.
  *  Remembering all but one would freeze the order into a fixed loop after one round. */
 export const NO_REPEAT_FREE_CHOICES = 2;
 /** The key-cooldown and sounding maps sweep expired entries once they grow this large. */
-export const LEDGER_PRUNE_SIZE = 512;
+const LEDGER_PRUNE_SIZE = 512;
 /** A world one-shot's playback rate varies by up to this fraction either way, which shifts its pitch
  *  and length together, so a pool of two wavs does not repeat the same two sounds. Approximation: the
  *  common 3-5 % per-play variation; the original plays every wav at its own rate. */

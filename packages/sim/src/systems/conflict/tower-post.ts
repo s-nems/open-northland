@@ -138,7 +138,7 @@ export function postedBowReach(content: ContentSet, maxRange: number): number {
 }
 
 /** The farthest any bow a person carries reaches in `content`, the house bow a building fires aside. */
-export function farthestHandBowReach(content: ContentSet): number {
+function farthestHandBowReach(content: ContentSet): number {
   let farthest = farthestHandBows.get(content);
   if (farthest === undefined) {
     farthest = 0;

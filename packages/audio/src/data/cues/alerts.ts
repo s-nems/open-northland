@@ -46,7 +46,7 @@ export const ATTACK_ALERT_INTERVAL_S = 30;
 /** How far, in world px at 1:1, a hit must lie from every place alerted or watched within the interval
  *  to count as a new front that alerts at once: about one screen (a 1280 px wide view). Approximation
  *  of the same editor's minimum-range rule. */
-export const ATTACK_ALERT_NEW_FRONT_PX = 1280;
+const ATTACK_ALERT_NEW_FRONT_PX = 1280;
 /** Least seconds between two alerts of any front, so fronts opening together sound one call and the
  *  rest wait for the next frame past it. Approximation. */
 export const ATTACK_ALERT_MIN_GAP_S = 5;
@@ -122,7 +122,7 @@ export class AttackAlerts {
 }
 
 /** The alert lane entry of `alert`. */
-export function alertLane(alert: AlertKind): Lane {
+function alertLane(alert: AlertKind): Lane {
   return { kind: 'alert', alert };
 }
 

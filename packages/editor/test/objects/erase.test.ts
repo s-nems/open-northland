@@ -4,10 +4,10 @@ import { createHistory } from '../../src/history/index.js';
 import { type MapModel, NO_OBJECT } from '../../src/model/index.js';
 import {
   brushNodes,
-  type ErasedObjects,
   eraseObjects,
   eraserMarks,
   type LandscapeKind,
+  type ObjectSet,
   RESIDUAL_SECTION,
   replaceObjects,
 } from '../../src/objects/index.js';
@@ -85,12 +85,39 @@ describe('the eraser', () => {
     expect(history.nextUndo).toBeNull();
   });
 
+  it('takes off the shoal it marked, also when the list of shoals changed meanwhile', () => {
+    const model = opened();
+    const history = createHistory();
+    const { terrain } = model.main;
+    const marked = terrain.fish[0];
+    if (marked === undefined) throw new Error('the fixture holds a shoal');
+    const change = (edited: (edit: ReturnType<MapModel['editTerrain']>) => void) => {
+      const edit = model.editTerrain(null);
+      edited(edit);
+      edit.finish(STEP);
+    };
+    change((edit) => {
+      edit.removeFish(0);
+      edit.addFish({ hx: 1, hy: 1, count: 2 });
+      edit.addFish(marked);
+    });
+    const marks = eraserMarks(model.main, KINDS, 'fish', NO_BUILDING);
+    marks.mark([node(marked.hx, marked.hy)]);
+    // As an undo under the stroke or its question takes one back.
+    change((edit) => {
+      edit.removeFish(0);
+      edit.addFish({ hx: 3, hy: 1, count: 2 });
+    });
+    eraseObjects(model, history, null, marks.marked, STEP);
+    expect(terrain.fish).toEqual([{ hx: 3, hy: 1, count: 2 }]);
+  });
+
   it('replaces: places and takes off what stands in the way as one undo step, and nothing where it places nothing', () => {
     const model = opened();
     const history = createHistory();
     const { terrain } = model.main;
     const units = model.main.script.units;
-    const erased: ErasedObjects = {
+    const erased: ObjectSet = {
       nodes: new Set([node(11, 10)]),
       shoals: new Set(),
       units: new Set(['u10']),

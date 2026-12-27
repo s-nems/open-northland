@@ -206,7 +206,7 @@ export class GroundWaveLift {
       positions[at + 6] = x0;
       positions[at + 7] = y1;
     }
-    buffer.update();
+    buffer.update(quads * FLOATS_PER_QUAD * Float32Array.BYTES_PER_ELEMENT);
     this.quads = quads;
   }
 

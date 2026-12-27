@@ -14,7 +14,7 @@ const SPARSE_TO = 2;
 const MEDIUM_AT = 3;
 
 /** The keys of the brush's own controls, which find each again. */
-export const SCATTER_KEYS = {
+const SCATTER_KEYS = {
   density: 'objects.density',
   onlyWhere: 'objects.onlyWhere',
   mixedAges: 'objects.mixedAges',

@@ -113,7 +113,7 @@ const NO_BEHAVIOUR = 0;
 const RULE = { opening: 0, reinforcements: 1, gift: 2, council: 3, goal: 4 } as const;
 /** The question the gift opens, and the weapon each of its answers arms the elders' man with. */
 export const GIFT_QUESTION = 0;
-export const GIFT_WEAPONS = [GOOD_SWORD_SHORT, GOOD_BOW_SHORT, GOOD_SPEAR_WOODEN] as const;
+const GIFT_WEAPONS = [GOOD_SWORD_SHORT, GOOD_BOW_SHORT, GOOD_SPEAR_WOODEN] as const;
 /** The mission object id the elders' man carries. */
 const GIFT_ID = 8;
 /** The calls the scene's one goal asks for, listed on the goal slip. */

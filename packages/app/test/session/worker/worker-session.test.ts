@@ -31,7 +31,7 @@ import {
   sessionOverPort,
   type WorkerSessionOpening,
 } from '@open-northland/world/session/worker/worker-session';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { canonicalEntities } from '../../../../world/test/support/session-worker/canonical-entities.js';
 import { IDLE_WORK_NAMES, idleWorkScene, idleWorkWorker } from '../../../src/scenes/economy/idle-work.js';
 import { createSceneSim, SCENES } from '../../../src/scenes/index.js';
@@ -73,12 +73,12 @@ const SUBMISSIONS = 6;
 const RUN_WITH_ORDER_TICKS = 60;
 const SAVED_AT_MS = 1_700_000_000_000;
 const MISSING_WORKER = '/nonexistent/session-worker.mjs';
-/** Long enough at the fast speed for the worker to step well past the batches in flight. */
-const UNDRAWN_MS = 400;
+/** Ticks the worker steps while nothing is drawn: several past the batch in flight, and within the lead it
+ *  holds at. */
+const UNDRAWN_TICKS = 5;
 /** Frames between two submissions, so they land at scattered worker ticks. */
 const SUBMIT_EVERY_FRAMES = 7;
 const AFTER_RESTORE_TICKS = 20;
-const WORKER_BUNDLE_TIMEOUT_MS = 60_000;
 /** A run the replacing boot lands in the middle of. */
 const LONG_RUN_TICKS = 100_000;
 /** How long the replaced session is watched for posts. */
@@ -107,7 +107,7 @@ describe('session worker host', () => {
   let bundle: Awaited<ReturnType<typeof bundleTestWorker>>;
   beforeAll(async () => {
     bundle = await bundleTestWorker();
-  }, WORKER_BUNDLE_TIMEOUT_MS);
+  });
   afterAll(() => bundle.dispose());
 
   for (const id of PARITY_SCENES) {
@@ -243,7 +243,11 @@ describe('session worker host', () => {
       // One frame starts the clock, then nothing is drawn for a while: the worker stops at its lead,
       // and the ticks stepped behind the batch in flight ride one spanning batch.
       session.driver.advance(0);
-      await new Promise((resolve) => setTimeout(resolve, UNDRAWN_MS));
+      await vi.waitFor(async () =>
+        expect((await session.host.hashState()).tick).toBeGreaterThanOrEqual(
+          session.host.tick + UNDRAWN_TICKS,
+        ),
+      );
       const target = session.host.tick + LOOP_TICKS;
       let before = 0;
       await pumpUntil(

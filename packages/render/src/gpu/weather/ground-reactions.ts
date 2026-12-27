@@ -1,3 +1,4 @@
+import { HALF_CELLS_PER_CELL } from '@open-northland/data';
 import { BufferImageSource, Geometry, Mesh, Shader, Texture, UniformGroup } from 'pixi.js';
 import { TILE_HALF_H, TILE_HALF_W } from '../../data/projection/index.js';
 import {
@@ -16,7 +17,7 @@ import {
   WISP_SLOTS,
 } from './ground-budget.js';
 import { GROUND_MASK_FULL_LIFT, type GroundMask } from './ground-mask.js';
-import { MAP_EDGE_GLSL, NODES_PER_CELL } from './weather-reach.js';
+import { MAP_EDGE_GLSL } from './weather-reach.js';
 
 /**
  * The ground reactions as static instanced quads, one mesh per slot group, whose vertex shader places,
@@ -361,8 +362,8 @@ export class GroundReactions {
     const u = this.uniforms.uniforms;
     u.uGroundTexel[0] = 1 / mask.texWidth;
     u.uGroundTexel[1] = 1 / Math.max(1, mask.height);
-    u.uMapNodes[0] = mask.width * NODES_PER_CELL;
-    u.uMapNodes[1] = mask.height * NODES_PER_CELL;
+    u.uMapNodes[0] = mask.width * HALF_CELLS_PER_CELL;
+    u.uMapNodes[1] = mask.height * HALF_CELLS_PER_CELL;
     this.uniforms.update();
   }
 

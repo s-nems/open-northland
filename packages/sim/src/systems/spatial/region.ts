@@ -149,7 +149,7 @@ export interface RegionExtraOps<Extra> {
 }
 
 /** The no-derived-extra ops for indexes that only need membership. */
-export const NO_REGION_EXTRA: RegionExtraOps<undefined> = {
+const NO_REGION_EXTRA: RegionExtraOps<undefined> = {
   empty: () => undefined,
   capture: () => 0,
   insert: () => {},
@@ -170,18 +170,11 @@ export interface RegionIndex<Extra> {
   /** Every indexed entity whose anchor node lies within the axis-aligned box `reach` nodes around
    *  `(hx, hy)`, ascending-id. A candidate superset, valid only when `reach` covers the caller's radius
    *  plus the largest anchor-to-interaction-cell offset. `keep` drops a member by its capture before the
-   *  sort, so it must reject only members the caller's own filter would reject too. `skipReach` leaves
-   *  out the inner box a caller already searched, so an expanding search reads each member once. */
-  near(
-    world: World,
-    hx: number,
-    hy: number,
-    reach: number,
-    keep?: (capture: number) => boolean,
-    skipReach?: number,
-  ): Entity[];
+   *  sort, so it must reject only members the caller's own filter would reject too. */
+  near(world: World, hx: number, hy: number, reach: number, keep?: (capture: number) => boolean): Entity[];
   /** The members {@link near} lists, handed to `visit` with their anchor node in no particular order,
-   *  for a caller that ranks them itself. */
+   *  for a caller that ranks them itself. `skipReach` leaves out the inner box a caller already searched,
+   *  so an expanding search reads each member once. */
   visitNear(
     world: World,
     hx: number,
@@ -488,15 +481,15 @@ function foldNearest(
  * Build a memoized region index over the entities carrying `component` and a Position, maintained
  * incrementally against that component's store generation.
  */
-export function createRegionIndex<Extra>(
+export function createRegionIndex(
   component: Component<unknown>,
   labels: RegionIndexLabels,
-  extraOps: RegionExtraOps<Extra>,
-): RegionIndex<Extra> {
-  return buildRegionIndex(component, labels, extraOps, null);
+): RegionIndex<undefined> {
+  return buildRegionIndex(component, labels, NO_REGION_EXTRA, null);
 }
 
-/** {@link createRegionIndex} with members also bucketed by `partitionOf`, read at insert. */
+/** {@link createRegionIndex} with members also bucketed by `partitionOf`, read at insert, and a derived
+ *  extra maintained beside them. */
 export function createPartitionedRegionIndex<Extra>(
   component: Component<unknown>,
   labels: RegionIndexLabels,
@@ -623,9 +616,9 @@ function buildRegionIndex<Extra>(
       return state.shared;
     },
     extra: (world) => memo.read(world).extra,
-    near: (world, hx, hy, reach, keep, skipReach) => {
+    near: (world, hx, hy, reach, keep) => {
       const out: Entity[] = [];
-      visitBox(memo.read(world).byRegion, hx, hy, reach, (e) => out.push(e), keep, skipReach);
+      visitBox(memo.read(world).byRegion, hx, hy, reach, (e) => out.push(e), keep, undefined);
       // Each region list is ascending, but concatenating across regions is not, and a nearest-scan's
       // first-wins tie-break depends on the canonical ascending-id order.
       out.sort((a, b) => a - b);
