@@ -11,7 +11,6 @@ import {
   parseSyncAnswer,
   type RoomSummary,
 } from '@open-northland/net-protocol';
-import type { RankedSettings } from '../../relay/ranked/host.js';
 import type { Relay } from '../../relay/relay.js';
 import { type RelayLog, wholeSeconds } from '../../relay/relay-log.js';
 import type { RankedApi } from './api-client.js';
@@ -68,7 +67,7 @@ export class Sync {
   /** The run of the server that answered last. */
   private run: string | null = null;
   private cursor: string | null = null;
-  private current: RankedSettings | null = null;
+  private current: OfficialSettings | null = null;
   /** The season named last; null before the first. */
   private season: number | null = null;
   /** The settings as they came last, to tell a change. */
@@ -95,7 +94,7 @@ export class Sync {
   }
 
   /** The settings of the day; the same object until something in them changes. */
-  get settings(): RankedSettings | null {
+  get settings(): OfficialSettings | null {
     return this.current;
   }
 

@@ -3,6 +3,8 @@ import {
   type AccountId,
   type ChatLine,
   compatibilityIssues,
+  type OfficialMap,
+  type OfficialSettings,
   type OfficialStakesAnswer,
   RANKED_AWAY_ALLOWANCE_MS,
   RANKED_PAUSES,
@@ -24,7 +26,7 @@ import type { GameTable } from '../game/referee.js';
 import type { Member, Refusal } from '../member.js';
 import type { RelayLog } from '../relay-log.js';
 import type { SharedSession } from '../room/view.js';
-import type { RankedHost, RankedMap, RankedMatchPlayer, RankedSettings } from './host.js';
+import type { RankedHost, RankedMatchPlayer } from './host.js';
 import { RankedReferee } from './judge/ranked-referee.js';
 import type { DecidedMatch } from './results.js';
 import { drawMatch, drawn, matchSeats, type RankedSetup, sameSetup, setupFits } from './setup.js';
@@ -82,10 +84,10 @@ export class RankedLobby {
   /** In the order they came. */
   private readonly players = new Map<Member, Player>();
   /** The settings the room follows while it is open and keeps from then on. */
-  private terms: RankedSettings;
+  private terms: OfficialSettings;
   private choice: RankedMapChoice = { kind: 'veto' };
   /** The room's map, once picked or drawn. */
-  private map: RankedMap | null = null;
+  private map: OfficialMap | null = null;
   private speed: number;
   /** As `RankedRoomView.rulesRevision`. */
   private rulesRevision = 0;
@@ -100,7 +102,7 @@ export class RankedLobby {
 
   constructor(
     private readonly name: string,
-    terms: RankedSettings,
+    terms: OfficialSettings,
     private readonly host: RankedHost,
     private readonly room: RankedRoom,
   ) {
@@ -399,7 +401,7 @@ export class RankedLobby {
     else this.room.changed();
   }
 
-  private drawMap(): RankedMap {
+  private drawMap(): OfficialMap {
     const struck = new Set([...this.players.values()].flatMap((player) => player.struck));
     const map = drawn(
       this.terms.pool.filter(({ mapId }) => !struck.has(mapId)),
@@ -433,7 +435,7 @@ export class RankedLobby {
     else this.fallBack({ code: 'setupDiffers' });
   }
 
-  private start(map: RankedMap, setup: RankedSetup): void {
+  private start(map: OfficialMap, setup: RankedSetup): void {
     const players = [...this.players.values()];
     const draw = drawMatch(
       map,
@@ -465,13 +467,13 @@ export class RankedLobby {
     }
   }
 
-  private play(map: RankedMap | null): void {
+  private play(map: OfficialMap | null): void {
     this.map = map;
     this.unready();
     this.room.play(this.settingsOn(map));
   }
 
-  private settingsOn(map: RankedMap | null): RoomSettings {
+  private settingsOn(map: OfficialMap | null): RoomSettings {
     return rankedRoomSettings(this.name, this.speed, map);
   }
 

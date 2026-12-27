@@ -1,11 +1,12 @@
 import type {
   AccountId,
   ClientMessage,
+  OfficialSettings,
   RankedStanding,
   RelayReason,
   RoomSettings,
 } from '@open-northland/net-protocol';
-import type { RankedHost, RankedSettings } from './host.js';
+import type { RankedHost } from './host.js';
 import type { RankedLobby } from './lobby.js';
 import { openTerms, rankedRoomSettings } from './terms.js';
 
@@ -15,7 +16,7 @@ type Join = Extract<ClientMessage, { kind: 'joinRoom' }>;
 /** What makes a new room a ranked one. */
 export interface RankedOpening {
   readonly host: RankedHost;
-  readonly terms: RankedSettings;
+  readonly terms: OfficialSettings;
   /** The room's settings until its creator changes them or its map is drawn. */
   readonly settings: RoomSettings;
   readonly standing: RankedStanding;

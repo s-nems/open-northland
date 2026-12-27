@@ -1,38 +1,15 @@
-import type { GameSession, PeaceMinutes } from '@open-northland/lockstep';
+import type { GameSession } from '@open-northland/lockstep';
 import type {
   AccountId,
   LobbyCompatibility,
-  RankedChange,
-  RankedReason,
+  OfficialChange,
+  OfficialOutcome,
+  OfficialSettings,
   RankedResultState,
   RankedStanding,
   RelayReason,
   TicketAccount,
 } from '@open-northland/net-protocol';
-
-/** One map of the ranked pool. */
-export interface RankedMap {
-  readonly mapId: string;
-  /** The seats that may meet on it, a pair for each way two players start opposite each other; at least
-   *  one. */
-  readonly pairs: readonly (readonly [number, number])[];
-  readonly peace: PeaceMinutes | null;
-}
-
-/** What the ranked games are played under now. */
-export interface RankedSettings {
-  /** False takes no new match, and neither does the time past `closesAt`, in Unix epoch ms. */
-  readonly accepting: boolean;
-  readonly closesAt: number | null;
-  /** Never empty. */
-  readonly pool: readonly RankedMap[];
-  /** The nations a player may choose from. */
-  readonly nations: readonly number[];
-  /** The maps each player may strike; a room allows fewer in a pool too small for two such lists. */
-  readonly vetoes: number;
-  /** The speeds a room's creator may choose from; a new room starts on the first. */
-  readonly speeds: readonly [number, ...number[]];
-}
 
 export interface RankedMatchPlayer {
   readonly account: AccountId;
@@ -53,23 +30,14 @@ export interface RankedMatch {
   readonly compatibility: LobbyCompatibility;
 }
 
-export interface RankedOutcome {
-  /** Null for a match without a result. */
-  readonly winner: AccountId | null;
-  readonly reason: RankedReason;
-  /** The last tick it ran, 0 when its clock never did. */
-  readonly tick: number;
-  /** Whether the points wait until the match has been run again from its recording. */
-  readonly review: boolean;
-  /** Whether the recording holds the whole match. */
-  readonly recorded: boolean;
-}
+/** The name by which a test of `packages/api` still imports it. */
+export type RankedOutcome = OfficialOutcome;
 
 /** What the accounts server made of a match. */
 export interface RankedSettlement {
   readonly state: RankedResultState;
   /** Empty unless the match is rated. */
-  readonly changes: readonly Omit<RankedChange, 'nick'>[];
+  readonly changes: readonly OfficialChange[];
 }
 
 /** Why a ticket proves no account. */
@@ -86,9 +54,9 @@ export type TicketRefusal = Extract<
 export interface RankedHost {
   /** The short name the accounts server knows this relay by, which a ticket has to be made for. */
   readonly relay: string;
-  /** Null while ranked play is closed or the accounts server was never reached. The same object until
-   *  something in it changes. */
-  readonly settings: () => RankedSettings | null;
+  /** What ranked games are played under now, `closesAt` on the relay's clock. Null while ranked play is closed or
+   *  the accounts server was never reached. The same object until something in it changes. */
+  readonly settings: () => OfficialSettings | null;
   /** Whether the accounts server answers. While it does not, no match begins and those running go on. */
   readonly reachable: () => boolean;
   /** Whether players need an account to come here. False while the accounts server has none, and null before it
@@ -109,5 +77,5 @@ export interface RankedHost {
    *  right after `started`. */
   readonly record: (matchId: string, line: string) => void;
   /** Once for every match started, whatever ended it. */
-  readonly ended: (match: RankedMatch, outcome: RankedOutcome) => void;
+  readonly ended: (match: RankedMatch, outcome: OfficialOutcome) => void;
 }

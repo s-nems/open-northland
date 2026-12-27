@@ -6,7 +6,7 @@ import {
   type OfficialResultAnswer,
   parseResultAnswer,
 } from '@open-northland/net-protocol';
-import type { RankedMatch, RankedOutcome, RankedSettlement } from '../../relay/ranked/host.js';
+import type { RankedMatch, RankedSettlement } from '../../relay/ranked/host.js';
 import { faultFields, type RelayLog } from '../../relay/relay-log.js';
 import type { ApiAnswer, RankedApi, Remedy } from './api-client.js';
 import type { Delivery, KeptMatch, MatchFiles, MatchPapers } from './match-files.js';
@@ -129,7 +129,7 @@ export class MatchQueue {
     writing.write(line);
   }
 
-  ended({ matchId }: RankedMatch, outcome: RankedOutcome): void {
+  ended({ matchId }: RankedMatch, outcome: OfficialOutcome): void {
     const entry = this.entries.get(matchId);
     if (entry === undefined) throw new Error('the match never started');
     const endedAt = this.wallClock();

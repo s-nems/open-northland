@@ -1,12 +1,13 @@
 import { isDeepStrictEqual } from 'node:util';
 import {
   MAX_SEED,
+  type OfficialMap,
   type RankedSeat,
   type RoomSeatSetup,
   type RoomSettings,
   sameLobbySettings,
 } from '@open-northland/net-protocol';
-import type { RankedHost, RankedMap } from './host.js';
+import type { RankedHost } from './host.js';
 
 /** The colours of the first and the second seat of a pair, blue and green. Red, the usual second colour,
  *  is also worn by maps' own scripted camps, which would pass for the second player's. */
@@ -24,7 +25,7 @@ function withoutOptions({ options: _options, ...settings }: RoomSettings): RoomS
 }
 
 /** Whether `setup` plays `map` by the room's own `settings` and has every seat a match on it needs. */
-export function setupFits(setup: RankedSetup, settings: RoomSettings, map: RankedMap): boolean {
+export function setupFits(setup: RankedSetup, settings: RoomSettings, map: OfficialMap): boolean {
   if (setup.settings.initialSave !== undefined) return false;
   if (!isDeepStrictEqual(setup.settings.world, settings.world)) return false;
   if (!sameLobbySettings(withoutOptions(setup.settings), withoutOptions(settings))) return false;
@@ -51,7 +52,7 @@ export interface RankedDraw {
 
 /** Which pair meets, which player takes which side, one nation of each player's choice, and the seed. */
 export function drawMatch(
-  map: RankedMap,
+  map: OfficialMap,
   choices: readonly (readonly number[])[],
   random: RankedHost['random'],
 ): RankedDraw {

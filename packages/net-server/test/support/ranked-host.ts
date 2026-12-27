@@ -1,11 +1,10 @@
-import type { AccountId, RankedStanding } from '@open-northland/net-protocol';
 import type {
-  RankedHost,
-  RankedMatch,
-  RankedOutcome,
-  RankedSettings,
-  TicketRefusal,
-} from '../../src/relay/ranked/host.js';
+  AccountId,
+  OfficialOutcome,
+  OfficialSettings,
+  RankedStanding,
+} from '@open-northland/net-protocol';
+import type { RankedHost, RankedMatch, TicketRefusal } from '../../src/relay/ranked/host.js';
 
 export const VIKING = 1;
 export const FRANK = 2;
@@ -14,7 +13,7 @@ export const SARACEN = 4;
 export const EGYPT = 7;
 
 /** Three maps with one strike each; `brody` has two pairs, the others one. */
-export const RANKED_SETTINGS: RankedSettings = {
+export const RANKED_SETTINGS: OfficialSettings = {
   accepting: true,
   closesAt: null,
   pool: [
@@ -43,10 +42,10 @@ export function standing(name: string, change: Partial<RankedStanding> = {}): Ra
  *  and are good once. */
 export class FakeRankedHost implements RankedHost {
   readonly relay = 'eu';
-  current: RankedSettings | null = RANKED_SETTINGS;
+  current: OfficialSettings | null = RANKED_SETTINGS;
   readonly stakesAsked: (readonly AccountId[])[] = [];
   readonly matches: RankedMatch[] = [];
-  readonly outcomes: (readonly [matchId: string, outcome: RankedOutcome])[] = [];
+  readonly outcomes: (readonly [matchId: string, outcome: OfficialOutcome])[] = [];
   readonly lines: (readonly [matchId: string, line: string])[] = [];
   /** What the draws after this give, in order; 0 once they run out. */
   draws: number[] = [];
@@ -67,7 +66,7 @@ export class FakeRankedHost implements RankedHost {
     return ticket;
   }
 
-  readonly settings = (): RankedSettings | null => this.current;
+  readonly settings = (): OfficialSettings | null => this.current;
 
   /** False while the accounts server does not answer. */
   answering = true;
@@ -105,7 +104,7 @@ export class FakeRankedHost implements RankedHost {
     this.lines.push([matchId, line]);
   };
 
-  readonly ended = ({ matchId }: RankedMatch, outcome: RankedOutcome): void => {
+  readonly ended = ({ matchId }: RankedMatch, outcome: OfficialOutcome): void => {
     this.outcomes.push([matchId, outcome]);
   };
 }

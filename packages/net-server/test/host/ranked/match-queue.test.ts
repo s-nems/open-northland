@@ -15,6 +15,7 @@ import {
   OFFICIAL_MATCH_KEPT_MS,
   type OfficialMatchResult,
   type OfficialMatchStart,
+  type OfficialOutcome,
   parseMatchResult,
   parseMatchStart,
 } from '@open-northland/net-protocol';
@@ -28,7 +29,7 @@ import {
   RETRY_FIRST_MS,
   RETRY_LONGEST_MS,
 } from '../../../src/host/ranked/match-queue.js';
-import type { RankedMatch, RankedOutcome, RankedSettlement } from '../../../src/relay/ranked/host.js';
+import type { RankedMatch, RankedSettlement } from '../../../src/relay/ranked/host.js';
 import { SARACEN, VIKING } from '../../support/ranked-host.js';
 
 const START = Date.UTC(2026, 9, 25, 12);
@@ -40,7 +41,7 @@ const RATED: RankedSettlement = {
     { account: 'bjorn', before: 1500, after: 1410, bonus: 0, place: 2, placeBefore: null },
   ],
 };
-const WON: RankedOutcome = {
+const WON: OfficialOutcome = {
   winner: 'ania',
   reason: 'map',
   tick: 9000,

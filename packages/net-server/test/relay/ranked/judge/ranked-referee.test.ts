@@ -1,6 +1,7 @@
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import {
   MAX_REPORTED_TICK_MS,
+  type OfficialOutcome,
   type PlayerWireEnvelope,
   RANKED_AWAY_ALLOWANCE_MS,
   RANKED_COUNTDOWN_MS,
@@ -10,7 +11,7 @@ import {
 import { describe, expect, it, vi } from 'vitest';
 import { Game } from '../../../../src/relay/game/game.js';
 import { createMember, type Member } from '../../../../src/relay/member.js';
-import type { RankedMatch, RankedOutcome } from '../../../../src/relay/ranked/host.js';
+import type { RankedMatch } from '../../../../src/relay/ranked/host.js';
 import { Judge } from '../../../../src/relay/ranked/judge/judge.js';
 import { RankedReferee } from '../../../../src/relay/ranked/judge/ranked-referee.js';
 import { SNAPSHOT_REFRESH_MS, SNAPSHOT_RETRY_MS } from '../../../../src/relay/snapshots/resync.js';
@@ -54,7 +55,7 @@ class RankedTable {
   readonly a = this.member(TOKEN_A, 'Ania', ANIA);
   readonly b = this.member(TOKEN_B, 'Bartek', BARTEK);
   readonly sent: ServerMessage[] = [];
-  readonly outcomes: RankedOutcome[] = [];
+  readonly outcomes: OfficialOutcome[] = [];
   readonly events: string[] = [];
   readonly game: Game;
   readonly referee: RankedReferee;
@@ -96,7 +97,7 @@ class RankedTable {
             if (this.fault === 'record') throw new Error('disk full');
             this.lines.push(JSON.parse(line));
           },
-          ended: (_match: RankedMatch, outcome: RankedOutcome) => {
+          ended: (_match: RankedMatch, outcome: OfficialOutcome) => {
             this.outcomes.push(outcome);
             if (this.fault === 'ended') throw new Error('queue full');
           },

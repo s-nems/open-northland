@@ -1,6 +1,7 @@
 import {
   type ChatLine,
   type ClientMessage,
+  type OfficialOutcome,
   RANKED_CRAWL_BELOW_SPEED,
   type RelayReason,
   type ServerMessage,
@@ -21,7 +22,7 @@ import { sameWait, type Waited } from '../../game/waiting.js';
 import { broadcast, type Member, type Refusal } from '../../member.js';
 import { faultFields } from '../../relay-log.js';
 import type { CachedSnapshot } from '../../snapshots/catch-up.js';
-import type { RankedHost, RankedMatch, RankedMatchPlayer, RankedOutcome } from '../host.js';
+import type { RankedHost, RankedMatch, RankedMatchPlayer } from '../host.js';
 import type { DecidedMatch } from '../results.js';
 import { Judge } from './judge.js';
 import { MatchRecording } from './match-recording.js';
@@ -358,7 +359,7 @@ export class RankedReferee implements Referee {
     const hash = result?.hash ?? null;
     const named = { winner: this.playerIn(winner)?.account ?? null, reason, review };
     this.recording.lines.finish({ at: this.wallClock(), tick, hash, outcome: named });
-    const outcome: RankedOutcome = { ...named, tick, recorded: this.recording.whole };
+    const outcome: OfficialOutcome = { ...named, tick, recorded: this.recording.whole };
     this.table.log('ranked match decided', { match: this.matchId, ...outcome, hash });
     this.tellHost(() => this.host.ended(this.match, outcome));
   }

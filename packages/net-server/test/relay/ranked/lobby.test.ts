@@ -1,6 +1,11 @@
-import { MAX_SEED, RANKED_PAUSES, TICK_MS, UNDRAWN_MAP_ID } from '@open-northland/net-protocol';
+import {
+  MAX_SEED,
+  type OfficialMap,
+  RANKED_PAUSES,
+  TICK_MS,
+  UNDRAWN_MAP_ID,
+} from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
-import type { RankedMap } from '../../../src/relay/ranked/host.js';
 import { RANKED_SETUP_MS } from '../../../src/relay/ranked/lobby.js';
 import { LOADING_STALL_MS } from '../../../src/relay/room/room.js';
 import { SEATS, SETTINGS, STAGE_EPOCH_MS, TOKEN_A, TOKEN_C } from '../../support/message-stage.js';
@@ -25,7 +30,7 @@ import {
 const [FIRST_COLOR, SECOND_COLOR] = [0, 4];
 const POOL = ['zatoka', 'wyspa', 'brody'];
 const NO_NATION = 9;
-const poolMap = (mapId: string): RankedMap => ({ mapId, pairs: [[0, 1]], peace: 60 });
+const poolMap = (mapId: string): OfficialMap => ({ mapId, pairs: [[0, 1]], peace: 60 });
 const NEWCOMER = { rating: 1500, games: 0, won: 0, lost: 0 };
 const ready = (peer: Parameters<typeof rankedView>[0]) => rankedView(peer).players.map((each) => each.ready);
 
