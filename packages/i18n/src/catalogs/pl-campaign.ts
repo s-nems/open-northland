@@ -22,7 +22,7 @@ export const plCampaign = {
   continueWithoutSaving: 'Graj dalej bez zapisu',
   storageUnreadable:
     'Nie udało się odczytać postępu kampanii w tej przeglądarce. Dostępna jest pierwsza misja.',
-  mapMissing: 'Nie masz mapy tej misji na tym urządzeniu.',
+  mapMissing: 'Tej misji nie można uruchomić: brakuje jej mapy albo mapa jest wersją roboczą.',
   watchIntro: 'Obejrzyj wstęp',
   watchFinale: 'Obejrzyj finał',
 } as const;

@@ -94,6 +94,9 @@
   gap: 8px;
   align-items: center;
 }
+.on-hud :is(.editor-campaigns__head, .editor-campaigns__row > *)[hidden] {
+  display: none;
+}
 .on-hud .editor-campaigns__caption {
   flex-basis: 100%;
 }

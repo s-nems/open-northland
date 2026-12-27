@@ -23,7 +23,7 @@ export const deCampaign = {
   continueWithoutSaving: 'Ohne Speichern fortfahren',
   storageUnreadable:
     'Kampagnenfortschritt konnte in diesem Browser nicht gelesen werden. Die erste Mission ist verfügbar.',
-  mapMissing: 'Die Karte dieser Mission ist nicht auf diesem Gerät.',
+  mapMissing: 'Diese Mission kann nicht starten: Ihre Karte fehlt oder ist noch ein Entwurf.',
   watchIntro: 'Intro ansehen',
   watchFinale: 'Schlussfilm ansehen',
 } as const;
