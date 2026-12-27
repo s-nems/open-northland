@@ -70,7 +70,7 @@ export async function renderMainMenu(canvas: HTMLCanvasElement, params: URLSearc
   root.append(content);
   document.body.append(root);
   const applyUiFactor = (settings: MenuSettings): void => {
-    root.style.setProperty('--ui-factor', String(settings.uiScaleFactor));
+    root.style.setProperty('--ui-factor', String(settings.menuScaleFactor));
   };
   applyUiFactor(menuSettings());
   onSettingsChange(applyUiFactor, scope.signal);

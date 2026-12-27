@@ -73,3 +73,51 @@ describe('„Przywróć domyślne” on a page shown outside the game', () => {
     expect(written[0]).toEqual({ keyboardScrollSpeed: defaultSettings().keyboardScrollSpeed });
   });
 });
+
+describe('the menu’s scale', () => {
+  const pageIn = (inGame: boolean) => {
+    const written: Partial<MenuSettings>[] = [];
+    const current: MenuSettings = { ...defaultSettings(), menuScaleFactor: 1.5, uiScaleFactor: 0.8 };
+    const page = createSettingsPage({
+      settings: {
+        current: () => current,
+        update: async (patch) => {
+          written.push(patch);
+          return true;
+        },
+        pinnedUiScale: null,
+        effectiveUiScaleFor: (factor) => factor,
+        inGame,
+      },
+      memory: initialSettingsMemory(),
+      signal: new AbortController().signal,
+    });
+    document.body.append(page.el);
+    page.render();
+    const control = <T extends HTMLElement>(key: string) =>
+      page.el.querySelector<T>(`[data-settings-focus="${key}"]`);
+    return { written, control };
+  };
+
+  it('has a slider of its own in the menu, beside the game’s', () => {
+    const { written, control } = pageIn(false);
+    expect(control('ui-scale')).not.toBeNull();
+    const slider = control<HTMLInputElement>('menu-scale');
+    if (slider === null) throw new Error('no slider for the menu');
+    slider.value = '1.2';
+    slider.dispatchEvent(new Event('change'));
+    expect(written).toEqual([{ menuScaleFactor: 1.2 }]);
+  });
+
+  it('has no row in a game, whose „Przywróć domyślne” leaves it alone', async () => {
+    // jsdom has no fullscreen, which restoring the display mode reads.
+    Object.defineProperty(document, 'fullscreenElement', { value: null, configurable: true });
+    const { written, control } = pageIn(true);
+    expect(control('menu-scale')).toBeNull();
+    control('restore')?.click();
+    await vi.waitFor(() =>
+      expect(written[0]).toHaveProperty('uiScaleFactor', defaultSettings().uiScaleFactor),
+    );
+    expect(written.some((patch) => 'menuScaleFactor' in patch)).toBe(false);
+  });
+});

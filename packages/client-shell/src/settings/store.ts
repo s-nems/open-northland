@@ -123,8 +123,10 @@ export interface MenuSettings {
    *  pixel, fewer texels upscaled, or `auto` (upscaled from 1.5 device pixels per CSS pixel); applies
    *  from the next game. */
   readonly backingDensity: BackingDensitySetting;
-  /** Relative factor over the display-derived HUD base scale (`uiScaleFor`) and over the menu's
-   *  viewport-derived one. */
+  /** Relative factor over the main menu's window-derived scale. */
+  readonly menuScaleFactor: number;
+  /** Relative factor over the display-derived HUD base scale (`uiScaleFor`), in a game and in the map
+   *  editor. */
   readonly uiScaleFactor: number;
   /** The world post pass: a warm-graded vignette over the world, under the HUD. */
   readonly postFxEnabled: boolean;
@@ -278,6 +280,7 @@ export function defaultSettings(): MenuSettings {
     displayMode: 'window',
     renderScale: DEFAULT_RENDER_SCALE,
     backingDensity: 'auto',
+    menuScaleFactor: DEFAULT_UI_SCALE_FACTOR,
     uiScaleFactor: DEFAULT_UI_SCALE_FACTOR,
     postFxEnabled: true,
     spriteSmoothing: true,
@@ -486,6 +489,7 @@ export function parseStoredSettings(raw: string | null): MenuSettings {
     displayMode: record.displayMode === 'fullscreen' ? 'fullscreen' : 'window',
     renderScale: clampRenderScale(record.renderScale),
     backingDensity: parseBackingDensitySetting(record.backingDensity) ?? 'auto',
+    menuScaleFactor: clampFactor(record.menuScaleFactor),
     uiScaleFactor: clampFactor(record.uiScaleFactor),
     pixelArtScaler: parsePixelArtScaler(record.pixelArtScaler) ?? defaults.pixelArtScaler,
     fpsLimit: parseFpsLimit(record.fpsLimit),

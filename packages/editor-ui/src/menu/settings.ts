@@ -88,12 +88,13 @@ const EDITOR_RESTORES: ReadonlySet<keyof MenuSettings> = new Set<keyof MenuSetti
  * What the game's settings page leaves out in the editor: the sound, which the editor plays outside the
  * game's mixer, the game's keys, the machine translation of a map's texts, which the editor shows as
  * the author wrote them, and the rows of a match alone: its units' selection and hints, the camera's
- * drag the editor grabs by, its notices and debug tools.
+ * drag the editor grabs by, its notices and debug tools. The main menu's scale is set in the menu.
  */
 export function editorSettingsSubset(note: () => string): SettingsSubset {
   return {
     tabs: ['graphics', 'gameplay'],
     hiddenRows: new Set([
+      'menu-scale',
       'integer-scaling',
       'selection-style',
       'hoverOutline',

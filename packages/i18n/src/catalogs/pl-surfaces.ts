@@ -517,8 +517,11 @@ export const plSurfaces = {
       dayNight: 'Cykl dnia i nocy',
       dayNightTip:
         'Dzień i noc tam, gdzie prowadzi je mapa lub reguła gry: słońce, zmierzch i noc, w której ogniska, domy i osadnicy rozświetlają mapę. Cykl nigdy nie zmienia samej rozgrywki. Po wyłączeniu zawsze jest dzień, a grafika ma mniej pracy; mroczne mapy są wtedy równomiernie przyciemnione.',
-      uiScale: 'Skala interfejsu',
-      uiScaleTip: 'Wielkość paneli, przycisków i napisów w menu i w grze; nie zmienia ostrości świata.',
+      menuScale: 'Skala menu',
+      menuScaleTip: 'Wielkość przycisków i napisów w menu głównym.',
+      uiScale: 'Skala interfejsu w grze',
+      uiScaleTip:
+        'Wielkość paneli, przycisków i napisów w grze i w edytorze map; nie zmienia ostrości świata.',
       uiScalePinnedTip: 'Ta sesja ma stałą wartość diagnostyczną ?uiscale.',
       uiScaleApplyFailed: 'Nie udało się zastosować skali interfejsu. Poprzednia skala pozostaje aktywna.',
       soundEnabled: 'Dźwięk w grze',

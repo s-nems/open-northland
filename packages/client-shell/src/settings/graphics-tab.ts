@@ -69,6 +69,16 @@ export function graphicsSettingsRows(
     },
   );
   markSegment(displaySeg.root, 'display');
+  const menuScale = sliderControl(text.menuScale, {
+    min: UI_SCALE_FACTOR_MIN,
+    max: UI_SCALE_FACTOR_MAX,
+    step: UI_SCALE_FACTOR_STEP,
+    value: settings.menuScaleFactor,
+    onCommit: (value) => {
+      void store.update({ menuScaleFactor: value });
+    },
+  });
+  markSlider(menuScale, 'menu-scale');
   const uiScale = sliderControl(text.uiScale, {
     min: UI_SCALE_FACTOR_MIN,
     max: UI_SCALE_FACTOR_MAX,
@@ -202,6 +212,7 @@ export function graphicsSettingsRows(
     ...(cursorConfineAvailable()
       ? [settingRow(text.cursorConfine, cursorConfine, { tip: text.cursorConfineTip })]
       : []),
+    ...(store.inGame === true ? [] : [settingRow(text.menuScale, menuScale, { tip: text.menuScaleTip })]),
     settingRow(text.uiScale, uiScale, {
       tip: store.pinnedUiScale === null ? text.uiScaleTip : text.uiScalePinnedTip,
     }),

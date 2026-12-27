@@ -59,12 +59,17 @@ export interface SettingsSubset {
   readonly note: () => string;
 }
 
-/** What „Przywróć domyślne” writes of `defaults`: all of them, or those `subset` shows. */
+/** What „Przywróć domyślne” writes of `defaults`: those `subset` shows, or all of them, in a game without
+ *  the menu's scale, which has no row there. */
 function restoredOf(
   defaults: Partial<MenuSettings>,
   subset: SettingsSubset | undefined,
+  inGame: boolean,
 ): Partial<MenuSettings> {
-  if (subset === undefined) return defaults;
+  if (subset === undefined) {
+    const { menuScaleFactor: _, ...game } = defaults;
+    return inGame ? game : defaults;
+  }
   const restored: Partial<MenuSettings> = {};
   for (const key of subset.restores)
     if (defaults[key] !== undefined) Object.assign(restored, { [key]: defaults[key] });
@@ -291,18 +296,20 @@ export function createSettingsPage(opts: {
         displayReset.cancel();
         return;
       }
-      void opts.settings.update(restoredOf(defaults, opts.subset)).then((applied) => {
-        if (!applied) {
-          displayReset.cancel();
-          render();
-          const liveStatus = root.querySelector<HTMLElement>('.main-menu__settings-status');
-          if (liveStatus !== null) liveStatus.textContent = messages().mainMenu.settings.restoreFailed;
-          return;
-        }
-        displayReset.apply();
-        opts.onLanguageChange?.();
-        if (root.isConnected) render();
-      });
+      void opts.settings
+        .update(restoredOf(defaults, opts.subset, opts.settings.inGame === true))
+        .then((applied) => {
+          if (!applied) {
+            displayReset.cancel();
+            render();
+            const liveStatus = root.querySelector<HTMLElement>('.main-menu__settings-status');
+            if (liveStatus !== null) liveStatus.textContent = messages().mainMenu.settings.restoreFailed;
+            return;
+          }
+          displayReset.apply();
+          opts.onLanguageChange?.();
+          if (root.isConnected) render();
+        });
     });
     foot.append(status, autosave, restore);
     const subset = opts.subset;

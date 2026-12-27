@@ -34,6 +34,7 @@ describe('parseStoredSettings', () => {
       displayMode: 'fullscreen',
       renderScale: 0.75,
       backingDensity: 'whole',
+      menuScaleFactor: 0.8,
       uiScaleFactor: 1.25,
       postFxEnabled: false,
       spriteSmoothing: false,
@@ -166,6 +167,7 @@ describe('parseStoredSettings', () => {
   it('clamps an out-of-range stored factor instead of dropping it', () => {
     expect(parseStoredSettings('{"uiScaleFactor":9}').uiScaleFactor).toBe(UI_SCALE_FACTOR_MAX);
     expect(parseStoredSettings('{"uiScaleFactor":0.1}').uiScaleFactor).toBe(UI_SCALE_FACTOR_MIN);
+    expect(parseStoredSettings('{"menuScaleFactor":9}').menuScaleFactor).toBe(UI_SCALE_FACTOR_MAX);
     expect(parseStoredSettings('{"renderScale":9}').renderScale).toBe(RENDER_SCALE_MAX);
     expect(parseStoredSettings('{"renderScale":0.1}').renderScale).toBe(RENDER_SCALE_MIN);
   });

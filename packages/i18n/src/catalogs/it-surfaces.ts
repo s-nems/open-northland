@@ -554,9 +554,11 @@ export const itSurfaces = {
       dayNight: 'Ciclo giorno e notte',
       dayNightTip:
         'Giorno e notte dove la mappa o la regola di gioco li prevedono: sole, crepuscolo e una notte in cui fuochi, case e coloni illuminano la mappa. Il ciclo non cambia mai il gioco in sé. Disattivato resta sempre giorno con meno lavoro grafico; le mappe buie vengono allora scurite in modo uniforme.',
-      uiScale: "Scala dell'interfaccia",
+      menuScale: 'Scala del menu',
+      menuScaleTip: 'Dimensione di pulsanti e testi nel menu principale.',
+      uiScale: "Scala dell'interfaccia in partita",
       uiScaleTip:
-        'Dimensione di pannelli, pulsanti e testi nel menu e in partita; non cambia la nitidezza del mondo.',
+        "Dimensione di pannelli, pulsanti e testi in partita e nell'editor di mappe; non cambia la nitidezza del mondo.",
       uiScalePinnedTip: 'Questa sessione ha un valore diagnostico ?uiscale fisso.',
       uiScaleApplyFailed:
         "Impossibile applicare la scala dell'interfaccia. La scala precedente è ancora attiva.",
