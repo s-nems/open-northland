@@ -30,7 +30,7 @@ import { mountNetworkRoom } from './room/index.js';
 import type { RoomScreen } from './room/types.js';
 import { roomAsks } from './room-asks.js';
 import { lobbyKeeper } from './server/lobby-keeper.js';
-import { seatDoor } from './server/own-seat.js';
+import { relayWithSeat } from './server/own-seat.js';
 import { measuredRegions, type RelayRegion } from './server/region-pings.js';
 import { regionName, silentRegionText } from './server/regions.js';
 import { playerTravels } from './server/travels.js';
@@ -181,7 +181,7 @@ export function networkScreen(
     rooms: hall.rooms,
     ticket: services.ticket,
     onShut(why) {
-      play.isShut(why);
+      play.heardShut(why);
       own.element.scrollIntoView?.({ block: 'nearest' });
     },
     arrive(next, ask) {
@@ -266,7 +266,7 @@ export function networkScreen(
   }
   /** Takes the official relays over from the accounts server, before anything asks which they are. */
   function learnRegions(): void {
-    if (play.answered) regions.list(play.relays);
+    if (play.answered) regions.take(play.relays);
   }
   function showRegions(): void {
     const official = here() !== null;
@@ -315,7 +315,7 @@ export function networkScreen(
       if (visit?.link.entered !== true || room !== null || wait.busy || region === null) return null;
       return { region, lost: visit.link.lost, asksPassword: hall.asksPassword };
     },
-    setOut: travels.setOut,
+    inBackground: travels.inBackground,
     goOnWith(next) {
       goOnWith(next);
       // The lobby has said it since it is up.
@@ -619,7 +619,7 @@ export function networkScreen(
     sync();
   }
 
-  const mySeat = (on?: string) => seatDoor(regions, travels.self().account, on);
+  const relayWithMySeat = (on?: string) => relayWithSeat(regions, travels.self().account, on);
   /** Goes where the player wants to, as the entry says. */
   function enter(): void {
     if (visit !== null || travels.underWay) return;
@@ -628,10 +628,10 @@ export function networkScreen(
     const { url, byAccount } = departure;
     travels.byAccount = byAccount;
     const region = url === null ? null : regions.at(url);
-    if (url === null) void comeIn(wayIntoLobby(regions, mySeat), copy.entry.noRegion);
+    if (url === null) void comeIn(wayIntoLobby(regions, relayWithMySeat), copy.entry.noRegion);
     else if (region !== null) {
-      const door = mySeat(region.id).then((seat) => seat ?? { url, known: false });
-      void comeIn(wayTo(door), silentRegionText(region.id));
+      const relay = relayWithMySeat(region.id).then((seat) => seat ?? { url, known: false });
+      void comeIn(wayTo(relay), silentRegionText(region.id));
     } else comeByNick(url);
   }
   /** Onto a server of one's own, which the page asks until the player gives it up. */
@@ -730,7 +730,7 @@ export function networkScreen(
     entry.form.showServer(place.official ? null : relay);
     if (place.official)
       void comeIn(
-        wayIntoLobby(regions, async () => (await mySeat()) ?? { url: relay, known: true }),
+        wayIntoLobby(regions, async () => (await relayWithMySeat()) ?? { url: relay, known: true }),
         copy.entry.noRegion,
       );
     else comeByNick(relay);

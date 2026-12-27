@@ -107,7 +107,7 @@ export function measuredRegions(ping: RelayPing) {
     /** Asks the relay at `url` now, not with the next round. */
     again: ask,
     /** Takes the accounts server's list, empty when none is to be had. */
-    list(official: readonly RelayRegion[]): void {
+    take(official: readonly RelayRegion[]): void {
       const now = official.length === 0 ? RELAY_REGIONS : official;
       const same = spelled(now) === spelled(regions);
       if (listed && same) return;
@@ -122,9 +122,8 @@ export function measuredRegions(ping: RelayPing) {
       shown = on;
       next();
     },
-    /** Settles once the accounts server's list is there and every region on it measured; one that was silent
-     *  last is asked again, since a single answer may get lost. After `patienceMs` it waits for neither, only for
-     *  the first region to answer or for all of them to fail. */
+    /** Settles once every listed region is measured; after `patienceMs`, at the first answer or when all have
+     *  failed. */
     measured(patienceMs: number): Promise<void> {
       return new Promise((resolve) => {
         let patient = true;

@@ -10,14 +10,13 @@ import {
 } from '../../../../net/relay-reason.js';
 import { versionGapCard } from '../../version-gap.js';
 import type { EntryTicket } from '../entry/ticket.js';
-import type { Door, WayIn } from './way-in.js';
+import type { RelayCandidate, WayIn } from './way-in.js';
 
-/** How long an official relay may take over an open link to let a player in and show them its lobby, and to open
- *  one where it gets several tries, before the player goes on to another relay. A design value. */
+/** How long a relay may take over an open link to send its lobby, before the next one is tried. A design value. */
 const ARRIVAL_LIMIT_MS = 10_000;
 
-/** Whom a relay is to let in. */
-export interface Comer {
+/** What a relay lets a player in by. */
+export interface RelayCredentials {
   readonly nick: string;
   /** The account the nick is the name of, which the relay has to know them by; null for a mere nick. */
   readonly account: string | null;
@@ -25,9 +24,9 @@ export interface Comer {
   readonly ticket?: string;
 }
 
-/** The player as a relay is to know them, or why the account cannot be proved to it. */
-export type Introduction =
-  | { readonly ok: true; readonly comer: Comer }
+/** The credentials for one relay, or why the account cannot be proved to it. */
+export type CredentialsResult =
+  | { readonly ok: true; readonly credentials: RelayCredentials }
   | Extract<EntryTicket, { readonly ok: false }>;
 
 /** What a player reads who gets no further. */
@@ -43,14 +42,17 @@ export interface Refusal {
 export interface Traveller {
   /** By their account, not by a nick. */
   readonly byAccount: boolean;
-  /** The player as a relay may still know this browser. */
-  readonly self: () => Comer;
-  readonly introduce: (url: string) => Promise<Introduction>;
-  readonly connect: (url: string, comer: Comer) => Promise<NetworkConnection> | NetworkConnection;
+  /** Without a ticket, for a relay that may still know this browser. */
+  readonly self: () => RelayCredentials;
+  readonly credentialsFor: (url: string) => Promise<CredentialsResult>;
+  readonly connect: (
+    url: string,
+    credentials: RelayCredentials,
+  ) => Promise<NetworkConnection> | NetworkConnection;
 }
 
-/** A player who got nowhere. */
-export interface Stranded {
+/** No relay let the player in. */
+export interface NoRelay {
   readonly connection: null;
   /** Null when no relay answered. */
   readonly why: Refusal | null;
@@ -58,11 +60,11 @@ export interface Stranded {
   readonly stale: boolean;
   /** It may be over in a moment: the accounts server gave no ticket, or a relay that just started has not heard
    *  from it. */
-  readonly passing: boolean;
+  readonly temporary: boolean;
 }
 
 /** The connection to the relay that let the player in, with its lobby, or the room it put them back into, on it. */
-export type Arrival = { readonly connection: NetworkConnection } | Stranded;
+export type Arrival = { readonly connection: NetworkConnection } | NoRelay;
 
 export interface Journey {
   /** Null once it was given up. */
@@ -92,26 +94,28 @@ export function closingOf(link: TimedLinkReport): Closing {
   };
 }
 
-type Met = { readonly connection: NetworkConnection } | { readonly connection: null; readonly why: Hitch };
+type Attempt =
+  | { readonly connection: NetworkConnection }
+  | { readonly connection: null; readonly why: Failure };
 /** Null for a relay that did not answer; `broken` when this page reaches none at all. */
-type Hitch = Closing | { readonly broken: Refusal } | null;
+type Failure = Closing | { readonly broken: Refusal } | null;
 
 /** What a relay sends unasked to whoever arrives in its hall. */
 const LOBBY: readonly ServerMessage['kind'][] = ['rooms', 'presence', 'hallChatHistory'];
 
 /**
  * The one way onto an official relay: from the entry, to the region of a room, and to another region in the
- * background. Tries the doors of `way` until a relay lets the player in, beside whatever connection the screen
+ * background. Tries the relays of `way` until a relay lets the player in, beside whatever connection the screen
  * has meanwhile.
  */
-export function setOut(way: WayIn, { byAccount, self, introduce, connect }: Traveller): Journey {
+export function startJourney(way: WayIn, { byAccount, self, credentialsFor, connect }: Traveller): Journey {
   let givenUp = false;
   let turnBack: () => void = () => undefined;
 
-  async function meet(door: Door, comer: Comer): Promise<Met> {
+  async function attempt(candidate: RelayCandidate, credentials: RelayCredentials): Promise<Attempt> {
     let connection: NetworkConnection;
     try {
-      connection = await connect(door.url, comer);
+      connection = await connect(candidate.url, credentials);
     } catch (error) {
       return { connection: null, why: { broken: failed(error) } };
     }
@@ -120,15 +124,15 @@ export function setOut(way: WayIn, { byAccount, self, introduce, connect }: Trav
       const since = performance.now();
       let drops = 0;
       let limit: ReturnType<typeof setTimeout> | undefined;
-      const end = (met: Met): void => {
+      const end = (result: Attempt): void => {
         clearTimeout(limit);
         unsubscribe();
         turnBack = () => undefined;
         // A seat this player may have there is not given up by not getting to it.
-        if (met.connection === null) connection.dispose(false);
-        resolve(met);
+        if (result.connection === null) connection.dispose(false);
+        resolve(result);
       };
-      const fail = (why: Hitch): void => end({ connection: null, why });
+      const fail = (why: Failure): void => end({ connection: null, why });
       turnBack = () => fail(null);
       const unsubscribe = connection.subscribe((event) => {
         if (event.kind === 'failure') {
@@ -147,7 +151,7 @@ export function setOut(way: WayIn, { byAccount, self, introduce, connect }: Trav
           limit = undefined;
           drops++;
           // A relay that hangs takes long for each try.
-          if (drops >= (door.tries ?? 1) || performance.now() - since >= ARRIVAL_LIMIT_MS) fail(null);
+          if (drops >= (candidate.tries ?? 1) || performance.now() - since >= ARRIVAL_LIMIT_MS) fail(null);
         }
         // Not sooner: a slow line may take long to bring the page's own network worker.
         else if (event.state === 'ok') limit ??= setTimeout(() => fail(null), ARRIVAL_LIMIT_MS);
@@ -158,52 +162,52 @@ export function setOut(way: WayIn, { byAccount, self, introduce, connect }: Trav
 
   async function travel(): Promise<Arrival | null> {
     let refused: Refusal | null = null;
-    let passing = false;
-    const stranded = (why: Refusal | null, more: Partial<Stranded> = {}): Stranded => ({
+    let temporary = false;
+    const noRelay = (why: Refusal | null, more: Partial<NoRelay> = {}): NoRelay => ({
       connection: null,
       why,
       stale: false,
-      passing: false,
+      temporary: false,
       ...more,
     });
-    let door = await way.next();
-    while (door !== null && !givenUp) {
-      const asked = door.known ? null : await (door.introduction ?? introduce(door.url));
+    let candidate = await way.next();
+    while (candidate !== null && !givenUp) {
+      const asked = candidate.known ? null : await (candidate.credentials ?? credentialsFor(candidate.url));
       if (givenUp) break;
       const noTicket = asked === null || asked.ok ? null : asked;
       const unproved = noTicket === null ? null : { text: noTicket.text, card: null, ofRelay: false };
-      if (noTicket?.signedOut === true) return stranded(unproved, { stale: true });
+      if (noTicket?.signedOut === true) return noRelay(unproved, { stale: true });
       if (noTicket?.relayUnknown === true) {
         refused ??= unproved;
-        door = await way.next();
+        candidate = await way.next();
         continue;
       }
       // Without a ticket the relay is still tried: it may keep this browser's place in a game.
-      const met: Met = await meet(door, asked?.ok === true ? asked.comer : self());
-      if (met.connection !== null) {
-        if (!givenUp) return met;
-        met.connection.dispose(false);
+      const tried: Attempt = await attempt(candidate, asked?.ok === true ? asked.credentials : self());
+      if (tried.connection !== null) {
+        if (!givenUp) return tried;
+        tried.connection.dispose(false);
         break;
       }
       if (givenUp) break;
-      const { why } = met;
-      if (why !== null && 'broken' in why) return stranded(why.broken);
+      const { why } = tried;
+      if (why !== null && 'broken' in why) return noRelay(why.broken);
       if (why?.wantsTicket === true) {
         // Whoever comes by a nick learns this way that the server has accounts by now.
-        if (!byAccount) return stranded(why, { stale: true });
+        if (!byAccount) return noRelay(why, { stale: true });
         // There is no ticket to be had for any relay.
-        if (unproved !== null) return stranded(unproved, { passing: true });
+        if (unproved !== null) return noRelay(unproved, { temporary: true });
         // One asked for ahead may have run out by now.
-        if (door.known || door.introduction !== undefined) {
-          door = { url: door.url, known: false };
+        if (candidate.known || candidate.credentials !== undefined) {
+          candidate = { url: candidate.url, known: false };
           continue;
         }
       }
-      if (why?.early === true) passing = true;
+      if (why?.early === true) temporary = true;
       refused ??= why;
-      door = await way.next();
+      candidate = await way.next();
     }
-    return givenUp ? null : stranded(refused, { passing });
+    return givenUp ? null : noRelay(refused, { temporary });
   }
 
   return {

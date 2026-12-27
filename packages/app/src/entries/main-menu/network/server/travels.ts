@@ -3,10 +3,10 @@ import { messages } from '@open-northland/i18n';
 import type { EntryTicket } from '../entry/ticket.js';
 import {
   type Arrival,
-  type Comer,
-  type Introduction,
+  type CredentialsResult,
   type Journey,
-  setOut,
+  type RelayCredentials,
+  startJourney,
   type Traveller,
 } from './journey.js';
 import type { WayIn } from './way-in.js';
@@ -25,18 +25,19 @@ export function playerTravels({ player, nick, connect, entryTicket }: PlayerTrav
   let byAccount = false;
   let journey: Journey | null = null;
 
-  const self = (): Comer =>
+  const self = (): RelayCredentials =>
     byAccount
       ? { nick: player.name ?? messages().net.defaultNick, account: player.id }
       : { nick: nick(), account: null };
-  async function introduce(url: string): Promise<Introduction> {
-    if (!byAccount) return { ok: true, comer: self() };
+  async function credentialsFor(url: string): Promise<CredentialsResult> {
+    if (!byAccount) return { ok: true, credentials: self() };
     const asked = await entryTicket(url);
     if (!asked.ok) return asked;
     const { nick, account, ticket } = asked;
-    return { ok: true, comer: { nick, account, ticket } };
+    return { ok: true, credentials: { nick, account, ticket } };
   }
-  const goOn = (way: WayIn): Journey => setOut(way, { byAccount, self, introduce, connect });
+  const inBackground = (way: WayIn): Journey =>
+    startJourney(way, { byAccount, self, credentialsFor, connect });
 
   return {
     /** They are on the relay, or on the way there, as their account and not by a nick. */
@@ -46,18 +47,18 @@ export function playerTravels({ player, nick, connect, entryTicket }: PlayerTrav
     set byAccount(as: boolean) {
       byAccount = as;
     },
-    /** The player as a relay may still know this browser. */
+    /** Without a ticket, for a relay that may still know this browser. */
     self,
-    /** The player as the official relay at `url` is to know them. */
-    introduce,
+    /** For the official relay at `url`. */
+    credentialsFor,
     /** Goes `way` in the background, which the player did not ask for. */
-    setOut: goOn,
+    inBackground,
     get underWay(): boolean {
       return journey !== null;
     },
     /** Goes `way`, which the player asked for. Null once something else came first. */
     async go(way: WayIn): Promise<Arrival | null> {
-      const mine = goOn(way);
+      const mine = inBackground(way);
       journey = mine;
       const arrival = await mine.ended;
       if (arrival?.connection === null && arrival.stale) await player.features(true);

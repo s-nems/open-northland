@@ -2,7 +2,7 @@ import { ownToken } from '../../../../net/own-token.js';
 import { type StartedGame, startedGames } from '../../../../net/started-game.js';
 import { goBy } from '../../../relay/identity.js';
 import type { MeasuredRegions, RelayRegion } from './region-pings.js';
-import type { Door } from './way-in.js';
+import type { RelayCandidate } from './way-in.js';
 
 /** How often the link to the relay that holds the player's seat may fail before they are let in elsewhere: a seat is
  *  worth a few seconds more than a lobby. A design value. */
@@ -29,8 +29,8 @@ export async function ownSeat(
   return null;
 }
 
-/** The door to such a seat, to which this page goes as whoever has it. */
-export async function seatDoor(...asked: Parameters<typeof ownSeat>): Promise<Door | null> {
+/** The relay with such a seat, to which this page goes as whoever has it from now on. */
+export async function relayWithSeat(...asked: Parameters<typeof ownSeat>): Promise<RelayCandidate | null> {
   const seat = await ownSeat(...asked);
   if (seat === null) return null;
   goBy(seat.game);

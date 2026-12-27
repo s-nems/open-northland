@@ -172,7 +172,7 @@ export function rankedPlay({ api, account, relay, onChanged }: RankedPlayDeps) {
       shown = on;
     },
     /** A refused ticket told it sooner than the next question would. */
-    isShut(why: 'closed' | 'unreachable'): void {
+    heardShut(why: 'closed' | 'unreachable'): void {
       heard = why === 'closed' ? { kind: 'told', open: false } : { kind: 'silent' };
       onChanged();
     },

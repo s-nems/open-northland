@@ -1,17 +1,17 @@
-import type { Introduction } from './journey.js';
+import type { CredentialsResult } from './journey.js';
 import { type MeasuredRegions, relayKey } from './region-pings.js';
 
 /** How long a player waits on their whole way in for the pings of every region, before the best of those that are
  *  in will do. A design value. */
 const PINGS_PATIENCE_MS = 1500;
 
-/** A relay to go to. */
-export interface Door {
+/** A relay to try. */
+export interface RelayCandidate {
   readonly url: string;
   /** It let this browser in before and may still know it, so no ticket is asked for until it wants one. */
   readonly known: boolean;
-  /** The player's introduction there, where it was asked for ahead. */
-  readonly introduction?: Promise<Introduction>;
+  /** Those for it, where they were asked for ahead. */
+  readonly credentials?: Promise<CredentialsResult>;
   /** How often its link may fail before the player goes on; once when left out. */
   readonly tries?: number;
 }
@@ -19,12 +19,12 @@ export interface Door {
 /** The relays a player tries one after another until one lets them in. */
 export interface WayIn {
   /** The next one, each once; null after the last. */
-  next(): Promise<Door | null>;
+  next(): Promise<RelayCandidate | null>;
 }
 
-/** The way through one door alone. */
-export function wayTo(door: Door | Promise<Door>): WayIn {
-  let left: Door | Promise<Door> | null = door;
+/** The way to one relay alone. */
+export function wayTo(relay: RelayCandidate | Promise<RelayCandidate>): WayIn {
+  let left: RelayCandidate | Promise<RelayCandidate> | null = relay;
   return {
     async next() {
       const now = left;
@@ -39,17 +39,17 @@ export function wayTo(door: Door | Promise<Door>): WayIn {
  *  player in to the next. */
 export function wayIntoLobby(
   regions: MeasuredRegions,
-  first: () => Promise<Door | null> | Door | null = () => null,
+  first: () => Promise<RelayCandidate | null> | RelayCandidate | null = () => null,
   /** Those that did not let the player in just before. */
   refused: readonly string[] = [],
 ): WayIn {
   const tried = refused.map(relayKey);
-  const isLeft = ({ url }: Pick<Door, 'url'>): boolean => !tried.includes(relayKey(url));
-  const firstLeft = async (): Promise<Door | null> => {
-    const door = await first();
-    return door !== null && isLeft(door) ? door : null;
+  const isLeft = ({ url }: Pick<RelayCandidate, 'url'>): boolean => !tried.includes(relayKey(url));
+  const firstLeft = async (): Promise<RelayCandidate | null> => {
+    const relay = await first();
+    return relay !== null && isLeft(relay) ? relay : null;
   };
-  const nearest = (): Door | null => {
+  const nearest = (): RelayCandidate | null => {
     // One that answers no ping comes last, but it does: something on the player's side may stop the pings alone.
     const region =
       regions.fastest(tried) ??
@@ -60,15 +60,15 @@ export function wayIntoLobby(
   let patientUntil: number | undefined;
   return {
     async next() {
-      let door = await firstLeft();
-      if (door === null) {
+      let relay = await firstLeft();
+      if (relay === null) {
         const now = performance.now();
         patientUntil ??= now + PINGS_PATIENCE_MS;
         await regions.measured(Math.max(0, patientUntil - now));
-        door = (await firstLeft()) ?? nearest();
+        relay = (await firstLeft()) ?? nearest();
       }
-      if (door !== null) tried.push(relayKey(door.url));
-      return door;
+      if (relay !== null) tried.push(relayKey(relay.url));
+      return relay;
     },
   };
 }

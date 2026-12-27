@@ -54,7 +54,7 @@ it('asks the regions the build knows until the accounts server names its own, an
   const known = RELAY_REGIONS.map(({ url }) => url);
   expect(asked).toEqual(known);
   for (const url of known) await answer(url, 5);
-  regions.list([HOME, FAR]);
+  regions.take([HOME, FAR]);
   expect(regions.regions).toEqual([HOME, FAR]);
   expect(regions.fastest()).toBeUndefined();
   await answer(HOME.url, 90);
@@ -65,14 +65,14 @@ it('asks the regions the build knows until the accounts server names its own, an
 
 it('goes on with the regions the build knows where the accounts server names none', () => {
   regions = measuredRegions(relays().ping);
-  regions.list([]);
+  regions.take([]);
   expect(regions.regions).toEqual(RELAY_REGIONS);
 });
 
 it('tells every change: the first answer, a region that fell silent, and which is the fastest', async () => {
   const { ping, answer } = relays();
   regions = measuredRegions(ping);
-  regions.list([HOME, FAR]);
+  regions.take([HOME, FAR]);
   const heard = vi.fn();
   const stop = regions.subscribe(heard);
   regions.show(true);
@@ -108,7 +108,7 @@ it('measures while the regions are on the screen of a visible page, twice a minu
     await answer(FAR.url, 40);
   };
   regions = measuredRegions(ping);
-  regions.list([HOME, FAR]);
+  regions.take([HOME, FAR]);
   await vi.advanceTimersByTimeAsync(HALF_MINUTE_MS);
   expect(asked).toHaveLength(0);
   regions.show(true);
@@ -134,7 +134,7 @@ it('waits for the list and all of its regions, but after a while for no more tha
   const all = regions.measured(PATIENCE_MS);
   for (const { url } of RELAY_REGIONS) await answer(url, 10);
   expect(await settled(all)).toBe(false);
-  regions.list([HOME, FAR]);
+  regions.take([HOME, FAR]);
   await answer(FAR.url, 40);
   expect(await settled(all)).toBe(false);
   await answer(HOME.url, 20);
@@ -144,7 +144,7 @@ it('waits for the list and all of its regions, but after a while for no more tha
 it('takes one answer once the patience is over, and gives up when every region failed', async () => {
   const some = relays();
   regions = measuredRegions(some.ping);
-  regions.list([HOME, FAR]);
+  regions.take([HOME, FAR]);
   const one = regions.measured(PATIENCE_MS);
   await vi.advanceTimersByTimeAsync(PATIENCE_MS);
   await some.answer(HOME.url, null);
@@ -166,7 +166,7 @@ it('takes one answer once the patience is over, and gives up when every region f
 it('asks the silent ones again for whoever waits, no longer than their patience', async () => {
   const { ping, asked, answer } = relays();
   regions = measuredRegions(ping);
-  regions.list([HOME, FAR]);
+  regions.take([HOME, FAR]);
   regions.show(true);
   await answer(HOME.url, 300);
   await answer(FAR.url, null);

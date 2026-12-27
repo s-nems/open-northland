@@ -78,7 +78,7 @@ it('keeps what a refused ticket told when the relay stops taking ranked rooms af
   play.show(true);
   await vi.waitFor(() => expect(play.config).not.toBeNull());
   expect(play.status()).toBe('open');
-  play.isShut('closed');
+  play.heardShut('closed');
   relay = official(false);
   play.relayChanged();
   expect(play.status()).toBe('closed');

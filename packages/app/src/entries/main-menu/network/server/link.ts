@@ -1,15 +1,15 @@
 import type { ClosingCode } from '@open-northland/net-protocol';
 import type { NetworkConnection, TimedLinkReport } from '../../../../net/connection.js';
 import { type Closing, closingOf, type Refusal } from './journey.js';
-import type { Door } from './way-in.js';
+import type { RelayCandidate } from './way-in.js';
 
 /** What became of the link under a lobby that stays on the screen. A new object each time that changes. */
 export interface LostLink {
   /** Since when, by `performance.now()`. */
   readonly at: number;
-  /** The link does not come back by itself: why, null for a reason that is no news to the player, and the door to
+  /** The link does not come back by itself: why, null for a reason that is no news to the player, and the relay to
    *  try before those of other regions. */
-  readonly closed: { readonly why: Refusal | null; readonly first: Door | null } | null;
+  readonly closed: { readonly why: Refusal | null; readonly first: RelayCandidate | null } | null;
 }
 
 /** How a link that will not reopen leaves the player. */

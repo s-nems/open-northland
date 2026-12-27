@@ -202,7 +202,7 @@ export const NO_RANKED: RankedPlay = {
   }),
   learn: () => undefined,
   show: () => undefined,
-  isShut: () => undefined,
+  heardShut: () => undefined,
   relayChanged: () => undefined,
   dispose: () => undefined,
 };

@@ -9,7 +9,7 @@ import type { ScreenNotice } from './notice.js';
 import { prepareOpeningGame } from './opening-game.js';
 import { button } from './parts.js';
 import type { RankedTicketResult, ticketFor } from './ranked/ticket.js';
-import type { Introduction } from './server/journey.js';
+import type { CredentialsResult } from './server/journey.js';
 import { ownSeat, type Seat } from './server/own-seat.js';
 import type { MeasuredRegions, RelayRegion } from './server/region-pings.js';
 import { regionName, silentRegionText } from './server/regions.js';
@@ -37,10 +37,10 @@ interface RoomAsksDeps {
   readonly arrive: (next: NetworkConnection, ask: (() => void) | null) => boolean;
 }
 
-/** Another region to go to, with the player's introduction there under way. */
+/** Another region to go to, with the player's credentials for it under way. */
 interface Away {
   readonly region: RelayRegion;
-  readonly introduction: Promise<Introduction>;
+  readonly credentials: Promise<CredentialsResult>;
 }
 
 /** Gets the player from the lobby into a room, a new one, one of the list or that of their started game: on this
@@ -68,11 +68,10 @@ export function roomAsks(deps: RoomAsksDeps) {
     if (now?.region != null) notice.tell(silentRegionText(now.region.id));
     return false;
   }
-  /** Another region to go to, where the player is introduced from now on: beside whatever else the way there
-   *  has to wait for. */
+  /** Asks for the credentials at once, beside whatever else the way there has to wait for. */
   const awayTo = (region: RelayRegion): Away => ({
     region,
-    introduction: travels.introduce(region.url),
+    credentials: travels.credentialsFor(region.url),
   });
 
   /**
@@ -110,17 +109,17 @@ export function roomAsks(deps: RoomAsksDeps) {
     hold(null);
     ask();
   }
-  /** Goes from this relay to the one of `away` and does `ask` there; true once the player is in its lobby. A relay
-   *  that does not let them in costs nothing: they never left this one, and may be offered to go `again`. */
+  /** Moves to the relay of `away` and does `ask` there; true once in its lobby. On failure the player stays here,
+   *  offered to go `again`. */
   async function moveTo(
     away: Away,
     ask: (() => void) | null = null,
     again: HTMLElement | null = null,
   ): Promise<boolean> {
-    const { region, introduction } = away;
+    const { region, credentials } = away;
     hold(away);
     notice.tell('');
-    const arrival = await travels.go(wayTo({ url: region.url, known: false, introduction }));
+    const arrival = await travels.go(wayTo({ url: region.url, known: false, credentials }));
     if (arrival === null) return false;
     if (arrival.connection !== null) return arrive(arrival.connection, ask);
     letGo();
