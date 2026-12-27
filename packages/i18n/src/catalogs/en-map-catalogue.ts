@@ -34,7 +34,6 @@ export const enMapCatalogue = {
     local: 'From file',
     rebuild: 'Load again',
     stale: 'After this game update, load this map again from its saved source file.',
-    rebuilding: 'Preparing map…',
     removeTitle: 'Remove this local map?',
     removePrompt:
       'This removes the maps and their retained source files. You will need your own file to add them again.',

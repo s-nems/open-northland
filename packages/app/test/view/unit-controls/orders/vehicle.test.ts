@@ -169,13 +169,8 @@ const targetsOf = (arms: Arms) =>
           : [],
     buildings: () => [],
     enemies: () => [...(arms.enemies ?? [])],
-    flags: () => [],
     signposts: () => [],
-    chests: () => [],
-    goods: () => [],
-    resources: () => [],
     wildlife: () => [],
-    claimableLivestock: () => [],
     ownedSettlersIn: () => (arms.settlers ?? []).map((ref) => ({ ref, x: 0, y: 0 })),
   });
 
@@ -576,7 +571,8 @@ describe('vehicle picks', () => {
       ]),
     );
     const { issued, controller } = harness(ships, { world });
-    expect(controller.issueDriveTo({ col: 16, row: 16 })).toBe(true);
+    const intent = { kind: 'driveFormation', tile: { col: 16, row: 16 } } as const;
+    controller.issueVehiclePlan({ kind: 'orders', groups: [{ vehicles: ships, intent }] }, false);
     const group = issued[0];
     if (group?.kind !== 'moveVehicleGroup') throw new Error('expected fleet drive');
     const goals = ships.map((ship) => group.members.find((member) => member.entity === ship));
@@ -715,5 +711,12 @@ describe('vehicle picks', () => {
     deck.pickMode.arm({ kind: 'vehicle-deck', vehicle: SHIP_AT_SEA });
     expect(deck.pickMode.handleMouseDown(leftClick)).toBe('missed');
     expect(deck.issued).toEqual([{ kind: 'loadIntoVehicle', vehicle: HANDCART, carrier: SHIP }]);
+
+    // Another own ship under the pick rides in nothing, so the press names a refusal and orders nothing.
+    const ship = harness([SHIP], { vehicles: [under(SHIP_AT_SEA, 'vehicle')] });
+    ship.pickMode.arm({ kind: 'vehicle-deck', vehicle: SHIP });
+    expect(ship.pickMode.aimAt(CLICK.x, CLICK.y, 'none')).toEqual({ kind: 'loadAboard', fits: false });
+    expect(ship.pickMode.handleMouseDown(leftClick)).toBe('missed');
+    expect(ship.issued).toEqual([]);
   });
 });

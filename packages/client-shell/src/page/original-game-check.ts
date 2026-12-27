@@ -25,13 +25,10 @@ const KEPT_PARAMS: readonly string[] = ['lang', 'sound'];
  * A dev server skips the check unless the URL carries this flag: the gate is for released builds,
  * not for every preview a developer opens. A production build ignores the flag and always checks.
  */
-export const ORIGINAL_GAME_CHECK_PARAM = 'originalGameCheck';
+const ORIGINAL_GAME_CHECK_PARAM = 'originalGameCheck';
 
-export function originalGameCheckEnabled(
-  search: string = window.location.search,
-  production: boolean = import.meta.env.PROD,
-): boolean {
-  return production || new URLSearchParams(search).has(ORIGINAL_GAME_CHECK_PARAM);
+function originalGameCheckEnabled(): boolean {
+  return import.meta.env.PROD || new URLSearchParams(window.location.search).has(ORIGINAL_GAME_CHECK_PARAM);
 }
 
 export async function originalGameCheckOwed(

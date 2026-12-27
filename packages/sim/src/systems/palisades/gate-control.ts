@@ -1,26 +1,20 @@
 import {
-  diplomacyStance,
   GateControl,
-  Health,
   mapAiRuns,
   ownerOf,
   Palisade,
   Position,
-  Settler,
   UnderConstruction,
-  Vehicle,
 } from '../../components/index.js';
 import type { Command } from '../../core/commands/index.js';
 import { insertSortedById, removeSortedById } from '../../core/sorted-id.js';
 import type { ChangeFeed, Entity, World } from '../../ecs/world.js';
 import { nodeOfPosition } from '../../nav/halfcell.js';
-import { CombatIndex } from '../conflict/combat-index.js';
 import type { System } from '../context.js';
+import { EnemyProximity } from './enemy-near.js';
 import { setPalisadeGate } from './index.js';
 
-/** Gameplay tuning: close at 12 map points (six visual cells along either map axis).
- * Living enemy settlers (civilians included) and vehicles count; buildings and wildlife do not. */
-export const GATE_ENEMY_NEAR_POINTS = 12;
+export { GATE_ENEMY_NEAR_POINTS } from './enemy-near.js';
 
 interface GateList {
   readonly feed: ChangeFeed;
@@ -70,7 +64,7 @@ export function setPalisadeGateMode(
  * An explicit order owns the policy from then on, including when an occupied passage must retry. */
 export const gateControlSystem: System = (world, ctx) => {
   if (ctx.terrain === undefined) return;
-  let threats: CombatIndex | undefined;
+  let threats: EnemyProximity | undefined;
   for (const e of gatesOf(world)) {
     if (world.has(e, UnderConstruction) || !world.has(e, Position)) continue;
     const owner = ownerOf(world, e);
@@ -84,27 +78,10 @@ export const gateControlSystem: System = (world, ctx) => {
     if (control.mode === 'automatic') {
       open = true;
       if (owner !== undefined) {
-        threats ??= new CombatIndex(world, ctx, ctx.terrain, 'presence');
-        const { hx, hy } = nodeOfPosition(world.get(e, Position).x, world.get(e, Position).y);
-        open =
-          threats.nearest(
-            hx,
-            hy,
-            0,
-            GATE_ENEMY_NEAR_POINTS,
-            (candidate) => {
-              const enemy = ownerOf(world, candidate);
-              return (
-                enemy !== undefined &&
-                enemy !== owner &&
-                diplomacyStance(world, enemy, owner) === 'enemy' &&
-                (world.has(candidate, Settler) || world.has(candidate, Vehicle)) &&
-                (world.tryGet(candidate, Health)?.hitpoints ?? 0) > 0
-              );
-            },
-            owner,
-            'hex',
-          ) === null;
+        if (threats === undefined) threats = new EnemyProximity(world, ctx, ctx.terrain);
+        const p = world.get(e, Position);
+        const { hx, hy } = nodeOfPosition(p.x, p.y);
+        open = !threats.near(owner, hx, hy);
       }
     }
     if (world.get(e, Palisade).gate?.open !== open) {

@@ -6,7 +6,7 @@ export type MapRecordingLoader = (asset: string) => Promise<Uint8Array | null>;
 
 /** Decoded bytes the rule recordings keep for replay: a dozen short effects, or one long recording,
  *  whose 6 MiB of stereo music decodes to about 200 MB and so is never kept. Approximation. */
-export const MAP_RECORDING_BUDGET_BYTES = 64 * 1024 * 1024;
+const MAP_RECORDING_BUDGET_BYTES = 64 * 1024 * 1024;
 
 /**
  * The recordings of the map being played, decoded on first play. A sound a rule plays again reuses its

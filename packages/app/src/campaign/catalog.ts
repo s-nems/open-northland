@@ -1,11 +1,11 @@
 import { fetchJsonOrNull } from '@open-northland/content/net';
-import { type ContentFetch, contentFetch } from '@open-northland/content/url';
+import { contentFetch } from '@open-northland/content/url';
 import { type Campaign, CampaignIndex } from '@open-northland/data';
 import { diag } from '@open-northland/platform/log';
 
 /** The campaigns in display order. A missing, drifted or wrong-version index reads as none installed. */
-export async function loadCampaigns(fetchImpl: ContentFetch = contentFetch): Promise<readonly Campaign[]> {
-  const value = await fetchJsonOrNull<unknown>('/campaigns-index.json', fetchImpl);
+export async function loadCampaigns(): Promise<readonly Campaign[]> {
+  const value = await fetchJsonOrNull<unknown>('/campaigns-index.json', contentFetch);
   if (value === null) return [];
   const parsed = CampaignIndex.safeParse(value);
   if (!parsed.success) {

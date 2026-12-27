@@ -162,7 +162,7 @@ function usesBlock(context: KnowledgeContext, good: KnowledgeGood): EntryBlock |
   return { node: section(text.uses, ...parts) };
 }
 
-function effectBlock(context: KnowledgeContext, good: KnowledgeGood): EntryBlock | null {
+function effectBlock(good: KnowledgeGood): EntryBlock | null {
   const text = copy().good;
   const { equip, meal } = good;
   const rows: (readonly [string, Child])[] = [];
@@ -208,7 +208,7 @@ export function renderGood(context: KnowledgeContext, good: KnowledgeGood): HTML
       case 'status':
         return goodStatusBlock(context, good);
       case 'effect':
-        return effectBlock(context, good);
+        return effectBlock(good);
       case 'obtain':
         return obtainBlock(context, good, text.good.obtain);
       case 'uses':

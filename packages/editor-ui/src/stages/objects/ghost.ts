@@ -3,11 +3,11 @@ import {
   type ElevationField,
   halfCellToScreen,
   type MapObjectSprite,
+  REFUSED_TINT,
   type Viewport,
 } from '@open-northland/render';
 import { BitmapText, Container, Graphics, Sprite, Texture } from 'pixi.js';
 import { AMOUNT_BESIDE_X_PX, AMOUNT_BESIDE_Y_PX, amountNumber } from '../../layers/amounts.js';
-import { REFUSED_TINT } from '../../layers/lines.js';
 import {
   drawLabelPlate,
   INK,

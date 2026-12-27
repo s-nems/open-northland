@@ -229,8 +229,15 @@ describe('the „Przebieg” window', () => {
     name.value = 'Trzecia';
     name.dispatchEvent(new Event('change'));
     expect([focused?.isConnected, document.activeElement]).toEqual([false, card('r3')]);
-    // The keyboard stays in the window: Esc closes the pane, then the window.
+    // The keyboard stays in the window: Esc closes the pane, then the window. An input method's Esc in a
+    // field of the pane drops its candidates and nothing more.
     const pane = document.querySelector<HTMLElement>('.editor-flow-pane');
+    const field = pane?.querySelector<HTMLInputElement>('input') as HTMLInputElement;
+    field.focus();
+    key(field, { key: 'Escape', isComposing: true });
+    expect([pane?.hidden, document.activeElement]).toEqual([false, field]);
+    key(field, { key: 'Escape' });
+    expect(document.activeElement).not.toBe(field);
     key(document.activeElement as Element, { key: 'Escape' });
     expect([pane?.hidden, flowWindow()?.hidden]).toEqual([true, false]);
     key(document.activeElement as Element, { key: 'Escape' });

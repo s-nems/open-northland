@@ -11,12 +11,12 @@ import {
   setCustomRules,
   setMissionBehaviour,
 } from '../../../src/components/index.js';
+import { CIVILIST_JOB } from '../../../src/core/content-index/jobs.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { fx, Simulation } from '../../../src/index.js';
 import {
   ADULT_AGE_TICKS,
   CHILD_AGE_TICKS,
-  CIVILIST_JOB,
   growthSystem,
   HUMAN_HITPOINTS,
   stageOf,

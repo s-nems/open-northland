@@ -54,6 +54,13 @@ export class LobbyTransfers {
     return this.snapshot;
   }
 
+  /** Drops the kept map, cached initial save and pending ask when the room replaces its world. */
+  reset(): void {
+    this.snapshot = null;
+    this.kept = null;
+    this.ask = null;
+  }
+
   /** The room's snapshot retention takes the initial save over; the map kept for the creator's current
    *  copy stays the room's map. */
   start(): void {
@@ -208,8 +215,8 @@ export class LobbyTransfers {
     return member.connected && this.members.get(member.token) === member;
   }
 
-  /** The room's world is fixed, but in the lobby its creator may change or report another copy of the
-   *  map; the text counts only while it is the creator's current one. */
+  /** The room's world stands until its creator replaces it; in the lobby its creator may also change or
+   *  report another copy of the map, and the text counts only while it is the creator's current one. */
   private keptMap(): KeptMap | null {
     const kept = this.kept;
     if (kept === null || this.started) return kept;

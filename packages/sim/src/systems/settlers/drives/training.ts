@@ -39,7 +39,8 @@ import {
 import type { NavigationLimit } from '../../signposts/index.js';
 import { entityNode } from '../../spatial/nodes.js';
 import { atOrWalk, EXERCISE_ATOMIC_ID, startAtomic } from '../atomics/start.js';
-import { enterBuilding, stepOut } from '../indoors.js';
+import { enterBuilding } from '../enter-building.js';
+import { stepOut } from '../indoors.js';
 import type { PlannerContext } from '../planner/context.js';
 import type { IdleStands } from '../planner/idle-replan.js';
 import { armRecruitInPlace } from '../planner/recruit-arming.js';

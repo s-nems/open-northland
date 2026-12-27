@@ -50,7 +50,7 @@ const MAIN_THREAD_CORES = 1;
 
 /** A worker asked for nothing this long is terminated, so a finished boot holds no threads; the next
  *  sheet spawns it again. */
-export const IDLE_WORKER_TERMINATE_MS = 10_000;
+const IDLE_WORKER_TERMINATE_MS = 10_000;
 
 /** Multiplier of the string hash that pins a sheet URL to one worker, so its stems share a decode. */
 const URL_HASH_MULTIPLIER = 31;
@@ -85,7 +85,6 @@ export function createPalettedSheetClient(
     1,
     Math.min(MAX_WORKERS, (globalThis.navigator?.hardwareConcurrency ?? FALLBACK_CORES) - MAIN_THREAD_CORES),
   ),
-  idleMs = IDLE_WORKER_TERMINATE_MS,
 ): SheetRequester {
   const slots: (Slot | undefined)[] = [];
   let nextId = 0;
@@ -99,7 +98,7 @@ export function createPalettedSheetClient(
     clearTimeout(slot.idleTimer);
     slot.idleTimer = setTimeout(() => {
       if (slot.pending.size === 0) retire(index, slot);
-    }, idleMs);
+    }, IDLE_WORKER_TERMINATE_MS);
   };
   const slotFor = (url: string): Slot => {
     let hash = 0;
@@ -203,7 +202,7 @@ const recolouredPages = new Map<string, Promise<RecolouredPageSource>>();
  * bytes, decoded off the main thread, never coloured. Rejects when the sheet cannot be fetched or
  * decoded; a failure is not kept, so the next stem tries again.
  */
-export function recolouredPage(sheet: PalettedSheetRef): Promise<RecolouredPageSource> {
+function recolouredPage(sheet: PalettedSheetRef): Promise<RecolouredPageSource> {
   if (sheet.imageEncoding !== 'index-coverage-png') {
     return Promise.reject(new Error(`atlas sheet ${sheet.image}: unknown encoding ${sheet.imageEncoding}`));
   }

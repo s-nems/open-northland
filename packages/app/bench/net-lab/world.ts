@@ -23,9 +23,6 @@ import { realLoweredScript, realMapScript } from '../../test/real-content/real-m
 import type { ComputerDifficulty } from './config.js';
 import type { LabSeats } from './report.js';
 
-/** A network room starts with allies sharing the map, as the main menu creates it. */
-const ROOM_ALLIED_VISION = true;
-
 export interface SeatRequest {
   readonly mapId: string;
   readonly humans: number;
@@ -147,7 +144,7 @@ export function savedLabSeats(save: SaveGame, humans: number, computers: number 
 
 /** The rules a fresh room starts with: the main menu's defaults. */
 export function roomRules(): RoomSettings['rules'] {
-  return lobbyRules(initialLobbyOptions(new URLSearchParams(), ROOM_ALLIED_VISION));
+  return lobbyRules(initialLobbyOptions(new URLSearchParams()));
 }
 
 /** The rules a saved room keeps: its recorded descriptor's, else the main menu's defaults. */

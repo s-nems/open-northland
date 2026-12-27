@@ -1,3 +1,4 @@
+import type { MapModel } from '@open-northland/editor/model';
 import type { RegionEdit } from '@open-northland/editor/terrain';
 import { formatMessage } from '@open-northland/i18n';
 import type { ScriptDocument } from '@open-northland/map-format';
@@ -53,6 +54,7 @@ export function askBeforeRegionEdit(deps: {
   readonly words: EditorMessages['terrain']['region'];
   readonly edit: RegionEdit;
   readonly action: RegionAction;
+  readonly model: MapModel;
   readonly scale: number;
   readonly confirmed: () => void;
   readonly closed: () => void;
@@ -70,6 +72,7 @@ export function askBeforeRegionEdit(deps: {
     title: words.question[action],
     width: DIALOG_WIDTH,
     scale: deps.scale,
+    about: deps.model,
     closed: deps.closed,
     actions: {
       cancel: words.question.cancel,

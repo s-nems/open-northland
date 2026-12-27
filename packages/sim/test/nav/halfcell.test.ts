@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { Fixed } from '../../src/core/fixed.js';
 import {
   cellAnchorNode,
-  cellOfAnchorNode,
   cellOfNode,
   fx,
   type HalfCellNode,
@@ -31,18 +30,16 @@ describe('cellAnchorNode', () => {
   });
 });
 
-describe('cellOfAnchorNode', () => {
-  it('round-trips every cell in a block spanning both parities', () => {
+describe('cellOfNode', () => {
+  it('inverts cellAnchorNode on every cell of a block spanning both parities', () => {
     for (let cy = 0; cy < 8; cy++) {
       for (let cx = 0; cx < 8; cx++) {
         const { hx, hy } = cellAnchorNode(cx, cy);
-        expect(cellOfAnchorNode(hx, hy)).toEqual({ cx, cy });
+        expect(cellOfNode(hx, hy)).toEqual({ cx, cy });
       }
     }
   });
-});
 
-describe('cellOfNode', () => {
   it('settles a between-row node the original`s way: right below an even cell row, straight below an odd one', () => {
     // hy % 4 == 1: the row under an even cell row nudges one node right before halving.
     expect(cellOfNode(3, 1)).toEqual({ cx: 2, cy: 0 });

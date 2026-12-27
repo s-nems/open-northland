@@ -25,16 +25,7 @@ export interface WebmFilm {
  * no picture frame.
  */
 export type WebmRefusal =
-  | 'notWebm'
-  | 'damaged'
-  | 'cut'
-  | 'extra'
-  | 'tracks'
-  | 'video'
-  | 'sound'
-  | 'duration'
-  | 'cues'
-  | 'empty';
+  'notWebm' | 'damaged' | 'cut' | 'extra' | 'tracks' | 'video' | 'sound' | 'duration' | 'cues' | 'empty';
 
 export type WebmReading = WebmFilm | { readonly kind: 'refused'; readonly reason: WebmRefusal };
 

@@ -243,10 +243,18 @@ interface SiteHouse {
   readonly footprint: BuildingFootprint | undefined;
 }
 
-/** The {@link SiteHouse} `tribe` raises `house` as; undefined where it builds no look of the type. */
-function siteHouse(index: ContentIndex, house: BuildingType, tribe: number): SiteHouse | undefined {
-  const look = buildLook(index.looks, tribe, house.typeId);
-  return look === undefined ? undefined : { house, look, footprint: look.footprint };
+/** The vehicle the house `houseType` raises and the {@link SiteHouse} `tribe` raises it as; null for a type
+ *  that raises none, or one `tribe` builds no look of. */
+function vehicleHouseSite(
+  index: ContentIndex,
+  houseType: number,
+  tribe: number,
+): { readonly site: SiteHouse; readonly vehicle: VehicleType } | null {
+  const house = index.buildings.get(houseType);
+  const vehicle = house?.vehicleType === undefined ? undefined : index.vehicles.get(house.vehicleType);
+  if (house === undefined || vehicle === undefined) return null;
+  const look = buildLook(index.looks, tribe, houseType);
+  return look === undefined ? null : { site: { house, look, footprint: look.footprint }, vehicle };
 }
 
 /**
@@ -419,12 +427,9 @@ export function shipYardSites(
   houseType: number,
   tribe: number,
 ): ShipYardSites | null {
-  const index = contentIndex(ctx.content);
-  const house = index.buildings.get(houseType);
-  const vehicle = house?.vehicleType === undefined ? undefined : index.vehicles.get(house.vehicleType);
-  if (house === undefined || vehicle === undefined || !house.ignoreContinents) return null;
-  const site = siteHouse(index, house, tribe);
-  if (site === undefined) return null;
+  const raised = vehicleHouseSite(contentIndex(ctx.content), houseType, tribe);
+  if (raised === null || !raised.site.house.ignoreContinents) return null;
+  const { site, vehicle } = raised;
   const blocks = walkBlockMask(world, ctx, terrain);
   return {
     fits: (hx, hy) => waterBodyObjection(world, ctx, terrain, site, vehicle, NO_PARKED, hx, hy) === 'none',
@@ -453,12 +458,9 @@ export function shipYardProbe(
   tribe: number,
   workerContinent: number,
 ): ((hx: number, hy: number) => boolean) | null {
-  const index = contentIndex(ctx.content);
-  const house = index.buildings.get(houseType);
-  const vehicle = house?.vehicleType === undefined ? undefined : index.vehicles.get(house.vehicleType);
-  if (house === undefined || vehicle === undefined || !house.ignoreContinents) return null;
-  const site = siteHouse(index, house, tribe);
-  if (site === undefined) return null;
+  const raised = vehicleHouseSite(contentIndex(ctx.content), houseType, tribe);
+  if (raised === null || !raised.site.house.ignoreContinents) return null;
+  const { site, vehicle } = raised;
   const blocks = walkBlockMask(world, ctx, terrain);
   return (hx, hy) =>
     waterObjection(world, ctx, terrain, site, vehicle, workerContinent, NO_PARKED, blocks, hx, hy) === 'none';
@@ -480,20 +482,18 @@ export function findVehicleSite(
   /** The worker's confinement: a point outside it is passed over. */
   within?: SpatialGate | null,
 ): VehicleSiteVerdict {
-  const index = contentIndex(ctx.content);
-  const house = index.buildings.get(houseType);
-  const vehicle = house?.vehicleType === undefined ? undefined : index.vehicles.get(house.vehicleType);
-  const site = house === undefined || vehicle === undefined ? undefined : siteHouse(index, house, tribe);
-  if (house === undefined || vehicle === undefined || site === undefined) return { kind: 'notFound' };
+  const raised = vehicleHouseSite(contentIndex(ctx.content), houseType, tribe);
+  if (raised === null) return { kind: 'notFound' };
+  const { site, vehicle } = raised;
   const workerContinent = terrain.componentOf(workerNode);
   const parked = parkedVehicleNodes(world, ctx, terrain);
   const blocks = walkBlockMask(world, ctx, terrain);
   let occupied = false;
-  for (let r = 0, rings = vehicleSiteRings(house); r < rings; r++) {
+  for (let r = 0, rings = vehicleSiteRings(site.house); r < rings; r++) {
     for (const { point } of hexagonRing(centre, r)) {
       if (!terrain.inBounds(point.hx, point.hy)) continue;
       if (within != null && !within.allowsNode(terrain.nodeAt(point.hx, point.hy))) continue;
-      const objection = house.ignoreContinents
+      const objection = site.house.ignoreContinents
         ? waterObjection(
             world,
             ctx,

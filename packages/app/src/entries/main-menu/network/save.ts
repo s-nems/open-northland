@@ -12,8 +12,8 @@ import { mapLobbySlots } from '@open-northland/data';
 import { messages } from '@open-northland/i18n';
 import {
   CUSTOM_RULE_SIM_FIELDS,
-  type CustomRuleName,
   type CustomSessionRules,
+  customRulesFrom,
   offersCustomRule,
   PEACE_MINUTES,
   type PeaceMinutes,
@@ -107,27 +107,10 @@ export async function validateNetworkSave(save: SaveGame, handle: VerifiedMapDoc
  *  value no session offers, reads null. */
 function savedCustomRules(sim: Simulation): CustomSessionRules {
   const held = components.customRulesOf(sim.world);
-  const read = <K extends CustomRuleName>(rule: K): CustomSessionRules[K] => {
+  return customRulesFrom((rule) => {
     const value = held[CUSTOM_RULE_SIM_FIELDS[rule]];
     return offersCustomRule(rule, value) ? value : null;
-  };
-  return {
-    aiDamage: read('aiDamage'),
-    playerDamage: read('playerDamage'),
-    buildingCost: read('buildingCost'),
-    buildingHitpoints: read('buildingHitpoints'),
-    aiHitpoints: read('aiHitpoints'),
-    playerHitpoints: read('playerHitpoints'),
-    needsRate: read('needsRate'),
-    workSlowdown: read('workSlowdown'),
-    populationLimit: read('populationLimit'),
-    learningSlowdown: read('learningSlowdown'),
-    productionCost: read('productionCost'),
-    childFood: read('childFood'),
-    childGrowth: read('childGrowth'),
-    aiLoot: read('aiLoot'),
-    playerLoot: read('playerLoot'),
-  };
+  });
 }
 
 /** The storage factor the saved world plays, so the room shows it; null for the content's own sizes. */

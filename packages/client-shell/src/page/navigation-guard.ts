@@ -30,7 +30,7 @@ let swapped = false;
 let installed = false;
 let reloadPage = (): void => window.location.reload();
 
-export function routeHoldsGame(route: RouteId): boolean {
+function routeHoldsGame(route: RouteId): boolean {
   return GAME_ROUTES.has(route);
 }
 

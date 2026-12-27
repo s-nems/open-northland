@@ -20,7 +20,7 @@ const PORTRAIT_MAX_W = 200;
 const VIEWS_ACROSS = 2;
 const VIEW_GAP = 8;
 /** A figure card keeps the original's 50 × 80 box, enlarged by this. */
-export const CARD_ZOOM = 1.25;
+const CARD_ZOOM = 1.25;
 /** A spoken line this short moves whole to the next page rather than leave its portrait behind. */
 const SHORT_SPEECH = 260;
 /** The drop capital spans two lines, so it opens only a paragraph that surely wraps: a one-line

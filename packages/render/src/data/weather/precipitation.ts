@@ -31,13 +31,12 @@ export function weatherIntensity(kind: WeatherKind, amount: number): number {
 
 /** Amounts where a kind starts turning into a storm and where it is a full storm (thunderstorm,
  *  blizzard, sandstorm). The busiest real maps reach about half a storm; the heaviest scripts a full one. */
-export const WEATHER_STORM_RANGE: Readonly<
-  Record<WeatherKind, { readonly start: number; readonly full: number }>
-> = {
-  rain: { start: 0.18, full: 0.35 },
-  snow: { start: 0.25, full: 0.5 },
-  sand: { start: 0.045, full: 0.085 },
-};
+const WEATHER_STORM_RANGE: Readonly<Record<WeatherKind, { readonly start: number; readonly full: number }>> =
+  {
+    rain: { start: 0.18, full: 0.35 },
+    snow: { start: 0.25, full: 0.5 },
+    sand: { start: 0.045, full: 0.085 },
+  };
 
 /** 0..1 storm strength of `amount` of `kind`. */
 export function stormOf(kind: WeatherKind, amount: number): number {
@@ -47,21 +46,21 @@ export function stormOf(kind: WeatherKind, amount: number): number {
 
 /** Screen px² per particle at full intensity and zoom 1. Rain and sand count streaks, snow flakes. Fewer,
  *  fainter particles keep the ground readable; most are far, small and slow, a few near, large and fast. */
-export const PARTICLE_AREA_PX: Readonly<Record<WeatherKind, number>> = { rain: 700, snow: 260, sand: 700 };
+const PARTICLE_AREA_PX: Readonly<Record<WeatherKind, number>> = { rain: 700, snow: 260, sand: 700 };
 
 /** Particles wrap in a box this much larger than the screen on every side, so a long streak or a swaying
  *  flake never pops at the edge. */
 export const PARTICLE_WRAP_MARGIN_PX = 96;
 
 /** The instance buffer grows in steps of this many particles so a window resize does not rebuild it. */
-export const PARTICLE_CAPACITY_STEP = 2048;
+const PARTICLE_CAPACITY_STEP = 2048;
 
 /** A wider view (zoomed out) shows more, smaller particles, within these bounds of the zoom-1 density. */
 const ZOOM_DENSITY_MIN = 0.75;
 const ZOOM_DENSITY_MAX = 1.5;
 
 /** Density multiplier for a camera zoom: the square root of the world area gain, clamped. */
-export function zoomDensity(zoom: number): number {
+function zoomDensity(zoom: number): number {
   const safe = zoom > 0 ? zoom : 1;
   return Math.min(ZOOM_DENSITY_MAX, Math.max(ZOOM_DENSITY_MIN, Math.sqrt(1 / safe)));
 }
@@ -74,13 +73,13 @@ export function zoomSize(zoom: number): number {
 }
 
 /** The wrap box area in screen px² for a `screenW` by `screenH` screen. */
-export function particleWrapArea(screenW: number, screenH: number): number {
+function particleWrapArea(screenW: number, screenH: number): number {
   return (screenW + 2 * PARTICLE_WRAP_MARGIN_PX) * (screenH + 2 * PARTICLE_WRAP_MARGIN_PX);
 }
 
 /** A full storm draws this share more particles than the heaviest calm weather; the rest of a storm's
  *  weight comes from wind, speed and gust fronts, not from covering the ground. */
-export const PARTICLE_STORM_BONUS: Readonly<Record<WeatherKind, number>> = {
+const PARTICLE_STORM_BONUS: Readonly<Record<WeatherKind, number>> = {
   rain: 0.35,
   snow: 0.7,
   sand: 0.25,

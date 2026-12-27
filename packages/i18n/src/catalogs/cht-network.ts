@@ -77,7 +77,6 @@ export const chtNetwork = {
   confirmLeave: '離開',
   stay: '留下',
   banned: '房主已將你移出房間，你無法再加入該房間。',
-  retry: '重試',
   saveInvalid: '這個存檔無法用於這張多人地圖。',
   mapFilesDamaged: '你這份地圖的某個檔案缺失或已損壞：房間將傳送不含圖片和錄音的地圖。',
   mapFilmsDamaged: '你這份地圖的某段影片缺失或已損壞：房間將傳送不含該影片的地圖。',

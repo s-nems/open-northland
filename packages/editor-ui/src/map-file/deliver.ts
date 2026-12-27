@@ -1,3 +1,4 @@
+import { downloadFile } from '@open-northland/client-shell/diag/download';
 import { formatMessage } from '@open-northland/i18n';
 import { safeFileStem } from '@open-northland/map-import/file-name';
 import { desktopMaps } from '@open-northland/platform/desktop-bridge';
@@ -11,9 +12,6 @@ export type Delivered =
   | { readonly kind: 'failed' };
 
 const ZIP_TYPE = 'application/zip';
-/** A download reads its address after the click returns; the page lets the address go a minute
- *  later. An editor design value. */
-const DOWNLOAD_KEPT_MS = 60_000;
 /** The longest file name the common file systems take, in UTF-8 bytes; NTFS counts 255 UTF-16 units,
  *  which as many bytes always hold. */
 const MAX_FILE_NAME_BYTES = 255;
@@ -51,15 +49,7 @@ export async function deliverMapFile(zip: Uint8Array<ArrayBuffer>, name: string)
     }
   }
   try {
-    const address = URL.createObjectURL(new Blob([zip], { type: ZIP_TYPE }));
-    const link = document.createElement('a');
-    link.href = address;
-    link.download = name;
-    link.hidden = true;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(address), DOWNLOAD_KEPT_MS);
+    downloadFile(name, zip, ZIP_TYPE);
     return { kind: 'saved', name };
   } catch {
     return { kind: 'failed' };

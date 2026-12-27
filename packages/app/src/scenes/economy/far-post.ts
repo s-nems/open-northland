@@ -7,13 +7,12 @@ import {
 import { JOB_CIVILIST, JOB_SCOUT } from '@open-northland/content/catalog/jobs';
 import { components, fx, type Simulation } from '@open-northland/sim';
 import {
-  assignmentPriority,
-  buildingDef,
   CIVILIAN,
   placeBuiltSandboxBuilding,
   spawnSettlerDirect,
 } from '@open-northland/world/game/sandbox/index';
 import { labelledSceneSettler, labelSceneSettler } from '../sandbox-queries.js';
+import { hire } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
 
 const MAP_W = 96;
@@ -45,11 +44,9 @@ function build(sim: Simulation): void {
   for (const at of CIVILIANS) spawnSettlerDirect(sim, JOB_CIVILIST, at.x, at.y);
   spawnSettlerDirect(sim, CIVILIAN.woman, WOMAN.x, WOMAN.y);
   spawnSettlerDirect(sim, JOB_SCOUT, SCOUT.x, SCOUT.y);
-  // The runtime turns progression off only after the build, too late for this tick-0 order. The job list
-  // is the player's right-click's.
+  // The runtime turns progression off only after the build, too late for this tick-0 order.
   sim.enqueueSetup({ kind: 'setProfessionProgression', enabled: false });
-  const jobPriority = assignmentPriority(buildingDef(sim, BUILDING_BAKERY)?.workers);
-  sim.enqueueSetup({ kind: 'assignWorker', entity: posted, building: bakery, jobPriority });
+  hire(sim, posted, bakery, BUILDING_BAKERY);
 }
 
 export const farPostScene: SceneDefinition = {

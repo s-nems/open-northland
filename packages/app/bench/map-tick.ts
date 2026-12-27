@@ -11,31 +11,12 @@ import type { BenchWindow } from './report/index.js';
 import { publishReport, reportFrom } from './run.js';
 
 /**
- * The sim's per-system benchmark on a REAL decoded map - `npm run bench:map`. It profiles the session
- * `?map=magiczny_las&player=observer&computer=0,1,2,3,4,5&fog=classic` headless (the knobs change map, seats
- * and rules), over enough ticks for the AI to build a settlement, and reports how each system's cost
- * grows as it does. `npm run bench:sim`
- * measures a synthetic world with isolated axes; this one measures the world the game is actually
- * played on, with its scenery, resource nodes and six competing AI seats.
+ * The sim's per-system benchmark on a real decoded map - `npm run bench:map`: the session the knobs name
+ * (docs/PERFORMANCE.md "Real maps"), headless, over enough ticks for the AI to build a settlement, and how
+ * each system's cost grows as it does. `npm run bench:sim` measures a synthetic world with isolated axes.
  *
  * Needs generated content. `scripts/bench/map.mjs` hard-fails without it rather than skipping, so a
  * run that measured nothing cannot be mistaken for a clean one.
- *
- * Knobs (env, all optional): `ON_BENCH_SESSION` (a browser URL or its query, the whole session) or
- * the per-field `ON_BENCH_MAP`, `ON_BENCH_SEATS` (a count or a comma list), `ON_BENCH_TRIBES`,
- * `ON_BENCH_SEED`, `ON_BENCH_PROGRESSION` and `ON_BENCH_NEEDS` (`on`/`off`), `ON_BENCH_TICKS`, `ON_BENCH_WARMUP`,
- * `ON_BENCH_WINDOWS`, `ON_BENCH_SYNC_DIGEST` (fold the per-tick sync digest, the lockstep session's
- * cost), `ON_BENCH_MIRROR` (sample the snapshot delta path, see `mirror-probe.ts`; `take` times the worker's side
- * alone) with
- * `ON_BENCH_MIRROR_BATCH` (ticks per delta, default 1), `ON_BENCH_MIRROR_DIGEST` (carry the truth digest),
- * `ON_BENCH_MIRROR_SPLIT` (time each frame index reader), `ON_BENCH_MIRROR_PARITY` (random batches,
- * indexes checked per delta) and `ON_BENCH_MIRROR_BREAKDOWN` (what the deltas are made of),
- * `ON_BENCH_HEAP=retained` (a full gc at each window end, reporting the heap and array buffers that survive it),
- * `ON_BENCH_CHECKPOINT`, `ON_BENCH_SKIP` and `ON_BENCH_CHECKPOINTS` (see `map-world.ts`), the
- * `ON_BENCH_MARCH_*` group attack-move (see `march-order.ts`),
- * `ON_BENCH_JSON=<path>` (write the machine-readable report), and the computer seats' statistics read
- * after the run: `ON_BENCH_STATS=off`, `ON_BENCH_STATS_MINUTES` and `ON_BENCH_STATS_DUMP` (see
- * `players/knobs.ts`).
  */
 
 /** Far enough in for the AI to leave its opening build order and start straining the systems that

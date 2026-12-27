@@ -26,7 +26,7 @@ import { buildOrderOf, drawOrderKind, ORDER_KINDS, type OrderKind } from './orde
 
 const SECONDS_PER_MINUTE = 60;
 /** Ticks kept with their system breakdown per client: enough to cover the room's worst ticks. */
-export const KEPT_WORST_TICKS = 50;
+const KEPT_WORST_TICKS = 50;
 /** Systems named per kept tick. */
 const SYSTEMS_PER_TICK = 5;
 /** A tick's wall time no instrumented system accounts for: the digest seal, road lane sync, the

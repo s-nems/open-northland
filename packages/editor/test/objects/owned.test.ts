@@ -154,7 +154,7 @@ describe('placing an owned unit', () => {
     // Each node of a squad stands its person beside the ones laid before him, so one trial per node holds.
     let one = script;
     for (const at of cells) {
-      expect(ownedRefusal({ ...soldier, id: 'u99', ...at }, null, outside(one))).toBeNull();
+      expect(ownedRefusal({ ...soldier, id: 'u99', ...at }, outside(one))).toBeNull();
       one = done(placeOwned(one, soldier, at, outside(one)));
     }
     const laid = placePeople(script, soldier, cells);
@@ -270,9 +270,9 @@ describe('the units near a node', () => {
       hx: 40,
       hy: 40,
     } as const;
-    expect(ownedRefusal(house, null, outside(script))).toEqual({ refused: 'taken', by: near });
+    expect(ownedRefusal(house, outside(script))).toEqual({ refused: 'taken', by: near });
     // The unit that moves leaves its own node.
-    expect(ownedRefusal({ ...near, hx: 42 }, 'u2', outside(script))).toBeNull();
+    expect(restandOwned(script, { ...near, hx: 42 }, outside(script))).not.toHaveProperty('refused');
     expect(
       placeOwned(
         script,
@@ -284,6 +284,6 @@ describe('the units near a node', () => {
       refused: 'taken',
       by: near,
     });
-    expect(ownedRefusal({ ...house, hx: 100 }, null, outside(script))).toBeNull();
+    expect(ownedRefusal({ ...house, hx: 100 }, outside(script))).toBeNull();
   });
 });

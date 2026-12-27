@@ -24,11 +24,11 @@ import { fx, nodeOfPosition, ONE, positionOfNode, Simulation } from '../../../sr
 import { HEX_NEIGHBOUR_OFFSETS } from '../../../src/nav/halfcell.js';
 import { findPath } from '../../../src/nav/pathfinding/index.js';
 import {
-  canPlaceWorkFlag,
   constructionSystem,
   createBerryBush,
   dynamicBlockOverlay,
   evictWorkFlagsFromFootprint,
+  workFlagPlacementTest,
 } from '../../../src/systems/index.js';
 import { placing, standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
@@ -611,7 +611,9 @@ describe('footprint displacement - a work flag is never sealed inside a placed h
     const terrain = terrainOf(sim);
     // …and onto ground the plant rule actually accepts - the invariant the push exists to restore.
     // Ignoring the flag itself, exactly as `setWorkFlag` does: a marker occupies its own cell.
-    expect(canPlaceWorkFlag(sim.world, ctxOf(sim), terrain, terrain.nodeAt(at.x, at.y), flag)).toBe(true);
+    expect(workFlagPlacementTest(sim.world, sim.content, terrain, flag)(terrain.nodeAt(at.x, at.y))).toBe(
+      true,
+    );
   });
 
   it('never pushes a flag onto a cell another flag already holds', () => {

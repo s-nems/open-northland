@@ -24,7 +24,7 @@ export const MAX_AMBIENT_BEDS = 3;
  *  one-shots and the original scales a bed by its coverage alone. Approximation, tune by ear. */
 export const AMBIENT_MAX_GAIN = 1;
 /** On-screen coverage fraction at which a bed hits {@link AMBIENT_MAX_GAIN} (below it, quieter). */
-export const AMBIENT_FULL_COVERAGE = 0.4;
+const AMBIENT_FULL_COVERAGE = 0.4;
 /** A bed outside the playing set takes the slot of the quietest playing one at once only when its
  *  coverage is this many times larger, so a small pan or a zoom's sampling stride does not swap two
  *  beds of near-equal coverage back and forth. Approximation, tune by ear. */
@@ -33,11 +33,11 @@ export const BED_SWAP_LEAD = 1.25;
  *  Approximation, tune by ear. */
 export const BED_SWAP_HOLD_S = 2;
 /** Cap on tiles sampled per frame for ambient - a stride keeps a zoomed-out whole-map view bounded. */
-export const AMBIENT_MAX_SAMPLES = 4096;
+const AMBIENT_MAX_SAMPLES = 4096;
 /** Pan of a bed whose terrain fills only one half of the screen; a bed on both halves sits between by
  *  their balance. Below the point-sound pan since a bed is a wide area, not a spot. Approximation: the
  *  original plays its beds centred. */
-export const AMBIENT_MAX_PAN = 0.6;
+const AMBIENT_MAX_PAN = 0.6;
 
 /** Pre-camera screen x one column step moves a tile, the same on every row. */
 const COLUMN_STEP_X = tileToScreen(1, 0).x - tileToScreen(0, 0).x;

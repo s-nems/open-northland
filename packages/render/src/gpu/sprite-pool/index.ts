@@ -1,12 +1,9 @@
-export { BoundsUnion, createLayerDrawBox, type LayerDrawBox, layerDrawBox } from './layers/box.js';
+export { createLayerDrawBox, layerDrawBox } from './layers/box.js';
 export { settlerPalette } from './layers/character.js';
 export { resolveLayers } from './layers/resolve.js';
 export type { ResolvedLayer } from './layers/resolved-layer.js';
 export { vehiclePalette } from './layers/vehicle-palette.js';
-export type { DamagedBuilding, DamagedShip, DrawnGeometry, DrawnWalker, ShipAfloat } from './picking/pick.js';
-export { type PlaceholderBounds, placeholderBounds } from './placeholder.js';
+export type { DrawnGeometry, DrawnWalker, ShipAfloat } from './picking/pick.js';
 export type { EntityBounds } from './pooled-entity.js';
-export { type MotionTrack, trackMotion } from './presentation/motion.js';
 export { createPresentationTrack, type PresentationTrack, presentItem } from './presentation/present-item.js';
-export { reconcileSprites } from './reconcile.js';
-export { type MapViewPassFrame, type PoolFrame, type PortraitView, SpritePool } from './sprite-pool.js';
+export { type PoolFrame, SpritePool } from './sprite-pool.js';

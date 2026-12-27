@@ -13,7 +13,7 @@ import { GLYPH } from '@open-northland/ui/icons';
 import { button, element, setTip, write } from '@open-northland/ui/parts/dom';
 import { type DropdownChoice, dropdownControl } from '@open-northland/ui/parts/dropdown';
 import { focusedKey, focusKey, KEY_ATTRIBUTE } from '../../controls/control-key.js';
-import { noteLine } from '../../controls/note.js';
+import { createNote, noteLine } from '../../controls/note.js';
 import { listHead } from '../../units/list.js';
 import { contentName } from '../../units/names.js';
 import { type PlayersContext, withHeld } from './context.js';
@@ -105,6 +105,7 @@ export function createPapersBlock(ctx: PlayersContext): PapersBlock {
     }
     if (papers.length > 0) nodes.push(list);
 
+    const refusal = createNote();
     const full = papers.length >= PAPER_SLOTS;
     const addEntries: DropdownChoice<string>[] = [
       { id: '', label: own.add, disabled: true },
@@ -121,6 +122,10 @@ export function createPapersBlock(ctx: PlayersContext): PapersBlock {
         if (kind === 'placeAny') commit(seat, (script) => addPaper(script, { seat, kind }));
         else if (kind !== undefined && houseType !== undefined)
           commit(seat, (script) => addPaper(script, { seat, kind, houseType }));
+        else if (kind !== undefined) {
+          const tribe = contentName(ctx.words, ctx.choices, 'tribe', entry.tribe);
+          refusal.say(formatMessage(ctx.words.objects.refusals.noRecord, { tribe }));
+        }
         add.setActive('');
       },
     });
@@ -131,7 +136,7 @@ export function createPapersBlock(ctx: PlayersContext): PapersBlock {
     setTip(addField, full ? formatMessage(own.full, { max: PAPER_SLOTS }) : '');
     const papersSetting = messages().mainMenu.lobby.papers.label;
     nodes.push(noteLine(formatMessage(own.note, { max: PAPER_SLOTS, papers: papersSetting })));
-    root.replaceChildren(listHead(title, addField), ...nodes);
+    root.replaceChildren(listHead(title, addField), refusal.element, ...nodes);
   }
 
   /** What a paper names, in the game's words: its building, profession or product. */

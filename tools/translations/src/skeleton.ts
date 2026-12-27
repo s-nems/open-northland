@@ -151,7 +151,7 @@ export async function mapSkeletons(tree: MapTree, options: SkeletonOptions): Pro
 
 /** The skeleton of each of the pack's `maps`, named by the id the pipeline converts it under, as a
  *  campaign map's overlay must be. */
-export function packMapSkeletons(maps: readonly PackMap[], options: SkeletonLanguages): MapSkeleton[] {
+function packMapSkeletons(maps: readonly PackMap[], options: SkeletonLanguages): MapSkeleton[] {
   return skeletonsOf(
     maps.map((map) => ({ folder: map.folder, map: map.id, text: map.text })),
     options,
@@ -160,7 +160,7 @@ export function packMapSkeletons(maps: readonly PackMap[], options: SkeletonLang
 
 /** The pack's maps `selected` names, by pipeline id or folder name, case-insensitively, in folder order;
  *  every map without a selection. Throws on a name no map has. */
-export function selectPackMaps(
+function selectPackMaps(
   maps: ReadonlyMap<string, readonly PackMap[]>,
   selected: readonly string[],
 ): PackMap[] {

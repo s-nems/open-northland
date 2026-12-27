@@ -9,7 +9,8 @@ import {
   peopleIndex,
   SOLDIER_PROFESSION,
 } from '@open-northland/data';
-import { type MapContentNames, namedBuildingLooks } from '../content/names.js';
+import { namedBuildingLooks } from '../content/building-looks.js';
+import type { MapContentNames } from '../content/names.js';
 import type { MapDocuments } from '../files.js';
 import { FIRST_BUILDING_STAGE } from '../script/building.js';
 import {
@@ -20,7 +21,9 @@ import {
   type SeatTribe,
   seatTribes,
 } from '../script/document.js';
-import { type LineField, type LineValue, storedIn } from '../script/lines.js';
+import type { LineField } from '../script/line-table.js';
+import type { LineValue } from '../script/line-values.js';
+import { storedIn } from '../script/lines.js';
 import { type DecodedTerrain, objectIndexAt } from '../terrain/decoded.js';
 import {
   banFigure,

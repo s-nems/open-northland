@@ -30,7 +30,7 @@ import {
   startCartUnload,
   startDrop,
 } from '../../atomics/start.js';
-import { enterBuilding } from '../../indoors.js';
+import { enterBuilding } from '../../enter-building.js';
 import { type PlannerContext, planRank } from '../../planner/context.js';
 import type { PlannerSpacing } from '../../planner/spacing.js';
 import { interactionCell, nearestFreeYardNode } from '../../targets/index.js';

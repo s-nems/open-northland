@@ -84,18 +84,17 @@ describe('the lost-connection screen', () => {
     expect(document.activeElement).toBe(order);
   });
 
-  it('cancels an open native pick dialog, which would otherwise hold the top layer above it', () => {
+  it('cancels an open pick from its second page, which would otherwise hold the top layer above it', () => {
     const { dropped, screen } = mount();
     const dialog = document.createElement('dialog');
     dialog.setAttribute('open', '');
-    const cancelled = vi.fn((event: Event) => {
-      event.preventDefault();
-      dialog.removeAttribute('open');
+    let page = 2;
+    dialog.addEventListener('cancel', () => {
+      page -= 1;
+      if (page === 0) dialog.removeAttribute('open');
     });
-    dialog.addEventListener('cancel', cancelled);
     document.body.append(dialog);
     screen.refresh(dropped());
-    expect(cancelled).toHaveBeenCalledOnce();
     expect(dialog.hasAttribute('open')).toBe(false);
   });
 

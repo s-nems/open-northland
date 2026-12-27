@@ -133,7 +133,7 @@ export function createSwitches(deps: SwitchesDeps): Switches {
   setTip(postLabel, keyTip(POST_KEY));
   const postField = element('span', 'on-res-field editor-players__select');
   postField.append(postChoice.root);
-  const pick = button('editor-players__tool', GLYPH.crosshair);
+  const pick = button('editor-square-button editor-players__tool', GLYPH.crosshair);
   pick.setAttribute('aria-label', own.postPick);
   setTip(pick, own.postPick);
   pick.addEventListener('click', () => deps.pickPost(() => postChoice.button.focus()));

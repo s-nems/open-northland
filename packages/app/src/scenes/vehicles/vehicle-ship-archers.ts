@@ -1,21 +1,10 @@
 import { VEHICLE_SHIP_BIG, VEHICLE_SHIP_SMALL } from '@open-northland/content/catalog/ids/index';
-import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '@open-northland/content/catalog/terrain';
-import {
-  type CellTerrainMap,
-  cellAnchorNode,
-  components,
-  type Entity,
-  playerCommand,
-  type Simulation,
-} from '@open-northland/sim';
+import { cellAnchorNode, components, type Entity, playerCommand, type Simulation } from '@open-northland/sim';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '@open-northland/world/game/rules';
-import {
-  ARMED,
-  spawnSandboxSettler,
-  spawnSettlerDirect,
-  spawnVehicleDirect,
-} from '@open-northland/world/game/sandbox/index';
+import { ARMED, spawnSandboxSettler, spawnVehicleDirect } from '@open-northland/world/game/sandbox/index';
+import { groundWithWater } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
+import { ORDER_SEQUENCE, sendAboard } from './fleet.js';
 
 /**
  * Deck fire: twelve bowmen board a warship moored at the west shore and three more a merchant ship beside
@@ -41,8 +30,6 @@ const WARSHIP_GOAL = { x: 17, y: 6 } as const;
 const MERCHANT_GOAL = { x: 17, y: 13 } as const;
 /** The sail orders follow the attaches by a few ticks; each ship holds its goal until its crew is in. */
 const SAIL_ORDER_TICK = 4;
-/** Claims positions no session transport hands out for that tick, one per ship. */
-const ORDER_SEQUENCE = 1_000_000;
 /** Swordsmen on the east shore, out of every bow's reach from the west shore. */
 const ENEMY_AT: readonly (readonly [number, number])[] = [
   [23, 4],
@@ -54,24 +41,13 @@ const ENEMY_AT: readonly (readonly [number, number])[] = [
 
 const { Vehicle } = components;
 
-function straitTerrain(): CellTerrainMap {
-  const typeIds = new Array<number>(MAP_W * MAP_H);
-  for (let y = 0; y < MAP_H; y++) {
-    for (let x = 0; x < MAP_W; x++) {
-      typeIds[y * MAP_W + x] = x >= STRAIT_FROM && x < STRAIT_TO ? TERRAIN_IMPASSABLE : TERRAIN_OPEN;
-    }
-  }
-  return { width: MAP_W, height: MAP_H, typeIds };
-}
-
 /** `count` bowmen, short and long in turn, spawned from row `y` down and sent aboard `ship`. */
 function board(sim: Simulation, ship: Entity, count: number, y: number): void {
   for (let i = 0; i < count; i++) {
     const job = i % 2 === 0 ? ARMED.shortBow : ARMED.longBow;
     const x = CREW_COLUMNS[i % CREW_COLUMNS.length] ?? STRAIT_FROM - 1;
     const row = y + Math.floor(i / CREW_COLUMNS.length);
-    const entity = spawnSettlerDirect(sim, job, x, row, HUMAN_PLAYER);
-    sim.enqueue(playerCommand(HUMAN_PLAYER, { kind: 'attachToVehicle', entity, vehicle: ship }));
+    sendAboard(sim, ship, job, { x, y: row });
   }
 }
 
@@ -128,7 +104,7 @@ function enemyWounded(sim: Simulation): boolean {
 export const vehicleShipArchersScene: SceneDefinition = {
   id: 'vehicle-ship-archers',
   seed: 11,
-  terrain: straitTerrain(),
+  terrain: groundWithWater(MAP_W, MAP_H, (x) => x >= STRAIT_FROM && x < STRAIT_TO),
   build,
   runTicks: 900,
   initialZoom: 0.6,

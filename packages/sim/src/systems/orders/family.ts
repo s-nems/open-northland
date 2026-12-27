@@ -9,16 +9,10 @@ import {
 import type { Command } from '../../core/commands/index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { SystemContext } from '../context.js';
-import { populationFull } from '../family/children/index.js';
-import {
-  familyOf,
-  findPartnerFor,
-  isAdultSettler,
-  isMinor,
-  mayMarry,
-  moveFamilyInto,
-  startWedding,
-} from '../family/index.js';
+import { populationFull } from '../family/children/population-limit.js';
+import { findPartnerFor, isAdultSettler, mayMarry } from '../family/eligibility.js';
+import { familyOf, isMinor, moveFamilyInto } from '../family/households.js';
+import { startWedding } from '../family/weddings.js';
 import { interactionNode } from '../footprint/index.js';
 import { markIfPostedOutOfReach } from '../settlers/drives/cut-off.js';
 import { navigationLimitFor } from '../signposts/index.js';

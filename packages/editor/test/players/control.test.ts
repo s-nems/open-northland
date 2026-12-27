@@ -28,14 +28,14 @@ function written(script: ScriptDocument) {
   };
 }
 
-/** What the game's lobby shows for seat 1 once the script is lowered: a person's seat, one a person
- *  may take that the computer plays when nobody does and the room may leave empty, one reserved for the
- *  map's computer („AI mapy”), or none. */
 /** `script` as the game reads it, its lobby table read as an editor skirmish's, whose listing names
  *  multiplayer exactly when the table is there. */
 const lowered = (script: ScriptDocument) =>
   lowerScript(script, ROWS, { multiplayer: script.lobby !== undefined }).script;
 
+/** What the game's lobby shows for seat 1 once the script is lowered: a person's seat, one a person
+ *  may take that the computer plays when nobody does and the room may leave empty, one reserved for the
+ *  map's computer („AI mapy”), or none. */
 function lobbyShows(script: ScriptDocument) {
   const slot = mapLobbySlots(lowered(script)).find((row) => row.player === 1);
   if (slot === undefined || slot.type === 'none') return 'absent';

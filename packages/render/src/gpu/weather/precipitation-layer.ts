@@ -77,7 +77,7 @@ export interface PrecipitationSeeds {
 
 /** The seeds of `part` among the first `capacity` ranks of `kind`. A seed keeps its rank and its draws
  *  whichever part holds it, so a split kind draws the particles the whole buffer would. */
-export function precipitationSeeds(
+function precipitationSeeds(
   kind: WeatherKind,
   capacity: number,
   part: PrecipitationPart,
@@ -111,7 +111,7 @@ export function precipitationSeeds(
 }
 
 /** How many of `seeds` rank under `drawn`: the instances of a frame that draws the first `drawn` ranks. */
-export function instancesUnder(seeds: PrecipitationSeeds, drawn: number): number {
+function instancesUnder(seeds: PrecipitationSeeds, drawn: number): number {
   const ranks = seeds.ranks;
   if (ranks === null) return Math.min(drawn, seeds.held);
   let low = 0;

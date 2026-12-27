@@ -5,7 +5,7 @@ import { prepareLocalImport } from '@open-northland/content/local-import/convert
 import { messages } from '@open-northland/i18n';
 import { readMapZip } from '@open-northland/map-import/map-zip';
 import { zipSync } from 'fflate';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { CONVERSION_VIEW, mapDat, plaintextMap, under } from '../../../map-import/test/support/maps.js';
 import { testOpus } from '../../../map-import/test/support/opus.js';
 import { type EditorMessages, loadEditorMessages } from '../../src/i18n/index.js';
@@ -19,15 +19,6 @@ import { PACK, SAVED } from '../save/support.js';
 let words: EditorMessages;
 beforeAll(async () => {
   words = await loadEditorMessages('pol');
-});
-beforeEach(() => {
-  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-    this.open = false;
-    this.dispatchEvent(new Event('close'));
-  };
 });
 afterEach(() => {
   document.body.replaceChildren();
@@ -497,6 +488,16 @@ describe('a zip of a map the library holds', () => {
     await vi.waitFor(() => expect(opened).toEqual([`reopened:${MAP.mapId}`]));
     expect(saves).toBe(1);
     expect(ways.map((way) => way.kind)).toEqual(['own', 'own', 'replace']);
+    document.body.replaceChildren();
+
+    // The author closes the window while the library takes the file: the editor still opens it.
+    const closing = mounted({ ...noOriginal, ...open }, (way) => {
+      if (way.kind === 'replace') closing.load.dispose();
+      return asking(heldMap('newer'))(way);
+    });
+    closing.pick(false, [zipFile()]);
+    (await question()).querySelector<HTMLButtonElement>('.on-button--primary')?.click();
+    await vi.waitFor(() => expect(closing.opened).toEqual([`reopened:${MAP.mapId}`]));
     document.body.replaceChildren();
 
     const unsaved = mounted(

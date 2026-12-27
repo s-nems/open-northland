@@ -1,6 +1,6 @@
 /** A duck's fade each way, in seconds: quick enough that the alert lands on a lowered mix, slow enough
  *  not to pump. Approximation. */
-export const BUS_DUCK_RAMP_S = 0.08;
+const BUS_DUCK_RAMP_S = 0.08;
 
 /** How a duck's gain moves: `linear` in gain, or `exponential`, which is linear in dB. */
 export type DuckCurve = 'linear' | 'exponential';

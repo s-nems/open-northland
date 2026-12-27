@@ -32,6 +32,7 @@ export class FrameEpoch {
   private shadowStyle: PoolFrame['shadowStyle'];
   private detail: PoolFrame['detail'];
   private textureRevision = Number.NaN;
+  private sheetRevision = Number.NaN;
   private offsetX = Number.NaN;
   private offsetY = Number.NaN;
   private scale: number | undefined;
@@ -39,14 +40,8 @@ export class FrameEpoch {
   private screenH = Number.NaN;
   private snapResolution: number | undefined;
 
-  /** The sheet took the art of more looks or pages: a bind of unchanged layers may resolve other art, so
-   *  no stamp holds into the next frame. */
-  sheetGrew(): void {
-    this.current++;
-    this.bind++;
-  }
-
-  advance(frame: PoolFrame, textureRevision: number): void {
+  /** `sheetRevision` counts the sheet's growths: an unchanged item may resolve art it lacked before. */
+  advance(frame: PoolFrame, textureRevision: number, sheetRevision: number): void {
     const camera = frame.camera;
     this.viewMoved =
       camera.offsetX !== this.offsetX ||
@@ -65,6 +60,7 @@ export class FrameEpoch {
       frame.shadowStyle === this.shadowStyle &&
       frame.detail === this.detail &&
       textureRevision === this.textureRevision &&
+      sheetRevision === this.sheetRevision &&
       frame.snapResolution === this.snapResolution;
     if (
       bindHolds &&
@@ -86,6 +82,7 @@ export class FrameEpoch {
     this.shadowStyle = frame.shadowStyle;
     this.detail = frame.detail;
     this.textureRevision = textureRevision;
+    this.sheetRevision = sheetRevision;
     this.snapResolution = frame.snapResolution;
   }
 }

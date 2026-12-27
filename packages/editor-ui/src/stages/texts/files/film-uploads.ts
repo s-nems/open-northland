@@ -11,6 +11,7 @@ import { commitDocumentEdit, type History } from '@open-northland/editor/history
 import type { MapModel } from '@open-northland/editor/model';
 import { countText, formatMessage } from '@open-northland/i18n';
 import { type Asset, assetIdOf } from '@open-northland/map-format';
+import type { ToastAction } from '../../../controls/toast.js';
 import { type EditorMessages, joinSentences } from '../../../i18n/index.js';
 import type { UploadConverter } from '../../../uploads/convert.js';
 import type {
@@ -55,7 +56,7 @@ export interface FilmUploadsDeps {
   readonly sources: Map<AssetId, FileSource>;
   /** The seconds each film lasts, which a conversion tells. */
   readonly lengths: Map<AssetId, number | null>;
-  readonly toast: (text: string) => void;
+  readonly toast: (text: string, action?: ToastAction) => void;
   readonly refuse: (text: string, anchor: RefusalAnchor) => void;
   /** A film or poster wait came or went, or a film moved on. */
   readonly changed: () => void;
@@ -245,6 +246,7 @@ export function createFilmUploads(deps: FilmUploadsDeps): FilmUploads {
         if ('edit' in removed) commitDocumentEdit(model, deps.history, removed.edit);
         deps.toast(
           formatMessage(context.words.films.toasts.subtitlesRemoved, subtitlesNames(film, language)),
+          { label: deps.shell.undo, run: () => deps.history.undo(), undoesStep: true },
         );
         deps.changed();
         return;

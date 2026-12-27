@@ -26,7 +26,7 @@ export function bodyOf(trade: TradePanelModel): TradeBody {
  * own houses, the ship row, then the transfers as read-only lines, or the agreement. Open for every
  * person; when the panel would run past the plane with the other foldable sections folded, it lists
  * only the transfer lines that fit, the last one kept linking to the trade window for the rest. With
- * no room even for that link, or for the agreements, it folds to the stop rows behind "jeszcze N" in
+ * no room even for that link, or for the agreements, it folds to the stop rows behind "N more" in
  * its title, and opens again on a click or for another person.
  */
 export interface TradeSection {
@@ -66,7 +66,7 @@ export function createTradeSection(
   let folded = false;
   let body: TradeBody = { own: false, agreement: false };
   let shape = '';
-  /** What "jeszcze N" counts: the transfers or the agreements the fold hides. */
+  /** What "N more" counts: the transfers or the agreements the fold hides. */
   let hidden = 0;
   let transfers = 0;
 

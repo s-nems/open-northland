@@ -14,7 +14,7 @@ import type { OrderKind } from './orders.js';
 import type { ClientTraffic, GovernorChange, MeteredRelay } from './relay-meter.js';
 
 /** Bumped on a layout change; a reader of an older report re-runs the lab instead. */
-export const LAB_REPORT_VERSION = 3;
+const LAB_REPORT_VERSION = 3;
 /** Worst ticks named per client and for the room. */
 const REPORTED_WORST_TICKS = 10;
 /** Systems named per client as where its time went. */

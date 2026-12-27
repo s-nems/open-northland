@@ -27,13 +27,16 @@ import {
   type FieldHolder,
   type Group,
   idNumber,
+  type LINE_CHOICES,
   type LineField,
+  type LineValue,
   type LineWeather,
   type MaskTable,
   NEUTRAL_TINT_COLOUR,
   namesMask,
   PERSON_TRAITS,
   type Place,
+  type StoredValue,
   storedIn,
   THIS_SEAT,
   UNTAGGED_GROUPS,
@@ -434,6 +437,14 @@ export function counterValueText(
   return label === undefined ? String(value) : quoted(label, context);
 }
 
+/** The values a field may hold as text. */
+type TextValue = {
+  [Value in LineValue]: Extract<StoredValue<Value>, string> extends never ? never : Value;
+}[LineValue];
+/** The text a sentence has no words of its own for: a closed choice, which its line's readings tell apart,
+ *  and the parts of a building's look, which its house type's slot picks. */
+type ToldElsewhere = keyof typeof LINE_CHOICES | 'buildingSet' | 'buildingVariant';
+
 /** How a filled field reads in a sentence. */
 export function slotText(
   { value: kind }: LineField,
@@ -590,6 +601,7 @@ export function slotText(
     case 'tint':
       return tintText(value, context);
     default:
+      kind satisfies Exclude<LineValue, TextValue> | ToldElsewhere;
       return value;
   }
 }

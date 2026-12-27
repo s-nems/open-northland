@@ -55,6 +55,7 @@ import { onOffParam } from '@open-northland/world/game/match/session-rules';
 import type { SessionRosterSlot } from '@open-northland/world/game/match/session-url';
 import { sandboxGoods } from '@open-northland/world/game/sandbox/index';
 import { terrainSceneFor } from '@open-northland/world/game/world/index';
+import type { MapWorldPlacements } from '@open-northland/world/game/world/map-world-inputs';
 import { worldLooks } from '@open-northland/world/game/world-looks';
 import { authoredLooks, worldTribes } from '@open-northland/world/game/world-tribes';
 import type { SessionHost } from '@open-northland/world/session/index';
@@ -80,12 +81,11 @@ import { WorldNotAdoptedError } from '../../net/relayed-worlds.js';
 import { presentationPack } from '../../presentation/pack.js';
 import { HERO_PRESETS } from '../../view/admin-debug/spawn-catalog.js';
 import { worldTokenOf } from '../../view/runtime/save-load/world-names.js';
+import { freeWorldRenderer } from '../../view/runtime/world/teardown.js';
+import { haltOnLostDownload } from './lost-download.js';
 import { haltOnRefusedMap } from './refused.js';
 
 export { type MapRuntime, presentMapWorld } from './present.js';
-
-import type { WorldTribes } from '@open-northland/content/catalog/civilizations';
-import type { MapWorldPlacements } from '@open-northland/world/game/world/map-world-inputs';
 
 export const MAP_BOOT_PHASES = [
   'graphics',
@@ -142,6 +142,8 @@ export interface MapBootPlan<H extends HostedMapWorld> {
   readonly stagedSave: RestoredSave | null;
   /** A staged recording is consumed like a staged save: a failed boot of one halts too. */
   readonly stagedReplay?: boolean;
+  /** Stages again what this boot took, for the reload that asks for lost map files once more. */
+  readonly restage?: () => Promise<void>;
   readonly verifiedMap?: VerifiedMapDocuments;
   /** The session once the map's roster is known. A relayed boot ignores the roster: its descriptor was
    *  broadcast whole. */
@@ -181,7 +183,6 @@ export interface AssembledMapWorld<H extends HostedMapWorld = HostedMapWorld> {
   readonly texts: TextsDocument | null;
   /** The script's groups, whose numbers a briefing's view of a person draws by. */
   readonly groups: ScriptDocument['groups'];
-  readonly tribes: WorldTribes;
   /** The roster as the session plays it, each seat on the civilization the lobby chose. */
   readonly seatedPlayers: LoweredMapScript['players'];
   readonly staticObjects: LoadedMapObjects | undefined;
@@ -215,8 +216,7 @@ function failedHosting<H extends HostedMapWorld>(plan: MapBootPlan<H>, err: unkn
 }
 
 type HostingOutcome<H> =
-  | { readonly ok: true; readonly hosted: H }
-  | { readonly ok: false; readonly error: unknown };
+  { readonly ok: true; readonly hosted: H } | { readonly ok: false; readonly error: unknown };
 
 /**
  * A world hosted while the boot loads the art. Its outcome is acted on only where the boot looks at it,
@@ -295,6 +295,29 @@ async function openedMap(
   return REFUSED;
 }
 
+/** The documents the world plays, of a room's verified copy or of the opened map, its main part or the
+ *  sub-map's; all null where neither was read. */
+function playedDocuments(
+  verified: ReturnType<typeof readVerifiedMapDocuments> | undefined,
+  opened: MapDocuments | null,
+  subMapId: SubMapId | null,
+) {
+  if (verified !== undefined) {
+    const { meta, map, script, briefing, texts } = verified;
+    return { meta, terrain: decodeTerrain(map), script, briefing, texts, mainScript: null };
+  }
+  const played = subMapId === null ? opened?.main : opened?.subMaps.get(subMapId);
+  return {
+    meta: opened?.meta ?? null,
+    terrain: played?.terrain ?? null,
+    script: played?.script ?? null,
+    briefing: played?.briefing ?? null,
+    texts: played?.texts ?? null,
+    /** The main map's script, which a sub-map's own is read beside. */
+    mainScript: subMapId === null ? null : (opened?.main.script ?? null),
+  };
+}
+
 /** Assemble the map's world up to a sim standing at a tick boundary; null when the boot halted. */
 export async function assembleMapWorld<H extends HostedMapWorld>(
   canvas: HTMLCanvasElement,
@@ -323,13 +346,21 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
   const app = await createWindowPixiApp(canvas, windowBacking(readStoredSettings(), window.devicePixelRatio));
   let assembled = false;
   let early: EarlyHosting<H> | null = null;
+  let renderer: WorldRenderer | null = null;
   try {
     await boot.begin('map');
     // An installed catalogue map loads from its own store; every other map from the page's `/maps/`.
-    const stored =
-      verified === undefined && mapId !== null && plan.served !== undefined
-        ? await readMapFiles(mapId, plan.served.fetch, plan.served.editorDocument)
-        : null;
+    let stored: ReadMapFiles | null = null;
+    if (verified === undefined && mapId !== null && plan.served !== undefined) {
+      try {
+        stored = await readMapFiles(mapId, plan.served.fetch, plan.served.editorDocument);
+      } catch (err) {
+        // What a fetch, or a body cut short, rejects with when the network gives way.
+        if (!(err instanceof TypeError)) throw err;
+        haltOnLostDownload(err, plan.restage);
+        return null;
+      }
+    }
     // The rules of the very files the world is built from, which its saves record: for a relayed world
     // the room fingerprint, which every member holds of the main map a room plays.
     const mapRulesFingerprint = plan.verifiedMap?.fingerprint ?? plan.served?.rules ?? null;
@@ -343,9 +374,14 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
     const opened =
       stored === null || mapId === null || ir === null ? null : await openedMap(mapId, stored, ir);
     if (opened === REFUSED) return null;
-    const scope =
-      opened === null || subMapId === null ? (opened?.main ?? null) : (opened.subMaps.get(subMapId) ?? null);
-    const meta = verified !== undefined ? verified.meta : (opened?.meta ?? null);
+    const {
+      meta,
+      terrain: decoded,
+      script: scriptDocument,
+      briefing,
+      texts,
+      mainScript,
+    } = playedDocuments(verified, opened, subMapId);
     const subMap =
       subMapId === null ? null : (meta?.subMaps.find((listed) => listed.id === subMapId) ?? null);
     // Without content the map is not read, and the boot halts for its missing terrain.
@@ -353,10 +389,6 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
       haltOnUnknownSubMap(mapId, subMapId);
       return null;
     }
-    const decoded = verified !== undefined ? decodeTerrain(verified.map) : (scope?.terrain ?? null);
-    const scriptDocument = verified !== undefined ? verified.script : (scope?.script ?? null);
-    const briefing = verified !== undefined ? verified.briefing : (scope?.briefing ?? null);
-    const texts = verified !== undefined ? verified.texts : (scope?.texts ?? null);
     // A script lowers over the content, so the session it seats waits for the content too. A
     // roster-less map keeps the defaults: seat 0, and colour = slot id.
     const lowered =
@@ -366,7 +398,7 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
             texts,
             meta,
             room: plan.multiplayer === true,
-            mainScript: subMapId === null ? null : (opened?.main.script ?? null),
+            mainScript,
           });
     const script = lowered?.script ?? null;
     if (plan.multiplayer) assertMultiplayerMap(script);
@@ -448,7 +480,7 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
     const { host } = hosted;
     // A restored world may stand houses its map does not, raised in the game it was saved from.
     await sheet.growLooks(standingLooks(host.snapshot()));
-    const renderer = await createWorldRenderer(app, params, sheet.sheet, playerColourOf);
+    renderer = await createWorldRenderer(app, params, sheet.sheet, playerColourOf);
     renderer.setTerrain(terrainGrid, terrain);
     await boot.begin('objects');
     const { staticObjects, groundWaves } = await drawMapLandscape(
@@ -499,7 +531,6 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
       briefing,
       texts,
       groups: scriptDocument?.groups ?? [],
-      tribes,
       seatedPlayers: seating.players,
       staticObjects,
       groundWaves,
@@ -511,7 +542,8 @@ export async function assembleMapWorld<H extends HostedMapWorld>(
     return null;
   } finally {
     if (!assembled) {
-      app.destroy(false, { children: true });
+      if (renderer === null) app.destroy(false, { children: true });
+      else freeWorldRenderer(app, renderer);
       // A boot that stops early still lets its world stand up, so the entry that disposes it sees it.
       await early?.drain();
     }

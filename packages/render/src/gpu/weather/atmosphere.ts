@@ -28,7 +28,7 @@ import { WEATHER_REACH_GLSL, type WeatherReach } from './weather-reach.js';
  */
 
 /** Screen px between the vertices the cloud and mist noise is evaluated at. */
-export const NOISE_GRID_PX = 8;
+const NOISE_GRID_PX = 8;
 
 const MATRICES = `
   uniform mat3 uProjectionMatrix;
@@ -43,8 +43,8 @@ const PLACE = `
 `;
 
 /** World px per noise lattice cell for the cloud shadows and the mist. */
-export const CLOUD_SCALE_PX = 520;
-export const MIST_SCALE_PX = 230;
+const CLOUD_SCALE_PX = 520;
+const MIST_SCALE_PX = 230;
 /** Mist banks lie longer than tall, as seen at the isometric slant. */
 const MIST_STRETCH_X = 2;
 /** Streaks of blowing dust or snow: long thin noise cells, world px. */
@@ -272,7 +272,7 @@ export const WEATHER_AIR_SOURCE: GlslProgramSource = {
 };
 
 /** A unit square cut into `columns` by `rows` cells, which the mesh scales to the screen. */
-export function screenGrid(columns: number, rows: number): Geometry {
+function screenGrid(columns: number, rows: number): Geometry {
   const positions = new Float32Array((columns + 1) * (rows + 1) * 2);
   let p = 0;
   for (let row = 0; row <= rows; row++) {
@@ -298,7 +298,7 @@ export function screenGrid(columns: number, rows: number): Geometry {
 }
 
 /** Grid cells across a screen side of `px`: at least one, none wider than {@link NOISE_GRID_PX}. */
-export const noiseGridCells = (px: number): number => Math.max(1, Math.ceil(px / NOISE_GRID_PX));
+const noiseGridCells = (px: number): number => Math.max(1, Math.ceil(px / NOISE_GRID_PX));
 
 /** Share of the wind travel the cloud shadows and the mist drift by: clouds are high and slower. */
 const CLOUD_DRIFT_SHARE = 0.45;

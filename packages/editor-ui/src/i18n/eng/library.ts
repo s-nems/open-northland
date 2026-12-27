@@ -117,7 +117,7 @@ export const library = {
   },
   removeToTrash: {
     title: 'Remove the map "{name}"?',
-    body: 'The map goes to the system trash.',
+    body: 'The map goes to the trash.',
     confirm: 'Remove',
   },
   removeMissing: {

@@ -7,9 +7,17 @@ import { inlineSessionHost } from '@open-northland/world/session/index';
 import { afterEach, expect, it, vi } from 'vitest';
 import { testContent } from '../../../../sim/test/fixtures/content.js';
 import * as campaignRuntime from '../../../src/campaign/runtime.js';
+import * as systemMenu from '../../../src/hud/dom/system/menu.js';
+import * as minimap from '../../../src/hud/minimap/index.js';
 import * as toolPanel from '../../../src/view/game-tool-panel.js';
+import * as debugMounts from '../../../src/view/runtime/debug-mounts.js';
+import * as frameLoop from '../../../src/view/runtime/frame-loop.js';
 import * as presentation from '../../../src/view/runtime/game-presentation.js';
 import { type GameViewDeps, startGameView } from '../../../src/view/runtime/game-view.js';
+import * as buttons from '../../../src/view/script/buttons.js';
+import * as notices from '../../../src/view/script/notices.js';
+import * as questions from '../../../src/view/script/questions.js';
+import * as unitControls from '../../../src/view/unit-controls/index.js';
 import { campaignFixture } from '../../support/campaign.js';
 
 afterEach(() => {
@@ -109,27 +117,35 @@ it.each([false, true])(
   },
 );
 
-/** A stand-in for every node, renderer and panel the mount touches: each property and call gives
- *  itself back, and it is neither a promise nor iterable. */
+/** A stand-in for every node, renderer and panel the mount touches: each property and call gives itself
+ *  back. It is no promise, iterates over nothing and reads as an empty text or 0. */
 type StandIn = ((...args: unknown[]) => StandIn) & Record<PropertyKey, unknown>;
-const NOT_STOOD_IN: readonly PropertyKey[] = ['then', Symbol.iterator, Symbol.toPrimitive];
-const standIn: StandIn = new Proxy((() => standIn) as unknown as StandIn, {
-  get: (_target, key) => (NOT_STOOD_IN.includes(key) ? undefined : standIn),
+const standIn: StandIn = new Proxy((() => {}) as unknown as StandIn, {
+  get(_target, key) {
+    if (key === 'then') return undefined;
+    if (key === Symbol.iterator) return () => [].values();
+    if (key === Symbol.toPrimitive) return () => '';
+    return standIn;
+  },
   apply: () => standIn,
 });
 
-it("gives the campaign runtime a sub-map's world, which is no campaign stage", async () => {
-  vi.stubGlobal('window', { location: { search: '' }, screen: { height: 1080 } });
+/** A mount over stand-ins, its panels and planes mocked, for the reads around them. */
+function standInMount(over: Partial<GameViewDeps> = {}): GameViewDeps {
+  vi.stubGlobal(
+    'window',
+    Object.assign(new EventTarget(), { location: { search: '' }, screen: { height: 1080 } }),
+  );
   vi.stubGlobal('document', standIn);
+  vi.stubGlobal('HTMLElement', { [Symbol.hasInstance]: () => true });
   vi.spyOn(presentation, 'mountGamePresentation').mockResolvedValue(standIn as unknown as SoundDriver);
   vi.spyOn(hudDom, 'mountHudDomRoot').mockReturnValue(standIn as never);
   vi.spyOn(toolPanel, 'mountGameToolPanel').mockResolvedValue(standIn as never);
-  // The mount stops at the campaign runtime, which is all this asks about.
-  const reached = new Error('campaign runtime reached');
-  const created = vi.spyOn(campaignRuntime, 'createCampaignRuntime').mockImplementation(() => {
-    throw reached;
-  });
-  const deps = {
+  vi.spyOn(unitControls, 'createUnitControls').mockResolvedValue(standIn as never);
+  vi.spyOn(debugMounts, 'mountDebugOverlays').mockReturnValue(standIn as never);
+  vi.spyOn(systemMenu, 'createSystemMenu').mockReturnValue(standIn as never);
+  vi.spyOn(frameLoop, 'startFrameLoop').mockReturnValue(standIn as never);
+  return {
     host: inlineSessionHost(new Simulation({ seed: 7, content: testContent() })),
     params: new URLSearchParams(),
     canvas: Object.assign(new EventTarget(), { getAttribute: () => null }),
@@ -138,13 +154,66 @@ it("gives the campaign runtime a sub-map's world, which is no campaign stage", a
     cameraCtl: standIn,
     renderer: standIn,
     driver: standIn,
-    saveEntrySearch: '?map=saga-campaign_04_05&subMap=s1',
     mapSize: { width: 10, height: 10 },
+    ...over,
+  } as unknown as GameViewDeps;
+}
+
+it("gives the campaign runtime a sub-map's world, which is no campaign stage", async () => {
+  // The mount stops at the campaign runtime, which is all this asks about.
+  const reached = new Error('campaign runtime reached');
+  const created = vi.spyOn(campaignRuntime, 'createCampaignRuntime').mockImplementation(() => {
+    throw reached;
+  });
+  const deps = standInMount({
+    saveEntrySearch: '?map=saga-campaign_04_05&subMap=s1',
     campaign: campaignFixture(),
     worldToken: 'saga-campaign_04_05',
     subMapId: 's1',
-  } as unknown as GameViewDeps;
+  });
   await expect(startGameView(deps)).rejects.toBe(reached);
   expect(created).toHaveBeenCalledOnce();
   expect(created.mock.calls[0]?.[0].worldToken).toBe('saga-campaign_04_05.sub-s1');
+});
+
+it('keeps a restored world that is already over until its view stands', async () => {
+  vi.spyOn(campaignRuntime, 'createCampaignRuntime').mockImplementation(({ exit }) => ({
+    restore: () => exit(),
+    events: () => undefined,
+    isPending: () => false,
+  }));
+  let mountMinimap = (): void => undefined;
+  const mounting = vi.spyOn(minimap, 'mountMinimap').mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        mountMinimap = () => resolve(standIn as never);
+      }),
+  );
+  const swapEntry = vi.fn(() => Promise.resolve());
+  const mount = startGameView(standInMount({ swapEntry }));
+  await vi.waitFor(() => expect(mounting).toHaveBeenCalled(), { interval: 1 });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(swapEntry).not.toHaveBeenCalled();
+  mountMinimap();
+  const view = await mount;
+  await vi.waitFor(() => expect(swapEntry).toHaveBeenCalledOnce(), { interval: 1 });
+  view.destroy();
+});
+
+it("lets go of every part of the script's display, whichever fails to", async () => {
+  const gone: string[] = [];
+  const partOf = (name: string) =>
+    ({
+      dispose: () => {
+        gone.push(name);
+        throw new Error(`${name} cleanup failed`);
+      },
+    }) as never;
+  vi.spyOn(minimap, 'mountMinimap').mockResolvedValue(standIn as never);
+  vi.spyOn(notices, 'mountScriptNotices').mockReturnValue(partOf('notices'));
+  vi.spyOn(buttons, 'mountScriptButtons').mockReturnValue(partOf('buttons'));
+  vi.spyOn(questions, 'mountScriptQuestions').mockReturnValue(partOf('questions'));
+  const view = await startGameView(standInMount());
+  expect(view.destroy).toThrow('Game view cleanup failed');
+  expect(gone).toEqual(['questions', 'buttons', 'notices']);
 });

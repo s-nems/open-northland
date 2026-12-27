@@ -23,6 +23,7 @@ import {
   stockpileEntries,
   UnderConstruction,
   Upgrading,
+  WallFoundation,
   writeProductionCount,
 } from '../../components/index.js';
 import { upgradedLook } from '../../core/content-index/looks.js';
@@ -35,6 +36,7 @@ import { toolWorkFactorPct } from '../equipment/index.js';
 import { interactionNodeId } from '../footprint/interaction.js';
 import { ruledBuildingPool } from '../match/strength-rules.js';
 import { evictSettlersFromFootprint } from '../movement/evict.js';
+import { EnemyProximity } from '../palisades/enemy-near.js';
 import { settleClosedWall, travellerOnClosing } from '../palisades/index.js';
 import { buildStepsPerSwing, jobExperiencePercent } from '../progression/index.js';
 import { houseHitpointsOf, houseLookOf, houseNationOf, templeFuelSlotOf } from '../readviews/index.js';
@@ -59,6 +61,7 @@ import { destroyFieldsUnderBuilding } from './fields.js';
 import { evictLooseGoodsFromFootprint } from './goods-evict.js';
 import { scatterSpilledStock, spilledStockOf } from './goods-spill.js';
 import { destroyInertDecorInReserved } from './inert-decor.js';
+import { unbindWorkersOf } from './jobs/index.js';
 import { clearRepairedDamage } from './repair.js';
 import { dropLapsedClaim, holdsSiteClaim, isSoloSite } from './site-claim.js';
 import { destroySaplingsInReserved } from './tree-growth.js';
@@ -82,15 +85,22 @@ export const constructionSystem: System = (world, ctx) => {
   // on one tick settle their plots in a canonical order.
   const awake = awakeSitesOf(world, ctx);
   const sites = awake.take(ctx);
+  const enemies = ctx.terrain === undefined ? null : new EnemyProximity(world, ctx, ctx.terrain);
   for (let i = 0; i < sites.length; i++) {
     const e = sites[i] as Entity;
-    advanceSite(world, ctx, e, launches);
+    advanceSite(world, ctx, e, launches, enemies);
     awake.settle(e);
   }
   for (const site of launches) launchVehicle(world, ctx, site);
 };
 
-function advanceSite(world: World, ctx: SystemContext, e: Entity, launches: Entity[]): void {
+function advanceSite(
+  world: World,
+  ctx: SystemContext,
+  e: Entity,
+  launches: Entity[],
+  enemies: EnemyProximity | null,
+): void {
   if (!world.has(e, UnderConstruction) || !world.has(e, Stockpile)) return;
   const wall = world.tryGet(e, Palisade);
   if (isSoloSite(world, e)) dropLapsedClaim(world, e);
@@ -107,7 +117,7 @@ function advanceSite(world: World, ctx: SystemContext, e: Entity, launches: Enti
       launches.push(e);
     }
   } else if (wall !== undefined) {
-    advanceWallSite(world, ctx, e, wall, constructionBillOf(world, ctx, e));
+    advanceWallSite(world, ctx, e, wall, constructionBillOf(world, ctx, e), enemies);
   } else if (world.has(e, RoadSite)) {
     advanceRoadSite(world, ctx, e);
   }
@@ -145,17 +155,22 @@ function advanceBuildingSite(
 }
 
 /** Advance one wall site this tick. A hammered segment stands once no traveller is on its walk cells; whoever
- *  idles there is pushed off as it rises. */
+ *  idles there is pushed off as it rises. A wall foundation also waits until no enemy of its owner is near. */
 function advanceWallSite(
   world: World,
   ctx: SystemContext,
   e: Entity,
   wall: DeepReadonly<PalisadeState>,
   cost: ReadonlyArray<{ goodType: number; amount: number }>,
+  enemies: EnemyProximity | null,
 ): void {
   const labor = world.get(e, UnderConstruction).labor;
   if (labor >= ONE && constructionMaterialsPresent(world, ctx, e)) {
     if (ctx.terrain !== undefined && travellerOnClosing(world, ctx.terrain, e)) return;
+    if (world.has(e, WallFoundation)) {
+      const owner = ownerOf(world, e);
+      if (owner !== undefined && enemies?.nearAnchored(owner, e) === true) return;
+    }
     consumeMaterials(world, e, cost);
     finishWall(world, ctx, e);
     return;
@@ -192,6 +207,7 @@ function finishWall(world: World, ctx: SystemContext, e: Entity): void {
     world.add(e, GateControl, { mode: 'automatic' });
   }
   world.remove(e, UnderConstruction);
+  if (world.has(e, WallFoundation)) world.remove(e, WallFoundation);
   world.add(e, PalisadeBlocking, {});
   if (ctx.terrain !== undefined) settleClosedWall(world, ctx, ctx.terrain, e);
   fillHealth(world, e);
@@ -308,6 +324,7 @@ function launchVehicle(world: World, ctx: SystemContext, site: Entity): void {
   const spill = spilledStockOf(world, site);
   const crewLands = landsStoodOn(world, ctx, siteCrew(world, site));
   // The yard spends its rotation turn when its drive releases the worker's SiteAssignment.
+  unbindWorkersOf(world, ctx, site);
   world.destroy(site);
   scatterSpilledStock(world, ctx, spill);
   createVehicle(
@@ -459,7 +476,7 @@ export function remainingConstructionSteps(world: World, ctx: SystemContext, sit
   const labor = world.tryGet(site, UnderConstruction)?.labor;
   if (labor === undefined) return 0;
   const delivered = deliveredConstructionFraction(world, ctx, site);
-  const cap = delivered < ONE ? delivered : ONE;
+  const cap = fx.min(delivered, ONE);
   if (labor >= cap) return 0;
   const step = laborStepOf(world, ctx, site);
   return Math.ceil(fx.mulInt(fx.sub(cap, labor), step.split) / step.quantum);
@@ -489,8 +506,8 @@ export function advanceConstructionLabor(
   // land rather than jumping when the next material arrives. Original behavior: the steps past the
   // delivered material are lost, not carried.
   const delivered = deliveredConstructionFraction(world, ctx, site);
-  const cap = delivered < ONE ? delivered : ONE;
+  const cap = fx.min(delivered, ONE);
   const advanced = laborAfterSteps(uc.labor, laborStepOf(world, ctx, site), steps);
-  uc.labor = (advanced > cap ? cap : advanced) as Fixed;
+  uc.labor = fx.min(advanced, cap);
   return uc.labor > before;
 }

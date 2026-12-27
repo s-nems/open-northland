@@ -92,7 +92,8 @@ export function vehiclePeersOf(
 export interface VehiclePanelHost {
   readonly snapshot: () => WorldSnapshot;
   readonly viewer: ViewerSeat;
-  readonly enqueue: (command: PlayerCommand) => void;
+  /** False when the seat may give no orders. */
+  readonly enqueue: (command: PlayerCommand) => boolean;
   readonly arm: (mode: PickMode) => void;
   readonly cue: (cue: UiCue) => void;
 }

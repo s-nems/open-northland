@@ -13,9 +13,9 @@ export interface Problem {
 }
 
 /** The most problem rows a refusal prints. An agent design value: the rest wait for the next try. */
-export const MAX_PROBLEM_ROWS = 40;
+const MAX_PROBLEM_ROWS = 40;
 /** The most characters of a sent value a row quotes. An agent design value. */
-export const SENT_CHARS = 80;
+const SENT_CHARS = 80;
 const CLIPPED = '…';
 const UNFIXABLE_TEXT = 'Retrying will not help.';
 

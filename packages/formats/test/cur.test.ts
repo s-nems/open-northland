@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { type CursorImageInput, decodeCursor, encodeCursor } from '../src/cur.js';
+import { decodeCursor } from '../src/cur.js';
+import { type CursorImageInput, encodeCursor } from './fixtures/cur.js';
 
 /**
  * `.cur` decoder tests. No copyrighted fixtures: we synthesize `.cur` byte streams with the faithful

@@ -12,22 +12,17 @@ import {
 import { noteLine } from '../../controls/note.js';
 import { createPopover, type Popover } from '../../controls/popover.js';
 import type { EditorMessages } from '../../i18n/index.js';
-import { type AutosaveClock, createAutosave } from '../../save/autosave.js';
+import { type AutosaveClock, createAutosave, savesOnLeaving } from '../../save/autosave.js';
 import type { CopyOf } from '../../save/open.js';
 import { mayRetry } from '../../save/protocol.js';
 import type { MapSaver, SaveOutcome } from '../../save/saver.js';
 import { shownMapText } from '../map-text.js';
-import {
-  type SaveAction,
-  type SaveMark,
-  saveCause,
-  saveTime,
-  saveView,
-  unsavedStepsLine,
-} from './save-view.js';
+import { type SaveAction, type SaveMark, saveCause, saveView, unsavedLines } from './save-view.js';
 
 /** Design px. */
 const DIALOG_WIDTH = 520;
+/** How often a way out looks whether the stroke or drag it waits for ended, an editor design value. */
+const HANDLING_LOOK_MS = 100;
 
 /** The glyph of each state: a tick once saved, a warning sign when refused, none while a dot shows. */
 const MARK_GLYPH: Readonly<Record<SaveMark, string>> = {
@@ -64,8 +59,9 @@ export interface SaveStateDeps {
   readonly exportFile: () => void;
   /** Calls `listener` after each change of the map; the answer stops it. */
   readonly changes: (listener: () => void) => () => void;
-  /** Whether an edit is under way, which no autosave interrupts. */
-  readonly busy: () => boolean;
+  /** Whether a stroke or a drag is under way or the editor is held still, which neither an autosave nor
+   *  a way out interrupts. */
+  readonly handling: () => boolean;
   readonly clock: AutosaveClock;
   /** The author's „Autozapis” as the map opens, and where its change is kept. */
   readonly autosaveOn: boolean;
@@ -128,7 +124,7 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
   const autosave = createAutosave({
     saver,
     changes: deps.changes,
-    busy: deps.busy,
+    busy: () => deps.handling() || saver.typing,
     clock: deps.clock,
     on: autosaveOn,
     ended: finishQuietly,
@@ -291,13 +287,10 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
         startOn: 'cancel',
       },
     });
-    const time = saver.savedAt === null ? null : saveTime(saver.savedAt, tag);
-    const steps = unsavedStepsLine(saver.unsavedSteps, words, tag);
     dialog.body.append(
       ...(saver.stored ? [] : [noteLine(deps.copyOf === 'new' ? words.newMap.leave : leave.copy)]),
       noteLine(playing ? leave.playing : leave.lose),
-      ...(time === null ? [] : [noteLine(formatMessage(words.lastSave, { time }))]),
-      ...(steps === null ? [] : [noteLine(steps)]),
+      ...unsavedLines(saver, words, tag).map((line) => noteLine(line)),
     );
   };
   /** Saves what no save stored and then goes on with the map's id; a save that leaves changes unsaved
@@ -320,14 +313,24 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
     deps.hold(true);
     go(saver.mapId);
   };
+  /** Takes back the way out that waits for a stroke or a drag to end; null while none waits. */
+  let stopWaiting: (() => void) | null = null;
   const leaveAfterAsking = (leave: () => void): void => {
+    stopWaiting?.();
+    stopWaiting = null;
+    // A file read into the open map leaves on its own time: what is under way ends first, for only its
+    // end makes it an edit a save holds.
+    if (deps.handling()) {
+      stopWaiting = deps.clock.after(HANDLING_LOOK_MS, () => leaveAfterAsking(leave));
+      return;
+    }
     if (!saver.unsaved && saver.status !== 'saving') {
       handOver(leave);
       return;
     }
-    // A map the library holds saves itself on the way out while „Autozapis” is on; a refused save, a
-    // copy no save stored yet and typing a field has not committed, which no save holds, ask.
-    if (!autosaveOn || !saver.stored || !mayRetry(saver.failure) || saver.typing) {
+    // A refused save, a copy no save stored yet and typing a field has not committed, which no save
+    // holds, ask.
+    if (!savesOnLeaving(saver, autosaveOn) || saver.typing) {
       askBeforeLeaving(leave, false);
       return;
     }
@@ -354,6 +357,7 @@ export function createSaveState(deps: SaveStateDeps): SaveState {
       for (const dialog of asking) dialog.close();
       document.removeEventListener('visibilitychange', hidden);
       autosave.dispose();
+      stopWaiting?.();
       stop();
       popover.dispose();
     },

@@ -30,7 +30,7 @@ import {
 import { type WorkshopWorkforce, workshopWorkforce } from '../../../../stores/workshop-workforce.js';
 import { carryCapacityOf } from '../../../../vehicles/hauling-cart.js';
 import { atOrWalk, walkFetchInput, walkPickupBatch } from '../../../atomics/start.js';
-import { enterBuilding } from '../../../indoors.js';
+import { enterBuilding } from '../../../enter-building.js';
 import type { PlannerContext } from '../../../planner/context.js';
 import {
   type IdleStands,

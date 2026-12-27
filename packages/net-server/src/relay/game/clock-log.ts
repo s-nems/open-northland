@@ -5,12 +5,12 @@ import type { Waited } from './waiting.js';
 
 /** A hold, governed run or pause shorter than this is a hiccup: the room status counts it, and it gets
  *  no line of its own. */
-export const NOTABLE_EPISODE_MS = 5000;
+const NOTABLE_EPISODE_MS = 5000;
 /** A governed run that starts again before the clock has run this long, neither held nor paused, since
  *  the last one's end belongs to its episode: a member that cannot keep up at the requested speed is
  *  paced again a few seconds after each release, and that is one slowdown. The episode's line comes
  *  once the clock has run this long without the governor. */
-export const GOVERNED_GAP_MS = 60_000;
+const GOVERNED_GAP_MS = 60_000;
 
 /** The running clock as one update of the waited set left it. */
 export interface ClockState {

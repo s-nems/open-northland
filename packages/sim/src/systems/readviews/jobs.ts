@@ -94,11 +94,6 @@ export function isHeroJobOfRows(jobs: JobRows, jobType: number | null): boolean 
   return jobType !== null && fightersOfRows(jobs).hero.has(jobType);
 }
 
-/** The job of slug `id` among `jobs`, the first declared; null for none. */
-export function jobOfSlug(jobs: JobRows, id: string): number | null {
-  return jobs.find((job) => job.id === id)?.typeId ?? null;
-}
-
 const religiousJobs = new WeakMap<ContentSet, Map<number, boolean>>();
 
 /** Authored religion need, extended deliberately to trades whose allowed actions spend it. */

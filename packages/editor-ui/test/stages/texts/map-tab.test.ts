@@ -1,9 +1,18 @@
 // @vitest-environment jsdom
 
-import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { textsFixture } from '../../../../editor/test/fixtures/texts.js';
 import { testSoundPlayer } from '../../support/game-sounds.js';
-import { click, NO_UPLOADS, openTextsStage, stubTextsLayout, tabNamed } from '../../support/texts-stage.js';
+import {
+  choose,
+  click,
+  fakeUploads,
+  NO_UPLOADS,
+  openTextsStage,
+  settled,
+  stubTextsLayout,
+  tabNamed,
+} from '../../support/texts-stage.js';
 
 /** The maps the game lists: the one the fixture is a mode of, and another. */
 const MAPS = [
@@ -22,18 +31,30 @@ async function openMap(mode = true, maps = MAPS) {
   const { map } = textsFixture();
   const { mode: _, ...listing } = map.meta.listing;
   const documents = mode ? map : { ...map, meta: { ...map.meta, listing } };
-  // jsdom lacks the popover API the dropdown opens with.
-  const proto = HTMLElement.prototype as Partial<Pick<HTMLElement, 'showPopover' | 'hidePopover'>>;
-  proto.showPopover = () => {};
-  proto.hidePopover = () => {};
-  onTestFinished(() => {
-    delete proto.showPopover;
-    delete proto.hidePopover;
-  });
   const opened = await openTextsStage(documents, NO_UPLOADS, testSoundPlayer(), maps);
   click(tabNamed('Mapa'));
   return opened;
 }
+
+describe('the music on „Mapa”', () => {
+  it('hands the keyboard back to „Dodaj nagranie” once a refusal is dismissed', async () => {
+    const { answers, converter } = fakeUploads();
+    answers.set('szum.ogg', Promise.resolve({ kind: 'refused', refusal: { kind: 'empty' } }));
+    await openTextsStage(textsFixture().map, converter, testSoundPlayer(), MAPS);
+    click(tabNamed('Mapa'));
+    const row = () => document.querySelector('.editor-texts__musicrow');
+    choose(row()?.querySelector('input[type="file"]') ?? null, new File([], 'szum.ogg'));
+    await settled();
+    const dismiss = [...(row()?.querySelectorAll('button') ?? [])].find(
+      (each) => each.textContent === 'Rozumiem',
+    );
+    expect(dismiss?.closest('[hidden]')).toBeNull();
+    dismiss?.focus();
+    dismiss?.click();
+    expect(dismiss?.closest('[hidden]')).not.toBeNull();
+    expect(document.activeElement?.textContent).toBe('Dodaj nagranie');
+  });
+});
 
 const modeButton = () =>
   document.querySelector<HTMLButtonElement>('.editor-texts__modesection .on-res-select button');
@@ -46,6 +67,24 @@ function pickMode(label: string): void {
   if (option === undefined) throw new Error(`no mode choice ${label}`);
   click(option);
 }
+
+describe('a text field on „Mapa”', () => {
+  it('leaves the Esc of an input method alone and takes the typing back on the next one', async () => {
+    const { model } = await openMap();
+    const author = document.querySelector<HTMLInputElement>(
+      '.editor-texts__single input',
+    ) as HTMLInputElement;
+    const stored = author.value;
+    const pressEscape = (isComposing: boolean) =>
+      author.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true, isComposing }),
+      );
+    author.value = `${stored}ab`;
+    expect([pressEscape(true), author.value]).toEqual([true, `${stored}ab`]);
+    expect([pressEscape(false), author.value]).toEqual([false, stored]);
+    expect(model.generation).toBe(0);
+  });
+});
 
 describe('the mode on „Mapa”', () => {
   it('makes the map a mode of the picked map, named as the map is titled, in one undo step', async () => {

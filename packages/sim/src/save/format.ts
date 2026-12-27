@@ -10,7 +10,7 @@ export const SAVE_KIND = 'open-northland-save';
 
 /** Single monotonic version of the whole persisted layout; any layout change bumps it. A reader accepts
  *  exactly this version and rejects any other, never migrating. */
-export const SAVE_FORMAT_VERSION = 264;
+export const SAVE_FORMAT_VERSION = 265;
 
 /** The single key wrapping a serialized `Map`'s entry pairs; reserved, so a plain record carrying it
  *  is rejected at export. */
@@ -106,12 +106,7 @@ export interface CommandsSection {
 
 /** A reader treats an unknown section id as fatal. */
 export type SaveGameSection =
-  | EntitiesSection
-  | ComponentSection
-  | NamesSection
-  | RngSection
-  | FogSection
-  | CommandsSection;
+  EntitiesSection | ComponentSection | NamesSection | RngSection | FogSection | CommandsSection;
 
 /** A complete run state at one tick boundary, as canonical plain data (see `exportSaveGame`). */
 export interface SaveGame {

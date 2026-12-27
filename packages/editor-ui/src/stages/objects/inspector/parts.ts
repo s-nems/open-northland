@@ -15,9 +15,9 @@ import { seatInk } from '../../../shell/seat-ink.js';
 import type { OwnerChoice } from '../options/options.js';
 
 /** A row of the inspector: its caption in the caption column, each control on a line of the control
- *  column. A `wide` row lays its controls under the caption, across both columns. */
-export function inspectorRow(caption: string, controls: readonly HTMLElement[], wide = false): HTMLElement {
-  const row = element('div', wide ? 'editor-objects__field editor-inspector__wide' : 'editor-objects__field');
+ *  column. */
+export function inspectorRow(caption: string, controls: readonly HTMLElement[]): HTMLElement {
+  const row = element('div', 'editor-objects__field');
   const label = element('span', 'editor-objects__caption');
   write(label, caption);
   row.append(label, ...controls);

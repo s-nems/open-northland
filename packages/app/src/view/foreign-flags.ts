@@ -57,7 +57,7 @@ export function flagHoldingsOf(snapshot: WorldSnapshot): FlagHoldings {
 
 /**
  * The flag sprites hidden from `viewer`: a gatherer's, hunter's, fisher's or carrier's flag shows only to
- * its own seat, and the whole map shows every such flag. Owner ruling. A barracks' rally flag never
+ * its own seat, and the whole map shows every such flag. A barracks' rally flag never
  * draws as a sprite: its banner does (`projections/rally-banners.ts`). Answers the same set until a
  * holding or the viewer changes.
  */

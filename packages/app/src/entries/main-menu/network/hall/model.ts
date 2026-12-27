@@ -27,8 +27,7 @@ export function hallRooms(rooms: readonly RoomSummary[]): {
 
 /** Where an online player is, as the players list words it. */
 export type PlayerWhereabouts =
-  | { readonly kind: 'hall' }
-  | { readonly kind: 'lobby' | 'playing'; readonly room: string };
+  { readonly kind: 'hall' } | { readonly kind: 'lobby' | 'playing'; readonly room: string };
 
 export interface OnlineRow {
   readonly nick: string;

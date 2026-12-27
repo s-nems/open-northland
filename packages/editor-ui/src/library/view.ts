@@ -6,6 +6,7 @@ import type { CopyStamp } from '@open-northland/editor/io';
 import { bcp47Tag, currentLocale, formatMessage, mapTextLanguage } from '@open-northland/i18n';
 import type { DesktopZipUnpack } from '@open-northland/platform/desktop-bridge';
 import { button, element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
+import { keepingCardFocus } from '../controls/card-focus.js';
 import { type EditorDialog, openEditorDialog } from '../controls/dialog.js';
 import { menuButton } from '../controls/menu-button.js';
 import { noteLine } from '../controls/note.js';
@@ -59,7 +60,7 @@ export interface LibraryDeps {
   readonly exportOpenMap: (toast: (text: string) => void) => Promise<void>;
   /** Saves what the open map holds unsaved, before a file replaces it; false when that save failed. */
   readonly saveOpenMap: () => Promise<boolean>;
-  /** Opens map `mapId` again after a file replaced it, the open map's unsaved state already saved. */
+  /** Opens map `mapId`, the open one, again after a file replaced it, asking about edits made since. */
   readonly reopen: (mapId: string) => void;
   /** A new store revision, a UUID. */
   readonly revision: () => string;
@@ -114,9 +115,9 @@ export interface Library {
  * „Moje mapy”: a card for each of the author's maps, with
  * search and two orders, „Otwórz”, „Powiel” and „Usuń” into the bin, which keeps a map
  * `BIN_KEEPS_DAYS` days and gives it back with „Przywróć”; on the desktop „Usuń” sends it to the
- * system's trash, and no bin shows. It reads the records alone, so hundreds of
- * maps open at once. Every write is made against the map as the list showed it, so a map another
- * window changed since is left alone and the list shows it again as it is.
+ * system's trash, and into the bin where the trash refuses it. It reads the records alone, so
+ * hundreds of maps open at once. Every write is made against the map as the list showed it, so a map
+ * another window changed since is left alone and the list shows it again as it is.
  */
 export function createLibrary(deps: LibraryDeps): Library {
   const own = deps.words.library;
@@ -150,9 +151,8 @@ export function createLibrary(deps: LibraryDeps): Library {
     close,
   });
 
-  /** Reads the store again and draws what it holds; a map whose time in the bin ran out leaves first. */
-  /** Reads the shelf again and draws it; once the records it found due are made again behind it, a
-   *  `followed` refresh draws them as made. */
+  /** Reads the shelf again and draws it; a map whose time in the bin ran out leaves first. Once the
+   *  records it found due are made again behind it, a `followed` refresh draws them as made. */
   async function refresh(followed = true): Promise<void> {
     const store = deps.store();
     try {
@@ -248,7 +248,6 @@ export function createLibrary(deps: LibraryDeps): Library {
       return { each, press };
     });
     const binToggle = button('on-button editor-library__bin');
-    setHidden(binToggle, deps.mapsFolder !== null);
     setTip(binToggle, formatMessage(own.binTip, { days: BIN_KEEPS_DAYS }));
     binToggle.addEventListener('click', () => {
       binShown = !binShown;
@@ -279,10 +278,11 @@ export function createLibrary(deps: LibraryDeps): Library {
     for (const { each, press } of orderButtons) press.setAttribute('aria-pressed', String(each === order));
     const binned = shelf?.bin ?? [];
     write(binToggle, formatMessage(own.binToggle, { count: binned.length }));
+    // A desktop without maps in the app's bin keeps its bin hidden while the system's trash takes them.
+    setHidden(binToggle, deps.mapsFolder !== null && binned.length === 0 && !binShown);
     binToggle.setAttribute('aria-pressed', String(binShown));
     setHidden(binHead, !binShown);
     setHidden(empty, binned.length === 0);
-    const held = keyboardPlace(grid);
     const text = cardWords();
     pictures.clear();
     const cards: HTMLElement[] = [];
@@ -339,8 +339,12 @@ export function createLibrary(deps: LibraryDeps): Library {
       const empty = shelf.maps.length > 0 ? own.noMatch : kept === 0 ? none : null;
       if (shown.length === 0 && empty !== null) cards.push(emptyLine(empty));
     }
-    grid.replaceChildren(...cards);
-    giveBack(grid, held);
+    keepingCardFocus(
+      grid,
+      { cards: '.editor-card', keyOf: (card) => card.dataset.mapId, buttons: 'button' },
+      parts.search.input,
+      () => grid.replaceChildren(...cards),
+    );
   }
   /** A card as `draw` makes it; one it cannot draw says its map does not read, and the list stands. */
   const drawn = (card: MapCard | BinCard, draw: () => HTMLElement): HTMLElement => {
@@ -356,27 +360,6 @@ export function createLibrary(deps: LibraryDeps): Library {
     return line;
   };
 
-  /** Where the keyboard is among the cards: the card and the place of its button. */
-  function keyboardPlace(
-    grid: HTMLElement,
-  ): { readonly mapId: string; readonly at: number; readonly card: number } | null {
-    const active = document.activeElement;
-    const card = active instanceof HTMLElement ? active.closest<HTMLElement>('.editor-card') : null;
-    if (card === null || !grid.contains(card)) return null;
-    const at =
-      active instanceof HTMLButtonElement ? [...card.querySelectorAll('button')].indexOf(active) : -1;
-    return { mapId: card.dataset.mapId ?? '', at, card: [...grid.children].indexOf(card) };
-  }
-  /** The keyboard back on the same button of the same card, or on the card now in its place, or on the
-   *  search field: never on the page. */
-  function giveBack(grid: HTMLElement, held: ReturnType<typeof keyboardPlace>): void {
-    if (held === null || parts === null) return;
-    const cards = [...grid.querySelectorAll<HTMLElement>('.editor-card')];
-    const card =
-      cards.find((each) => each.dataset.mapId === held.mapId) ?? cards[Math.min(held.card, cards.length - 1)];
-    const buttons = card === undefined ? [] : [...card.querySelectorAll('button')];
-    (buttons[held.at] ?? buttons[0] ?? parts.search.input).focus({ preventScroll: false });
-  }
   /** The keyboard on card `mapId`'s first button, else back in the library. */
   function focusCard(mapId: string): void {
     const card = parts?.grid.querySelector<HTMLElement>(`.editor-card[data-map-id="${CSS.escape(mapId)}"]`);

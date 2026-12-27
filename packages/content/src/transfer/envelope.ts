@@ -78,8 +78,7 @@ function filmsThatFit(baseBytes: number, films: readonly Asset[]): Asset[] {
  *  fails the checks of an installed map's files, or they and the documents pass the relay limit
  *  together. */
 export type FilesLeftOut =
-  | { readonly kind: 'damaged'; readonly problem: string }
-  | { readonly kind: 'tooLarge' };
+  { readonly kind: 'damaged'; readonly problem: string } | { readonly kind: 'tooLarge' };
 
 /** A film that stays behind while the envelope travels: its sender's copy is damaged or lacks it, no
  *  room was left for it within the relay limit, or every file stayed behind. */

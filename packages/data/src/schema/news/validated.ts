@@ -2,8 +2,7 @@ import { z } from 'zod';
 
 /** A validation outcome that carries its reason instead of throwing. */
 export type Validated<T> =
-  | { readonly ok: true; readonly value: T }
-  | { readonly ok: false; readonly reason: string };
+  { readonly ok: true; readonly value: T } | { readonly ok: false; readonly reason: string };
 
 /** Parses `raw` with `schema`; a failure reads as one line of each issue's path and message. */
 export function validated<T>(schema: z.ZodType<T>, raw: unknown): Validated<T> {

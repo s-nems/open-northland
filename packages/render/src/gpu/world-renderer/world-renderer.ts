@@ -54,6 +54,7 @@ import {
   type DecorHandle,
   type DecorRow,
   type DecorRowChange,
+  type FlamePoint,
   MapObjectLayer,
   type MapObjectSprite,
   type RowLikeness,
@@ -470,13 +471,6 @@ export class WorldRenderer {
     this.pool.worldReplaced();
   }
 
-  /** The sheet the renderer was made with took another people's looks or pages, which may reach further
-   *  from their anchors than the ones it measured. */
-  sheetGrew(): void {
-    this.pool.sheetGrew();
-    this.placementGhost.sheetGrew();
-  }
-
   /** Hand the terrain the roads the viewer saw change since the last frame: one compare per frame, a
    *  diff per changed shard, and a recheck of the unseen changes when the sight moves. */
   private syncRoads(snapshot: WorldSnapshot): void {
@@ -567,6 +561,11 @@ export class WorldRenderer {
 
   removeGroundWave(wave: GroundWave): void {
     this.groundWaves.remove(wave);
+  }
+
+  /** Leave the torches a script may yet stand a flame in unlit until it does (`MapObjectLayer.awaitFlames`). */
+  awaitFlames(points: readonly FlamePoint[]): void {
+    this.mapObjects.awaitFlames(points);
   }
 
   addMapObjects(objects: readonly MapObjectSprite[]): void {
@@ -767,7 +766,8 @@ export class WorldRenderer {
     this.syncRoads(snapshot);
     this.cullGround(vp);
     // Game seconds, so a pause freezes the weather with the world.
-    const gameSeconds = (tick + alpha) / TICKS_PER_SECOND;
+    const renderTime = tick + alpha;
+    const gameSeconds = renderTime / TICKS_PER_SECOND;
     const waterSeconds = this.waterClock.advance(gameSeconds, frame.selectionTime, this.paused);
     this.terrain.animate(waterSeconds);
     const screenW = this.app.screen.width;
@@ -797,15 +797,11 @@ export class WorldRenderer {
     // An inset draws the world round its subject, wherever that stands, so it could show a member the
     // main view only holds off screen.
     this.mapObjects.setHoldSlack(this.portrait.shown ? 0 : TALL_HOLD_SLACK_PX / (camera.scale ?? 1));
-    this.mapObjects.update(
-      vp,
-      tick,
-      this.fog.cellStateAt,
-      fogFrame.fogEpoch,
-      tick + alpha,
-      this.wind,
-      this.enhancements.occlusionFill || this.enhancements.occlusionOutline || frame.fadeOccluders === true,
-    );
+    const collectOccluders =
+      this.enhancements.occlusionFill || this.enhancements.occlusionOutline || frame.fadeOccluders === true;
+    const { cellStateAt } = this.fog;
+    const { fogEpoch } = fogFrame;
+    this.mapObjects.update(vp, tick, cellStateAt, fogEpoch, renderTime, this.wind, collectOccluders);
     const decorFade = frame.fadeOccluders === true ? OCCLUDER_FADE_ALPHA : undefined;
     this.mapObjects.setDecorFade(decorFade);
     const portrait = this.portrait.subjects();
@@ -852,7 +848,7 @@ export class WorldRenderer {
     // The level the last frame drew: the grade fades within the light's own update below.
     const nightLevel = this.enhancements.dayNight ? this.sceneLight.nightLevel() : 0;
     this.pool.lightNight(nightLevel, this.lights);
-    if (nightLevel > 0) this.mapObjects.collectLights(vp, this.lights, this.fog.exploredGate);
+    this.mapObjects.lightNight(nightLevel, vp, this.lights, this.fog.exploredGate);
     this.sceneLight.update({
       screenW,
       screenH,
@@ -870,7 +866,7 @@ export class WorldRenderer {
       drawn: this.pool,
       elevation: this.elevation,
       viewport: vp,
-      renderTime: tick + alpha,
+      renderTime,
       screenViewport: weatherView.viewport,
       fogVisible: fogFrame.fogVisible,
       fogExplored: this.fog.exploredGate,
@@ -911,6 +907,9 @@ export class WorldRenderer {
     );
     this.offscreen.render(this.sceneLight.composite());
     this.groundWaves.suspend(true);
+    // The insets draw the world by day, when its lamps are out.
+    const byDay = this.portrait.shown || this.mapViews.shown;
+    if (byDay) this.showOpenings(false);
     this.portrait.draw(camera, {
       toInset: (cam, iw, ih) => {
         const framed = cameraViewport(cam, iw, ih);
@@ -959,23 +958,29 @@ export class WorldRenderer {
         cullTo: (cam, iw, ih) => {
           const viewVp = cameraViewport(cam, iw, ih, SPRITE_CULL_MARGIN + this.elevation.maxLift);
           this.cullGround(cameraViewport(cam, iw, ih, this.elevation.maxLift));
-          // The map objects keep the main view's tier: a second detail would rebind every one of
+          // The map objects keep the main view's tier, clock and wind: another would rebind every one of
           // them twice a frame while a view is open.
-          this.mapObjects.update(viewVp, tick);
+          this.mapObjects.update(viewVp, tick, undefined, undefined, renderTime, this.wind);
           this.mapObjects.setDecorFade(undefined);
           this.fog.container.visible = false;
         },
         restore: () => {
           this.cullGround(vp);
-          this.mapObjects.update(vp, tick, this.fog.cellStateAt, fogFrame.fogEpoch);
+          this.mapObjects.update(vp, tick, cellStateAt, fogEpoch, renderTime, this.wind, collectOccluders);
           this.mapObjects.setDecorFade(decorFade);
           this.fog.container.visible = true;
         },
         backdrop: this.terrain.groundColour(),
       },
     );
+    if (byDay) this.showOpenings(true);
     gpuTimer?.end();
     this.groundWaves.suspend(false);
+  }
+
+  private showOpenings(shown: boolean): void {
+    this.pool.showOpenings(shown);
+    this.mapObjects.showOpenings(shown);
   }
 
   /** The views a window shows this frame (the briefing's map pictures), drawn after the main render;
@@ -1104,6 +1109,8 @@ export class WorldRenderer {
   /** Every sub-layer is destroyed explicitly so its retained pool or Map is cleared, not just its
    *  container tree-walked away below. */
   dispose(): void {
+    // Before the scene light: its shader still binds the night's light map.
+    this.offscreen.destroy();
     this.groundWaves.destroy();
     this.weatherGround.destroy();
     this.weatherSky.destroy();
@@ -1120,7 +1127,8 @@ export class WorldRenderer {
     this.entranceMarks.destroy();
     this.hud.destroy();
     this.chrome.destroy();
-    this.offscreen.destroy();
+    this.portrait.destroy();
+    this.mapViews.destroy();
     this.scene.destroy({ children: true });
     this.prescaler.destroy();
     this.textureCache.clear();

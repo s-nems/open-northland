@@ -38,6 +38,7 @@ import {
   cutRouteAtRest,
   endMarch,
   freeGoal,
+  neverFalls,
   refuseMove,
   rejoinMarch,
   startVehicleDrive,
@@ -139,10 +140,12 @@ export function engageVehicle(
 
   const judged = world.get(e, Vehicle);
   const held = judged.attack;
-  const standing = held !== null && targetStands(world, ctx, e, identity, held) ? held.target : null;
-  const ordered = standing !== null && held?.ordered === true;
-  // The fight a march waits behind is over once the vehicle holds nothing that still stands.
   let march = judged.march;
+  // The fight a march waits behind is over once the vehicle holds nothing that still stands and can fall.
+  const endless = march?.behindFight === true && held !== null && neverFalls(world, held.target);
+  const standing =
+    held !== null && !endless && targetStands(world, ctx, e, identity, held) ? held.target : null;
+  const ordered = standing !== null && held?.ordered === true;
   if (march?.behindFight === true && standing === null) {
     march = { ...march, behindFight: false };
     world.mut(e, Vehicle).march = march;

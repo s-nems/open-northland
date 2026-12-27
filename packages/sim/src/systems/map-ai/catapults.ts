@@ -24,11 +24,11 @@ const GUARD_STANCE = 'hold';
 
 /** How far, in map points, from a commanderless catapult the handler looks for a man to crew it.
  *  Original behavior. */
-export const CREW_REACH_POINTS = 20;
+const CREW_REACH_POINTS = 20;
 
 /** How far, in map points, an idle catapult may stand off its guard spot before the handler drives it
  *  back (authored: past the step a back-off or a parking shift beside another vehicle takes). */
-export const GUARD_SLACK_POINTS = 4;
+const GUARD_SLACK_POINTS = 4;
 
 export interface CatapultDecision {
   readonly commands: readonly PlayerCommand[];

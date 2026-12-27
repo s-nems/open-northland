@@ -99,6 +99,8 @@ export interface RegionTool {
   readonly panel: HTMLElement;
   /** Whether the tool shows: chosen on its open stage. Leaving it ends a paste and a move. */
   setShown(shown: boolean): void;
+  /** The node under the pointer, told as the view moves too, which the ghost follows. */
+  hover(node: Tile | null): void;
   mode(): RegionMode;
   /** Whether a selection stands, which Esc and the right button let go of. */
   selected(): boolean;
@@ -235,9 +237,9 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
     lackingSeen.set(region, { seats, lacking });
     return lacking;
   };
-  /** What a drop would leave out, as the ghost says it before the click. */
+  /** What a drop would leave out, as the ghost says it before the click; a move carries all. */
   const lackingText = (region: Region): string[] => {
-    if (!withObjects) return [];
+    if (!withObjects || mode === 'move') return [];
     const { seatless, unowned } = lackingOf(region);
     const tag = bcp47Tag();
     return [
@@ -431,12 +433,10 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
       words,
       edit,
       action,
+      model,
       scale: deps.scale(),
       confirmed() {
-        // The map may have changed under the question, an undo too: plan it again from the map now.
-        const fresh = model.generation === edit.generation ? edit : plan(request);
-        if (fresh === null) return;
-        commit(fresh);
+        commit(edit);
         landed();
       },
       closed: () => {
@@ -467,6 +467,8 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
   const drop = (node: Tile): void => {
     const held = entry();
     if (held === null) return;
+    // The ghost and a refusal show where the drop landed.
+    hovered = node;
     const to = placeNear(held.region, node.col, node.row);
     if (!placeFits(held.region, to, terrain())) {
       draw();
@@ -553,6 +555,10 @@ export function createRegionTool(deps: RegionToolDeps): RegionTool {
         update();
       }
       draw();
+    },
+    hover(node) {
+      // The ghost a question is about stays where it was dropped.
+      if (!asking) input.hover(node);
     },
     mode: () => mode,
     selected: () => selection !== null,

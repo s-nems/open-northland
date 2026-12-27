@@ -307,6 +307,7 @@ export const planWords = {
   window: { title: 'Выбор: {noun}' },
   usersTitle: 'Строки, которые его используют',
   removeRow: 'Удалить эту строку плана',
+  removeCondition: 'Удалить это условие?',
   handle: 'Перетащите, чтобы переставить (Alt + ↑ / ↓)',
   goCondition: 'Перейти к этому условию',
   options: {

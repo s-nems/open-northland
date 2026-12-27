@@ -68,15 +68,23 @@ settler in daylight. We read the author's intent instead:
   eye after players found the literal sunset too dark and the night flat.
 - As the grade darkens past dusk, the world draws into a texture and composites
   (`world-renderer/offscreen-world.ts`): the unlit world multiplies by a light map cleared to the
-  grade, with a low warm pool at the foot of each finished house and a brighter flickering pool with a
-  visible flame at each map object drawn with the `fire` palette (`light-sites.ts`). Settlers and
-  vehicles with an owner, and the houses, mark their own body layers lit: the world's programs write
-  a lit mask beside the colour in the same draw (`lighting/night-mask.ts`), so a figure keeps part of
-  its daylight colours with no light on the ground around it, a house's walls glow from its foot,
-  fading toward the roof, and what the painter draws in front covers a mark again. Houses light up one
-  by one through the dusk; their walls hold steady while their pools flicker slightly. The house
-  palettes draw windows and doors with the same wood and plaster ramps as the beams and walls, so the
-  glow follows the whole figure rather than its openings.
+  grade, with a brighter flickering pool and a visible flame at each map object drawn with the `fire`
+  palette (`light-sites.ts`). Settlers and vehicles with an owner mark their own body layers lit: the
+  world's programs write a lit mask beside the colour in the same draw (`lighting/night-mask.ts`), so
+  a figure keeps part of its daylight colours with no light on the ground around it, and what the
+  painter draws in front covers a mark again.
+- A finished house marks its body lit too, fading toward the roof, and a low warm pool lies at its foot.
+  Houses light up one by one through the dusk.
+- The openings traced on a body ([Night lights](../DATA-PACK.md#night-lights)) shine through that glow: each
+  window, doorway and fire is painted once from the body's own pixels, so the bars stay on the glass, with the
+  wall near it in its daylight colour, warmer the nearer it lies (`data/lighting/opening-paint.ts`). The
+  picture draws over the body, marked fully lit (`lighting/opening-page.ts`, `sprite-pool/lit-openings.ts`),
+  so its light never falls on a neighbour that stands in front. A doorway lights the ground before it, and a
+  fire flickers. The lamps of a house fail as holes open in its walls. The map's own houses and torches
+  shine the same way (`map-objects/object-openings.ts`) while the viewer sees them; a torch leaves its
+  flame to a fire the map or its script stands in it and stays dark once the script puts that fire out
+  (`map-objects/object-lights.ts`). A ship with an owner
+  carries a lantern at the masthead, at a place the pack gives; no sprite draws it.
 - The graphics setting "Day and night cycle" (`dayNight`) turns the composite off: what night remains
   (a cave's mood, a rule's darkness) draws as the flat shown grade, with no pools, flames or lit figures.
 - Every other colour stays on the terrain divided by the scene's multiply, so

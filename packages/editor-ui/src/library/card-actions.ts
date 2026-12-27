@@ -150,13 +150,45 @@ export function createCardActions(deps: CardActionsDeps): CardActions {
     question.body.append(text);
   }
 
+  /** Says why the store kept a map it was to remove. */
+  const notRemoved = (error: unknown): void => {
+    if (error instanceof MapNotTrashedError) toast(own.toast.notTrashed);
+    else told(error instanceof InstalledMapChangedError ? 'changed' : 'failed');
+  };
+  const removedForGood = (count: number): string => countText(own.toast.removedForGood, count, tag);
+
+  /** Moves map `card` into the library's bin and offers its return in the toast. */
+  async function binCard(store: InstalledMapStore, card: MapCard): Promise<void> {
+    const revision = deps.revision();
+    const binnedAt = deps.now();
+    const ended = await moveToBin(store, card.record, revision, binnedAt);
+    told(ended);
+    await refresh();
+    if (ended !== 'done' || card.record.editor === undefined) return;
+    const binned: InstalledMapRecord = {
+      ...card.record,
+      revision,
+      editor: { ...card.record.editor, binnedAt },
+    };
+    toast(formatMessage(own.toast.binned, { name: nameOf(card.name), days: BIN_KEEPS_DAYS }), {
+      label: own.action.restore,
+      // The toast's button leaves with the toast: the keyboard goes to the map brought back.
+      run: () => void restore(binned, card.name).then(() => focusCard(binned.mapId)),
+    });
+  }
+
   async function removeToTrash(store: InstalledMapStore, card: MapCard): Promise<void> {
     try {
       await store.remove(card.record.entryId, card.record.revision);
       toast(formatMessage(own.toast.trashed, { name: nameOf(card.name) }));
     } catch (error) {
-      if (error instanceof MapNotTrashedError) toast(own.toast.notTrashed);
-      else told(error instanceof InstalledMapChangedError ? 'changed' : 'failed');
+      if (error instanceof MapNotTrashedError) {
+        // The system's trash refused the map, as some desktop environments do with folders: the app's
+        // bin keeps it instead.
+        await binCard(store, card);
+        return;
+      }
+      notRemoved(error);
     }
     await refresh();
   }
@@ -266,9 +298,9 @@ export function createCardActions(deps: CardActionsDeps): CardActions {
         async () => {
           try {
             await store.removeKept(card.mapId);
-            toast(countText(own.toast.removedForGood, 1, tag));
+            toast(removedForGood(1));
           } catch (error) {
-            told(error instanceof InstalledMapChangedError ? 'changed' : 'failed');
+            notRemoved(error);
           }
           await refresh();
         },
@@ -292,28 +324,14 @@ export function createCardActions(deps: CardActionsDeps): CardActions {
           own.removeMissing.body,
           async () => {
             const [ended] = await removeForGood(store, [card.record]);
-            if (ended !== undefined) told(ended);
+            if (ended === 'done') toast(removedForGood(1));
+            else if (ended !== undefined) told(ended);
             await refresh();
           },
         );
         return;
       }
-      const revision = deps.revision();
-      const binnedAt = deps.now();
-      const ended = await moveToBin(store, card.record, revision, binnedAt);
-      told(ended);
-      await refresh();
-      if (ended !== 'done' || card.record.editor === undefined) return;
-      const binned: InstalledMapRecord = {
-        ...card.record,
-        revision,
-        editor: { ...card.record.editor, binnedAt },
-      };
-      toast(formatMessage(own.toast.binned, { name: nameOf(card.name), days: BIN_KEEPS_DAYS }), {
-        label: own.action.restore,
-        // The toast's button leaves with the toast: the keyboard goes to the map brought back.
-        run: () => void restore(binned, card.name).then(() => focusCard(binned.mapId)),
-      });
+      await binCard(store, card);
     },
     restore,
     emptyBin() {
@@ -329,7 +347,7 @@ export function createCardActions(deps: CardActionsDeps): CardActions {
         const done = ended.filter((each) => each === 'done').length;
         toast(
           joinSentences(deps.words.shell, [
-            countText(own.toast.removedForGood, done, tag),
+            removedForGood(done),
             ...(ended.some((each) => each !== 'done') ? [own.toast.keptChanged] : []),
           ]),
         );

@@ -71,7 +71,7 @@ export interface FighterBuffs {
 }
 
 /** A fresh man at the human pool with nothing carried. */
-export const UNBUFFED: FighterBuffs = { dealtPct: PERCENT, takenPct: PERCENT, hitpoints: HUMAN_HITPOINTS };
+const UNBUFFED: FighterBuffs = { dealtPct: PERCENT, takenPct: PERCENT, hitpoints: HUMAN_HITPOINTS };
 
 /** A fresh man of `owner` with nothing carried, at his side's damage and hitpoint match rules. */
 export function unbuffedOf(world: World, owner: number | undefined): FighterBuffs {

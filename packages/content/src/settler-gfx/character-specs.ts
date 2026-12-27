@@ -146,8 +146,23 @@ const OXCART_STAND_ACTION = 3;
  */
 const HAMMER_SWING = { seq: HAMMER_SEQ, spansAtomic: true, framesFrom: BUILD_HOUSE_ATOMIC } as const;
 
-/** The generic man body's action sequences, shared by every civilian trade it draws. */
+/** What every trade drawn on the generic man body does off the job. The pick-up bend serves the deposit
+ *  too, since the body authors no separate put-down. */
+const MAN_ATOMICS = {
+  [EAT_ATOMIC]: { seq: 'human_man_generic_eat' },
+  [SLEEP_ATOMIC]: { seq: 'human_man_generic_sleep' },
+  [PRAY_ATOMIC]: { seq: 'human_man_generic_pray' },
+  [TALK_ATOMIC]: { seq: 'human_man_generic_speak' },
+  [LISTEN_ATOMIC]: { seq: 'human_man_generic_speak' },
+  [STORE_PICKUP_ATOMIC]: { seq: PICKUP_SEQ },
+  [OPEN_CHEST_ATOMIC]: { seq: PICKUP_SEQ },
+  [STORE_PILEUP_ATOMIC]: { seq: PICKUP_SEQ },
+} as const;
+
+/** The generic man body's action sequences, shared by every civilian trade it draws. Their frame lists
+ *  come from the collector/farmer/herb jobs 8, 18 and 29 and the generic job-6 rows. */
 const CIVILIAN_ATOMICS = {
+  ...MAN_ATOMICS,
   [HARVEST_ATOMIC]: { seq: CHOP_SEQ, phaseStart: CHOP_PHASE_START },
   [STONE_HARVEST_ATOMIC]: { seq: STONECRUSH_SEQ },
   [CLAY_HARVEST_ATOMIC]: { seq: SHOVEL_SEQ },
@@ -161,18 +176,19 @@ const CIVILIAN_ATOMICS = {
   [BUILD_HOUSE_ATOMIC]: HAMMER_SWING,
   [BUILD_ROAD_ATOMIC]: HAMMER_SWING,
   [BUILD_WALL_ATOMIC]: HAMMER_SWING,
-  [EAT_ATOMIC]: { seq: 'human_man_generic_eat' },
-  [SLEEP_ATOMIC]: { seq: 'human_man_generic_sleep' },
-  [PRAY_ATOMIC]: { seq: 'human_man_generic_pray' },
   [KISS_ATOMIC]: { seq: 'human_man_generic_kiss' },
   [KISSED_ATOMIC]: { seq: 'human_man_generic_kiss' },
-  [TALK_ATOMIC]: { seq: 'human_man_generic_speak' },
-  [LISTEN_ATOMIC]: { seq: 'human_man_generic_speak' },
-  [STORE_PICKUP_ATOMIC]: { seq: PICKUP_SEQ },
-  [OPEN_CHEST_ATOMIC]: { seq: PICKUP_SEQ },
-  [STORE_PILEUP_ATOMIC]: { seq: PICKUP_SEQ },
   [WELL_DRAW_ATOMIC]: { seq: ['human_man_fountain_push', PICKUP_SEQ] },
   [HIVE_DRAW_ATOMIC]: { seq: PICKUP_SEQ },
+} as const;
+
+/** The generic man body as every civilian trade walks, hauls and brawls (job 6) in it. */
+const GENERIC_MAN = {
+  logicJob: JOB_CIVILIST,
+  walkSeq: 'human_man_generic_walk',
+  waitSeq: 'human_man_generic_wait',
+  carryPrefix: 'human_man_generic_walk_',
+  attack: 'human_man_Civilian_Fight_punch',
 } as const;
 
 /** Shared spear clips; each material still resolves its own job graphics and animation rows. */
@@ -196,26 +212,13 @@ const SPEAR_ANIMATIONS = {
 /** Specs for every look, keyed by the id the job tables reference. `satisfies` keeps those keys literal, so
  *  a typo'd spec id in a job table is a compile error rather than a silent fall-to-default. */
 export const CHARACTER_SPECS = {
-  civilian: {
-    gfxJobs: [JOB_CIVILIST],
-    logicJob: JOB_CIVILIST,
-    walkSeq: 'human_man_generic_walk',
-    waitSeq: 'human_man_generic_wait',
-    carryPrefix: 'human_man_generic_walk_',
-    // The civilian's fist brawl (job 6) on the generic man body every civilian trade shares.
-    attack: 'human_man_Civilian_Fight_punch',
-    // The atomics this body authors a sequence for; their frame lists come from the collector/farmer/herb
-    // jobs 8, 18 and 29 and the generic job-6 rows. The pick-up bend serves the deposit too, since the body
-    // authors no separate put-down.
-    atomics: CIVILIAN_ATOMICS,
-  },
+  civilian: { ...GENERIC_MAN, gfxJobs: [JOB_CIVILIST], atomics: CIVILIAN_ATOMICS },
   // Outside a cart the trader is a civilian hauling its unit, the original's rule. Driving a cart from
   // inside, the cart draws as the trader with it: `[gfxwalkatomic]` job 25 with the cart good drives,
   // `[gfxanimatomic]` action 2 (handcart) or 3 (ox cart) stands.
   trader: {
+    ...GENERIC_MAN,
     gfxJobs: [JOB_TRADER, JOB_CIVILIST],
-    logicJob: JOB_CIVILIST,
-    walkSeq: 'human_man_generic_walk',
     cartDrive: {
       [VEHICLE_HANDCART]: {
         seq: 'human_man_z00Trader_walk',
@@ -226,102 +229,51 @@ export const CHARACTER_SPECS = {
         standAction: OXCART_STAND_ACTION,
       },
     },
-    waitSeq: 'human_man_generic_wait',
-    carryPrefix: 'human_man_generic_walk_',
-    attack: 'human_man_Civilian_Fight_punch',
     atomics: CIVILIAN_ATOMICS,
   },
   scout: {
     // The hatted scout record (viking `logicjob 27` binds `cr_hum_body_00` + heads 80..83); a tribe
     // authoring none falls to its civilian record, hat included, and its scouts read as civilians. Its one
     // trade action is the build-guide swing.
+    ...GENERIC_MAN,
     gfxJobs: [JOB_SCOUT, JOB_CIVILIST],
-    logicJob: JOB_CIVILIST,
-    walkSeq: 'human_man_generic_walk',
-    waitSeq: 'human_man_generic_wait',
-    carryPrefix: 'human_man_generic_walk_',
-    attack: 'human_man_Civilian_Fight_punch',
-    atomics: {
-      [BUILD_GUIDE_ATOMIC]: HAMMER_SWING,
-      [EAT_ATOMIC]: { seq: 'human_man_generic_eat' },
-      [SLEEP_ATOMIC]: { seq: 'human_man_generic_sleep' },
-      [PRAY_ATOMIC]: { seq: 'human_man_generic_pray' },
-      [TALK_ATOMIC]: { seq: 'human_man_generic_speak' },
-      [LISTEN_ATOMIC]: { seq: 'human_man_generic_speak' },
-      [STORE_PICKUP_ATOMIC]: { seq: PICKUP_SEQ },
-      [OPEN_CHEST_ATOMIC]: { seq: PICKUP_SEQ },
-      [STORE_PILEUP_ATOMIC]: { seq: PICKUP_SEQ },
-    },
+    atomics: { ...MAN_ATOMICS, [BUILD_GUIDE_ATOMIC]: HAMMER_SWING },
   },
   druid: {
     // The pointed-cap druid record (viking `logicjob 30` binds `cr_hum_body_00` + heads 90..93); a tribe
     // authoring none falls to its civilian record. Its trade actions (produce 71..77) are indoor programs,
     // the brewing pose is added to their stationary craft window.
+    ...GENERIC_MAN,
     gfxJobs: [JOB_DRUID, JOB_CIVILIST],
-    logicJob: JOB_CIVILIST,
-    walkSeq: 'human_man_generic_walk',
-    waitSeq: 'human_man_generic_wait',
-    carryPrefix: 'human_man_generic_walk_',
-    attack: 'human_man_Civilian_Fight_punch',
     atomics: {
-      [EAT_ATOMIC]: { seq: 'human_man_generic_eat' },
-      [SLEEP_ATOMIC]: { seq: 'human_man_generic_sleep' },
-      [PRAY_ATOMIC]: { seq: 'human_man_generic_pray' },
+      ...MAN_ATOMICS,
       [KISS_ATOMIC]: { seq: 'human_man_generic_kiss' },
       [KISSED_ATOMIC]: { seq: 'human_man_generic_kiss' },
-      [TALK_ATOMIC]: { seq: 'human_man_generic_speak' },
-      [LISTEN_ATOMIC]: { seq: 'human_man_generic_speak' },
-      [STORE_PICKUP_ATOMIC]: { seq: PICKUP_SEQ },
-      [OPEN_CHEST_ATOMIC]: { seq: PICKUP_SEQ },
-      [STORE_PILEUP_ATOMIC]: { seq: PICKUP_SEQ },
     },
   },
   hunter: {
     // No tribe authors a `logicjob 15` record, so the hunter draws the civilian look with its own
-    // bow-in-hand clips.
+    // bow-in-hand clips. The carry table is job 6's: the job-15 walk lane authors only the unloaded
+    // (`logicgoodtype 0`) gait, which the carry join drops. The body authors no hunter wait.
+    ...GENERIC_MAN,
     gfxJobs: [JOB_HUNTER, JOB_CIVILIST],
-    // Job 6 for the carry table: the job-15 walk lane authors only the unloaded (`logicgoodtype 0`) gait,
-    // which the carry join drops.
-    logicJob: JOB_CIVILIST,
     walkSeq: 'human_man_hunter_walk',
-    waitSeq: 'human_man_generic_wait', // the body authors no hunter wait
-    carryPrefix: 'human_man_generic_walk_',
     attack: 'human_man_hunter_attack_bow',
-    atomics: {
-      // The action-33 records all bind the generic bend-and-pick list.
-      [HARVEST_CADAVER_ATOMIC]: { seq: PICKUP_SEQ },
-      [EAT_ATOMIC]: { seq: 'human_man_generic_eat' },
-      [SLEEP_ATOMIC]: { seq: 'human_man_generic_sleep' },
-      [PRAY_ATOMIC]: { seq: 'human_man_generic_pray' },
-      [TALK_ATOMIC]: { seq: 'human_man_generic_speak' },
-      [LISTEN_ATOMIC]: { seq: 'human_man_generic_speak' },
-      [STORE_PICKUP_ATOMIC]: { seq: PICKUP_SEQ },
-      [OPEN_CHEST_ATOMIC]: { seq: PICKUP_SEQ },
-      [STORE_PILEUP_ATOMIC]: { seq: PICKUP_SEQ },
-    },
+    // The action-33 records all bind the generic bend-and-pick list.
+    atomics: { ...MAN_ATOMICS, [HARVEST_CADAVER_ATOMIC]: { seq: PICKUP_SEQ } },
   },
   fisher: {
     // Fishing has no separate `[jobbasegraphics]` row: it uses the civilian man's body and the dedicated
     // 432-bob fishing strip. Actions 36/37/38 select the cast, caught and empty-result frame lists from it.
+    ...GENERIC_MAN,
     gfxJobs: [JOB_FISHER, JOB_CIVILIST],
-    logicJob: JOB_CIVILIST,
     // Unbound eight-direction strip: the unloaded fisher carries his rod; loaded gaits still carry goods.
     walkSeq: 'human_man_fisher_walk_angle',
-    waitSeq: 'human_man_generic_wait',
-    carryPrefix: 'human_man_generic_walk_',
-    attack: 'human_man_Civilian_Fight_punch',
     atomics: {
+      ...MAN_ATOMICS,
       [FISH_CAST_ATOMIC]: { seq: 'human_man_fisher_work_fishing' },
       [FISH_CAUGHT_ATOMIC]: { seq: 'human_man_fisher_work_fishing' },
       [FISH_FAILED_ATOMIC]: { seq: 'human_man_fisher_work_fishing' },
-      [EAT_ATOMIC]: { seq: 'human_man_generic_eat' },
-      [SLEEP_ATOMIC]: { seq: 'human_man_generic_sleep' },
-      [PRAY_ATOMIC]: { seq: 'human_man_generic_pray' },
-      [TALK_ATOMIC]: { seq: 'human_man_generic_speak' },
-      [LISTEN_ATOMIC]: { seq: 'human_man_generic_speak' },
-      [STORE_PICKUP_ATOMIC]: { seq: PICKUP_SEQ },
-      [OPEN_CHEST_ATOMIC]: { seq: PICKUP_SEQ },
-      [STORE_PILEUP_ATOMIC]: { seq: PICKUP_SEQ },
     },
   },
   woman: {

@@ -43,7 +43,8 @@ export function flagName(code: string, tag: string = bcp47Tag()): string {
 }
 
 /** Every flag the set draws, by name in the player's language. */
-export function flagCodes(tag: string = bcp47Tag()): readonly string[] {
+export function flagCodes(): readonly string[] {
+  const tag = bcp47Tag();
   const compare = compareLabels(tag);
   return [...urls.keys()].sort((a, b) => compare(flagName(a, tag), flagName(b, tag)));
 }

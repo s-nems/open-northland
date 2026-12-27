@@ -62,7 +62,7 @@ export function formatMapNames(ir: ContentSet): MapContentNames {
 }
 
 /** Why a map zip of the pack does not ship, with its file. */
-export class PackMapRefused extends Error {}
+class PackMapRefused extends Error {}
 
 /** A map zip of the pack, read and checked against this run's content. */
 export interface CheckedPackMap {

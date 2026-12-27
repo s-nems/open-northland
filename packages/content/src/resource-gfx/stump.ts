@@ -7,7 +7,7 @@ import { type GatheringNodeRef, nodeRefFrom } from './refs.js';
  * `ls_trees_dead.bmd` (logicType 1 = pure decor). Deliberately the debris, not the standing `tree_dead`
  * (logicType 4, an undisturbed dead tree) nor `tree_dead falling` (logicType 5, the mid-fall frame).
  */
-export const STUMP_EDIT_NAME = 'tree debris medium';
+const STUMP_EDIT_NAME = 'tree debris medium';
 
 /** The stump draw matched by {@link STUMP_EDIT_NAME}, or `undefined` when the record or atlas is absent. */
 export function resolveStumpRef(ir: ContentIr | null): GatheringNodeRef | undefined {

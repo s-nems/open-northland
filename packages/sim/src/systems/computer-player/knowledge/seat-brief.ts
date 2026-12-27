@@ -7,17 +7,17 @@ import { latticeOffsetDistance } from '../../../nav/terrain/lattice-distance.js'
 /** The home band: zones whose centre lies within this many half-cell nodes (Manhattan) of the seat's
  *  anchor. Authored: about the build order's placement reach. On five decoded maps (diamentowa_dolina,
  *  magiczny_las, mroczny_las, krwawa_rzeka, specjalna_forteca) it holds 8 zones, 7-8k land nodes. */
-export const HOME_BAND_NODES = 64;
+const HOME_BAND_NODES = 64;
 /** The near band, holding the home band: a few minutes' walk. Authored; 29-33 zones on the same maps. */
 export const NEAR_BAND_NODES = 128;
 
 /** The goods a seat may hold or lack outright, whose distance shapes its strategy, plus fish. */
-export const EXCLUSIVE_GOOD_IDS: readonly string[] = ['iron', 'gold', 'mushroom'];
+const EXCLUSIVE_GOOD_IDS: readonly string[] = ['iron', 'gold', 'mushroom'];
 export const FISH_ACCESS_KEY = 'fish';
 
 /** How a seat reaches its nearest deposit: on its own land in the home or near band, further on its own
  *  land, only over water or across land it does not stand on, or not at all. Ordered best first. */
-export const ACCESS_CLASSES = ['home', 'near', 'continent', 'overSea', 'none'] as const;
+const ACCESS_CLASSES = ['home', 'near', 'continent', 'overSea', 'none'] as const;
 export type AccessClass = (typeof ACCESS_CLASSES)[number];
 
 export interface GoodAccess {

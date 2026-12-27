@@ -5,7 +5,6 @@ import {
   buildResourceBinding,
   buildStockpileBinding,
   buildTrunkBinding,
-  FLAG_EDIT_NAME,
   firstBobsByStateAscending,
   gatheringAtlasStems,
   resolveGatheringRefs,
@@ -77,7 +76,7 @@ const STONE_PILE: LandscapeGfxRow = {
 };
 const FLAG: LandscapeGfxRow = {
   index: 300,
-  editName: FLAG_EDIT_NAME,
+  editName: 'player01 work extern 01',
   logicType: 1,
   bmd: `${B}/ls_temp.bmd`,
   paletteName: 'human_player01',

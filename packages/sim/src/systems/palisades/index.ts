@@ -14,32 +14,32 @@ import {
   stampOwner,
   UnderConstruction,
 } from '../../components/index.js';
-import type { Command, PalisadeGroundWaiver } from '../../core/commands/index.js';
+import type { Command } from '../../core/commands/index.js';
 import { fx, ONE } from '../../core/fixed.js';
 import type { ChangeFeed, Entity, World } from '../../ecs/world.js';
-import type { BlockOverlay } from '../../nav/block-overlay.js';
 import { type HalfCellNode, hexNeighboursOf, nodeOfPosition, positionOfNode } from '../../nav/halfcell.js';
 import { columnStepMiddles } from '../../nav/pathfinding/index.js';
 import type { NodeId, ScriptLandscapeType, TerrainGraph } from '../../nav/terrain/index.js';
 import type { SystemContext } from '../context.js';
-import { evictLooseGoodsFromCells } from '../economy/goods-evict.js';
 import { markShortPool } from '../economy/repair.js';
-import { evictWorkFlagsFromCells } from '../economy/work-flag.js';
 import { translatedCells } from '../footprint/geometry.js';
-import { dynamicBlockOverlay } from '../footprint/index.js';
 import { clearLineGround, lineGroundOpen } from '../footprint/line-ground.js';
 import { placementBlockerGrid } from '../footprint/placement/blocker-grid.js';
 import { palisadeBodyCells } from '../footprint/placement/blockers.js';
 import { canPlacePalisadeAnchor, type PlacementProbe } from '../footprint/placement/index.js';
-import { anyRouteFollowed, invalidateRoutesThrough, retryFailedRoutes } from '../landscape/routes.js';
+import { vehicleBlockedCells } from '../footprint/vehicle-blocked-cache.js';
+import { vehicleAnchor } from '../footprint/vehicle-footprint.js';
+import { settleClosedGround } from '../landscape/closed-ground.js';
+import { retryFailedRoutes } from '../landscape/routes.js';
 import { landscapeTypes } from '../landscape/view.js';
 import { ruledBuildingPool } from '../match/strength-rules.js';
-import { evictSettlersFromCells, settlersByNode } from '../movement/evict.js';
+import { settlersByNode } from '../movement/evict.js';
 import { isTravelling } from '../movement/nav-state.js';
 import { cancelRoadSitesUnder } from '../roads/sites.js';
 import { liveColumnStep } from '../spatial/mover-node.js';
 import { canonicalById, NodeBuckets } from '../spatial/nodes.js';
 import { scaledBill } from '../stores/construction.js';
+import { vehicleIndex } from '../vehicles/registry.js';
 import { releaseWallBreaches } from './breach.js';
 import { mapEdgeWallWalk } from './map-edge.js';
 import { joinedPieceAllowance } from './pieces.js';
@@ -74,23 +74,20 @@ export function placementWalkOf(terrain: TerrainGraph, type: ScriptLandscapeType
 }
 
 /** A reusable placement query shared by the UI ghost and command application: the blocker grid, then the
- *  ground rule a road shares on every body cell. `waivedGround` names stamps the site may stand over; a
- *  piece laid for `owner` stands over the pieces it joins instead. */
+ *  ground rule a road shares on every body cell. A piece laid for `owner` stands over the pieces it
+ *  joins instead. */
 export function palisadePlacementProbe(
   world: World,
   content: SystemContext['content'],
   terrain: TerrainGraph,
   gfxIndex: number,
   overUpgradeGround = false,
-  waivedGround: readonly PalisadeGroundWaiver[] = [],
   owner?: number,
 ): PlacementProbe | null {
   const type = palisadeType(terrain, gfxIndex);
   if (type === undefined) return null;
   const body = placementWalkOf(terrain, type);
   const grid = placementBlockerGrid(world, content, terrain);
-  const allowances = new Map(waivedGround.map((w) => [w.y * terrain.width + w.x, w]));
-  const waived = allowances.size === 0 ? undefined : (slot: number) => allowances.get(slot);
   const joined = joinedPieceAllowance(world, terrain, type, owner);
   return {
     canPlace: (x, y) => {
@@ -99,13 +96,8 @@ export function palisadePlacementProbe(
         (c) => (grid.palisadeBody[(y + c.dy) * terrain.width + x + footprintCellDx(y, c)] ?? 0) > 0,
       );
       const meets = overWall ? joined(x, y) : undefined;
-      // A slot is allowed what either source allows it: a joined piece's body or the caller's waiver.
-      const allowance =
-        meets === undefined || waived === undefined
-          ? (meets ?? waived)
-          : (slot: number) => meets(slot) ?? waived(slot);
       return (
-        canPlacePalisadeAnchor(grid, body, x, y, overUpgradeGround, allowance) &&
+        canPlacePalisadeAnchor(grid, body, x, y, overUpgradeGround, meets) &&
         body.every((c) => lineGroundOpen(world, content, x + footprintCellDx(y, c), y + c.dy))
       );
     },
@@ -184,9 +176,9 @@ export function createPalisade(
   return e;
 }
 
-/** Open or close a standing gate, a damaged one included, by swapping to its paired data row, reporting whether the swap landed.
- * Closing is refused while a settler or creature stands on a cell the closed gate would block; a gate
- * already in the requested state counts as landed. */
+/** Open or close a standing gate, a damaged one included, by swapping to its paired data row, reporting
+ * whether the swap landed. Closing is refused while a settler, creature or vehicle stands on a cell the
+ * closed gate would block; a gate already in the requested state counts as landed. */
 export function setPalisadeGate(
   world: World,
   ctx: SystemContext,
@@ -211,7 +203,7 @@ export function setPalisadeGate(
   }
   const target = palisadeType(terrain, current.gate.counterpartGfxIndex);
   if (target?.wall?.gate === undefined || target.wall.gate.open !== command.open) return false;
-  if (!command.open && gateClosingOccupied(world, terrain, command.palisade, target.walk)) return false;
+  if (!command.open && gateClosingOccupied(world, ctx, terrain, command.palisade, target.walk)) return false;
 
   recordMode();
   // Remove + add so footprint journals see the source-record swap as a topology change.
@@ -254,24 +246,11 @@ function closingCellsOf(
   return new Set(translatedCells(terrain, walk, hx, hy));
 }
 
-/**
- * Settle the ground a wall that just started blocking closed, its body: every walker
- * whose route runs through it stops and searches again, rather than stepping through a gate that shut in
- * front of it, and the settlers standing idle there, the loose goods and the work flags are pushed off,
- * so none is stranded on a node no route leaves. A traveller stays; a wall site waits for it.
- */
+/** Settle the ground a wall that just started blocking closed, its body. A travelling settler stays; a
+ *  wall site waits for him. */
 export function settleClosedWall(world: World, ctx: SystemContext, terrain: TerrainGraph, e: Entity): void {
   const closing = closingCellsOf(world, terrain, e, world.get(e, Palisade).walk);
-  // A map's authored walls stand before anyone walks, so its load skips the route scan.
-  if (anyRouteFollowed(world)) invalidateRoutesThrough(world, terrain, closing);
-  evictSettlersFromCells(world, ctx, terrain, closing, 'wait');
-  evictLooseGoodsFromCells(world, ctx, terrain, closing);
-  // Built only when a flag is enclosed: a map's load places every wall before any flag stands.
-  let blocked: BlockOverlay | null = null;
-  evictWorkFlagsFromCells(world, ctx, terrain, closing, (node) => {
-    blocked ??= dynamicBlockOverlay(world, ctx, terrain);
-    return !blocked.has(node);
-  });
+  settleClosedGround(world, ctx, terrain, closing, 'wait');
 }
 
 /** Whether a traveller stands where wall site `e` would close, or passes between those nodes on a column
@@ -353,11 +332,29 @@ function moverOnCells(world: World, terrain: TerrainGraph, cells: ReadonlySet<No
  */
 function gateClosingOccupied(
   world: World,
+  ctx: SystemContext,
   terrain: TerrainGraph,
   gate: Entity,
   walk: readonly FootprintCell[],
 ): boolean {
-  return moverOnCells(world, terrain, closingCellsOf(world, terrain, gate, walk));
+  const closing = closingCellsOf(world, terrain, gate, walk);
+  return moverOnCells(world, terrain, closing) || vehicleStandsOn(world, ctx, terrain, closing);
+}
+
+/** Whether a vehicle's anchor stands on one of `cells`, where a closed gate would hold it: a body wider
+ *  than its node never drives off a wall. One that only reaches over them can still drive away. */
+function vehicleStandsOn(
+  world: World,
+  ctx: SystemContext,
+  terrain: TerrainGraph,
+  cells: ReadonlySet<NodeId>,
+): boolean {
+  const covered = vehicleBlockedCells(world, ctx, terrain);
+  if (![...cells].some((cell) => covered.has(cell))) return false;
+  return vehicleIndex(world).all.some((e) => {
+    const at = vehicleAnchor(world, e);
+    return at !== null && terrain.inBounds(at.hx, at.hy) && cells.has(terrain.nodeAt(at.hx, at.hy));
+  });
 }
 
 interface AxialNode {
@@ -661,7 +658,6 @@ export function placePalisade(
       terrain,
       command.gfxIndex,
       command.overUpgradeGround === true,
-      command.waivedGround,
       command.owner,
     );
     if (probe === null || !probe.canPlace(command.x, command.y)) return;

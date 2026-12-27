@@ -1,0 +1,36 @@
+/* A passing note at the bottom centre of the window it shows in (toast.ts): the editor's frame, „Moje mapy”
+   or „Wersje”. */
+.on-hud .editor-toasts {
+  position: absolute;
+  /* Over the status bar of the frame, or at the foot of a dialog, which has none. */
+  bottom: calc(var(--editor-status-height, 4px) + 10px);
+  left: 50%;
+  z-index: 400;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.on-hud .editor-toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 620px;
+  padding: 8px 14px;
+  border: 1px solid var(--bronze);
+  border-radius: 3px;
+  background: #0f1512;
+  box-shadow: 0 6px 16px #0009;
+}
+.on-hud .editor-toast__action {
+  flex-shrink: 0;
+  min-height: var(--editor-min-target);
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: var(--bronze-hi);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+  pointer-events: auto;
+}

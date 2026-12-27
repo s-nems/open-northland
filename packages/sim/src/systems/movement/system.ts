@@ -535,5 +535,5 @@ export function walkPacePerTick(world: World, ctx: SystemContext, e: Entity): Fi
  *  keeps such a pace terminating. */
 function creaturePace(world: World, e: Entity): Fixed {
   const pace = world.tryGet(e, MoveSpeed)?.perTick ?? DEFAULT_ANIMAL_PACE_PER_TICK;
-  return pace > ULP ? pace : ULP;
+  return fx.max(pace, ULP);
 }

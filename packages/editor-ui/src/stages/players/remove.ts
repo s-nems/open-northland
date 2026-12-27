@@ -65,7 +65,7 @@ export function removeSeat(
       run: ctx.openUnfilled,
     };
     ctx.toast(formatMessage(own.done, { player }), [
-      { label: ctx.words.shell.undo, run: () => ctx.undo() },
+      { label: ctx.words.shell.undo, run: () => ctx.undo(), undoesStep: true },
       ...(count > 0 ? [toFill] : []),
     ]);
     events.done();
@@ -74,18 +74,13 @@ export function removeSeat(
     run();
     return;
   }
-  const dialog = askFirst(ctx, scale, {
+  askFirst(ctx, scale, {
     title: formatMessage(own.title, { player }),
     lines: [...lossLines(ctx, asked.lost), noteLine(formatMessage(own.numbers, { seat }))],
     confirm: own.confirm,
     run,
-    back() {
-      unlisten();
-      events.back();
-    },
+    back: events.back,
   });
-  // An undo or redo under the question changes what it counts: it closes, and nothing is deleted.
-  const unlisten = ctx.model.listen(() => dialog.close());
 }
 
 /** The question's lines: what goes from the map, then from the start and the rules. */

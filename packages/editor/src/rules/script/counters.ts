@@ -34,7 +34,7 @@ export type AnyCounter = Counter | SharedCounter;
 const OWN_PREFIX = 'ct';
 const SHARED_PREFIX = 'sc';
 /** Where a new counter starts: at nothing counted. Editor design value. */
-export const NEW_COUNTER_START = 0;
+const NEW_COUNTER_START = 0;
 const NONE: readonly never[] = [];
 
 export const isSharedCounter = (id: unknown): id is SharedCounterId => SharedCounterId.safeParse(id).success;

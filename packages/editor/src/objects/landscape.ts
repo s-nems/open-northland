@@ -228,14 +228,7 @@ export const EVERY_OBJECT: GroundCover = { has: () => true };
  * does not take, or the terrain's dictionary holds no room for another kind.
  */
 export type LandscapeRefusal =
-  | 'outsideMap'
-  | 'taken'
-  | 'landOnly'
-  | 'waterOnly'
-  | 'landOrWater'
-  | 'level'
-  | 'owner'
-  | 'noFreeKind';
+  'outsideMap' | 'taken' | 'landOnly' | 'waterOnly' | 'landOrWater' | 'level' | 'owner' | 'noFreeKind';
 
 /** What a kind's ground refusal says it takes; null for a kind that stands anywhere. */
 function groundRefusal(ground: LandscapeGround): LandscapeRefusal | null {

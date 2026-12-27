@@ -125,7 +125,7 @@ export function createColourPick<Id extends string>(
   title: string,
   pick: (id: Id) => void,
 ): ColourPick<Id> {
-  const root = button('editor-colourpick');
+  const root = button('editor-pick editor-colourpick');
   root.append(element('span', 'editor-colourpick__chip'));
   let popover: Popover | null = null;
   const palette = createColourPalette<Id>(title, (id) => {

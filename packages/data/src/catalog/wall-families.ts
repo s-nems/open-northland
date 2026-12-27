@@ -16,7 +16,7 @@ export const OPEN_GATE_LOGIC_ID = 'wall_gate_open';
 /** The stone kit's slugs. */
 export const STONE_WALL_LOGIC_ID = 'stone_wall';
 export const STONE_CLOSED_GATE_LOGIC_ID = 'stone_wall_gate_closed';
-export const STONE_OPEN_GATE_LOGIC_ID = 'stone_wall_gate_open';
+const STONE_OPEN_GATE_LOGIC_ID = 'stone_wall_gate_open';
 
 const WALL_FAMILIES: ReadonlyMap<string, WallFamily> = new Map([
   [WALL_LOGIC_ID, { role: 'wall', material: 'wood' }],

@@ -1,0 +1,109 @@
+@import "@open-northland/ui/theme.css";
+
+/* The bronze look the multiplayer, catalogue and campaign screens share: the HUD palette of theme.css
+   in place of the menu's accent, its own scale, and the head, buttons and panels in it. Loaded between
+   menu.css, which it overrides, and the screens' sheets, which override it. */
+
+:is(.network-menu, .catalogue-screen, .campaign-screen) {
+  --u-unscaled: clamp(1px, 100vh / 1440, 1.3px);
+  /* The most a taller interface scale may raise the unit to. */
+  --u-dense-cap: var(--u-dense-width-cap);
+  --u: clamp(
+    var(--u-dense-floor),
+    var(--u-unscaled) *
+    var(--ui-factor),
+    max(var(--u-dense-cap), var(--u-unscaled))
+  );
+  --accent: var(--bronze);
+  --accent-bright: var(--bronze-hi);
+  --accent-rgb: 201 162 98;
+  --text-primary: var(--text-hi);
+  --text-body: var(--text);
+  --text-muted: var(--muted);
+  color: var(--text);
+  font: calc(var(--u) * 17) / 1.4 var(--font-body);
+}
+
+:is(.network-menu, .catalogue-screen, .campaign-screen) *,
+:is(.network-menu, .catalogue-screen, .campaign-screen) *::before,
+:is(.network-menu, .catalogue-screen, .campaign-screen) *::after {
+  box-sizing: border-box;
+}
+
+.main-menu__screen:is(.network-menu, .catalogue-screen) {
+  margin-inline: auto;
+  padding: calc(var(--u) * 32);
+  gap: calc(var(--u) * 20);
+}
+
+:is(.network-menu, .catalogue-screen) .main-menu__screen-head {
+  flex-wrap: wrap;
+  margin: 0;
+  gap: calc(var(--u) * 24);
+}
+
+:is(.network-menu, .catalogue-screen) .main-menu__screen-title {
+  font-size: calc(var(--u) * 30);
+  line-height: 1.2;
+}
+
+:is(.network-menu, .catalogue-screen) .main-menu__back {
+  font: inherit;
+  color: var(--muted);
+  padding-block: calc(var(--u) * 10);
+}
+
+:is(.network-menu, .catalogue-screen) :is(.main-menu__primary, .main-menu__ghost, .network-room__button) {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: calc(var(--u) * 40);
+  padding: calc(var(--u) * 8) calc(var(--u) * 16);
+  border: 1px solid var(--wood-hi);
+  border-radius: 3px;
+  background: var(--fill);
+  color: var(--text);
+  box-shadow: none;
+  font: 500 calc(var(--u) * 16) / 1.25 var(--font-body);
+  letter-spacing: 0;
+  cursor: var(--cursor-pointer, pointer);
+  text-align: center;
+  transform: none;
+}
+
+:is(.network-menu, .catalogue-screen) :is(.main-menu__primary, .network-room__button--primary) {
+  color: var(--ink);
+  border-color: var(--bronze-hi);
+  background: linear-gradient(var(--bronze-hi), var(--bronze));
+  font-weight: 700;
+}
+
+/* The HUD's save list inside the multiplayer screen keeps its own buttons (saves/panel.ts). */
+:is(.network-menu button, .catalogue-screen :is(button, a)):where(:not(.on-hud *)):hover:not(:disabled) {
+  border-color: var(--bronze-hi);
+  filter: brightness(1.1);
+  transform: none;
+  box-shadow: none;
+}
+
+:is(.network-menu, .catalogue-screen) button:where(:not(.on-hud *)):disabled {
+  opacity: 0.45;
+  cursor: var(--cursor-default, default);
+}
+
+/* A panel: deep green, a bronze line and an inset rule. */
+.network-menu__connection,
+.network-menu__create,
+.network-menu__room-list,
+.network-hall__card,
+.catalogue-detail,
+.catalogue-installed,
+.campaign-screen__side {
+  border: 1px solid var(--bronze-lo);
+  border-radius: 4px;
+  background: linear-gradient(135deg, #273832f5, #182521fa);
+  box-shadow:
+    0 12px 36px #0005,
+    inset 0 0 0 3px #182521,
+    inset 0 0 0 4px #7a5f4040;
+}

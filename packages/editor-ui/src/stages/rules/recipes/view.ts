@@ -20,8 +20,6 @@ export interface RecipeView {
   readonly element: HTMLElement;
   /** Show the draft's values again, the map's things as they stand now. */
   show(): void;
-  /** Put the keyboard on the first field. */
-  focus(): void;
   /** The parts of the rules the author has not set yet, each in a few words. */
   missing(): readonly string[];
   /** The recipe written over the map's documents as they stand. */

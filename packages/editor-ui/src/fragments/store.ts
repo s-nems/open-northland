@@ -1,6 +1,6 @@
 import { quotaExceeded } from '@open-northland/content/map-source/storage';
 import type { MapContentNames } from '@open-northland/map-format';
-import { completed, openDb } from '@open-northland/platform/idb';
+import { inTransaction, openDb } from '@open-northland/platform/idb';
 
 /** What a list shows of a saved fragment, without its files. */
 export interface FragmentEntry {
@@ -110,22 +110,13 @@ const ownBytes = (bytes: Uint8Array): Uint8Array =>
 const newestFirst = (a: FragmentEntry, b: FragmentEntry): number =>
   b.madeAt - a.madeAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
-/** Runs `run` in one transaction over the fragments' database and answers what it returned once the
- *  transaction completed. */
+/** `inTransaction` over the fragments' database. */
 async function inFragments<T>(mode: IDBTransactionMode, run: (txn: IDBTransaction) => T): Promise<T> {
   const db = await openDb(DB_NAME, (created) => {
     for (const store of STORES) created.createObjectStore(store);
   });
-  try {
-    // A fragment is the author's copy to use again: a write completes only once on the device.
-    const txn = db.transaction(STORES, mode, { durability: mode === 'readwrite' ? 'strict' : 'default' });
-    const done = completed(txn);
-    const result = run(txn);
-    await done;
-    return result;
-  } finally {
-    db.close();
-  }
+  // A fragment is the author's copy to use again: a write completes only once on the device.
+  return inTransaction(db, STORES, mode, run, mode === 'readwrite' ? 'strict' : 'default');
 }
 
 /** The fragments in the page's IndexedDB: a record of what a list shows, the zip and the picture

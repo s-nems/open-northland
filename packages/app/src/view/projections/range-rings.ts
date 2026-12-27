@@ -20,11 +20,7 @@ import {
  * roams for the nearest node anywhere. A fisher's circle is where he looks for a shore; he still casts at
  * fish further out in the water.
  */
-export function rangeRingOf(
-  content: ContentSet,
-  snapshot: WorldSnapshot,
-  e: SnapshotEntity,
-): RangeRing | undefined {
+function rangeRingOf(content: ContentSet, snapshot: WorldSnapshot, e: SnapshotEntity): RangeRing | undefined {
   if (isBuilding(e)) {
     const radius = templeAuraRadius(content, buildingTypeOf(e));
     if (radius !== undefined) return { entity: e.id, radiusNodes: radius, metric: 'hex', kind: 'blessing' };

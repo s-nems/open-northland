@@ -377,6 +377,7 @@ export const COMBAT_FACTS: Readonly<Record<string, Fact>> = {
   'peace.noticeFirstMinutes': whole(systems.PEACE_NOTICE_MINUTES[0]),
   'peace.noticeLastMinutes': whole(systems.PEACE_NOTICE_MINUTES[1]),
   'wall.gateEnemyNear': whole(systems.GATE_ENEMY_NEAR_POINTS),
+  'wall.foundationEnemyNear': whole(systems.GATE_ENEMY_NEAR_POINTS),
   'shelter.hq': whole((base) => buildingOf(base, 'headquarters')?.shelterCapacity),
   'shelter.tower2': whole((base) => buildingOf(base, 'tower_01')?.shelterCapacity),
   'shelter.tower1': whole((base) => buildingOf(base, 'tower_00')?.shelterCapacity),

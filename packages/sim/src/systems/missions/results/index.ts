@@ -1,8 +1,6 @@
 import { isSeatUnplayed } from '../../../components/index.js';
-import { scriptButton } from '../buttons.js';
 import { lineNow, movePlace } from '../live-lines.js';
 import { type MissionPass, reportUnhandled, setMissionActive } from '../pass.js';
-import { scriptQuestion } from '../questions.js';
 import {
   MAX_RESULT_RUN_DEPTH,
   MAX_RESULT_RUNS_PER_PASS,
@@ -22,6 +20,7 @@ import {
   setScriptedHumansHitpoints,
   setScriptedHumansScale,
 } from './body.js';
+import { scriptButton } from './buttons.js';
 import { allowCampaignMap, playCampaignVideo } from './campaign.js';
 import { setRandomChest } from './chests.js';
 import { writeScriptCounter } from './counters.js';
@@ -88,6 +87,7 @@ import {
   startScriptedEarthquake,
   unfixScriptedCamera,
 } from './presentation.js';
+import { scriptQuestion } from './questions.js';
 import { switchOnRandomMissions } from './random-rules.js';
 import { receivingSeat } from './receiving-seat.js';
 import {

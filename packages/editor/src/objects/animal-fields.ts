@@ -11,7 +11,7 @@ import type { SharedField } from './person-fields.js';
 type Animal = Extract<ScriptDocument['units'][number], { readonly kind: 'animal' }>;
 
 /** A behaviour the format holds as a field of the animal, not as a trait of its `behavior`. */
-export const ANIMAL_FLAGS = ['holdsPlace'] as const;
+const ANIMAL_FLAGS = ['holdsPlace'] as const;
 export type AnimalFlag = (typeof ANIMAL_FLAGS)[number];
 /** A behaviour „Zachowanie” switches on an animal: a trait, or a flag of its own. */
 export type AnimalSwitch = AnimalTrait | AnimalFlag;

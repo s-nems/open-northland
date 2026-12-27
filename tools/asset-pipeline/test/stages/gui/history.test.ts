@@ -1,8 +1,8 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { encodePcx } from '@open-northland/formats/pcx';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { rampPalette } from '../../../../../packages/formats/test/fixtures/palette.js';
+import { encodePcx } from '../../../../../packages/formats/test/fixtures/pcx.js';
 import { convertGuiHistory } from '../../../src/stages/gui/history.js';
 import { HYPERTEXT_PICTURES_DIR } from '../../../src/stages/gui/paths.js';
 import { type GameOutTemp, makeGameOutTemp } from '../../support/game-tree.js';

@@ -1,0 +1,27 @@
+{
+  "header": {
+    "document": "meta",
+    "format": 2,
+    "map": "race_fjord"
+  },
+  "identity": {
+    "revision": 1
+  },
+  "title": {
+    "pol": "race_fjord"
+  },
+  "language": "pol",
+  "origin": {
+    "kind": "original"
+  },
+  "listing": {
+    "types": [
+      "singlePlayer"
+    ],
+    "traits": {
+      "style": "race"
+    }
+  },
+  "subMaps": [],
+  "assets": []
+}

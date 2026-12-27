@@ -21,10 +21,10 @@ import {
   setSettlerJob,
   UnreachableGoals,
 } from '../../../src/components/index.js';
+import { CIVILIST_JOB } from '../../../src/core/content-index/jobs.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { type Fixed, fx, nodeHxOfPosition, nodeHyOfPosition, Simulation } from '../../../src/index.js';
 import type { NodeId } from '../../../src/nav/terrain/index.js';
-import { CIVILIST_JOB } from '../../../src/systems/lifecycle/ageclass.js';
 import { defaultStance } from '../../../src/systems/readviews/index.js';
 import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';

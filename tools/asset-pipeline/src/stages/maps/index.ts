@@ -2,7 +2,6 @@ export {
   assertStaticVerbsKnown,
   convertMapDatTree,
   type MapDatConversion,
-  readBaseMapTree,
   summarizeConversion,
   writeMapTree,
 } from './convert.js';

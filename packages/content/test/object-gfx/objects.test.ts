@@ -46,12 +46,24 @@ describe('pairedStateFrames - body/shadow frames stay index-aligned across 0×0 
     expect(paired?.frames.map((f) => f.x)).toEqual([2, 3]);
     expect(paired?.shadowFrames.map((s) => s?.x)).toEqual([undefined, 3]);
   });
+
+  it("keeps a loop's blank bobs as pauses, starting it at its first picture", () => {
+    const layer = { atlas: atlasOf([frame(1, 0, 0), frame(2), frame(3)]) };
+    const paired = pairedStateFrames(layer, [1, 1, 2, 1, 3], 'keep pauses');
+    expect(paired?.frames.map((f) => f.x)).toEqual([2, 1, 3, 1, 1]);
+    expect(pairedStateFrames(layer, [1, 1], 'keep pauses')).toBeNull();
+  });
 });
 
 /** The loader of placement lists over stub atlases: what it keeps of a type from one list to the next. */
 const TREES_STEM = 'ls_trees.tree01';
+const FIRE_STEM = 'ls_trees.fire';
 const frameAt = (x: number): AtlasFrame => ({ x, y: 0, width: 4, height: 4, offsetX: 0, offsetY: 0 });
-const FRAMES = new Map<number, AtlasFrame>([1, 2].map((bob) => [bob, frameAt(bob)]));
+const BLANK_BOB = 3;
+const FRAMES = new Map<number, AtlasFrame>([
+  ...[1, 2].map((bob): [number, AtlasFrame] => [bob, frameAt(bob)]),
+  [BLANK_BOB, { ...frameAt(BLANK_BOB), width: 0, height: 0 }],
+]);
 /** Each load of the trees' atlas, by the shadow stem asked with it. */
 
 /** A reddish brown tint. */
@@ -62,7 +74,7 @@ vi.mock('../../src/ir/load.js', async () => {
   return {
     MissingAtlasError,
     loadLayer: (stem: string, shadowStem?: string): Promise<SpriteLayer> => {
-      if (stem !== TREES_STEM) return Promise.reject(new MissingAtlasError(stem));
+      if (stem !== TREES_STEM && stem !== FIRE_STEM) return Promise.reject(new MissingAtlasError(stem));
       const atlas = { width: 64, height: 4, frames: FRAMES };
       return Promise.resolve({
         source: {} as TextureSource,
@@ -122,6 +134,41 @@ describe('mapObjectLoader over stub atlases', () => {
       entry === undefined || !render.isDecorRow(entry) ? entry : render.spriteOfRow(entry),
     );
     expect(drawn).toEqual(Array.from(entries, (_, at) => byPlacement.get(at)));
+  });
+
+  it('marks a flame as one, and lights a flame marked with a colour by its own mark', async () => {
+    const bmd = 'data/engine2d/bin/bobs/ls_trees.bmd';
+    const glow = { kind: 'glow' as const, colour: '#40c0ff', outline: [0, 0, 4, 0, 4, 4, 0, 4] };
+    const ir: ContentIr = {
+      landscapeGfx: [
+        row(1, 'fx fire', 1, { paletteName: 'fire' }),
+        row(2, 'fx fire incense', 2, { paletteName: 'fire' }),
+        row(3, 'fir', 1),
+      ],
+      nightLights: [{ bmd, bobId: 2, openings: [glow] }],
+    };
+    const { sprites } = await mapObjectLoader(ir)({
+      types: ['fx fire', 'fx fire incense', 'fir'],
+      placements: [2, 4, 0, 6, 4, 1, 9, 4, 2],
+    });
+    expect(sprites.map(({ burns }) => burns)).toEqual([true, true, undefined]);
+    expect(sprites[0]?.light).toBe('fire');
+    expect(sprites[1]?.light).toMatchObject({ sources: [{ kind: 'glow', colour: 0x40c0ff }] });
+  });
+
+  it('pauses a looping record on its blank bobs and rests a still one on its first picture', async () => {
+    const frames = [{ state: 1, bobIds: [BLANK_BOB, 1, 2] }];
+    const ir: ContentIr = {
+      landscapeGfx: [
+        { ...row(1, 'swamp', 1, { loopAnimation: true }), frames },
+        { ...row(2, 'stone', 1), frames },
+      ],
+    };
+    const { sprites } = await mapObjectLoader(ir)({
+      types: ['swamp', 'stone'],
+      placements: [0, 0, 0, 2, 0, 1],
+    });
+    expect(sprites.map((sprite) => sprite.frames.map((f) => f.x))).toEqual([[1, 2, BLANK_BOB], [1]]);
   });
 
   it('draws a tinted placement in its colour, a neutral one untinted', async () => {

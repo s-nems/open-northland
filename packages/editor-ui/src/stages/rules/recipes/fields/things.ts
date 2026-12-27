@@ -166,9 +166,10 @@ export function ruleField(
       parts.push(go);
     }
     opened.body.append(...parts);
-    // Esc closes the list alone and gives the keyboard back to its button.
+    // Esc closes the list alone and gives the keyboard back to its button, but one that emptied the
+    // search or an input method takes leaves the list open.
     opened.body.addEventListener('keydown', (event) => {
-      if (event.key !== 'Escape') return;
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
       event.preventDefault();
       event.stopPropagation();
       close();

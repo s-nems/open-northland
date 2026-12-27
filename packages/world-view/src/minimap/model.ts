@@ -21,7 +21,7 @@ import { MIN_UI_SCALE } from '@open-northland/ui/layout/ui-scale';
  * transform. Terrain, dots and the camera rectangle use the same uniform scale as the world view.
  */
 
-export const ATLAS_WIDTHS: Readonly<Record<MinimapSize, number>> = {
+const ATLAS_WIDTHS: Readonly<Record<MinimapSize, number>> = {
   s: 224,
   m: 280,
   l: 344,

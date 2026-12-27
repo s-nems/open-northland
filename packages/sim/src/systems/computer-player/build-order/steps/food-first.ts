@@ -43,7 +43,7 @@ export function foodChainStep(ctx: SystemContext, entry: BuildOrderEntry): boole
  *  on them; the mason hut next because the school's and the bakery's bills take its pillar. The well goes
  *  before the bakery because the bakery bakes nothing without water. The mill opens the bread chain
  *  ({@link BREAD_CHAIN_OPENER}); the last id, the bakery, closes it. */
-export const FOCUS_CHAIN: readonly string[] = [
+const FOCUS_CHAIN: readonly string[] = [
   'work_pottery_00',
   'work_mason_hut_00',
   'work_mill_00',

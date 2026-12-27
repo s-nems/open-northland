@@ -4,6 +4,7 @@ import {
   type SpriteLayer,
   type TextureSource,
 } from '@open-northland/render';
+import { onceServed } from '../net.js';
 import { GUI_FRAMES } from './atlas-map.js';
 import { type GuiPaletteName, guiPaletteRow, loadGuiPaletteLut, loadGuiWindowIndexed } from './gfx.js';
 
@@ -28,24 +29,19 @@ export interface GuiSprite {
   readonly frame: AtlasFrame;
 }
 
-let guiArtOnce: Promise<GuiArt | null> | null = null;
-
 /**
  * The indexed GUI window sheet and palette LUT, or `null` when either half is missing, in which case the
  * consumer renders its flat fallback at the same geometry. Memoized per page so every HUD surface shares
  * one sheet texture.
  */
-export function loadGuiArt(): Promise<GuiArt | null> {
-  guiArtOnce ??= (async () => {
-    const [layer, lut] = await Promise.all([
-      loadGuiWindowIndexed().catch<SpriteLayer | null>(() => null),
-      loadGuiPaletteLut().then((t) => t ?? null),
-    ]);
-    if (layer === null || lut === null) return null;
-    return { layer, lut, colours: lut.pixelHeight };
-  })();
-  return guiArtOnce;
-}
+export const loadGuiArt = onceServed<GuiArt>(async () => {
+  const [layer, lut] = await Promise.all([
+    loadGuiWindowIndexed().catch<SpriteLayer | null>(() => null),
+    loadGuiPaletteLut().then((t) => t ?? null),
+  ]);
+  if (layer === null || lut === null) return null;
+  return { layer, lut, colours: lut.pixelHeight };
+});
 
 /**
  * Build a {@link PalettedSprite} for one GUI atlas frame, coloured through the frame's mapped palette and

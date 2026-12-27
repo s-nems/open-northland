@@ -17,7 +17,7 @@ const SPARE_ONLY_GOOD_IDS: readonly string[] = ['stone', 'wood'];
 
 /** The most towers a seat's settlement holds before the filled ring stops (authored): about two over the
  *  four to eight its rings raised on arabskie_wyspy_wolna_gra_mieszana by game minute 150. */
-export const FILLED_TOWERS_CAP = 8;
+const FILLED_TOWERS_CAP = 8;
 
 /**
  * Whether the filled ring still waits: the seat's land fits another home ({@link roomFilled}), so the homes

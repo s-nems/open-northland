@@ -1,8 +1,7 @@
 import type { InHouseClip } from './in-house.js';
 import type { ShotShape } from './projectiles/launch.js';
 
-export type DrawKind =
-  | 'tile'
+export type SpriteKind =
   | 'building'
   | 'palisade'
   | 'roadsite'
@@ -19,8 +18,6 @@ export type DrawKind =
   | 'vehicle'
   | 'craftfx';
 
-export type SpriteKind = Exclude<DrawKind, 'tile'>;
-
 /** The kinds a snapshot entity classifies as. A `craftfx` item is staged by a worker's in-house program
  *  beside that worker, never read off an entity of its own. */
 export type EntityKind = Exclude<SpriteKind, 'craftfx'>;
@@ -31,13 +28,7 @@ export type SpriteState = 'idle' | 'moving' | 'acting';
 
 /** A vehicle's standing task, the original's vehicle-window numbering 0..6 as names (`Vehicle.task`). */
 export type VehicleDrawTask =
-  | 'none'
-  | 'docks'
-  | 'attacks'
-  | 'waitsForHuman'
-  | 'waitsForAnimal'
-  | 'interrupted'
-  | 'boardsShip';
+  'none' | 'docks' | 'attacks' | 'waitsForHuman' | 'waitsForAnimal' | 'interrupted' | 'boardsShip';
 
 /** The commander riding inside a vehicle, as its seat and `Settler` name him. */
 export interface VehicleDriver {
@@ -52,8 +43,8 @@ export interface VehicleDriver {
 export interface StaticDrawFields {
   /** Bit `1 << slot` set for each `HouseLandscapeOverlays` slot a script switched on. */
   landscapeOverlayMask?: number;
-  /** The type id a per-type binding picks its frame by: a tile's landscape typeId, or a building's
-   *  `Building.buildingType` (the `[GfxHouse]` `LogicType`). Omitted for settler/resource. */
+  /** The type id a per-type binding picks its frame by: a building's `Building.buildingType` (the
+   *  `[GfxHouse]` `LogicType`). Omitted for settler/resource. */
   typeId?: number;
   /** Remaining fraction of the currently built health pool, remembered under fog (0..1, exclusive of 1). */
   hpFrac?: number;
@@ -112,10 +103,10 @@ export interface StaticDrawFields {
  * layer draws these in array order.
  */
 export interface DrawItem extends Readonly<StaticDrawFields> {
-  readonly kind: DrawKind;
-  /** Source entity id, or the cell id for a terrain tile. */
+  readonly kind: SpriteKind;
+  /** Source entity id. */
   readonly ref: number;
-  /** Isometric screen position of the item's anchor: tile centre for tiles, feet for sprites. */
+  /** Isometric screen position of the item's anchor, its feet. */
   readonly x: number;
   readonly y: number;
   /** Composed sort key: the anchor's depth plus the per-kind paint bias. */
@@ -269,9 +260,7 @@ export interface PalisadePostDraw {
  *  allocates a throwaway object at thousands of sprites × 60 fps. */
 export type MutableDrawItem = { -readonly [K in keyof DrawItem]: DrawItem[K] };
 
-export interface SpriteDrawItem extends DrawItem {
-  readonly kind: SpriteKind;
-}
+export type SpriteDrawItem = DrawItem;
 
 export type MutableSpriteDrawItem = { -readonly [K in keyof SpriteDrawItem]: SpriteDrawItem[K] };
 

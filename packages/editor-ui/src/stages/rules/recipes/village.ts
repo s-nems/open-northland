@@ -4,11 +4,10 @@ import { type PlaceChoice, type Taken, takeOver } from '@open-northland/editor/r
 import { formatMessage } from '@open-northland/i18n';
 import type { GroupId } from '@open-northland/map-format';
 import { element, setHidden, write } from '@open-northland/ui/parts/dom';
-import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { noteLine } from '../../../controls/note.js';
 import { choiceField, type FormControl, type RecipeContext } from './fields/form.js';
 import { liveChoice, placeField, placeMark } from './fields/place.js';
-import { computerSeat, humanSeat, seated, seatField } from './fields/seats.js';
+import { computerSeat, humanSeat, liveSeat, seatField } from './fields/seats.js';
 import { groupField, liveGroup } from './fields/things.js';
 import { blankOutcome, type OutcomeDraft, outcomeFields } from './outcome.js';
 import { blankTrigger, type TriggerDraft, triggerFields } from './trigger.js';
@@ -43,14 +42,8 @@ export function createVillageForm(ctx: RecipeContext): RecipeView {
     trigger: blankTrigger('met'),
   });
   let draft = blank();
-  const player = (): Seat | null => {
-    const seat = draft.player ?? humanSeat(ctx.scope);
-    return seated(ctx.scope, seat) ? seat : null;
-  };
-  const village = (): Seat | null => {
-    const seat = draft.village ?? computerSeat(ctx.scope, player());
-    return seated(ctx.scope, seat) ? seat : null;
-  };
+  const player = (): Seat | null => liveSeat(ctx.scope, draft.player ?? humanSeat(ctx.scope));
+  const village = (): Seat | null => liveSeat(ctx.scope, draft.village ?? computerSeat(ctx.scope, player()));
   const taken = choiceField(
     ctx,
     'recipe.village.taken',
@@ -205,7 +198,6 @@ export function createVillageForm(ctx: RecipeContext): RecipeView {
       );
       setHidden(person, !claimable);
     },
-    focus: () => root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}]`)?.focus(),
     missing() {
       const gaps: string[] = [];
       if (handed() === null || !apart()) gaps.push(said.parts.taken);

@@ -9,7 +9,7 @@ export const CatalogBrowseMap = CatalogConvertedMap.omit({ index: true }).extend
 });
 export type CatalogBrowseMap = z.infer<typeof CatalogBrowseMap>;
 
-export const CatalogBrowseConversion = z.discriminatedUnion('verdict', [
+const CatalogBrowseConversion = z.discriminatedUnion('verdict', [
   CatalogConversion.options[0].extend({
     mainMapId: CatalogConvertedMap.shape.mapId,
     maps: z.array(CatalogBrowseMap).min(1),

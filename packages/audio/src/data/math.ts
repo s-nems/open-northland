@@ -2,7 +2,7 @@
 
 /** Clamp `v` into the inclusive `[lo, hi]` range. */
 export function clamp(v: number, lo: number, hi: number): number {
-  return v < lo ? lo : v > hi ? hi : v;
+  return Math.min(Math.max(v, lo), hi);
 }
 
 /** Linear interpolation from `a` (t = 0) to `b` (t = 1). */

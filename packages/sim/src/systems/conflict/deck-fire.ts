@@ -21,7 +21,7 @@ export const DECK_RANGE_PENALTY_POINTS = 2;
 
 /** How many nodes wider than the bowman's own aim a deck shot scatters, so even a veteran lands at most one
  *  arrow in four on a lone man. Owner rule: a rolling deck makes a poor stand. */
-export const DECK_SCATTER_NODES = 1;
+const DECK_SCATTER_NODES = 1;
 
 /** How many times its clip a bowman waits between shots on a deck, as a fraction: half as long again as
  *  ashore. Owner rule: a deck is a slower stand as well as a worse one. */

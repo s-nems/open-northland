@@ -119,7 +119,6 @@ export { releaseStepCaches } from './ecs/step-caches.js';
 export type { Component, Entity, MutationSink, SyncDomain } from './ecs/world.js';
 export { SYNC_DOMAINS, World } from './ecs/world.js';
 export { CORE_INVARIANTS, checkInvariants, type Invariant } from './harness/invariants.js';
-export { type SeedAnimalsOptions, seedAnimalHerds } from './harness/populate.js';
 export {
   type RunOptions,
   type ScenarioOptions,
@@ -138,12 +137,6 @@ export {
   type DigestMismatch,
   MirrorTruth,
 } from './inspect/entity-digest.js';
-export {
-  dumpEntity,
-  type EntityDump,
-  type EntityTraceStep,
-  traceEntity,
-} from './inspect/entity-dump.js';
 export {
   type Divergence,
   HashTrace,
@@ -207,6 +200,7 @@ export {
   type SnapshotDiff,
 } from './inspect/snapshot-diff.js';
 export {
+  bucketedWhere,
   collectPositioned,
   countedBy,
   EntityGroups,
@@ -237,7 +231,6 @@ export { ClearanceField, MAX_CLEARANCE_CLASS } from './nav/clearance.js';
 export { formationNodes, pairBySpace } from './nav/formation.js';
 export {
   cellAnchorNode,
-  cellOfAnchorNode,
   cellOfNode,
   type HalfCellNode,
   HEX_HEADING_COUNT,
@@ -274,11 +267,6 @@ export {
 } from './nav/terrain/landscapes.js';
 export { HALF_COLUMN, worldDistance } from './nav/world-metric.js';
 export { type DivergenceReport, localizeDivergence } from './replay/localize-divergence.js';
-export {
-  type RebaseInputs,
-  type RebaseResult,
-  rebaseContent,
-} from './replay/rebase-content.js';
 export { type ReplayOptions, type RunReplay, replay, stepReplaying } from './replay/replay.js';
 export { scrubWindow } from './replay/scrub-window.js';
 export {

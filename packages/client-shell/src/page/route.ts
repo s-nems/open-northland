@@ -1,15 +1,6 @@
 /** `checkout` names a mode a checkout adds through the app's `src/custom/routes.ts`. */
 export type RouteId =
-  | 'checkout'
-  | 'shot'
-  | 'scene'
-  | 'anim'
-  | 'icons'
-  | 'sounds'
-  | 'relay'
-  | 'editor'
-  | 'map'
-  | 'menu';
+  'checkout' | 'shot' | 'scene' | 'anim' | 'icons' | 'sounds' | 'relay' | 'editor' | 'map' | 'menu';
 
 /** The app's mode table names a query's route; until it is installed every query names the menu. */
 let nameRoute: (params: URLSearchParams) => RouteId = () => 'menu';

@@ -46,13 +46,6 @@ async function write(run: FillRun) {
 }
 
 beforeEach(() => {
-  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-    this.open = false;
-    this.dispatchEvent(new Event('close'));
-  };
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 afterEach(() => {

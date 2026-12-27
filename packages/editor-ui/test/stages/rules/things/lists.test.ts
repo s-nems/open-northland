@@ -101,4 +101,16 @@ describe('the list of a tab of things', () => {
     type('');
     expect([drawn()[0], headings()]).toEqual(['p1', ['punkt40']]);
   });
+
+  it('leads from the search into the list with the down arrow, but not with an input method’s', () => {
+    const { made } = lists(3);
+    const search = made.element.querySelector<HTMLInputElement>('input[type="search"]');
+    search?.focus();
+    const down = (isComposing: boolean) =>
+      search?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', isComposing }));
+    down(true);
+    expect(document.activeElement).toBe(search);
+    down(false);
+    expect((document.activeElement as HTMLElement | null)?.dataset.id).toBe('p1');
+  });
 });

@@ -11,12 +11,13 @@ import { assetIdOf, type RecordingProfile, ScriptDocument } from '@open-northlan
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { noise } from '../../../../../content/test/support/noise.js';
 import { textsFixture } from '../../../../../editor/test/fixtures/texts.js';
+import type { ToastAction } from '../../../../src/controls/toast.js';
 import { type EditorMessages, loadEditorMessages } from '../../../../src/i18n/index.js';
 import { createRoomSize } from '../../../../src/stages/texts/files/room-size.js';
 import { createTextsStage, type TextsStage } from '../../../../src/stages/texts/stage.js';
 import type { UploadOutcome } from '../../../../src/uploads/convert.js';
 import { createFilmJobs } from '../../../../src/uploads/film/jobs.js';
-import { testSoundPlayer } from '../../../support/game-sounds.js';
+import { stubObjectUrls, testSoundPlayer } from '../../../support/game-sounds.js';
 import { buttonNamed, click, stubRulesLayout } from '../../../support/rules-stage.js';
 import {
   choose as chooseFile,
@@ -35,6 +36,8 @@ interface Opened {
   readonly model: MapModel;
   readonly history: History;
   readonly toasts: string[];
+  /** Press the action of the last toast. */
+  readonly pressToast: () => void;
   readonly answers: Map<string, Promise<UploadOutcome>>;
   readonly profiles: ReadonlyMap<string, RecordingProfile | undefined>;
   readonly stage: TextsStage;
@@ -56,6 +59,7 @@ async function open(held = false, envelopes: EnvelopeWriter = IN_THREAD_ENVELOPE
   const model = openMapModel(textsFixture().map, held ? HELD_FILES : undefined);
   const history = createHistory();
   const toasts: string[] = [];
+  let toastAction: ToastAction | undefined;
   const questions: { subMap: string | null; question: string }[] = [];
   const { answers, converter, profiles } = fakeUploads();
   const stage = createTextsStage({
@@ -73,7 +77,10 @@ async function open(held = false, envelopes: EnvelopeWriter = IN_THREAD_ENVELOPE
     openQuestionIn: (subMap, question) => questions.push({ subMap, question }),
     openInRules: () => {},
     openPlayer: () => {},
-    toast: (text) => toasts.push(text),
+    toast(text, action) {
+      toasts.push(text);
+      toastAction = action;
+    },
     uploads: converter,
     films: createFilmJobs(NO_FILMS),
     filmPreview: { play: () => true, dispose: () => {} },
@@ -83,7 +90,8 @@ async function open(held = false, envelopes: EnvelopeWriter = IN_THREAD_ENVELOPE
   });
   document.body.append(stage.element);
   stage.opened();
-  return { model, history, toasts, answers, profiles, stage, words, questions };
+  const pressToast = () => toastAction?.run();
+  return { model, history, toasts, pressToast, answers, profiles, stage, words, questions };
 }
 
 const tabNamed = (name: string) => {
@@ -120,14 +128,11 @@ const rowButton = (name: string, label: string) => {
 const choose = (selector: string, file: File) =>
   chooseFile(document.querySelector<HTMLInputElement>(selector), file);
 const text = (selector: string) => document.querySelector(selector)?.textContent;
-const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
 
+let objectUrls: ReturnType<typeof stubObjectUrls>;
 beforeEach(() => {
   stubRulesLayout();
-  vi.stubGlobal(
-    'URL',
-    Object.assign(URL, { createObjectURL: () => 'blob:picture', revokeObjectURL: () => {} }),
-  );
+  objectUrls = stubObjectUrls();
 });
 afterEach(() => {
   vi.restoreAllMocks();
@@ -159,11 +164,10 @@ describe('the „Pliki” tab', () => {
       new File([new Uint8Array(4)], 'notatki.txt', { type: 'text/plain' }),
       new File([new Uint8Array(4)], 'skan.tiff', { type: 'image/tiff' }),
     );
-    await settled();
     expect(text('.editor-files__converting')).toContain('Konwertuję 5 plików…');
     // The first file converts last, yet enters first.
     slow.settle(picture(64, 64, { width: 64, height: 64 }));
-    await settled();
+    await vi.waitFor(() => expect(toasts).toEqual(['Dodano 3 z 5 plików.']));
     expect(names().slice(3)).toEqual(['wioska', 'wstep', 'zdjecie']);
     expect(
       [...document.querySelectorAll('.editor-files__errorlist li')].map((item) => item.textContent),
@@ -171,7 +175,6 @@ describe('the „Pliki” tab', () => {
       'Nie umiem odczytać pliku „notatki.txt”. Edytor przyjmuje obrazy (PNG, JPG, GIF, BMP, WEBP) i nagrania (WAV, MP3, M4A, FLAC, OGG, OPUS, WEBM).',
       'Nie umiem odczytać pliku „skan.tiff”. Zapisz go jako PNG albo JPG.',
     ]);
-    expect(toasts).toEqual(['Dodano 3 z 5 plików.']);
     expect(row('zdjecie')?.textContent).toContain('zmniejszony z 3000 × 2000 px');
     expect(row('wstep')?.textContent).toContain('przed konwersją 4 KiB');
     expect(history.nextUndo?.name).toEqual({ key: 'texts.steps.newFile', params: { name: 'zdjecie.jpg' } });
@@ -191,7 +194,6 @@ describe('the „Pliki” tab', () => {
       '.editor-files__lead input:not([multiple])',
       new File([new Uint8Array(4)], 'stereo.wav', { type: 'audio/wav' }),
     );
-    await settled();
     expect(profiles.get('stereo.wav')).toBe('voice');
   });
 
@@ -200,7 +202,7 @@ describe('the „Pliki” tab', () => {
     click(tabNamed('Pliki'));
     answers.set('nowy.wav', Promise.resolve(recording(30)));
     drop(new File([new Uint8Array(4)], 'nowy.wav', { type: 'audio/wav' }));
-    await settled();
+    await vi.waitFor(() => expect(names()).toContain('nowy'));
     // A second upload of the same bytes replaces the Polish recording of page „Wstęp”.
     answers.set('kopia.wav', Promise.resolve(recording(30)));
     click(rowButton('Wstęp: nagranie (Polski)', 'Zastąp'));
@@ -209,9 +211,10 @@ describe('the „Pliki” tab', () => {
       new File([new Uint8Array(4)], 'kopia.wav', { type: 'audio/wav' }),
     );
     expect(row('Wstęp: nagranie (Polski)')?.textContent).toContain('Konwertuję nagranie…');
-    await settled();
-    expect(toasts.at(-1)).toBe(
-      'Zastąpiono: miejsca pliku „Wstęp: nagranie (Polski)” używają teraz pliku „nowy.wav”.',
+    await vi.waitFor(() =>
+      expect(toasts.at(-1)).toBe(
+        'Zastąpiono: miejsca pliku „Wstęp: nagranie (Polski)” używają teraz pliku „nowy.wav”.',
+      ),
     );
     // The file keeps its authored label (derived from its uploaded filename) instead of being renamed by its place.
     expect(names()).toContain('nowy');
@@ -239,38 +242,85 @@ describe('the „Pliki” tab', () => {
       '.editor-files__lead input:not([multiple])',
       new File([new Uint8Array(4)], 'nowy.wav', { type: 'audio/wav' }),
     );
-    await settled();
     model.setMeta(
       { ...model.meta, assets: model.meta.assets.filter((asset) => asset.id !== '1111111111111111') },
       [],
     );
     slow.settle(recording(30));
-    await settled();
-    expect(names()).toContain('nowy');
+    await vi.waitFor(() => expect(names()).toContain('nowy'));
     expect(document.querySelector('.editor-files__row--pending')).toBeNull();
   });
 
   it('asks before removing a file a page uses, moves the keyboard to the next row and to none of its buttons, and toasts „Usuń nieużywane”', async () => {
-    const { model, toasts, answers } = await open();
+    const { model, toasts, pressToast, answers } = await open();
     click(tabNamed('Pliki'));
     click(rowButton('Wstęp: obraz', 'Usuń'));
     expect(document.querySelector('dialog')?.textContent).toContain(
       'Używa go: odprawa „Wstęp”. Te miejsca zostaną puste.',
     );
     click(buttonNamed('Usuń plik'));
-    await settled();
     expect(model.meta.assets.map((asset) => asset.id)).not.toContain(PICTURE);
     // The next row takes the keyboard itself, so a key held down removes no other file.
     expect(document.activeElement).toBe(row('Wstęp: nagranie (Polski)'));
 
     answers.set('a.jpg', Promise.resolve(picture(10, 10, { width: 10, height: 10 })));
     drop(new File([new Uint8Array(1)], 'a.jpg', { type: 'image/jpeg' }));
-    await settled();
-    expect(row('a')?.textContent).toContain('nieużywany');
+    await vi.waitFor(() => expect(row('a')?.textContent).toContain('nieużywany'));
     click(buttonNamed('Usuń nieużywane'));
-    await settled();
     expect(names()).not.toContain('a');
     expect(toasts.at(-1)).toBe('Usunięto 1 nieużywany plik.');
+    pressToast();
+    await vi.waitFor(() => expect(names()).toContain('a'));
+  });
+
+  it('closes the question about a file once an upload lands under it, and removes the file when asked anew', async () => {
+    const { model, answers } = await open();
+    click(tabNamed('Pliki'));
+    let land = (_: UploadOutcome): void => {};
+    answers.set('a.jpg', new Promise((resolve) => (land = resolve)));
+    drop(new File([new Uint8Array(1)], 'a.jpg', { type: 'image/jpeg' }));
+    click(rowButton('Wstęp: obraz', 'Usuń'));
+    expect(document.querySelector('dialog')).not.toBeNull();
+    land(picture(10, 10, { width: 10, height: 10 }));
+    await vi.waitFor(() => expect(document.querySelector('dialog')).toBeNull());
+    const listed = () => model.meta.assets.map((asset) => asset.id);
+    expect([names().includes('a'), listed().includes(PICTURE)]).toEqual([true, true]);
+    click(rowButton('Wstęp: obraz', 'Usuń'));
+    click(buttonNamed('Usuń plik'));
+    expect(listed()).not.toContain(PICTURE);
+  });
+
+  it('shows a picture that came into view just before the list was drawn again', async () => {
+    let deliver = () => {};
+    /** Keeps what came into view until its task, as a browser does: `takeRecords` takes it from there. */
+    class Observer {
+      private records: { readonly isIntersecting: boolean; readonly target: Element }[] = [];
+      private readonly seen = new Set<Element>();
+      constructor(callback: (records: readonly { isIntersecting: boolean; target: Element }[]) => void) {
+        deliver = () => callback(this.takeRecords());
+      }
+      observe(target: Element): void {
+        if (this.seen.has(target)) return;
+        this.seen.add(target);
+        this.records.push({ isIntersecting: true, target });
+      }
+      unobserve(target: Element): void {
+        this.seen.delete(target);
+      }
+      disconnect(): void {}
+      takeRecords() {
+        return this.records.splice(0);
+      }
+    }
+    vi.stubGlobal('IntersectionObserver', Observer);
+    const { answers } = await open(true);
+    click(tabNamed('Pliki'));
+    // An upload that starts draws the list with its row.
+    answers.set('wstep.wav', later().answer);
+    drop(new File(['x'], 'wstep.wav'));
+    deliver();
+    const thumb = document.querySelector<HTMLImageElement>(`tr[data-asset="${PICTURE}"] img`);
+    expect(thumb?.getAttribute('src')).toMatch(/^blob:/);
   });
 
   it('says in the row that a file whose bytes the session lacks is missing, and offers no preview of it', async () => {
@@ -285,13 +335,13 @@ describe('the „Pliki” tab', () => {
   });
 
   it('measures the documents alone while a listed file is missing, and says so', async () => {
-    // The files each finished measure covered.
+    // The bytes each finished measure came to.
     const measured: number[] = [];
     const { answers } = await open(false, {
       ...IN_THREAD_ENVELOPES,
       measure: async (mapId, documents, listing, files) => {
         const size = await IN_THREAD_ENVELOPES.measure(mapId, documents, listing, files);
-        measured.push(files.size);
+        if (size !== null) measured.push(size.bytes);
         return size;
       },
     });
@@ -300,16 +350,15 @@ describe('the „Pliki” tab', () => {
     const note = () => document.querySelector('[data-meter="room"]')?.querySelector('.editor-note');
     await vi.waitFor(() => expect(line()).toMatch(/^Pokój: \d+ KiB z 32,0 MiB po kompresji$/));
     expect(note()?.textContent).toBe('Brakuje pliku „Wstęp: obraz”: pokój wyśle mapę bez obrazów i nagrań.');
-    // The room would send no file, so a held recording added beside the missing ones does not count.
-    const before = line();
+    // The room would send no file, so a held recording of 1 MiB added beside the missing ones does not
+    // count.
     answers.set(
       'lektor.ogg',
       Promise.resolve({ kind: 'converted', upload: { kind: 'recording', ogg: noise(MIB) } }),
     );
     drop(new File([new Uint8Array(4)], 'lektor.ogg', { type: 'audio/ogg' }));
     await vi.waitFor(() => expect(measured.length).toBeGreaterThan(1));
-    await settled();
-    expect(line()).toBe(before);
+    expect(Math.max(...measured)).toBeLessThan(MIB);
   });
 
   it('measures every other file while only a film is missing, and names the held films that stay behind', async () => {
@@ -371,23 +420,31 @@ describe('the map picture slot', () => {
     const slot = '.editor-files__slot input[type="file"]';
     answers.set('mapa.png', Promise.resolve(picture(300, 200, { width: 300, height: 200 })));
     choose(slot, new File([new Uint8Array(1)], 'mapa.png', { type: 'image/png' }));
-    await settled();
-    expect(history.nextUndo?.name).toEqual({ key: 'texts.steps.mapPicture', params: { name: 'mapa.png' } });
-    expect(document.querySelector('.editor-texts__cardpicture')?.getAttribute('src')).toBe('blob:picture');
+    await vi.waitFor(() =>
+      expect(history.nextUndo?.name).toEqual({
+        key: 'texts.steps.mapPicture',
+        params: { name: 'mapa.png' },
+      }),
+    );
+    expect(document.querySelector('.editor-texts__cardpicture')?.getAttribute('src')).toBe(
+      objectUrls.made.at(-1),
+    );
     answers.set('druga.png', Promise.resolve(picture(200, 200, { width: 200, height: 200 }, 'image/webp')));
     choose(slot, new File([new Uint8Array(1)], 'druga.png', { type: 'image/png' }));
-    await settled();
-    expect(toasts.at(-1)).toBe(
-      'Obraz „druga.png” zapisano jako WebP: 1 KiB. Poprzedni obraz mapy „mapa” zostaje w zakładce Pliki jako nieużywany.',
+    await vi.waitFor(() =>
+      expect(toasts.at(-1)).toBe(
+        'Obraz „druga.png” zapisano jako WebP: 1 KiB. Poprzedni obraz mapy „mapa” zostaje w zakładce Pliki jako nieużywany.',
+      ),
     );
 
     answers.set('lektor.wav', Promise.resolve(recording(20)));
     choose(slot, new File([new Uint8Array(1)], 'lektor.wav', { type: 'audio/wav' }));
-    await settled();
-    expect(tabNamed('Mapa').getAttribute('aria-selected')).toBe('true');
-    expect(text('.editor-files__slotbox .editor-files__error')).toContain(
-      'Plik „lektor.wav” to nie obraz, a tu pasuje tylko obraz.',
+    await vi.waitFor(() =>
+      expect(text('.editor-files__slotbox .editor-files__error')).toContain(
+        'Plik „lektor.wav” to nie obraz, a tu pasuje tylko obraz.',
+      ),
     );
+    expect(tabNamed('Mapa').getAttribute('aria-selected')).toBe('true');
     expect(document.activeElement?.textContent).toBe('Rozumiem');
     expect(model.meta.picture).toBeDefined();
   });
@@ -412,9 +469,8 @@ describe('a question’s picture slot', () => {
     });
     answers.set('druid.png', Promise.resolve(picture(64, 64, { width: 64, height: 64 })));
     stage.files.upload(new File([new Uint8Array(1)], 'druid.png', { type: 'image/png' }), PLACE);
-    await settled();
+    await vi.waitFor(() => expect(model.main.script.questions?.[0]?.picture).toBeDefined());
     const portrait = model.main.script.questions?.[0]?.picture;
-    expect(portrait).toBeDefined();
     expect(history.nextUndo?.name.key).toBe('rules.steps.questionPicture');
     expect(heard.changed).toBeGreaterThan(0);
     expect(stage.files.view(portrait ?? null, PLACE).chosen).toBe(portrait);
@@ -427,8 +483,7 @@ describe('a question’s picture slot', () => {
     // A recording is no picture: the slot hears the refusal, which its view shows.
     answers.set('glos.wav', Promise.resolve(recording(20)));
     stage.files.upload(new File([new Uint8Array(1)], 'glos.wav', { type: 'audio/wav' }), PLACE);
-    await settled();
-    expect(heard.refused).toEqual([PLACE]);
+    await vi.waitFor(() => expect(heard.refused).toEqual([PLACE]));
     expect(stage.files.view(portrait ?? null, PLACE).refusals).toEqual([
       'Plik „glos.wav” to nie obraz, a tu pasuje tylko obraz.',
     ]);

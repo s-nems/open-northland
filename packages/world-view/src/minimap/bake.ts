@@ -3,6 +3,7 @@ import {
   type CellBox,
   changedMinimapTilesOf,
   changeMinimapObjectCounts,
+  joinedBox,
   MINIMAP_DEPOSIT_KINDS,
   MINIMAP_TILE_PX,
   type MinimapCellFieldChange,
@@ -157,7 +158,7 @@ export function createCachedMinimapBake(packed: MinimapBakeScene): CachedMinimap
   let patched = false;
   const sceneOf = (): MinimapScene => ({ ...scene, colourOfCell, ...lanes });
   const note = (box: CellBox): void => {
-    moved = moved === null ? box : joinedBox(moved, box);
+    moved = joinedBox(moved, box);
   };
   /** The field as the scene stands, and what changed in it since it was last read; null for a field
    *  read anew whole. */
@@ -372,18 +373,9 @@ function changedLaneCells(
     const col = cell % width;
     const row = (cell - col) / width;
     const at = { minCol: col, maxCol: col, minRow: row, maxRow: row };
-    box = box === null ? at : joinedBox(box, at);
+    box = joinedBox(box, at);
   }
   return box;
-}
-
-function joinedBox(a: CellBox, b: CellBox): CellBox {
-  return {
-    minCol: Math.min(a.minCol, b.minCol),
-    maxCol: Math.max(a.maxCol, b.maxCol),
-    minRow: Math.min(a.minRow, b.minRow),
-    maxRow: Math.max(a.maxRow, b.maxRow),
-  };
 }
 
 function opaqueRaster(width: number, height: number): Uint8Array {

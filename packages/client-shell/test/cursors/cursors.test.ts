@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CURSOR_HOTSPOTS } from '../../src/cursors/hotspots.js';
+import { cursorHotspot } from '../../src/cursors/hotspots.js';
 import { CURSOR_SIZES, CURSOR_STATES, CURSOR_THEMES } from '../../src/cursors/model.js';
 import { placementPointer } from '../../src/cursors/placement.js';
 import { cursorCss, cursorImage } from '../../src/cursors/theme.js';
@@ -31,13 +31,14 @@ describe('cursor deliveries', () => {
         for (const state of CURSOR_STATES) {
           expect(cursorImage(theme, state, size)).toContain('.png');
           expect(cursorImage(theme, state, size, 2)).toContain('@2x');
-          for (const axis of CURSOR_HOTSPOTS[theme][size][state]) {
+          for (const axis of cursorHotspot(theme, state, size)) {
             expect(axis).toBeGreaterThanOrEqual(0);
             expect(axis).toBeLessThan(size);
           }
         }
-        expect(CURSOR_HOTSPOTS[theme][size].pressed).toEqual(CURSOR_HOTSPOTS[theme][size].normal);
-        expect(CURSOR_HOTSPOTS[theme][size].select).toEqual(CURSOR_HOTSPOTS[theme][size].normal);
+        // The picture that takes over under a held button must not move the point.
+        for (const state of ['pressed', 'select'] as const)
+          expect(cursorHotspot(theme, state, size)).toEqual(cursorHotspot(theme, 'normal', size));
       }
     }
     expect(cursorCss('iron', 'text', 28, true)).toMatch(/image-set\(.+ 1x,.+ 2x\).+, text$/);

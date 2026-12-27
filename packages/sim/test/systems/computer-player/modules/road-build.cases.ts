@@ -213,9 +213,7 @@ describe('road build module (roadBuild)', () => {
       return sim;
     }
 
-    it('lays the whole road between the home and the base, then hands its crew back', {
-      timeout: 60_000,
-    }, () => {
+    it('lays the whole road between the home and the base, then hands its crew back', () => {
       const sim = layingRun(3);
       const laid = roadNodeCount(sim.world);
       expect(laid).toBeGreaterThan(0);

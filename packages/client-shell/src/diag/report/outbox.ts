@@ -29,12 +29,12 @@ const DAY_MS = 24 * 60 * MINUTE_MS;
 
 /** A few reports and their addenda; the oldest leave first. */
 export const OUTBOX_MAX_ENTRIES = 10;
-export const OUTBOX_MAX_BYTES = 16 * MIB;
+const OUTBOX_MAX_BYTES = 16 * MIB;
 export const OUTBOX_MAX_ATTEMPTS = 8;
 /** An upload this large costs the player minutes on a slow link each try, so it gets fewer. */
 export const OUTBOX_LARGE_BYTES = MIB;
 export const OUTBOX_LARGE_MAX_ATTEMPTS = 3;
-export const OUTBOX_MAX_AGE_MS = 7 * DAY_MS;
+const OUTBOX_MAX_AGE_MS = 7 * DAY_MS;
 const RETRY_BASE_MS = 30_000;
 const RETRY_MAX_MS = 30 * MINUTE_MS;
 
@@ -61,7 +61,7 @@ export function outboxEntry(
 }
 
 /** Doubling from half a minute to half an hour, and never sooner than the server asked. */
-export function retryDelayMs(attempts: number, serverAfterMs: number | null): number {
+function retryDelayMs(attempts: number, serverAfterMs: number | null): number {
   const backoff = Math.min(RETRY_MAX_MS, RETRY_BASE_MS * 2 ** Math.max(0, attempts - 1));
   return Math.max(backoff, serverAfterMs ?? 0);
 }

@@ -15,11 +15,11 @@ import { isLiveFighter } from '../military/points.js';
  *  extracted 29-node `maximumrange`, the longest any building or post fires (a long bow's 23 plus the
  *  tower's 5-node bonus is 28), measured from the building's nearest wall up to 4 nodes off its anchor,
  *  and 2 nodes more. */
-export const SCOUT_FIRE_CLEARANCE_NODES = 35;
+const SCOUT_FIRE_CLEARANCE_NODES = 35;
 
 /** How far (hex nodes) from an enemy fighter it sees the scout turns back (authored): a long bow's
  *  extracted 23-node reach and the 7 nodes a few seconds' walk closes. */
-export const SCOUT_FIGHTER_CLEARANCE_NODES = 30;
+const SCOUT_FIGHTER_CLEARANCE_NODES = 30;
 
 /** The ground the seat's scout keeps out of: the reach of every enemy tower it believes stands, of every
  *  enemy building it last saw a post held on, and of every enemy building it sees on alarm. */

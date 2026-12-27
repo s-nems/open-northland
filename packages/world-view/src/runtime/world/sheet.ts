@@ -32,7 +32,7 @@ export async function loadWorldSpriteSheet(
   if (pack === null) return resolveGrowingSpriteSheet(goods, tribes, characterTribes, looks);
   const art = await pack.spriteSheet(ir, goods, params);
   const sheet = { ...art, playedJobOf: art.playedJobOf ?? playedJobLookup(ir) };
-  return { sheet, grow: async () => {}, growLooks: async () => false };
+  return { sheet, grow: async () => {}, growLooks: async () => {} };
 }
 
 /** The looks the buildings of `snapshot` stand as: a walk over the buildings, for a world opened once. */
@@ -55,15 +55,12 @@ export function rememberedLooks(memory: RememberedMarkers): Set<number> {
   return looks;
 }
 
-/** Load the art of `looks` into `sheet`, then tell the renderer it may draw them; a failed load is
- *  reported and the houses keep the default body. */
-export function showLooks(sheet: GrowingSpriteSheet, looks: Iterable<number>, grew: () => void): void {
-  sheet.growLooks(looks).then(
-    (bound) => {
-      if (bound) grew();
-    },
-    (error: unknown) => diag.warn('content', `building art did not load (${String(error)})`),
-  );
+/** Load the art of `looks` into `sheet`, which then draws them; a failed load is reported and the houses
+ *  keep the default body. */
+export function showLooks(sheet: GrowingSpriteSheet, looks: Iterable<number>): void {
+  sheet
+    .growLooks(looks)
+    .catch((error: unknown) => diag.warn('content', `building art did not load (${String(error)})`));
 }
 
 /**
@@ -74,7 +71,6 @@ export function showLooks(sheet: GrowingSpriteSheet, looks: Iterable<number>, gr
 export function bindLookGrowth(
   sheet: GrowingSpriteSheet,
   snapshot: () => WorldSnapshot,
-  grew: () => void,
 ): (events: readonly SimEvent[]) => void {
   return (events) => {
     let snap: WorldSnapshot | undefined;
@@ -86,6 +82,6 @@ export function bindLookGrowth(
       const look = building === undefined ? undefined : houseOf(building)?.look;
       if (look !== undefined) looks.push(look);
     }
-    if (looks.length > 0) showLooks(sheet, looks, grew);
+    if (looks.length > 0) showLooks(sheet, looks);
   };
 }

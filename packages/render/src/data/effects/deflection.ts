@@ -62,7 +62,7 @@ export interface DeflectionPose {
 }
 
 /** The side a projectile glances to, stable per id so a replay shows the same glance. */
-export function deflectionSide(projectile: number): DeflectionSide {
+function deflectionSide(projectile: number): DeflectionSide {
   return (projectile & 1) === 0 ? 1 : -1;
 }
 

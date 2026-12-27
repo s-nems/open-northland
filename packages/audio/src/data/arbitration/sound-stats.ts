@@ -46,7 +46,7 @@ export function copySoundStats(stats: SoundStatsView): SoundStatsView {
   return { ...stats, offered: { ...stats.offered }, started: { ...stats.started } };
 }
 
-export function statLane(shot: OneShot): StatLane {
+function statLane(shot: OneShot): StatLane {
   return shot.lane?.kind ?? 'free';
 }
 

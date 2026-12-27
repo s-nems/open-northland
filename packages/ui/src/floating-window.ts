@@ -46,7 +46,7 @@ export function fittedBox(box: FloatingBox, least: FrameSize, frame: FrameSize):
 }
 
 /** The edges and corners a window is sized by, as compass points. */
-export const WINDOW_EDGES = ['n', 'e', 's', 'w', 'ne', 'se', 'sw', 'nw'] as const;
+const WINDOW_EDGES = ['n', 'e', 's', 'w', 'ne', 'se', 'sw', 'nw'] as const;
 export type WindowEdge = (typeof WINDOW_EDGES)[number];
 
 /** `from` with `edge` dragged by (`dx`, `dy`) design px: the edges it names move, the others stay, and

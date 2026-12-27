@@ -198,6 +198,8 @@ export const ruGame = {
     palisadePanel: {
       finished: 'Готов',
       stoneFinished: 'Готова',
+      foundation: 'Фундамент',
+      foundationHint: 'Строитель восстановит его, когда поблизости не будет врага.',
       mode: 'Режим ворот',
       open: 'Открыть',
       close: 'Закрыть',
@@ -210,6 +212,7 @@ export const ruGame = {
     },
     demolishPalisade: 'Снести частокол',
     demolishStoneWall: 'Снести стену',
+    cancelFoundation: 'Убрать фундамент',
     roadSite: 'Строящаяся дорога',
     cancelRoadSite: 'Отменить строительство дороги',
     roadSiteNeeds: 'Требуется: {good} · {have}/{need}',

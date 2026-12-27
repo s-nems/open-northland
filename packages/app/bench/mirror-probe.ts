@@ -89,7 +89,7 @@ class TimedMirror {
  * delta to a bare mirror and to one holding the runtime frame's indexes, whose difference is the main
  * thread's index upkeep. Sampled outside the timed tick, so the tick table stays the sim's.
  */
-export class MirrorProbe {
+class MirrorProbe {
   private readonly deltas;
   private readonly bare: TimedMirror;
   private readonly indexed: TimedMirror;

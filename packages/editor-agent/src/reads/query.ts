@@ -22,8 +22,7 @@ export interface QueryReading {
 }
 
 export type QueryAnswer =
-  | { readonly ok: true; readonly reading: QueryReading }
-  | { readonly ok: false; readonly refusal: string };
+  { readonly ok: true; readonly reading: QueryReading } | { readonly ok: false; readonly refusal: string };
 
 /** What a term weighs where it is found: a kind or an id, a label or a text the rule names, its
  *  sentence. Agent design values: the more exact place ranks first. */

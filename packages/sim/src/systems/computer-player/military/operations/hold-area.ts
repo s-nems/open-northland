@@ -23,10 +23,10 @@ import { nodeOfEntity, visibleEnemyFighters } from './raid-target.js';
 /** How far past an area's range a seat's start may lie and still count as the area's guardian, whose
  *  whole believed army defends it (authored): diamentowa_dolina's centre seat stands its market 7 map
  *  points from the centre and its towers up to 20, against a range of 13. */
-export const HOLD_GUARD_MARGIN_POINTS = 10;
+const HOLD_GUARD_MARGIN_POINTS = 10;
 /** How far past an area's range an enemy fighter the seat sees counts as contesting it (authored: about a
  *  soldier's sight, so a band inside notices an army walking in). */
-export const HOLD_WATCH_MARGIN_POINTS = 12;
+const HOLD_WATCH_MARGIN_POINTS = 12;
 
 /** The area `seat` wins by holding: its first win objective, in mission order, that asks its own men to
  *  stand in an area; null on a map that asks none. A computer seat knows the whole script (owner ruling). */

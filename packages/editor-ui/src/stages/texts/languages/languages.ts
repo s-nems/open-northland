@@ -113,6 +113,7 @@ export function createLanguages(deps: LanguagesDeps): Languages {
       language: names[language],
       removal,
       localeTag: deps.localeTag,
+      model,
       scale: deps.scale(),
       confirm: run,
       closed: () => {

@@ -84,4 +84,16 @@ describe('lobby settings replacement queue', () => {
     const wire = JSON.parse(JSON.stringify({ kind: 'setSettings', settings: sent[0] }));
     expect(parseClientMessage(wire)).toEqual({ kind: 'setSettings', settings: { ...original, speed: 2 } });
   });
+
+  it('drops pending edits when the room replaces its world', () => {
+    const { queue, send, sent } = setup();
+    queue.change({ rules: { fog: 0 } });
+    queue.change({ rules: { needs: false } });
+    expect(send).toHaveBeenCalledOnce();
+    const moved = view();
+    queue.update({ ...moved, settings: { ...moved.settings, world: { kind: 'map', mapId: 'other' } } }, true);
+    queue.change({ speed: 2 });
+    expect(sent).toHaveLength(2);
+    expect(sent[1]).toEqual({ ...original, speed: 2 });
+  });
 });

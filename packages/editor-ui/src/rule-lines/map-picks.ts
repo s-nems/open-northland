@@ -67,7 +67,7 @@ export function unitAt(units: readonly Unit[], takes: (unit: Unit) => boolean, a
 }
 
 /** The placement of the kind group `group` holds nearest node `at`, within {@link MEMBER_REACH} hexes. */
-export function memberAt(units: readonly Unit[], group: Group, at: Tile): UnitId | null {
+function memberAt(units: readonly Unit[], group: Group, at: Tile): UnitId | null {
   return unitAt(units, (unit) => holds(group, unit), at);
 }
 

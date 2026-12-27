@@ -1,4 +1,4 @@
-import { type ContentSet, type MapAiSeat, type MapAiTask, parseContentSet } from '@open-northland/data';
+import type { MapAiSeat, MapAiTask } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Building,
@@ -17,7 +17,7 @@ import { vehicleAnchor } from '../../../src/systems/footprint/index.js';
 import { createVehicle } from '../../../src/systems/vehicles/index.js';
 import { aiContent } from '../../fixtures/ai-content.js';
 import { standingHouse } from '../../fixtures/buildings.js';
-import { withLooks } from '../../fixtures/content/looks.js';
+import { CATAPULT, CATAPULT_MAX_RANGE, withCatapult } from '../../fixtures/content/catapult.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { grassNodeMap } from '../../fixtures/terrain.js';
 
@@ -27,19 +27,10 @@ import { grassNodeMap } from '../../fixtures/terrain.js';
 const VIKING = 1;
 const SEAT = 2;
 const SPEARMAN = 32;
-const CATAPULT = 5;
-const CATAPULT_JOB = 54;
 const MAP = 128;
 const CATAPULT_SPOT = { x: 40, y: 40 };
 const ENEMY = 1;
 const ENEMY_HOME = 2;
-/** The catapult's band (`weapons.ini` type 21) and its attack clip (`viking_catapult_attack`). */
-const CATAPULT_WEAPON = 21;
-const CATAPULT_MIN_RANGE = 8;
-const CATAPULT_MAX_RANGE = 24;
-const ATTACK_ATOMIC = 81;
-const ATOMIC_EVENT_ATTACK = 25;
-const CATAPULT_CLIP_TICKS = 48;
 /** Rows below the spot: past the band but inside the defence stance's 40-point scan. */
 const BEYOND_REACH_ROWS = CATAPULT_MAX_RANGE + 8;
 const WITHIN_REACH_ROWS = CATAPULT_MAX_RANGE - 4;
@@ -51,65 +42,6 @@ const TWO_TURNS = 2 * AI_HANDLER_ROUND_TICKS + 1;
 const BOARD_TICKS = 300;
 /** Long enough for a catapult to drive across the fixture map. */
 const DRIVE_TICKS = 900;
-
-/** {@link aiContent} with an armed catapult row: soldiers crew it. */
-function catapultContent(): ContentSet {
-  const base = aiContent();
-  return parseContentSet(
-    withLooks({
-      ...base,
-      jobs: [...base.jobs, { typeId: CATAPULT_JOB, id: 'vehicle_catapult' }],
-      weapons: [
-        ...base.weapons,
-        {
-          typeId: CATAPULT_WEAPON,
-          id: 'catapult',
-          tribeType: VIKING,
-          jobType: CATAPULT_JOB,
-          mainType: 7,
-          munitionType: 2,
-          speed: 3,
-          damageType: 2,
-          minRange: CATAPULT_MIN_RANGE,
-          maxRange: CATAPULT_MAX_RANGE,
-          damage: { '0': 8000, '7': 100 },
-        },
-      ],
-      tribes: base.tribes.map((tribe) =>
-        tribe.typeId === VIKING
-          ? {
-              ...tribe,
-              atomicBindings: [
-                ...tribe.atomicBindings,
-                { jobType: CATAPULT_JOB, atomicId: ATTACK_ATOMIC, animation: 'viking_catapult_attack' },
-              ],
-            }
-          : tribe,
-      ),
-      atomicAnimations: [
-        ...base.atomicAnimations,
-        {
-          id: 'viking_catapult_attack',
-          name: 'viking_catapult_attack',
-          length: CATAPULT_CLIP_TICKS,
-          events: [{ at: 1, type: ATOMIC_EVENT_ATTACK }],
-        },
-      ],
-      vehicles: [
-        {
-          typeId: CATAPULT,
-          id: 'catapult',
-          jobId: CATAPULT_JOB,
-          stockSlots: 0,
-          logicSize: 1,
-          passengerJobs: [SPEARMAN],
-          commanderJob: SPEARMAN,
-          hitpoints: 3000,
-        },
-      ],
-    }),
-  );
-}
 
 function seatRow(rows: Partial<MapAiSeat>): MapAiSeat {
   return {
@@ -127,7 +59,7 @@ function seatRow(rows: Partial<MapAiSeat>): MapAiSeat {
 function simWith(military = false, tasks: MapAiTask[] = []): Simulation {
   const sim = new Simulation({
     seed: 1,
-    content: catapultContent(),
+    content: withCatapult(aiContent(), [SPEARMAN]),
     map: grassNodeMap(MAP, MAP),
     mapAiScript: [seatRow(military ? { tasks } : { disabledComputerModules: ['military'], tasks })],
   });

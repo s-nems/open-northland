@@ -1,6 +1,5 @@
 import { formatMessage, type Messages } from '@open-northland/i18n';
 import { GLYPH } from '@open-northland/ui/icons';
-import type { NoticeThumb } from '../../tool-panel/messages/cards.js';
 import {
   figureEntity,
   type NoticeMemberView,
@@ -8,6 +7,7 @@ import {
   paintNoticeThumb,
   previewMarkup,
   SEAL_BY_LEVEL,
+  thumbKey,
 } from './card.js';
 
 type NoticesCopy = Messages['hud']['notices'];
@@ -41,18 +41,6 @@ export interface NoticeMembers {
 export interface VisibleRow {
   readonly row: HTMLLIElement;
   readonly top: number;
-}
-
-function thumbKey(thumb: NoticeThumb): string {
-  switch (thumb.kind) {
-    case 'settler':
-    case 'vehicle':
-      return `${thumb.kind}:${thumb.entity}`;
-    case 'building':
-      return `building:${thumb.look}`;
-    case 'glyph':
-      return `glyph:${thumb.glyph}:${thumb.dim}:${thumb.seat ?? ''}`;
-  }
 }
 
 function rowShape(view: NoticeMemberView): string {

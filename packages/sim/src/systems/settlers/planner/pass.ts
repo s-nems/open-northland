@@ -13,6 +13,7 @@ import {
   ConstructionTaskClaims,
   RepairCrews,
   SiteSupplyReach,
+  WallFoundationSafety,
   WorkSeatClaims,
 } from '../drives/economy/index.js';
 import { collectFarmClaims, type FarmClaims } from '../drives/farming/index.js';
@@ -48,6 +49,8 @@ export interface PlannerPass {
   readonly constructionClaims: ConstructionTaskClaims;
   readonly siteSupply: SiteSupplyReach;
   readonly repairCrews: RepairCrews;
+  /** Wall foundations paused while an enemy of their owner stands near. */
+  readonly foundationSafety: WallFoundationSafety;
   readonly seatDoors: SeatDoors;
   readonly homeward: HomewardPosts;
   /** The buildings on alarm and the room each has left, empty on a map with no defence mode up, which
@@ -127,6 +130,7 @@ export function beginPlannerPass(world: World, ctx: SystemContext, terrain: Terr
     constructionClaims: new ConstructionTaskClaims(world, ctx, supply),
     siteSupply: new SiteSupplyReach(world, ctx, terrain, spacing, targets),
     repairCrews: new RepairCrews(world, ctx, front),
+    foundationSafety: new WallFoundationSafety(world, ctx, terrain),
     seatDoors,
     homeward: new HomewardPosts(world, ctx.content, terrain, seatDoors),
     shelters,

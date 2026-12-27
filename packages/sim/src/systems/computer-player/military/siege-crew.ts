@@ -5,7 +5,7 @@ import { contentIndex } from '../../../core/content-index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import { type HalfCellNode, hexDistance, nodeManhattan } from '../../../nav/halfcell.js';
 import type { TerrainGraph } from '../../../nav/terrain/index.js';
-import { seatCatapults } from '../../ai-shared/military/catapults.js';
+import { inFight, seatCatapults } from '../../ai-shared/military/catapults.js';
 import { fighterWeaponClass } from '../../ai-shared/military/census.js';
 import { garrisonSlots } from '../../ai-shared/military/defence/posts.js';
 import type { Raider } from '../../ai-shared/military/defence/threat.js';
@@ -27,7 +27,7 @@ import { continentOf } from './march/geometry.js';
 
 /** The band around a barracks or tower door (Manhattan half-cell nodes) a catapult parks in: off the
  *  door and its approach, still inside the settlement. */
-export const PARK_RING_MIN_NODES = 6;
+const PARK_RING_MIN_NODES = 6;
 export const PARK_RING_MAX_NODES = 16;
 
 /** How far apart (Manhattan half-cell nodes) two parked catapults stand: three cells, so their bodies
@@ -41,7 +41,7 @@ const CATAPULT_REACH_NODES = 60;
 
 /** The longest drive toward a goal beyond {@link CATAPULT_REACH_NODES}: short enough that the target
  *  snap cannot carry the goal past that reach. */
-export const VEHICLE_HOP_NODES = CATAPULT_REACH_NODES - VEHICLE_TARGET_SNAP_RADIUS;
+const VEHICLE_HOP_NODES = CATAPULT_REACH_NODES - VEHICLE_TARGET_SNAP_RADIUS;
 
 /** A catapult and the man in its commander seat, aboard or still walking to its door. */
 export interface CrewedCatapult {
@@ -196,8 +196,7 @@ function spacedFrom(node: HalfCellNode, taken: readonly HalfCellNode[]): boolean
 
 /**
  * Send each idle crewed catapult standing beyond its own scan ({@link VEHICLE_SCAN_RADIUS_POINTS}) of the
- * `raider` at him on an attack-move, in hops past {@link CATAPULT_REACH_NODES}; one within its scan
- * answers him on its own. The raid is at the settlement's buildings, which bounds the drive, and
+ * `raider` at him on an attack-move; one within its scan answers him on its own. The raid is at the settlement's buildings, which bounds the drive, and
  * {@link parkingOrders} brings it home once the raid is over.
  */
 function raidOrders(
@@ -211,13 +210,28 @@ function raidOrders(
   for (const { vehicle } of crewed) {
     const state = world.get(vehicle, Vehicle);
     const at = vehicleAnchor(world, vehicle);
-    if (at === null || state.attack !== null || state.march !== null || state.heldGoal !== null) continue;
+    if (at === null || inFight(world, state) || state.march !== null || state.heldGoal !== null) continue;
     if (world.has(vehicle, VehicleDrive) || continentOf(terrain, at) !== raider.component) continue;
-    if (hexDistance(at, goal) <= VEHICLE_SCAN_RADIUS_POINTS) continue;
-    const hop = hexDistance(at, goal) > VEHICLE_HOP_NODES ? towardNode(at, goal, VEHICLE_HOP_NODES) : goal;
-    if (state.stance !== 'attack') commands.push({ kind: 'setVehicleStance', vehicle, stance: 'attack' });
-    commands.push({ kind: 'moveVehicle', vehicle, x: hop.hx, y: hop.hy, attackMove: true });
+    // One still ordered at a house nothing fells looks at no one, however near.
+    if (state.attack === null && hexDistance(at, goal) <= VEHICLE_SCAN_RADIUS_POINTS) continue;
+    commands.push(...attackDrive(world, vehicle, at, goal));
   }
+  return commands;
+}
+
+/** The orders that send `vehicle`, standing at `at`, to `goal` on an attack-move, on the attack stance first.
+ *  A goal past its reach is reached in hops ({@link VEHICLE_HOP_NODES}), each ordered on a later decision. */
+export function attackDrive(
+  world: World,
+  vehicle: Entity,
+  at: HalfCellNode,
+  goal: HalfCellNode,
+): PlayerCommand[] {
+  const hop = hexDistance(at, goal) > VEHICLE_HOP_NODES ? towardNode(at, goal, VEHICLE_HOP_NODES) : goal;
+  const commands: PlayerCommand[] = [];
+  if (world.get(vehicle, Vehicle).stance !== 'attack')
+    commands.push({ kind: 'setVehicleStance', vehicle, stance: 'attack' });
+  commands.push({ kind: 'moveVehicle', vehicle, x: hop.hx, y: hop.hy, attackMove: true });
   return commands;
 }
 
@@ -230,7 +244,7 @@ function raidOrders(
  * Once no raid stands (`raid` false), a catapult still on an attack-move, sent at a raid or come home from
  * a wave, is parked too.
  */
-export function parkingOrders(
+function parkingOrders(
   world: World,
   ctx: SystemContext,
   terrain: TerrainGraph,
@@ -251,13 +265,14 @@ export function parkingOrders(
       commands.push({ kind: 'setVehicleStance', vehicle: crew.vehicle, stance: 'attack' });
     }
     const at = vehicleAnchor(world, crew.vehicle);
-    const homing = !raid && state.march !== null && state.attack === null;
+    const fights = inFight(world, state);
+    const homing = !raid && !fights && (state.march !== null || state.attack !== null);
     const goal = world.tryGet(crew.vehicle, VehicleDrive)?.goal ?? state.heldGoal;
     if (goal !== null && !homing) {
       taken.push(goal);
       continue;
     }
-    if (state.attack !== null || (state.march !== null && !homing) || at === null) continue;
+    if (fights || (state.march !== null && !homing) || at === null) continue;
     if (homing) unparkedHome.push({ crew, at });
     else standing.push({ crew, at });
   }

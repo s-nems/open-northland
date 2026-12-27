@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { decodeFishSwarms, decodeMapDat, encodeMapDat } from '../../src/mapdat/index.js';
+import { decodeFishSwarms, decodeMapDat } from '../../src/mapdat/index.js';
+import { encodeMapDat } from '../fixtures/mapdat.js';
 
 const CAPACITY = 500;
 const RECORD_SIZE = 12;

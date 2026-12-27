@@ -7,7 +7,6 @@ import {
   slotPick,
 } from '@open-northland/editor/rules';
 import { element } from '@open-northland/ui/parts/dom';
-import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { noteLine } from '../../../controls/note.js';
 import type { PlaceMark } from '../../../marks/layer.js';
 import { choiceField, contentEntries, numberField, type RecipeContext } from './fields/form.js';
@@ -107,7 +106,6 @@ export function createLairForm(ctx: RecipeContext): RecipeView {
     show() {
       for (const control of [point, species, seconds, most, range]) control.show();
     },
-    focus: () => root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}]`)?.focus(),
     missing() {
       const gaps: string[] = [];
       if (liveChoice(ctx, draft.point) === null) gaps.push(said.parts.point);

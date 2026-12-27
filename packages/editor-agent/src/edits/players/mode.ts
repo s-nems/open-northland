@@ -9,8 +9,7 @@ import { valuePath } from '../things.js';
 
 /** The mode as the meta document stores it, or the format's refusals. */
 type Checked =
-  | { readonly ok: true; readonly value: Mode }
-  | { readonly ok: false; readonly problems: readonly Problem[] };
+  { readonly ok: true; readonly value: Mode } | { readonly ok: false; readonly problems: readonly Problem[] };
 
 /** Where the meta document holds the mode. */
 const MODE_PATH = ['listing', 'mode'] as const;

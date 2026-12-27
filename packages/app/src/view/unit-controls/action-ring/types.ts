@@ -50,8 +50,10 @@ export interface SettlerActionsOptions {
   readonly onCommand: (id: ActionOrderId, targets: readonly number[], queued: boolean) => boolean;
   /** Why the session refuses every order of the seat, null while it takes them. */
   readonly ordersRefusal: () => string | null;
-  /** The GUI click every pressed ring button and picked profession confirms with. */
+  /** The GUI click of the button that opens the professions, and the one of an order or a picked
+   *  profession. */
   readonly cue: (cue: UiCue) => void;
+  readonly orderCue: (cue: UiCue) => void;
 }
 
 /** One good on the trade's second page, with the reason it is locked for every selected settler. */

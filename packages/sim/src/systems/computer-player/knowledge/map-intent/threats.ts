@@ -68,7 +68,7 @@ export interface SeatTerritory {
  * diamentowa_dolina, magiczny_las, mroczny_las, krwawa_rzeka and specjalna_forteca every scripted target
  * aimed at a seat lies within 29 map points of its start anchor.
  */
-export const TERRITORY_MARGIN_NODES = 40;
+const TERRITORY_MARGIN_NODES = 40;
 
 /** Every scripted attack the map's program and script can launch, in source order. */
 export function scriptedThreats(

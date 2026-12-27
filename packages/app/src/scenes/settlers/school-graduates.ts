@@ -48,13 +48,6 @@ export function graduateJoiners(sim: Simulation): Entity[] {
   );
 }
 
-/** The scene's only settler of `jobType`: the smith, baker or tailor taught a method. */
-export function methodPupil(sim: Simulation, jobType: number): Entity | undefined {
-  return [...sim.world.query(components.Settler)].find(
-    (e) => systems.playedJobOf(sim.world, sim.content, e) === jobType,
-  );
-}
-
 function schoolOf(sim: Simulation): Entity | undefined {
   return [...sim.world.query(components.Building)].find(
     (e) =>

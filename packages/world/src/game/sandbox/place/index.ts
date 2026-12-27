@@ -19,7 +19,6 @@ export { gatherMasteryExperience } from './mastery.js';
 export {
   BUSH_FRUITS_GFX,
   dropSandboxGood,
-  GATHERER_WORK_RADIUS,
   placeFlag,
   placeResourceNode,
   placeSandboxBerryBush,
@@ -41,7 +40,6 @@ export {
   type SoldierSpawn,
   soldierWith,
   spawnFieldsOf,
-  spawnIdleSettler,
   spawnSandboxSettler,
   spawnSandboxSettlerDirect,
   spawnSettlerAtNode,

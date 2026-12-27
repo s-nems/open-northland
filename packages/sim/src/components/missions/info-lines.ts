@@ -12,14 +12,7 @@ const BROADCAST_PLAYERS = [20, -1];
  *  line's `extra` into a second `%d`. A countdown line prints zeros there and the time left until tick
  *  `target` at its `%t`. */
 export type InfoLineKind =
-  | 'text'
-  | 'goods'
-  | 'houses'
-  | 'humans'
-  | 'soldiers'
-  | 'animals'
-  | 'counter'
-  | 'countdown';
+  'text' | 'goods' | 'houses' | 'humans' | 'soldiers' | 'animals' | 'counter' | 'countdown';
 
 /** What a counting line tallies at rest: the units of the player who reads it, as the original counts. */
 export const INFO_COUNT_OWN = 'own';

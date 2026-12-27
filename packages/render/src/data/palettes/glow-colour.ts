@@ -15,7 +15,7 @@ const LUMA_BLUE = 0.0722;
  * Below this luma (0..1) a hero glow vanishes against dark ground: black, maroon, navy, brown and purple
  * fall under it, every other player colour stays above.
  */
-export const GLOW_MIN_LUMA = 0.35;
+const GLOW_MIN_LUMA = 0.35;
 /** How far toward white a too-dark glow colour moves; it keeps a trace of the owner's hue. */
 const GLOW_DARK_LIFT = 0.6;
 

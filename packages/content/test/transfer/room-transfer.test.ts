@@ -187,6 +187,51 @@ it('creator uploads one copy for every request, and only when the local catalog 
   expect(denied.client.sendBlob).not.toHaveBeenCalled();
   denied.transfer.dispose();
 });
+it('uploads its map again after the room replaces the world', async () => {
+  const base = transport(true);
+  const fetchImpl: typeof fetch = async (input, init) => {
+    const path = String(input);
+    if (path === '/maps-index.json')
+      return Response.json([
+        {
+          id: 'island',
+          fingerprint: TINY_FINGERPRINT,
+          minimap: false,
+          provenance: { kind: 'user', folder: 'UserMaps/island' },
+        },
+        {
+          id: 'other',
+          fingerprint: TINY_FINGERPRINT,
+          minimap: false,
+          provenance: { kind: 'user', folder: 'UserMaps/other' },
+        },
+      ]);
+    if (path === '/maps/other.terrain.json') return new Response(JSON.stringify(MAP));
+    if (path.startsWith('/maps/other.')) return new Response('', { status: 404 });
+    return base(input, init);
+  };
+  const s = setup(true, 'Host', fetchImpl);
+  s.transfer.observe(room());
+  await vi.waitFor(() => expect(s.onVerified).toHaveBeenCalled());
+  s.transfer.observeBlob({ kind: 'mapRequest', from: 'Guest' });
+  await vi.waitFor(() => expect(s.client.sendBlob).toHaveBeenCalledOnce());
+  // A refused addressed copy switches to deposits; a replaced world must address the new map again.
+  s.transfer.observeBlob({ kind: 'rejected', of: 'blob', reason: { code: 'noRecipient', nick: 'Guest' } });
+  await vi.waitFor(() => expect(s.client.sendBlob).toHaveBeenCalledTimes(2));
+  expect(s.client.sendBlob).toHaveBeenLastCalledWith(expect.objectContaining({ to: 'Host' }));
+  const baseRoom = room();
+  const moved = {
+    ...baseRoom,
+    settings: { ...baseRoom.settings, world: { kind: 'map' as const, mapId: 'other' } },
+  };
+  s.transfer.observe(moved);
+  await vi.waitFor(() => expect(s.onVerified).toHaveBeenCalledTimes(2));
+  s.transfer.observeBlob({ kind: 'mapRequest', from: 'Guest' });
+  await vi.waitFor(() => expect(s.client.sendBlob).toHaveBeenCalledTimes(3));
+  expect(s.client.sendBlob).toHaveBeenLastCalledWith(expect.objectContaining({ to: 'Guest' }));
+  s.transfer.dispose();
+});
+
 it('drops completion after leave or a new room even when fetch ignores abort', async () => {
   let release: () => void = () => undefined;
   const barrier = new Promise<void>((resolve) => {
@@ -395,6 +440,10 @@ it('lets the creator upload again on the next request after its write failed', a
   await vi.waitFor(() => expect(transfer.verified()).not.toBeNull(), SOON);
   transfer.observeBlob({ kind: 'mapRequest', from: 'Guest' });
   await vi.waitFor(() => expect(onError).toHaveBeenCalledOnce(), SOON);
+  // The relay repeats the room's view at every ping and member change: no ask for the map.
+  transfer.observe(room());
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(client.sendBlob).not.toHaveBeenCalled();
   transfer.observeBlob({ kind: 'mapRequest', from: 'Guest' });
   await vi.waitFor(() => expect(client.sendBlob).toHaveBeenCalledOnce(), SOON);
   transfer.dispose();

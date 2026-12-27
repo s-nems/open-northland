@@ -28,6 +28,11 @@ export class Lobby {
     return null;
   }
 
+  /** Replaces the whole room setup for a map change; the room checks the creator and the seats. */
+  replaceSettings(settings: RoomSettings): void {
+    this.settings = settings;
+  }
+
   setSettings(member: Member, settings: LobbySettings): Refusal {
     if (member !== this.creator()) return { code: 'creatorOnly' };
     const before = this.settings;

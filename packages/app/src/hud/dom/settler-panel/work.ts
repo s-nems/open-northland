@@ -51,7 +51,7 @@ export function seatValue(row: SettlerSeatRow, linkTooltip: string, foreign: boo
 
 /** The Vehicle value: the vehicle as a link with its hold in the tooltip, or "Assign a vehicle" in amber,
  *  a link that arms the pick while the player may assign one. */
-export function vehicleValue(row: SettlerVehicleRow): LedgerSegment[] {
+function vehicleValue(row: SettlerVehicleRow): LedgerSegment[] {
   const copy = messages().hud.settlerPanel;
   if (row.target !== null) return [{ text: row.target.label, link: true, tooltip: row.target.load }];
   return [
@@ -63,14 +63,14 @@ export function vehicleValue(row: SettlerVehicleRow): LedgerSegment[] {
 
 /** The Family row's button: the rings that send the person to find a partner, faded while a wedding
  *  is under way. */
-export function familyButton(family: SettlerFamilyModel): RoundButtonModel | null {
+function familyButton(family: SettlerFamilyModel): RoundButtonModel | null {
   const find = messages().hud.settlerPanel.noPartnerTooltip;
   return seatButton(family.marry, GLYPH.rings, find, find);
 }
 
 /** The Family value: the spouse and the child as links, or "single", a link while the person may go
  *  and find a partner; after them what holds the couple's child order, while something does. */
-export function familyValue(family: SettlerFamilyModel): LedgerSegment[] {
+function familyValue(family: SettlerFamilyModel): LedgerSegment[] {
   const copy = messages().hud.settlerPanel;
   if (family.partner === null) {
     return [

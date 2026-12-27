@@ -180,6 +180,8 @@ export const enGame = {
     palisadePanel: {
       finished: 'Finished',
       stoneFinished: 'Finished',
+      foundation: 'Foundation',
+      foundationHint: 'Builders rebuild it once no enemy is near.',
       mode: 'Gate mode',
       open: 'Open',
       close: 'Close',
@@ -192,6 +194,7 @@ export const enGame = {
     },
     demolishPalisade: 'Demolish stockade',
     demolishStoneWall: 'Demolish wall',
+    cancelFoundation: 'Remove foundation',
     roadSite: 'Road site',
     cancelRoadSite: 'Cancel road',
     roadSiteNeeds: 'Needs {good}: {have}/{need}',

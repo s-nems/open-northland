@@ -4,8 +4,8 @@ import { FLOW_LINK_KINDS, type FlowLinkKind } from './links.js';
 
 /** Editor design values: the gutter beside a column holds at most this many nested arcs, and an arc
  *  joins two cards at most this many rows apart; past either its link draws as a stub pair. */
-export const ARC_LANES = 4;
-export const ARC_ROWS = 12;
+const ARC_LANES = 4;
+const ARC_ROWS = 12;
 
 /** How far apart two cards in different columns may stand for their link to draw as one curve: past
  *  `columns` columns it would run under the cards between, past `rows` rows its ends never show
@@ -18,9 +18,7 @@ export interface CurveLimits {
 /** How a drawn link shows: a curve from column to column, an arc in the gutter right of the one
  *  column both its cards share, `lane` 0 nearest the cards, or a stub on each of its two cards. */
 export type FlowRoute =
-  | { readonly shape: 'curve' }
-  | { readonly shape: 'arc'; readonly lane: number }
-  | { readonly shape: 'stub' };
+  { readonly shape: 'curve' } | { readonly shape: 'arc'; readonly lane: number } | { readonly shape: 'stub' };
 
 /** A card's stub for its stub links of one kind and direction: `out` where the card is the link's
  *  `from`, `in` where it is its `to`. */

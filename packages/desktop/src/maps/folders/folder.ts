@@ -10,10 +10,10 @@ import {
   versionEnvelopeOf,
 } from '@open-northland/map-format';
 import { ownTitleOf } from '@open-northland/map-import/map-versions';
+import type { EntryProblem } from '@open-northland/map-import/maps-folder';
 import { presentEntry } from '../disk.js';
 import { MAX_INSTALLED_MAP_FILE_BYTES } from '../installed.js';
 import { readBoundedFile } from '../local-input.js';
-import type { EntryProblem } from './problems.js';
 
 /** What the store knows of one file of a map's folder: as `lstat` saw it, and the SHA-256 of its bytes. */
 export interface FileFact {

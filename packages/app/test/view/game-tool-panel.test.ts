@@ -69,8 +69,6 @@ describe('the looks a seat places', () => {
   const SAWMILL = 2;
   const SMITHY = 4;
 
-  /** The fixture content with a second, named look of the viking headquarters, a map-only third, the
-   *  sawmill drawn by the shared set alone and the smithy by the viking set alone. */
   /** The fixture content with a named and a map-only viking headquarters, a sawmill only the set every
    *  nation shares holds, and a smithy only the viking set holds. */
   function lookedContent() {

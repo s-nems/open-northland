@@ -13,12 +13,12 @@ const GOODS_PILE_BMD_STEM = 'ls_goods';
 export const DEFAULT_RESOURCE_STEM = TREE_ATLAS;
 
 /**
- * The delivery-flag `[GfxLandscape]` record's `EditName` - the player-coloured "work extern" flag in
+ * The delivery-flag `[GfxLandscape]` records by `EditName` - the player-coloured "work extern" flag in
  * `ls_temp.bmd` (bobs 76-83, a wave loop). Deliberately not the `"… sign"` record (a building-occupancy emblem) nor the
  * `residence`/`construction`/`soldier` markers. The owned `landscapes.cif` binds variants
  * `player01` through `player10` to their matching human palettes.
  */
-export const FLAG_EDIT_NAME = 'player01 work extern 01';
+const FLAG_EDIT_NAME = /^player(0[1-9]|10) work extern 01$/;
 
 /** A bare fallback bob for a stockpile slot with no real frame. A stockpile has no `kindLayers` layer of
  *  its own, so only the ref's bare-ness matters, not the value. */
@@ -234,7 +234,7 @@ export function resolveGatheringRefs(
 
   const flagsByPlayer: Record<number, GatheringLoopRef> = {};
   for (const record of gfx) {
-    const match = /^player(0[1-9]|10) work extern 01$/.exec(record.editName ?? '');
+    const match = FLAG_EDIT_NAME.exec(record.editName ?? '');
     if (match === null) continue;
     const ref = loopRefFrom(record);
     if (ref !== undefined) flagsByPlayer[Number(match[1]) - 1] = ref;

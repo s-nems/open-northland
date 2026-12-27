@@ -36,7 +36,7 @@ type DeadView = 'vacated' | 'log';
 const DEAD_VIEWS: readonly DeadView[] = ['vacated', 'log'];
 
 /** The births and deaths chart's data: births up, deaths down, each counter's growth per bar. */
-export function birthsChartData(update: StatisticsUpdate): StatChartData {
+function birthsChartData(update: StatisticsUpdate): StatChartData {
   const copy = messages().hud.statisticsDead;
   const { history } = update.stats;
   return {

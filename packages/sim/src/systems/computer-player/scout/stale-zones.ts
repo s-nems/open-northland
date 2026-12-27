@@ -26,7 +26,7 @@ export const SCOUT_STALENESS_CAP_TICKS = 10 * TICKS_PER_MINUTE;
 
 /** Why a zone is worth a look, with its weight (authored): an enemy start due again (8 x 3 minutes)
  *  outranks a deposit zone never seen (1 x 10 minutes), a walk zone due again (2 x 3 minutes) does not. */
-export const SCOUT_IMPORTANCE = {
+const SCOUT_IMPORTANCE = {
   enemyStart: 8,
   neutralStart: 4,
   walk: 2,

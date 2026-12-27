@@ -56,5 +56,5 @@ export function latticeOffsetFloor(ax: number, ay: number): Fixed {
   const byRows = fx.mulInt(ROW_EDGE, ay);
   const quarters = Math.max(0, 2 * ax - 1);
   const bySideways = fx.add(fx.mulInt(QUARTER_COLUMN, quarters), fx.mulInt(ROW_EDGE_OVER_QUARTER, ay));
-  return byRows > bySideways ? byRows : bySideways;
+  return fx.max(byRows, bySideways);
 }

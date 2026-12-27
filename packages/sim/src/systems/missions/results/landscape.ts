@@ -4,6 +4,7 @@ import type { HalfCellNode } from '../../../nav/halfcell.js';
 import type { LandscapeRemovalGroup, NodeId, TerrainGraph } from '../../../nav/terrain/index.js';
 import { translatedCells } from '../../footprint/geometry.js';
 import { dynamicBlockOverlay } from '../../footprint/index.js';
+import { settleClosedGround } from '../../landscape/closed-ground.js';
 import {
   placementWalkCells,
   removeScriptedLandscapes,
@@ -14,9 +15,8 @@ import {
   setScriptedLandscape,
   setVertexColors,
 } from '../../landscape/edits.js';
-import { forgetRouteFailures, invalidateLandscapeRoutes } from '../../landscape/routes.js';
+import { forgetRouteFailures } from '../../landscape/routes.js';
 import { landscapeTypes } from '../../landscape/view.js';
-import { evictSettlersFromCells } from '../../movement/evict.js';
 import type { MissionPass } from '../pass.js';
 import type { MissionResultOp } from '../script.js';
 
@@ -209,10 +209,9 @@ function freedThisPass(pass: MissionPass): Set<NodeId> {
 }
 
 /** Tell the planner and the display that the topology moved, if it did. Freed nodes do not
- *  invalidate an existing route; a newly blocked one can cross it, whether it came from the landscape
- *  layer or a resource-backed chest or deposit, and moves off the settlers on it or sealed in beside it,
- *  as a grown tree does. Approximation: the original's handling of a lay over a standing settler is
- *  unobserved. */
+ *  invalidate an existing route; a newly blocked one, whether it came from the landscape layer or a
+ *  resource-backed chest or deposit, is settled as under a grown tree. Approximation: the original's
+ *  handling of a lay over whatever stands there is unobserved. */
 function announceLandscapeChange(
   pass: MissionPass,
   terrain: TerrainGraph,
@@ -223,8 +222,8 @@ function announceLandscapeChange(
   const blocked = dynamicBlockOverlay(pass.world, pass.ctx, terrain);
   const closed = new Set(openBefore.filter((node) => blocked.has(node)));
   if (closed.size > 0) {
-    invalidateLandscapeRoutes(pass.world, terrain, closed);
-    evictSettlersFromCells(pass.world, pass.ctx, terrain, closed, 'move');
+    forgetRouteFailures(pass.world, terrain);
+    settleClosedGround(pass.world, pass.ctx, terrain, closed, 'move');
   }
   pass.ctx.events.emit({ kind: 'missionLandscapeChanged' });
 }

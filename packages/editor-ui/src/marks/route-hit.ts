@@ -9,8 +9,7 @@ export interface RouteSpot {
 
 /** What of a route lies under a node of the map: one of its nodes, or the leg after node `after`. */
 export type RouteHit =
-  | { readonly kind: 'node'; readonly index: number }
-  | { readonly kind: 'leg'; readonly after: number };
+  { readonly kind: 'node'; readonly index: number } | { readonly kind: 'leg'; readonly after: number };
 
 /** How far from a route's node, in hexes, a press still takes it: its mark covers about one node either
  *  way. An editor design value. */

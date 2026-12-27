@@ -1,24 +1,22 @@
 import {
   type HoldOperation,
   type OperationEndReason,
-  Stance,
   seatPeaceEndTick,
 } from '../../../../components/index.js';
 import type { PlayerCommand } from '../../../../core/commands/index.js';
 import { TICKS_PER_SECOND } from '../../../../core/loop.js';
 import type { Entity, World } from '../../../../ecs/world.js';
 import { moduleBeatDue } from '../../../ai-shared/cadence.js';
-import { spokenFor } from '../../../ai-shared/military/errand.js';
+import { stanceOrder } from '../../../ai-shared/military/stance.js';
 import { isTravelling } from '../../../movement/nav-state.js';
 import { MILITARY_MODE } from '../../../readviews/index.js';
-import { entityNode } from '../../../spatial/nodes.js';
 import { computerProfileOf, type Share } from '../../difficulty.js';
 import type { IntentArea } from '../../knowledge/map-intent/index.js';
 import type { HoldTuning } from '../../strategy/military.js';
 import { militaryDeadlineTick } from '../deadline.js';
 import { WAVE_MIN_SOLDIERS } from '../muster.js';
 import { unitPoints } from '../points.js';
-import { gatheredAt, homeOf, walkTo } from './band.js';
+import { gatheredAt, homeOf, readyAtHome, walkTo } from './band.js';
 import { believedAreaDefence, friendHoldsArea, holdAreaOf, insideArea, postOf } from './hold-area.js';
 import { enter, type OperationEnv, type OperationHandler } from './lifecycle.js';
 import { nodeOfEntity } from './raid-target.js';
@@ -31,24 +29,24 @@ import { nodeOfEntity } from './raid-target.js';
 const SECONDS_PER_MINUTE = 60;
 
 /** The fewest men a hold sets out with or keeps before it turns back. */
-export const HOLD_MIN_MEN = 4;
+const HOLD_MIN_MEN = 4;
 /** The free men a hold always leaves at the barracks door: the smallest wave. */
 export const HOLD_HOME_FLOOR_MEN = WAVE_MIN_SOLDIERS;
 /** A band sets out, and reinforces, until its points reach this share of the defence believed at the
  *  area: clearly stronger than what holds it. */
-export const HOLD_EDGE: Share = { num: 5, den: 4 };
+const HOLD_EDGE: Share = { num: 5, den: 4 };
 /** A band turns back once the believed defence reaches this share of its points, reinforced as far as the
  *  army allows: clearly outmatched. */
-export const HOLD_OUTMATCHED: Share = { num: 3, den: 2 };
+const HOLD_OUTMATCHED: Share = { num: 3, den: 2 };
 /** The share of all the men it sent, in percent, a hold may lose before it turns back. */
-export const HOLD_LOSS_PCT = 60;
+const HOLD_LOSS_PCT = 60;
 /** How long after a hold ends before the next one forms: a retry once the enemy has moved on. */
-export const HOLD_RETRY_TICKS = 5 * SECONDS_PER_MINUTE * TICKS_PER_SECOND;
+const HOLD_RETRY_TICKS = 5 * SECONDS_PER_MINUTE * TICKS_PER_SECOND;
 /** How near the door the band counts as gathered, and the most it waits there. */
-export const HOLD_GATHER_RADIUS_NODES = 10;
-export const HOLD_FORM_TIMEOUT_TICKS = 30 * TICKS_PER_SECOND;
+const HOLD_GATHER_RADIUS_NODES = 10;
+const HOLD_FORM_TIMEOUT_TICKS = 30 * TICKS_PER_SECOND;
 /** The most a band walks to its area, or home, before it counts as arrived: a large map's crossing. */
-export const HOLD_MARCH_TIMEOUT_TICKS = 6 * SECONDS_PER_MINUTE * TICKS_PER_SECOND;
+const HOLD_MARCH_TIMEOUT_TICKS = 6 * SECONDS_PER_MINUTE * TICKS_PER_SECOND;
 /** Every how many of the seat's decisions it looks for a hold to open: the read counts the enemies'
  *  fighters. */
 export const HOLD_LOOK_EVERY_DECISIONS = 3;
@@ -72,11 +70,8 @@ function areaOf(op: HoldOperation): IntentArea {
 
 /** The free men on the door's land, on no errand, past the home floor: strongest first, then by id. */
 function spareMen(env: OperationEnv, free: readonly Entity[]): Entity[] {
-  const { world, terrain, home } = env;
-  const land = terrain.componentOf(home);
-  const ready = free.filter(
-    (e) => !spokenFor(world, e) && terrain.componentOf(entityNode(world, terrain, e)) === land,
-  );
+  const { world } = env;
+  const ready = readyAtHome(env, free);
   return ready
     .map((e) => ({ e, points: unitPoints(world, env.ctx, e) }))
     .sort((a, b) => b.points - a.points || a.e - b.e)
@@ -109,12 +104,7 @@ function sharedMen(spare: number, tuning: HoldTuning): number {
 }
 
 function stanceOrders(world: World, men: readonly Entity[]): PlayerCommand[] {
-  const commands: PlayerCommand[] = [];
-  for (const e of men) {
-    if (world.tryGet(e, Stance)?.mode !== MILITARY_MODE.ATTACK)
-      commands.push({ kind: 'setStance', entity: e, mode: MILITARY_MODE.ATTACK });
-  }
-  return commands;
+  return men.flatMap((e) => stanceOrder(world, e, MILITARY_MODE.ATTACK));
 }
 
 /** Turn the band home for `reason`. */

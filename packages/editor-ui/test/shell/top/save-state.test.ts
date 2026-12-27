@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { type EditorMessages, loadEditorMessages } from '../../../src/i18n/index.js';
 import { AUTOSAVE_QUIET_MS, type AutosaveClock } from '../../../src/save/autosave.js';
 import type { SaveFailure } from '../../../src/save/protocol.js';
 import type { MapSaver, SaveOutcome } from '../../../src/save/saver.js';
 import { createSaveState } from '../../../src/shell/top/save-state.js';
+import { MAP_ID, saverIn } from '../../support/saver.js';
 
-const MAP_ID = '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d';
 const COPY = {
   id: '1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d',
   made: { release: 'dev', at: '2026-11-25T16:00:00Z' },
@@ -17,104 +17,7 @@ let words: EditorMessages['shell']['save'];
 beforeAll(async () => {
   words = (await loadEditorMessages('pol')).shell.save;
 });
-beforeEach(() => {
-  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-    this.open = false;
-    this.dispatchEvent(new Event('close'));
-  };
-});
 afterEach(() => document.body.replaceChildren());
-
-type SaverState = Pick<
-  MapSaver,
-  'status' | 'stored' | 'unsaved' | 'typing' | 'failure' | 'savedAt' | 'unsavedSteps'
->;
-
-/** A saver in a state the test sets, whose saves answer as the test says. */
-function saverIn(state: Partial<SaverState>) {
-  const listeners = new Set<() => void>();
-  const shown: { -readonly [Key in keyof SaverState]: SaverState[Key] } = {
-    status: 'saved',
-    stored: true,
-    unsaved: false,
-    failure: null,
-    savedAt: '2026-11-25T14:32:00Z',
-    unsavedSteps: null,
-    typing: false,
-    ...state,
-  };
-  const calls = {
-    saves: 0,
-    copies: 0,
-    restores: 0,
-    next: { saved: true, mapId: MAP_ID, title: { pol: 'Dolina (kopia)' } } as SaveOutcome,
-    /** Whether changes are left unsaved after a save that stored the map. */
-    unsavedAfter: false,
-  };
-  const saver: MapSaver = {
-    mapId: MAP_ID,
-    get status() {
-      return shown.status;
-    },
-    get stored() {
-      return shown.stored;
-    },
-    get unsaved() {
-      return shown.unsaved;
-    },
-    get failure() {
-      return shown.failure;
-    },
-    get savedAt() {
-      return shown.savedAt;
-    },
-    get unsavedSteps() {
-      return shown.unsavedSteps;
-    },
-    get typing() {
-      return shown.typing;
-    },
-    exportZip: async () => ({ kind: 'failed' }),
-    async save() {
-      calls.saves++;
-      // A save that goes through forgets the cause of the one before, as the saver does.
-      if (calls.next.saved) Object.assign(shown, { unsaved: calls.unsavedAfter, failure: null });
-      else Object.assign(shown, { status: 'failed', failure: calls.next.failure });
-      return calls.next;
-    },
-    async saveCopy() {
-      calls.copies++;
-      return calls.next;
-    },
-    async restoreAndSave() {
-      calls.restores++;
-      if (calls.next.saved)
-        Object.assign(shown, { unsaved: calls.unsavedAfter, status: 'saved', failure: null });
-      return calls.next;
-    },
-    nameVersion: async () => calls.next,
-    storePreview: async () => undefined,
-    storedIdentity: null,
-    setTyping: () => undefined,
-    listen(listener) {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    dispose: () => undefined,
-  };
-  return {
-    saver,
-    calls,
-    /** Puts the saver in another state and tells its listeners. */
-    turn(next: Partial<SaverState>) {
-      Object.assign(shown, next);
-      for (const listener of listeners) listener();
-    },
-  };
-}
 
 /** A clock the test moves by hand. */
 function handClock() {
@@ -140,7 +43,7 @@ function handClock() {
   };
 }
 
-function mounted(saver: MapSaver, autosaveOn = true) {
+function mounted(saver: MapSaver, autosaveOn = true, handling: () => boolean = () => false) {
   const frame = document.body.appendChild(document.createElement('div'));
   const control = frame.appendChild(document.createElement('button'));
   const toasts: string[] = [];
@@ -172,7 +75,7 @@ function mounted(saver: MapSaver, autosaveOn = true) {
       change = listener;
       return () => undefined;
     },
-    busy: () => false,
+    handling,
     clock: time.clock,
     autosaveOn,
     keepAutosave: (on) => kept.push(on),
@@ -191,7 +94,7 @@ function mounted(saver: MapSaver, autosaveOn = true) {
     change();
     time.advance(AUTOSAVE_QUIET_MS);
   };
-  return { state, control, toasts, opened, holds, press, dialogText, editAndRest, library, kept };
+  return { state, control, toasts, opened, holds, press, dialogText, editAndRest, library, kept, time };
 }
 
 const settled = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
@@ -285,6 +188,21 @@ describe('the save state of the top bar', () => {
     dirty.press('Zapisz i wyjdź');
     await settled();
     expect([left.at(-1), calls.saves]).toEqual(['saved', 1]);
+  });
+
+  it('waits out a drag under way before it leaves, and saves what the drag came to', async () => {
+    const left: string[] = [];
+    const { saver, calls, turn } = saverIn({});
+    let dragging = true;
+    const { state, time } = mounted(saver, true, () => dragging);
+    state.leaveAfterAsking(() => left.push('left'));
+    time.advance(AUTOSAVE_QUIET_MS);
+    expect(left).toEqual([]);
+    turn({ status: 'unsaved', unsaved: true });
+    dragging = false;
+    time.advance(AUTOSAVE_QUIET_MS);
+    await vi.waitFor(() => expect(left).toEqual(['left']));
+    expect(calls.saves).toBe(1);
   });
 
   it('saves a stored map on the way out without asking, and asks with the cause when that save is refused', async () => {

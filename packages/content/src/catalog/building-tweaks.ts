@@ -8,7 +8,7 @@ import { BUILDING_HOME_03, BUILDING_HOME_04 } from './ids/buildings.js';
  * node right of the door fits almost every workplace; each override follows its own building's door
  * wall, and homes push a full field right so the dots clear the wide door graphic (observation).
  */
-export const DEFAULT_WORKER_ICON_OFFSET: FootprintCell = { dx: 1, dy: 0 };
+const DEFAULT_WORKER_ICON_OFFSET: FootprintCell = { dx: 1, dy: 0 };
 const HOME_OCCUPANCY_OFFSET: FootprintCell = { dx: 2, dy: 0 };
 const WORKER_ICON_OFFSETS: ReadonlyMap<string, FootprintCell> = new Map([
   ['headquarters', { dx: 2, dy: 0 }],

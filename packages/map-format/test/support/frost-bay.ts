@@ -625,6 +625,15 @@ const meta = {
     music: 'cultureArabs',
     mode: { of: MODE_OF, title: { pol: 'Szybka gra' }, description: { pol: 'Krótsze czasy ataków.' } },
     roomDefaults: { oreYield: 3 },
+    traits: {
+      style: 'military',
+      nation: 'several',
+      difficulty: 'hard',
+      length: 'medium',
+      resources: 'high',
+      terrain: 'islands',
+      year: 2026,
+    },
   },
   picture: PNG,
   subMaps: [

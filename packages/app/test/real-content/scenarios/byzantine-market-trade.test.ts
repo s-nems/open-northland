@@ -74,7 +74,7 @@ function openNodeNear(sim: Simulation, house: Entity): { hx: number; hy: number 
 }
 
 describe.runIf(hasRealIr())('trade at a Byzantine market', () => {
-  it('pays coin for honey at a house with no shelf for either', { timeout: 60_000 }, async () => {
+  it('pays coin for honey at a house with no shelf for either', async () => {
     const { sim, content } = await realMapWorld({
       mapId: MAP_ID,
       machineSeats: [1, 2, 3, 4],

@@ -14,7 +14,6 @@ import {
 import { formatMessage } from '@open-northland/i18n';
 import { element, setHidden, write } from '@open-northland/ui/parts/dom';
 import { clockText } from '../../../controls/clock.js';
-import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import { noteLine } from '../../../controls/note.js';
 import { armingControl } from './arming.js';
 import { type AmountRow, amountRows } from './fields/amounts.js';
@@ -26,7 +25,7 @@ import {
   type RecipeContext,
 } from './fields/form.js';
 import { liveChoice, placeField, placeMark, routeMark } from './fields/place.js';
-import { armedComputerSeat, seated, seatField } from './fields/seats.js';
+import { armedComputerSeat, liveSeat, seatField } from './fields/seats.js';
 import type { RecipeView } from './view.js';
 
 /** Editor design values: a profession added to a wave brings eight men, the first wave comes after ten
@@ -91,10 +90,7 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
     };
   };
   let draft = blank();
-  const attacker = (): Seat | null => {
-    const seat = draft.attacker ?? armedComputerSeat(ctx.scope);
-    return seated(ctx.scope, seat) ? seat : null;
-  };
+  const attacker = (): Seat | null => liveSeat(ctx.scope, draft.attacker ?? armedComputerSeat(ctx.scope));
   const tribe = (): string | null => {
     const seat = attacker();
     return draft.tribe ?? (seat === null ? null : (ctx.reading.names.seatTribe(seat) ?? null));
@@ -319,7 +315,6 @@ export function createWavesForm(ctx: RecipeContext): RecipeView {
       setHidden(tooMany, !crowded());
       if (intervalLabel !== null) write(intervalLabel, draft.endless ? said.every : said.next);
     },
-    focus: () => grid.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}]`)?.focus(),
     missing() {
       const parts: string[] = [];
       if (attacker() === null || tribe() === null) parts.push(said.parts.attacker);

@@ -1,7 +1,8 @@
 import { grassTerrain } from '@open-northland/content/catalog/buildings';
-import { cellAnchorNode, FOG_STATE, type Simulation, systems } from '@open-northland/sim';
+import { FOG_STATE, type Simulation } from '@open-northland/sim';
 import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import { ARMED, spawnSettlerDirect } from '@open-northland/world/game/sandbox/index';
+import { humanFogAt } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
 
 /**
@@ -55,11 +56,8 @@ function build(sim: Simulation): void {
   }
 }
 
-/** The human seat's raw fog state at visual cell (x, y). */
 function humanSees(sim: Simulation, at: { readonly x: number; readonly y: number }): boolean {
-  const node = cellAnchorNode(at.x, at.y);
-  const cell = systems.cellOfNode(node.hx, node.hy);
-  return sim.fog?.stateAt(HUMAN_PLAYER, cell.cx, cell.cy) === FOG_STATE.VISIBLE;
+  return humanFogAt(sim, at) === FOG_STATE.VISIBLE;
 }
 
 export const alliedVisionScene: SceneDefinition = {

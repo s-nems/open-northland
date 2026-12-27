@@ -156,6 +156,8 @@ export interface PalisadePanelModel extends RefusableOrders {
   readonly stone: boolean;
   readonly foreign: boolean;
   readonly underConstruction: boolean;
+  /** A wall or gate destroyed in combat: its foundation remains for the owner's builders. */
+  readonly foundation: boolean;
   /** A road site shares the wall site's panel: a title, its {@link siteStatus} and the button that
    *  withdraws it. */
   readonly roadSite: boolean;
@@ -194,6 +196,7 @@ function palisadePanelModel(ent: SnapshotEntity, ctx: UnitPanelModelContext): Pa
     gateOpen: gate === undefined || gate === null ? null : gate.open === true,
     stone: palisade?.piece === true,
     underConstruction: ent.components.UnderConstruction !== undefined,
+    foundation: ent.components.WallFoundation !== undefined,
     roadSite: false,
     siteStatus: null,
   };
@@ -238,6 +241,7 @@ function roadSitePanelModel(ctx: UnitPanelModelContext, ent: SnapshotEntity): Pa
     foreign: false,
     underConstruction: true,
     stone: false,
+    foundation: false,
     roadSite: true,
     siteStatus: roadSiteStatus(ctx, ent),
   };

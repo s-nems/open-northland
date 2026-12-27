@@ -28,16 +28,6 @@ export function workFlagPlacementTest(
   return (node) => terrain.isWalkable(node) && !landscape.has(node) && !blocked.has(node);
 }
 
-export function canPlaceWorkFlag(
-  world: World,
-  ctx: SystemContext,
-  terrain: TerrainGraph,
-  node: NodeId,
-  ignoreFlag?: Entity,
-): boolean {
-  return workFlagPlacementTest(world, ctx.content, terrain, ignoreFlag)(node);
-}
-
 /**
  * The greatest Manhattan ring radius {@link nearestWorkFlagPlacement} expands before falling back to the
  * whole-map reference scan. The cap only bounds the cost of a hopeless neighbourhood, since the fallback

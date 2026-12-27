@@ -102,8 +102,7 @@ export function fitContext(
 }
 
 /** Whether the editor would stand `probe` exactly on its node. */
-const placed = (context: PersonFit, probe: OwnedUnit): boolean =>
-  ownedRefusal(probe, null, context.owned) === null;
+const placed = (context: PersonFit, probe: OwnedUnit): boolean => ownedRefusal(probe, context.owned) === null;
 
 export const personProbe = ({ hx, hy }: MapNode): OwnedUnit => ({
   id: PROBE_ID,
@@ -231,7 +230,7 @@ export function buildingFit(
     seat: fitting.seat,
     ...houseOf(fitting),
   };
-  const refusal = ownedRefusal(probe, null, context.owned);
+  const refusal = ownedRefusal(probe, context.owned);
   if (refusal === null) return { fits: true, footprint };
   return refusal.by === undefined
     ? { fits: false, miss: 'blocked', block: { block: 'rule', name: null, unit: null } }
@@ -275,7 +274,7 @@ export function nodeBlock(
   const sails = fitting.kind === 'vehicle' && context.owned.sails(fitting.vehicle);
   if (!sails && !start.stands(at.hx, at.hy)) return blockAt(context, at);
   const probe = fitting.kind === 'vehicle' ? vehicleProbe(fitting, at) : personProbe(at);
-  const by = ownedRefusal(probe, null, context.owned)?.by;
+  const by = ownedRefusal(probe, context.owned)?.by;
   return by === undefined ? { block: 'rule', name: null, unit: null } : blockAt(context, at, by);
 }
 

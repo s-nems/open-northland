@@ -51,8 +51,8 @@ export interface DiagnosticsBundle {
 export async function buildDiagnosticsBundle(
   log: DiagLog = diag,
   session: DiagGameSession | null = currentDiagGameSession(),
-  trace: readonly TraceEvent[] | null = recordedTraceEvents(),
 ): Promise<DiagnosticsBundle> {
+  const trace = recordedTraceEvents();
   const generatedAt = new Date().toISOString();
   const entries = log.entries();
   return {
@@ -144,10 +144,10 @@ export function serializeDiagnosticsBundle(bundle: DiagnosticsBundle): string {
   return JSON.stringify({ ...bundle, log }, null, 2);
 }
 
-export async function downloadDiagnosticsBundle(bundle?: DiagnosticsBundle): Promise<void> {
-  const built = bundle ?? (await buildDiagnosticsBundle());
+export async function downloadDiagnosticsBundle(): Promise<void> {
+  const bundle = await buildDiagnosticsBundle();
   downloadJsonFile(
-    `opennorthland-diagnostics-${built.generatedAt.replaceAll(':', '-')}.json`,
-    serializeDiagnosticsBundle(built),
+    `opennorthland-diagnostics-${bundle.generatedAt.replaceAll(':', '-')}.json`,
+    serializeDiagnosticsBundle(bundle),
   );
 }

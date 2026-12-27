@@ -32,7 +32,7 @@ export const PLAN_METRICS: Readonly<Record<FlowLevel, PlanMetrics>> = {
 };
 
 /** The condition rows a full card lists before it folds the rest behind „+N”, an editor design value. */
-export const PLAN_ROWS_SHOWN = 6;
+const PLAN_ROWS_SHOWN = 6;
 
 /** The most lines a full card gives the tasks under one heading, its standing tasks or a row, an editor
  *  design value: past it the last of them is „+N”, which reaches the tasks it hides. */
@@ -172,7 +172,7 @@ export const placesIn = (band: PlanBand, box: ScrollBox, margin: number): readon
   meets(band.rect, box, margin) ? band.places.filter((place) => meets(place.rect, box, margin)) : [];
 
 /** Where a plan link's arrow leaves its rule's card and reaches its row; null off the grid or band. */
-export function planLinkEnds(grid: FlowGrid, band: PlanBand, link: PlanLink): ArrowEnds | null {
+function planLinkEnds(grid: FlowGrid, band: PlanBand, link: PlanLink): ArrowEnds | null {
   const from = grid.places.get(link.from);
   const y2 = band.bySeat.get(link.seat)?.rowY.get(link.ref);
   if (from === undefined || y2 === undefined) return null;

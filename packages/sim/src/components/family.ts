@@ -48,12 +48,7 @@ export const Evicted = defineComponent<{ readonly evicted: true }>('Evicted', 's
  * or the seat has reached the match's population limit.
  */
 export type ChildOrderBlocker =
-  | 'noHome'
-  | 'homeUnbuilt'
-  | 'livesApart'
-  | 'husbandAway'
-  | 'homeAcrossWater'
-  | 'populationLimit';
+  'noHome' | 'homeUnbuilt' | 'livesApart' | 'husbandAway' | 'homeAcrossWater' | 'populationLimit';
 
 /**
  * A married woman's standing make-a-child order. The player picks the sex - the one readable

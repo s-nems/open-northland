@@ -10,12 +10,12 @@ import {
   Position,
   Settler,
   StayPoint,
+  Stockpile,
   Vehicle,
   YoungAnimal,
 } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import {
-  halfCellMapFromCells,
   nodeOfPosition,
   playerCommand,
   positionOfNode,
@@ -24,6 +24,7 @@ import {
 } from '../../../src/index.js';
 import type { HalfCellNode } from '../../../src/nav/halfcell.js';
 import type { NodeId } from '../../../src/nav/terrain/index.js';
+import { recountHerdRows } from '../../../src/systems/livestock/herd.js';
 import { boardingNode } from '../../../src/systems/vehicles/crew.js';
 import {
   createVehicle,
@@ -35,7 +36,8 @@ import {
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 import { settlerAt } from '../../fixtures/settler.js';
-import { grassCellMap } from '../../fixtures/terrain.js';
+import { grassCellMap, shoreMap } from '../../fixtures/terrain.js';
+import { COW_GOOD, cowAt, farmAt, livestockSim } from '../livestock/support.js';
 
 /**
  * The draught animal of docs/formats/VEHICLES.md "Lifecycle": the ox-less cart waits under
@@ -53,8 +55,6 @@ const OXCART = 2;
 const COW = 13;
 const COW_HP = 1000;
 const MAP_CELLS = 16;
-const GRASS = 0;
-const WATER = 1;
 /** The cart stands here; the herd spawns along the row to its east. */
 const CART: HalfCellNode = { hx: 6, hy: 8 };
 /** Ticks enough for a cow a dozen nodes off to reach the cart under the default pace. */
@@ -62,15 +62,6 @@ const WALK_LIMIT = 400;
 
 function sim(map: TerrainMap = grassCellMap(MAP_CELLS, MAP_CELLS)): Simulation {
   return new Simulation({ seed: 5, content: testContent(), map });
-}
-
-/** The left half grass, the right half open water, at cell resolution. */
-function shoreMap(): TerrainMap {
-  const typeIds = new Array<number>(MAP_CELLS * MAP_CELLS).fill(GRASS);
-  for (let row = 0; row < MAP_CELLS; row++) {
-    for (let col = MAP_CELLS / 2; col < MAP_CELLS; col++) typeIds[row * MAP_CELLS + col] = WATER;
-  }
-  return halfCellMapFromCells({ width: MAP_CELLS, height: MAP_CELLS, typeIds });
 }
 
 function cart(s: Simulation, owner = P0, at = CART): Entity {
@@ -136,7 +127,7 @@ describe('the recruit pick', () => {
   });
 
   it('counts only the owner’s animals of the tribe on the door’s continent that nothing else has booked', () => {
-    const s = sim(shoreMap());
+    const s = sim(shoreMap(MAP_CELLS));
     const c = cart(s);
     // Two eligible cows make the pair; each of the rest is disqualified for one reason.
     cow(s, CART.hx + 1, CART.hy);
@@ -207,6 +198,20 @@ describe('the harness', () => {
     expect(state.passengers).toEqual([null]);
     expect(s.world.get(c, Position)).toEqual(at);
     expect(s.world.get(c, Health)).toEqual({ hitpoints: 1000, max: 1000 });
+  });
+
+  it('recounts the herd row of the farm the consumed animal came from', () => {
+    const s = livestockSim();
+    const c = cart(s);
+    const farm = farmAt(s, 20, 20, { owner: P0 });
+    const ox = cowAt(s, 22, 20, { owner: P0, farm });
+    cowAt(s, 24, 20, { owner: P0, farm });
+    recountHerdRows(s.world, ctxOf(s), farm);
+    expect(s.world.get(farm, Stockpile).amounts.get(COW_GOOD)).toBe(2);
+
+    harnessVehicle(s.world, ctxOf(s), c, ox);
+
+    expect(s.world.get(farm, Stockpile).amounts.get(COW_GOOD)).toBe(1);
   });
 
   it('spawns the ox-less cart waiting for its animal and refuses its goto with noAnimal', () => {

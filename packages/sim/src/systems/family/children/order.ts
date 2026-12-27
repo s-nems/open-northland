@@ -34,7 +34,8 @@ import { startDrop } from '../../settlers/atomics/start.js';
 import { fillCompanyOnComingHome } from '../../settlers/drives/at-home.js';
 import { isServedAtHome } from '../../settlers/drives/home-errands.js';
 import { anyNeedPressing } from '../../settlers/drives/needs.js';
-import { enterBuilding, isInside, stepIn, stepOut } from '../../settlers/indoors.js';
+import { enterBuilding } from '../../settlers/enter-building.js';
+import { isInside, stepIn, stepOut } from '../../settlers/indoors.js';
 import { interactionCell, releaseBushClaim, unreachableCellVeto } from '../../settlers/targets/index.js';
 import { landReachAt, navigationLimitFor, rankFromSpot } from '../../signposts/index.js';
 import { heldMoverNode } from '../../spatial/node-moves.js';
@@ -313,7 +314,8 @@ function haulFood(
   pass: ChildOrderPass,
 ): void {
   claimDuty(world, woman, pass);
-  leaveHome(world, woman, home);
+  // Out of whatever house she waited in: the family may have moved since.
+  if (!isServedAtHome(world, woman)) stepOut(world, woman);
   const load = world.tryGet(woman, Carrying);
   const loaded = load !== undefined && load.amount > 0;
   // Empty-handed between retries she has nothing to do, whether or not she is free.

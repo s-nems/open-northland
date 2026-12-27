@@ -36,7 +36,7 @@ export interface ViewDetail {
 }
 
 /** Sim ticks one shore-wave frame holds while a tier stills the environment. */
-export const WAVE_STEP_TICKS = 4;
+const WAVE_STEP_TICKS = 4;
 
 /** Camera scales below which each tier starts: a settler is about 30, 22 and 17 screen px tall there. */
 export const REDUCED_DETAIL_BELOW = 0.75;

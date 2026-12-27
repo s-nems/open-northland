@@ -55,4 +55,31 @@ describe('swapToEntry', () => {
     ).rejects.toThrow('offline');
     expect(probe.trace).toEqual([]);
   });
+
+  it('drops a second press while the entry downloads, and takes one after the download failed', async () => {
+    const probe = stubWindow();
+    const press = (download: Promise<void>): Promise<void> =>
+      swapToEntry(
+        '?menu',
+        () => probe.trace.push('teardown'),
+        async (_params, onLoaded) => {
+          await download;
+          onLoaded();
+        },
+      );
+
+    let fail = (_reason: Error): void => undefined;
+    const first = press(
+      new Promise((_resolve, reject) => {
+        fail = reject;
+      }),
+    );
+    await press(Promise.resolve());
+    expect(probe.trace).toEqual([]);
+
+    fail(new Error('offline'));
+    await expect(first).rejects.toThrow('offline');
+    await press(Promise.resolve());
+    expect(probe.trace).toEqual(['push ?menu', 'teardown']);
+  });
 });

@@ -599,4 +599,37 @@ describe('a slot of the opened rule', () => {
     expect(menu()).toBeNull();
     expect(rulesOf(model)[2]?.conditions[1]).toEqual({ kind: 'timePassed', seconds: 120 });
   });
+
+  it('closes on a value it refused once the form is out of view, the keyboard left where the author took it', async () => {
+    const { stage } = await openRulesStage();
+    click(ruleRow(3));
+    const flow = buttonNamed('Przebieg');
+    const places = [...document.querySelectorAll<HTMLElement>('[role="tab"]')].find((tab) =>
+      tab.textContent?.startsWith('Miejsca'),
+    );
+    if (places === undefined) throw new Error('no tab of places');
+    /** The menu left open on a value it refused, the keyboard on `to`. */
+    const refuse = (to: HTMLElement) => {
+      click(control('conditions:1:slot:seconds'));
+      const field = menu()?.querySelector<HTMLInputElement>('input');
+      if (field === undefined || field === null) throw new Error('no field');
+      field.value = 'później';
+      to.focus();
+      expect(menu()).not.toBeNull();
+    };
+    refuse(flow);
+    click(flow);
+    expect(stage.openPopover()).toBeUndefined();
+    const flowWindow = document.querySelector<HTMLElement>('.editor-flow-window') as HTMLElement;
+    key(flowWindow, { key: 'Escape' });
+    expect(flowWindow.hidden).toBe(true);
+    refuse(places);
+    stage.left();
+    expect(stage.openPopover()).toBeUndefined();
+    expect(document.activeElement).toBe(places);
+    stage.opened();
+    refuse(places);
+    click(places);
+    expect(stage.openPopover()).toBeUndefined();
+  });
 });

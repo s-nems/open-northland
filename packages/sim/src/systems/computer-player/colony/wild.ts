@@ -9,7 +9,7 @@ import { standsOn } from './roster.js';
  *  towers and garrison to answer a pack, short of feeding the pack party after party. */
 export const WILD_GIVE_UP_TICKS = minutesToTicks(20);
 /** How long a run of wild attacks outlasts the latest one seen (authored): past it the pack drew off or died. */
-export const WILD_RUN_LAPSE_TICKS = minutesToTicks(10);
+const WILD_RUN_LAPSE_TICKS = minutesToTicks(10);
 
 /** `run` while its latest attack lies within {@link WILD_RUN_LAPSE_TICKS} of `tick`, else null. */
 function liveRun(run: DeepReadonly<ColonyWildRun> | null, tick: number): DeepReadonly<ColonyWildRun> | null {

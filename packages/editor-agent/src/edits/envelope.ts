@@ -7,7 +7,7 @@ import { type JsonPath, type Problem, problem, sent } from './problems.js';
  *  the editor's tooltip. */
 export const MAX_NOTE_CHARS = 120;
 /** The most characters of a request id. An agent design value. */
-export const MAX_REQUEST_ID_CHARS = 128;
+const MAX_REQUEST_ID_CHARS = 128;
 /** The most ops one call takes, a recipe op counted with the ops it expands into. An agent design
  *  value: one task's batch holds tens to hundreds of ops, and a call answers within a second. */
 export const MAX_BATCH_OPS = 1000;
@@ -81,12 +81,7 @@ export const BATCH_NAME = /^\$[A-Za-z_][A-Za-z0-9_]*$/;
 
 /** The ops that write rows of one seat's plan. */
 export type RowOpName =
-  | 'add_condition'
-  | 'add_task'
-  | 'set_condition'
-  | 'set_task'
-  | 'remove_condition'
-  | 'remove_task';
+  'add_condition' | 'add_task' | 'set_condition' | 'set_task' | 'remove_condition' | 'remove_task';
 const ROW_OPS: ReadonlySet<string> = new Set<RowOpName>([
   'add_condition',
   'add_task',
@@ -290,8 +285,7 @@ function withId(raw: Readonly<Record<string, unknown>>, type: unknown): Readonly
 }
 
 export type OpParse =
-  | { readonly ok: true; readonly op: ParsedOp }
-  | { readonly ok: false; readonly problems: Problem[] };
+  { readonly ok: true; readonly op: ParsedOp } | { readonly ok: false; readonly problems: Problem[] };
 
 /** Op `index` of the batch, its envelope checked: an object of `op`, `type` and the keys its op takes. */
 export function parseOp(raw: unknown, index: number): OpParse {

@@ -36,17 +36,7 @@ export function createPalisadePanel(deps: {
   readonly cancelRoadSite: (id: number) => void;
 }) {
   let shown: PalisadePanelModel | null = null;
-  const frame = createSelectionPanel(
-    deps.plane,
-    {
-      onBrowse: () => {},
-      onOrders: () => {},
-      onKickerDoubleClick: () => {},
-      onRename: () => {},
-      onClose: deps.close,
-    },
-    deps.tooltip,
-  );
+  const frame = createSelectionPanel(deps.plane, { onClose: deps.close }, deps.tooltip);
   frame.element.classList.add('on-palisade-panel');
   const summary = element('div', 'on-palisade-panel__summary');
   const art = element('span', 'on-palisade-panel__art');
@@ -119,23 +109,25 @@ export function createPalisadePanel(deps: {
       const progress = formatMessage(hud.constructionProgress, { percent: model.builtPct });
       write(
         state,
-        model.roadSite
-          ? (model.siteStatus ?? progress)
-          : gate
-            ? model.gateOpen
-              ? copy.passageOpen
-              : copy.passageClosed
-            : model.underConstruction
-              ? progress
-              : model.stone
-                ? copy.stoneFinished
-                : copy.finished,
+        model.foundation
+          ? copy.foundation
+          : model.roadSite
+            ? (model.siteStatus ?? progress)
+            : gate
+              ? model.gateOpen
+                ? copy.passageOpen
+                : copy.passageClosed
+              : model.underConstruction
+                ? progress
+                : model.stone
+                  ? copy.stoneFinished
+                  : copy.finished,
       );
       setHidden(health.element, model.health === null);
       if (model.health !== null) health.update({ ...model.health, tooltip: model.health.hover });
-      setHidden(section.element, !gate);
-      setHidden(controls, !gate);
-      if (gate && model.gateMode !== null) {
+      setHidden(section.element, !gate || model.foundation);
+      setHidden(controls, !gate || model.foundation);
+      if (gate && !model.foundation && model.gateMode !== null) {
         section.update(copy.mode);
         const refused = model.ordersRefused;
         const enabled = !model.foreign && !model.underConstruction && refused === undefined;
@@ -149,8 +141,9 @@ export function createPalisadePanel(deps: {
         setTip(automatic.element, refused ?? copy.automaticTip);
         automatic.update(auto, enabled);
       }
-      const status =
-        gate && model.underConstruction
+      const status = model.foundation
+        ? copy.foundationHint
+        : gate && model.underConstruction
           ? progress
           : model.gateMode === 'closed' && model.gateOpen === true
             ? copy.waiting
@@ -159,11 +152,13 @@ export function createPalisadePanel(deps: {
       setHidden(hint, status === '');
       const removeLabel = model.roadSite
         ? hud.cancelRoadSite
-        : gate
-          ? hud.demolishGate
-          : model.stone
-            ? hud.demolishStoneWall
-            : hud.demolishPalisade;
+        : model.foundation
+          ? hud.cancelFoundation
+          : gate
+            ? hud.demolishGate
+            : model.stone
+              ? hud.demolishStoneWall
+              : hud.demolishPalisade;
       setAttribute(remove, 'aria-label', removeLabel);
       setDisabled(remove, model.ordersRefused !== undefined);
       setTip(remove, model.ordersRefused ?? removeLabel);

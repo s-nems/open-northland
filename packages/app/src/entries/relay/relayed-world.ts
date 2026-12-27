@@ -4,6 +4,7 @@ import { HASH_TRACE_DEBUG_FLAG } from '@open-northland/world/diag/session';
 import type { MapWorldDocuments } from '@open-northland/world/session/worker/map-world-boot';
 import type { WorkerSessionOptions } from '@open-northland/world/session/worker/protocol';
 import type { RelayedMapSession, RelayedWorldHosting } from '../../net/connection.js';
+import { freeWorldRenderer } from '../../view/runtime/world/teardown.js';
 import type { AssembledMapWorld, HostedMapWorld } from '../map/boot.js';
 
 /** A relayed world, its sim run by the network worker's client. */
@@ -51,8 +52,8 @@ function relayedSessionOptions(session: GameSession, params: URLSearchParams): W
   };
 }
 
-/** Free the world's renderer and its worker session. */
+/** End the world's worker session and free its renderer. */
 export function releaseRelayedWorld(world: AssembledMapWorld<RelayedMapWorld>): void {
-  world.app.destroy(false, { children: true });
   world.hosted.worker.dispose();
+  freeWorldRenderer(world.app, world.renderer);
 }

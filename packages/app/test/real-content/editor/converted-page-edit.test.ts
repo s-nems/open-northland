@@ -55,8 +55,6 @@ const SAMPLES: readonly Sample[] = [
 ];
 const WORD = /\p{L}+/u;
 const TYPED = 'Poprawka';
-/** Decoding a map's terrain for its model; a hang guard sized for a contended machine. */
-const SAMPLE_TIMEOUT_MS = 120_000;
 
 function served(
   id: string,
@@ -304,6 +302,5 @@ describe.runIf(hasRealIr() && existsSync(mapsDir()))('an edited paragraph of a c
       }
       expect(edited).toBeGreaterThan(0);
     },
-    SAMPLE_TIMEOUT_MS,
   );
 });

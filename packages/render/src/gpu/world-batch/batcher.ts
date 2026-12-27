@@ -65,9 +65,7 @@ import type { ShadowStyle } from './shadow-style.js';
 
 export {
   lutSlotOf,
-  WORLD_FLAG_GLOW,
   WORLD_FLAG_INDEXED,
-  WORLD_FLAG_MIPMAPPED,
   WORLD_FLAG_PALETTED,
   WORLD_FLAG_RECOLOURED,
   WORLD_FLAG_SHADOW,

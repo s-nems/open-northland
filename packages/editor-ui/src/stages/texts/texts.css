@@ -376,7 +376,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.on-hud .editor-texts__hiddennote {
+.on-hud .editor-texts__pair :is(.editor-texts__hiddennote, .editor-fieldnote) {
   grid-column: 1 / -1;
 }
 .on-hud .editor-texts__single {
@@ -407,6 +407,16 @@
 .on-hud .editor-texts__field::placeholder {
   color: #c9c2ae;
   font-style: italic;
+}
+/* The labels of the map lists side by side, as many as a row holds. */
+.on-hud .editor-texts__traits {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 0 12px;
+  margin-top: 10px;
+}
+.on-hud .editor-texts__traits .on-res-select {
+  width: 100%;
 }
 /* Author and music side by side, one row under the picture. */
 .on-hud .editor-texts__more {

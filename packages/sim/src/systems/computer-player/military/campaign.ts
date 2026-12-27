@@ -1,9 +1,8 @@
-import { HOUSE_BEHAVIOUR } from '@open-northland/data';
 import {
   Building,
   fightsPlayer,
   Health,
-  hasHouseBehaviour,
+  isIndestructible,
   MAX_PLAYERS,
   ownerOf,
   Position,
@@ -106,17 +105,6 @@ export function campaignObjective(
   return nearestReachable(terrain, people, rally, home, approachOf);
 }
 
-/** {@link campaignObjective}'s entity. */
-export function campaignTarget(
-  world: World,
-  ctx: SystemContext,
-  terrain: TerrainGraph,
-  player: number,
-  rally: NodeId,
-): Entity | null {
-  return campaignObjective(world, ctx, terrain, player, rally)?.entity ?? null;
-}
-
 /** Where a wave walks to reach a live objective: a building is measured and reached by its interaction
  *  cell (its own node is unwalkable), a person by the node he stands on. */
 function objectiveNode(world: World, ctx: SystemContext, terrain: TerrainGraph, target: Entity): NodeId {
@@ -156,12 +144,6 @@ function liveEnemyOwner(world: World, e: Entity, player: number): number | null 
   if (owner === undefined || owner === player) return null;
   if (!fightsPlayer(world, player, owner)) return null;
   return standsToFall(world, e) && !isIndestructible(world, e) ? owner : null;
-}
-
-/** Whether a map script made the house indestructible, so no wave could ever raze it. The script is
- *  the map's, which the seat knows, so a remembered house is judged by it too. */
-function isIndestructible(world: World, e: Entity): boolean {
-  return hasHouseBehaviour(world, e, HOUSE_BEHAVIOUR.INDESTRUCTIBLE);
 }
 
 /** Whether `e` stands on the map with hitpoints left to strike. */

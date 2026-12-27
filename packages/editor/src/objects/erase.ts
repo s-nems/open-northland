@@ -6,15 +6,8 @@ import { groupOf, withoutUnitsAndTrades } from '../players/unit-removal.js';
 import { landscapeSectionOf, shownUnits } from './census.js';
 import type { LandscapeKind } from './landscape.js';
 import { nodeIndex, onLattice } from './nodes.js';
+import type { ObjectSet } from './selection.js';
 import { filterTakes, type ObjectFilter, type ObjectSection, unitSection } from './tree.js';
-
-/** What a stroke of the eraser takes off: the nodes of landscape objects, the shoals by their place in
- *  the terrain's list, and units by id. */
-export interface ErasedObjects {
-  readonly nodes: ReadonlySet<number>;
-  readonly shoals: ReadonlySet<number>;
-  readonly units: ReadonlySet<UnitId>;
-}
 
 /** The building whose walls stand on a node, by an index into the node lanes, in the world the view
  *  shows; null for none. */
@@ -24,10 +17,10 @@ export type BuildingOn = (node: number) => UnitId | null;
 export interface EraserMarks {
   /** Mark what stands on `nodes` and the filter takes. */
   mark(nodes: Iterable<number>): void;
-  readonly marked: ErasedObjects;
+  readonly marked: ObjectSet;
   /** The nodes every marked object stands on, as indexes into the node lanes. */
   readonly where: ReadonlySet<number>;
-  /** How many objects are marked: the landscape objects, the shoals and the units, each one. */
+  /** How many objects are marked: the landscape objects, the nodes of shoals and the units, each one. */
   readonly count: number;
 }
 
@@ -46,31 +39,19 @@ export function eraserMarks(
 ): EraserMarks {
   const { terrain } = scope;
   const takes = (section: ObjectSection): boolean => filterTakes(filter, section);
-  const byNode = <Value>(entries: Iterable<readonly [number, Value]>): Map<number, Value[]> => {
-    const index = new Map<number, Value[]>();
-    for (const [node, value] of entries) {
-      const held = index.get(node);
-      if (held === undefined) index.set(node, [value]);
-      else held.push(value);
-    }
-    return index;
-  };
   const shown = shownUnits(scope.script);
-  const unitsAt = byNode(
-    scope.script.units.flatMap((unit) =>
-      shown(unit) && takes(unitSection(unit.kind)) && onLattice(terrain, unit.hx, unit.hy)
-        ? [[nodeIndex(terrain, unit.hx, unit.hy), unit.id] as const]
-        : [],
-    ),
-  );
+  const unitsAt = new Map<number, UnitId[]>();
+  for (const unit of scope.script.units) {
+    if (!shown(unit) || !takes(unitSection(unit.kind)) || !onLattice(terrain, unit.hx, unit.hy)) continue;
+    const node = nodeIndex(terrain, unit.hx, unit.hy);
+    const held = unitsAt.get(node);
+    if (held === undefined) unitsAt.set(node, [unit.id]);
+    else held.push(unit.id);
+  }
   const walls = takes('buildings');
-  const shoalsAt = byNode(
+  const shoalNodes = new Set(
     takes('fish')
-      ? terrain.fish.flatMap((shoal, at) =>
-          onLattice(terrain, shoal.hx, shoal.hy)
-            ? [[nodeIndex(terrain, shoal.hx, shoal.hy), at] as const]
-            : [],
-        )
+      ? terrain.fish.flatMap(({ hx, hy }) => (onLattice(terrain, hx, hy) ? [nodeIndex(terrain, hx, hy)] : []))
       : [],
   );
   const nodes = new Set<number>();
@@ -85,11 +66,11 @@ export function eraserMarks(
         // A kind the content lacks is filed where the census, find and selection file it.
         if (type !== NO_OBJECT && takes(landscapeSectionOf(kinds, names.objects[type] ?? '')))
           nodes.add(node);
-        for (const at of shoalsAt.get(node) ?? []) shoals.add(at);
+        if (shoalNodes.has(node)) shoals.add(node);
         for (const id of unitsAt.get(node) ?? []) units.add(id);
         const building = walls ? buildingOn(node) : null;
         if (building !== null) units.add(building);
-        if (nodes.has(node) || shoalsAt.has(node) || unitsAt.has(node) || building !== null) where.add(node);
+        if (nodes.has(node) || shoals.has(node) || unitsAt.has(node) || building !== null) where.add(node);
       }
     },
     marked: { nodes, shoals, units },
@@ -125,7 +106,7 @@ export function eraseObjects(
   model: MapModel,
   history: History,
   subMap: SubMapId | null,
-  erased: ErasedObjects,
+  erased: ObjectSet,
   step: EditStep,
 ): void {
   history.begin(step.name);
@@ -145,7 +126,7 @@ export function replaceObjects(
   model: MapModel,
   history: History,
   subMap: SubMapId | null,
-  erased: ErasedObjects,
+  erased: ObjectSet,
   step: EditStep,
   place: () => boolean,
 ): boolean {
@@ -163,7 +144,7 @@ export function placeOver(
   model: MapModel,
   history: History,
   subMap: SubMapId | null,
-  erased: ErasedObjects,
+  erased: ObjectSet,
   step: EditStep,
   place: () => boolean,
 ): boolean {
@@ -177,7 +158,7 @@ function takeOff(
   model: MapModel,
   history: History,
   subMap: SubMapId | null,
-  erased: ErasedObjects,
+  erased: ObjectSet,
   step: EditStep,
 ): void {
   const { terrain, script } = scopeOf(model, subMap);
@@ -189,7 +170,11 @@ function takeOff(
         if (terrain.lanes.objectType[node] !== NO_OBJECT) edit.set('objectType', node, NO_OBJECT);
       }
       // From the last, so the places of the ones before stay.
-      for (const at of [...erased.shoals].sort((a, b) => b - a)) edit.removeFish(at);
+      for (let at = terrain.fish.length - 1; at >= 0; at--) {
+        const shoal = terrain.fish[at];
+        if (shoal === undefined || !onLattice(terrain, shoal.hx, shoal.hy)) continue;
+        if (erased.shoals.has(nodeIndex(terrain, shoal.hx, shoal.hy))) edit.removeFish(at);
+      }
     } finally {
       const change = edit.finish(step);
       if (change !== null) history.record(change);

@@ -53,16 +53,16 @@ const R_PX = TILE_HALF_H / JOINT_UNITS;
  * A little over the longest piece (about 195 px), so the cursor may rest anywhere over the place the next piece
  * will take, and the piece after a laid one hangs on its far end while the cursor still rests on the click.
  */
-export const JOINT_SNAP_PX = 220;
+const JOINT_SNAP_PX = 220;
 
 /** How near, in world px, the held piece's far end may come to another open end before the tool closes
  *  the wall into that end instead. Two corners shift a line 166 px off the straight pieces' steps, so a
  *  ring with one such shift leaves its last end that far from its first. */
-export const CLOSE_PX = 180;
+const CLOSE_PX = 180;
 
 /** The longest run of pieces the tool lays to close a wall in one click. Two corners shift a line by
  *  less than a piece, so closing a ring with an odd shift takes a second shift and a piece or two. */
-export const MAX_CLOSING_PIECES = 5;
+const MAX_CLOSING_PIECES = 5;
 
 /** How near, in world px, the anchors of two pieces that do not join may stand: closer, their pictures
  *  cross. Tuned by eye against the kit, whose joined anchors stand at least 70 px apart. */
@@ -88,7 +88,7 @@ export function openJoints(laid: readonly LaidPiece[]): OpenJoint[] {
 }
 
 /** The open end nearest the cursor node on screen within {@link JOINT_SNAP_PX}; the first of equals. */
-export function nearestOpenJoint(open: readonly OpenJoint[], col: number, row: number): OpenJoint | null {
+function nearestOpenJoint(open: readonly OpenJoint[], col: number, row: number): OpenJoint | null {
   const cursor = wallJointOrigin(col, row);
   let best: OpenJoint | null = null;
   let bestSq = JOINT_SNAP_PX * JOINT_SNAP_PX;
@@ -150,7 +150,7 @@ function stepsFrom(
  * none crowding a laid piece or another of the run; with `lead`, a run that starts with that piece. Null
  * when none of {@link MAX_CLOSING_PIECES} or fewer does.
  */
-export function closingRun(
+function closingRun(
   kit: readonly KitPiece[],
   laid: readonly LaidPiece[],
   from: OpenJoint,

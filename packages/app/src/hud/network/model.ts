@@ -5,15 +5,7 @@ import type { GovernorCause, ResponsivenessMode, ResponsivenessState } from '@op
  *  while the relay does not wait for it (a spectator, or after the verdict); the last five are the
  *  relay's wait reasons, which hold the clock: `slow` is a member that stayed `slowing` too long. */
 export type NetPlayerStatus =
-  | 'ok'
-  | 'catchingUp'
-  | 'slowing'
-  | 'offline'
-  | 'loading'
-  | 'resync'
-  | 'silent'
-  | 'gone'
-  | 'slow';
+  'ok' | 'catchingUp' | 'slowing' | 'offline' | 'loading' | 'resync' | 'silent' | 'gone' | 'slow';
 
 /** The statuses a waited member reads as: the relay emits no frames while any member has one. */
 const HELD_STATUSES: readonly NetPlayerStatus[] = ['loading', 'resync', 'silent', 'gone', 'slow'];

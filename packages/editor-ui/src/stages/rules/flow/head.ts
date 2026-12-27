@@ -120,7 +120,7 @@ function both(
 
 /** The rules of `found` in the order Enter steps through them: those of `named` first, each part in the
  *  board's order `board`. */
-export function hitOrder(
+function hitOrder(
   board: readonly RuleId[],
   found: ReadonlySet<RuleId>,
   named: ReadonlySet<RuleId>,
@@ -250,7 +250,7 @@ export function createFlowHead(deps: FlowHeadDeps): FlowHead {
     setTip(count, countText(words.matchesTip, order.length, deps.tag));
   }
   field.input.addEventListener('keydown', (event) => {
-    if (event.key !== 'Enter' || order.length === 0) return;
+    if (event.key !== 'Enter' || event.isComposing || order.length === 0) return;
     event.preventDefault();
     const by = event.shiftKey ? -1 : 1;
     stepped = stepped < 0 ? (by > 0 ? 0 : order.length - 1) : (stepped + by + order.length) % order.length;

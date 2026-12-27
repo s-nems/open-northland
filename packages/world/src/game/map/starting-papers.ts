@@ -3,7 +3,7 @@ import { PAPER_KINDS, type Paper } from '@open-northland/sim';
 import type { WorldSetup } from '../world/index.js';
 
 /** The paper a `[specialItems]` row grants: the row's kind code indexes the engine's kind list from 1. */
-export function paperOfSpecialItem(row: MapSpecialItem): Paper | undefined {
+function paperOfSpecialItem(row: MapSpecialItem): Paper | undefined {
   const kind = PAPER_KINDS[row.kind - 1];
   return kind === undefined ? undefined : { kind, param: row.param };
 }

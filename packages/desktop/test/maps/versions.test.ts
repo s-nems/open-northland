@@ -1,10 +1,10 @@
-import { mkdir, mkdtemp, readdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, rm, stat, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { MapFileSuffix } from '@open-northland/map-format';
 import { mapZip } from '@open-northland/map-import/map-zip';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { MapDisk } from '../../src/maps/disk.js';
+import { type MapDisk, nodeMapDisk } from '../../src/maps/disk.js';
 import { storageFolder } from '../../src/maps/manifest.js';
 import { createDesktopVersionStore, type VersionPlaces } from '../../src/maps/versions.js';
 import { encode, failingDisk } from './support.js';
@@ -100,6 +100,19 @@ describe("the shell's versions of a map", () => {
     } finally {
       await rm(outside, { recursive: true, force: true });
     }
+  });
+
+  it('dates a version before it gets its name, so none is ever listed with another time', async () => {
+    const named: number[] = [];
+    const versions = versionsOf({
+      ...nodeMapDisk,
+      rename: async (from, to) => {
+        named.push((await stat(from)).mtimeMs);
+        await nodeMapDisk.rename(from, to);
+      },
+    });
+    await versions.putVersion(LAKE, SESSION, zipOf(LAKE, 1), MADE_AT);
+    expect(named).toEqual([MADE_AT]);
   });
 
   it('answers a full disk without leaving a file, and keeps a version the trash refuses', async () => {

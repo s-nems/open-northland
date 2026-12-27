@@ -1,0 +1,27 @@
+{
+  "header": {
+    "document": "meta",
+    "format": 2,
+    "map": "swift_fjord"
+  },
+  "identity": {
+    "revision": 1
+  },
+  "title": {
+    "pol": "swift_fjord"
+  },
+  "language": "pol",
+  "origin": {
+    "kind": "original"
+  },
+  "listing": {
+    "types": [
+      "singlePlayer"
+    ],
+    "traits": {
+      "style": "speedrun"
+    }
+  },
+  "subMaps": [],
+  "assets": []
+}

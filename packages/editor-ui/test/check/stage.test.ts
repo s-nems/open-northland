@@ -8,7 +8,7 @@ import {
 } from '@open-northland/editor/check';
 import type { StageId } from '@open-northland/editor/model';
 import type { ElevationField } from '@open-northland/render/data';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import type { MapProblems } from '../../src/check/problems.js';
 import { rowSentence } from '../../src/check/sentence.js';
 import { createCheckStage } from '../../src/check/stage.js';
@@ -150,11 +150,6 @@ async function shellAround(problems: TestProblems, opening: StageId, field?: HTM
     position: () => check.element.querySelector('.editor-check__position')?.textContent,
   };
 }
-
-beforeAll(() => {
-  // jsdom lays nothing out, so it has no scrolling.
-  Element.prototype.scrollIntoView = () => {};
-});
 
 afterEach(() => {
   document.body.replaceChildren();

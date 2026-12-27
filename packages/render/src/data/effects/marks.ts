@@ -23,7 +23,7 @@ export const WRECK_LIFETIME_TICKS = 1800;
 /** The fraction of a mark's lifetime it holds full opacity before fading over the remaining tail. */
 const WRECK_FADE_HOLD = 0.8;
 /** The most marks kept alive at once, bounding the per-frame pass; oldest dropped first. */
-export const MAX_ACTIVE_WRECKS = 400;
+const MAX_ACTIVE_WRECKS = 400;
 
 /** A mark's opacity at `tick`. */
 export function wreckAlpha(mark: WreckMark, tick: number): number {

@@ -106,13 +106,13 @@ function readPack(): Promise<MapReplacement[]> {
   );
 }
 
-/** A shipped map `id` that only its meta document and row describe, as the replacement reads it. */
 /** What the original's conversion joined into it, which its row lists. */
 const JOINED = {
   mainFingerprint: 'a'.repeat(64),
   subMaps: [{ id: 's1' as const, mapId: `${MAP_ID}_cave`, folder: `maps/community/${MAP_ID}_cave` }],
 };
 
+/** A shipped map `id` that only its meta document and row describe, as the replacement reads it. */
 function shippedStandIn(id: string) {
   const meta = { ...originalMeta(), header: { ...originalMeta().header, map: id } };
   return { id, documents: { meta }, index: { joined: JOINED } };
@@ -143,6 +143,7 @@ describe('placedMeta', () => {
     expect(placed).not.toHaveProperty('checkedAgainst');
     expect(placed.listing).not.toHaveProperty('multiplayerOnly');
     expect(placed.listing).not.toHaveProperty('mode');
+    expect(placed.listing).not.toHaveProperty('traits');
   });
 });
 

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { MapNotTrashedError } from '@open-northland/content/map-source/installed';
 import { type MapsFolderListing, NO_MAPS_FOLDER } from '@open-northland/content/map-source/maps-folder';
 import { createInstalledMapStore, type InstalledMapStore } from '@open-northland/content/map-source/store';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
@@ -19,16 +20,14 @@ import {
   storeRevision,
   watchedStorage,
 } from '../save/support.js';
+import { stubObjectUrls } from '../support/game-sounds.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.parse('2026-11-27T10:00:00Z');
 const OTHER_ID = '3d4e5f60-7182-4c9d-8e0f-2a3b4c5d6e7f';
 const COPY_OF_COPY = '4e5f6071-8293-4dae-9f10-3b4c5d6e7f80';
 
-/** The most a wait for the store takes: a loaded machine stretches it past the default second. */
-const STORE_WAIT_MS = 10_000;
-const settled = (check: () => void | Promise<void>): Promise<void> =>
-  vi.waitFor(check, { interval: 1, timeout: STORE_WAIT_MS });
+const settled = (check: () => void | Promise<void>): Promise<void> => vi.waitFor(check, { interval: 1 });
 
 let words: EditorMessages;
 beforeAll(async () => {
@@ -37,13 +36,6 @@ beforeAll(async () => {
 beforeEach(() => {
   vi.stubGlobal('indexedDB', new IDBFactory());
   vi.stubGlobal('IDBKeyRange', IDBKeyRange);
-  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-    this.open = false;
-    this.dispatchEvent(new Event('close'));
-  };
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -170,7 +162,7 @@ describe('„Moje mapy”', () => {
     expect((await store.list()).every((record) => record.editor?.binnedAt === null)).toBe(true);
   });
 
-  it('on the desktop sends a map to the system trash after asking, offers its folder and no bin', async () => {
+  it('on the desktop sends a map to the system trash after asking, offers its folder and hides an empty bin', async () => {
     let shown = 0;
     const { library, store } = await twoMaps(() => ({
       mapsFolder: {
@@ -186,13 +178,43 @@ describe('„Moje mapy”', () => {
     expect(shown).toBe(1);
     press(cardOf(OTHER_ID), 'Usuń');
     const question = [...document.querySelectorAll('dialog')].at(-1);
-    expect(question?.textContent).toContain('Mapa trafi do kosza systemowego.');
+    expect(question?.textContent).toContain('Mapa trafi do kosza.');
     press(question, 'Usuń');
     await settled(() => expect(cards()).toHaveLength(1));
     expect((await store.list()).map((record) => record.mapId)).toEqual([COPY_ID]);
     expect(document.querySelector('.editor-library .editor-toast')?.textContent).toContain(
       'w koszu systemowym',
     );
+  });
+
+  it('on the desktop keeps a map the system trash refuses in the bin, with a way back', async () => {
+    const { library, store } = await twoMaps((store) => ({
+      mapsFolder: {
+        show: async () => undefined,
+        scan: async () => NO_MAPS_FOLDER,
+        unpack: async () => 'changed',
+      },
+      store: () => ({
+        ...store,
+        remove: async () => {
+          throw new MapNotTrashedError();
+        },
+      }),
+    }));
+    library.show();
+    await vi.waitFor(() => expect(cards()).toHaveLength(2));
+    press(cardOf(OTHER_ID), 'Usuń');
+    press([...document.querySelectorAll('dialog')].at(-1), 'Usuń');
+    await vi.waitFor(() => expect(cards()).toHaveLength(1));
+    expect((await store.list()).find((record) => record.mapId === OTHER_ID)?.editor?.binnedAt).toBe(NOW);
+    const toast = document.querySelector('.editor-library .editor-toast');
+    expect(toast?.textContent).toContain(`jest w koszu. Kosz trzyma mapy ${BIN_KEEPS_DAYS} dni.`);
+    const binToggle = document.querySelector<HTMLButtonElement>('.editor-library__bin');
+    expect(binToggle?.hasAttribute('hidden')).toBe(false);
+    expect(binToggle?.textContent).toBe('Kosz (1)');
+    press(toast ?? undefined, 'Przywróć');
+    await vi.waitFor(() => expect(cards()).toHaveLength(2));
+    expect((await store.list()).find((record) => record.mapId === OTHER_ID)?.editor?.binnedAt).toBeNull();
   });
 
   it('offers „Edytuj” for a map played from a zip, which unpacks and opens it, and „Zagraj”, which plays it in place, and lists the folder entries it cannot use', async () => {
@@ -325,7 +347,7 @@ describe('„Moje mapy”', () => {
     const exported: string[] = [];
     const downloads: string[] = [];
     let openMapExports = 0;
-    vi.stubGlobal('URL', { ...URL, createObjectURL: () => 'blob:map', revokeObjectURL: () => undefined });
+    stubObjectUrls();
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
       downloads.push(this.download);
     });
@@ -381,7 +403,7 @@ describe('„Moje mapy”', () => {
   it('removes a map kept unread for good only after a question that offers to save its files first', async () => {
     const removed: string[] = [];
     const exported: string[] = [];
-    vi.stubGlobal('URL', { ...URL, createObjectURL: () => 'blob:map', revokeObjectURL: () => undefined });
+    stubObjectUrls();
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
     const { library } = await twoMaps((store) => ({
       store: () => ({
@@ -437,6 +459,27 @@ describe('„Moje mapy”', () => {
       'Usunięto na zawsze 1 mapę.',
     );
     vi.restoreAllMocks();
+  });
+
+  it('says a map that lacked files is gone for good, once a question let it go past the bin', async () => {
+    const { store, library } = await twoMaps((held) => ({
+      store: () => ({
+        ...held,
+        inventory: async () => ({
+          ...(await held.inventory()),
+          missing: new Map([[OTHER_ID, ['.terrain.json' as const]]]),
+        }),
+      }),
+    }));
+    library.show();
+    await settled(() => expect(cardOf(OTHER_ID)).toBeDefined());
+    press(cardOf(OTHER_ID), 'Usuń');
+    press(document.querySelector('dialog[open]:not(.editor-library)') ?? undefined, 'Usuń na zawsze');
+    await settled(() => expect(cardOf(OTHER_ID)).toBeUndefined());
+    expect((await store.list()).map((record) => record.mapId)).toEqual([COPY_ID]);
+    expect(document.querySelector('.editor-library .editor-toast')?.textContent).toBe(
+      'Usunięto na zawsze 1 mapę.',
+    );
   });
 
   it('draws a card it cannot draw as a map that does not read, and the rest of the list with it', async () => {

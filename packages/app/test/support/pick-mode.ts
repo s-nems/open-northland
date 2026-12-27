@@ -9,13 +9,8 @@ export const NO_TARGETS: UnitTargets = {
   owned: () => [],
   buildings: () => [],
   enemies: () => [],
-  flags: () => [],
   signposts: () => [],
-  chests: () => [],
-  goods: () => [],
-  resources: () => [],
   wildlife: () => [],
-  claimableLivestock: () => [],
   ownedSettlersIn: () => [],
 };
 

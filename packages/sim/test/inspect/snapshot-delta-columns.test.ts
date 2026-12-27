@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DeltaColumns,
   DeltaShapes,
-  deltaChanges,
-  deltaValues,
+  entityDeltas,
   type SnapshotDelta,
   touchedIds,
 } from '../../src/inspect/snapshot-delta.js';
@@ -86,7 +85,6 @@ describe('delta shapes', () => {
     next.writeLive('C1', { v: 7, on: true });
     next.end();
     const delta = { ...next.columns(), tick: 0, sequence: 0, rebuild: false, removed: [], events: [] };
-    expect(deltaValues(delta)).toEqual([{ v: 7, on: true }]);
-    expect(deltaChanges(delta)).toEqual([{ written: ['C1'], kinds: [0], removed: [] }]);
+    expect(entityDeltas(delta)).toEqual([{ id: 1, components: { C1: { v: 7, on: true } }, removed: [] }]);
   });
 });

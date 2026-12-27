@@ -1,12 +1,12 @@
 import { hexDistanceBetween, type MapAiTask, MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
-  Armor,
   AttackOrder,
   Building,
   diplomacyStance,
   Engagement,
   Equipment,
   hasMissionBehaviour,
+  isIndestructible,
   JobAssignment,
   type MapAiAttackGroupRecord,
   type MapAiDefaultPosition,
@@ -14,12 +14,13 @@ import {
   Owner,
   Position,
   Rider,
-  Stance,
+  wearsArmor,
 } from '../../components/index.js';
 import type { PlayerCommand } from '../../core/commands/index.js';
 import type { Entity, World } from '../../ecs/world.js';
 import { type HalfCellNode, nodeOfPosition } from '../../nav/halfcell.js';
 import type { TerrainGraph } from '../../nav/terrain/index.js';
+import { stanceOrder } from '../ai-shared/military/stance.js';
 import { ownedSettlers } from '../ai-shared/seat-roster.js';
 import type { SystemContext } from '../context.js';
 import { houseFootprintOf, translatedCells } from '../footprint/geometry.js';
@@ -77,12 +78,19 @@ function qualifies(world: World, ctx: SystemContext, seat: number, e: Entity): b
   return !world.has(e, JobAssignment) && !world.has(e, Rider) && world.has(e, Position);
 }
 
+/** One turn's soldiers of a seat's program and the tasks they are dealt to. */
+export interface SoldierTurn {
+  /** The seat's tasks; `groups` are the active soldier tasks among them. */
+  readonly defs: readonly MapAiTask[];
+  readonly groups: readonly TaskGroup[];
+  readonly records: MapAiSoldierRecord[];
+  readonly attackGroups: MapAiAttackGroupRecord[];
+  /** Where a man no task takes stands, or null to leave him. */
+  readonly defaultPosition: MapAiDefaultPosition | null;
+}
+
 /** Drop the task of every man whose task is no longer among the active groups. */
-export function clearInvalidTasks(
-  defs: readonly MapAiTask[],
-  groups: readonly TaskGroup[],
-  records: MapAiSoldierRecord[],
-): void {
+export function clearInvalidTasks({ defs, groups, records }: SoldierTurn): void {
   for (const record of records) {
     if (record.task === null || record.onDefault) continue;
     if (groupOf(defs, groups, record) === null) record.task = null;
@@ -146,12 +154,7 @@ interface GroupShare {
  */
 export function assignSoldiers(
   world: World,
-  ctx: SystemContext,
-  defs: readonly MapAiTask[],
-  groups: readonly TaskGroup[],
-  records: MapAiSoldierRecord[],
-  attackGroups: MapAiAttackGroupRecord[],
-  defaultPosition: MapAiDefaultPosition | null,
+  { defs, groups, records, attackGroups, defaultPosition }: SoldierTurn,
 ): PlayerCommand[] {
   const commands: PlayerCommand[] = [];
   const claimed = new Set<Entity>();
@@ -187,7 +190,7 @@ export function assignSoldiers(
     if (filled.length === 0) break;
     for (const share of filled) {
       share.served = true;
-      const taken = takeSoldiers(world, ctx, defs, share, records, claimed);
+      const taken = takeSoldiers(world, defs, share, records, claimed);
       commands.push(...taken.commands);
       formOrAttack(world, share.group, taken.band, attackGroups);
     }
@@ -208,10 +211,10 @@ export function assignSoldiers(
     let want = roundedShare(share.group.priority, left, total);
     if (share.group.max !== 0) want = Math.min(want, share.group.max);
     if (want < share.group.min) continue;
-    share.want = Math.min(want, eligible(world, ctx, share.group, records, claimed).length);
+    share.want = Math.min(want, eligible(world, share.group, records, claimed).length);
     if (share.want < share.group.min) continue;
     share.served = true;
-    const taken = takeSoldiers(world, ctx, defs, share, records, claimed);
+    const taken = takeSoldiers(world, defs, share, records, claimed);
     commands.push(...taken.commands);
     formOrAttack(world, share.group, taken.band, attackGroups);
   }
@@ -248,7 +251,7 @@ function keepMembers(
     kept++;
     if (record.task !== lead) {
       record.task = lead;
-      commands.push(...stanceOrder(world, record.entity, stanceOf(def)));
+      commands.push(...taskStanceOrder(world, record.entity, stanceOf(def)));
     }
     record.onDefault = false;
   }
@@ -265,7 +268,6 @@ function roundedShare(priority: number, left: number, total: number): number {
 /** The listed men a group may still take: the unclaimed, and for a striking band no hero. */
 function eligible(
   world: World,
-  ctx: SystemContext,
   group: TaskGroup,
   records: readonly MapAiSoldierRecord[],
   claimed: ReadonlySet<Entity>,
@@ -280,7 +282,6 @@ function eligible(
  *  task gets a fresh stance order. */
 function takeSoldiers(
   world: World,
-  ctx: SystemContext,
   defs: readonly MapAiTask[],
   share: GroupShare,
   records: MapAiSoldierRecord[],
@@ -292,14 +293,14 @@ function takeSoldiers(
   if (lead === undefined || leadDef === undefined || !isSoldierTask(leadDef))
     return { commands: [], band: [] };
   const ranked: Array<{ record: MapAiSoldierRecord; rank: number }> = [];
-  const eligibleRecords = eligible(world, ctx, group, records, claimed);
+  const eligibleRecords = eligible(world, group, records, claimed);
   for (let i = 0; i < eligibleRecords.length; i++) {
     const record = eligibleRecords[i] as MapAiSoldierRecord;
     const at = pointOf(world, record.entity);
     let rank = hexDistanceBetween(at.hx, at.hy, group.hx, group.hy);
     if (groupOf(defs, [group], record) === null) rank += RANK_PENALTY;
     if (world.tryGet(record.entity, Equipment)?.weapon == null) rank += RANK_PENALTY;
-    if (!world.has(record.entity, Armor)) rank += RANK_PENALTY;
+    if (!wearsArmor(world, record.entity)) rank += RANK_PENALTY;
     ranked.push({ record, rank });
   }
   // Ascending rank; the list is ascending by entity id already, and the sort is stable.
@@ -311,7 +312,7 @@ function takeSoldiers(
     band.push(record);
     if (groupOf(defs, [group], record) === null) {
       record.task = lead;
-      commands.push(...stanceOrder(world, record.entity, stanceOf(leadDef)));
+      commands.push(...taskStanceOrder(world, record.entity, stanceOf(leadDef)));
     }
     record.onDefault = false;
   }
@@ -320,10 +321,8 @@ function takeSoldiers(
 
 /** A stance order, unless the man already holds that stance or the script named no real one. The
  *  guard stance is issued on arrival instead, since this build anchors it where the man stands. */
-function stanceOrder(world: World, e: Entity, mode: number): PlayerCommand[] {
-  if (!isMilitaryMode(mode) || mode === DEFEND_STANCE) return [];
-  if (world.tryGet(e, Stance)?.mode === mode) return [];
-  return [{ kind: 'setStance', entity: e, mode }];
+function taskStanceOrder(world: World, e: Entity, mode: number): PlayerCommand[] {
+  return !isMilitaryMode(mode) || mode === DEFEND_STANCE ? [] : stanceOrder(world, e, mode);
 }
 
 /**
@@ -379,24 +378,33 @@ function formOrAttack(
   }
 }
 
+/** Whether a listed man's order still sends him at a house his task let go of when a map script made it
+ *  indestructible. The order never ends by itself, as nothing fells the house. */
+export function aimedAtDroppedHouse(
+  world: World,
+  { defs, groups }: SoldierTurn,
+  record: MapAiSoldierRecord,
+): boolean {
+  const aimed = world.tryGet(record.entity, AttackOrder)?.target;
+  if (aimed === undefined || !isIndestructible(world, aimed)) return false;
+  const held = groupOf(defs, groups, record)?.target ?? null;
+  return held !== null && held !== aimed;
+}
+
 /**
  * One turn of orders for the listed men: a Defend post's man walks back to within half the range of
  * his post and guards there; a patrol's man walks on to within reach of its point; an Attack band's man
  * goes for the enemy house on the target, else within half the range of the target, an `attackPlayer`
  * band's man for its target, or he gathers at the rally point while the band regroups. A man fighting
- * or still walking an order out is left to it.
+ * or still walking an order out is left to it, unless he is among the `reassigned`.
  */
 export function workOrders(
   world: World,
   ctx: SystemContext,
   terrain: TerrainGraph,
   seat: number,
-  defs: readonly MapAiTask[],
-  groups: readonly TaskGroup[],
-  records: readonly MapAiSoldierRecord[],
-  attackGroups: readonly MapAiAttackGroupRecord[],
-  defaultPosition: MapAiDefaultPosition | null,
-  reassigned: ReadonlySet<Entity> = new Set(),
+  { defs, groups, records, attackGroups, defaultPosition }: SoldierTurn,
+  reassigned: ReadonlySet<Entity>,
 ): PlayerCommand[] {
   const commands: PlayerCommand[] = [];
   // The house on each Attack target, resolved once per turn rather than once per man.
@@ -458,9 +466,7 @@ function holdPost(
   const at = pointOf(world, e);
   const d = hexDistanceBetween(at.hx, at.hy, post.hx, post.hy);
   if (d > DEFEND_SLACK && d >= Math.floor(post.range / 2)) return attackMove(terrain, e, post);
-  const stance = world.tryGet(e, Stance);
-  if (stance?.mode === DEFEND_STANCE) return [];
-  return [{ kind: 'setStance', entity: e, mode: DEFEND_STANCE }];
+  return stanceOrder(world, e, DEFEND_STANCE);
 }
 
 /** An attack-move onto the point, clamped to the map, so the man fights what he meets on the way. */

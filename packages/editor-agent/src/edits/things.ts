@@ -27,16 +27,7 @@ import { inUseProblem, lineRulesOf, removeNamingLines, scriptUsers, type User } 
 
 /** The things of a script that rules name, each its own entity type. */
 export type ThingType =
-  | 'point'
-  | 'area'
-  | 'square'
-  | 'route'
-  | 'group'
-  | 'signal'
-  | 'tribute'
-  | 'counter'
-  | 'button'
-  | 'question';
+  'point' | 'area' | 'square' | 'route' | 'group' | 'signal' | 'tribute' | 'counter' | 'button' | 'question';
 type Signal = ScriptDocument['signals'][number];
 type Tribute = ScriptDocument['tributes'][number];
 export type ThingRow = Place | Group | Signal | Tribute | AnyCounter | Button | Question;
@@ -131,8 +122,7 @@ export function textOf(
 
 /** What a value does to a thing's label: leaves it, or writes it (undefined for none). */
 export type LabelWrite =
-  | { readonly written: false }
-  | { readonly written: true; readonly label: string | undefined };
+  { readonly written: false } | { readonly written: true; readonly label: string | undefined };
 
 /** The label `value` writes, checked: a string of at most a label's length, "" for none; on a patch
  *  null clears it too. */
@@ -305,6 +295,13 @@ export function roomProblem(batch: Batch, type: RoomType, index: number): Proble
 export function recordThing(draft: Draft, parts: readonly ModelPart[], touch: Touch): void {
   for (const part of parts) draft.parts.add(part);
   draft.touched.push(touch);
+}
+
+/** Notes a patch of a thing whose script stood as `before`: unchanged where nothing of it moved, a label
+ *  among them, which the label step writes and reports. */
+export function recordPatched(draft: Draft, before: ScriptDocument, type: ThingType, id: string): void {
+  const same = draft.script === before;
+  recordThing(draft, same ? [] : ['rules'], { type, id, change: same ? 'unchanged' : 'patched' });
 }
 
 /**

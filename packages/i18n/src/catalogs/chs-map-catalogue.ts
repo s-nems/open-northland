@@ -34,7 +34,6 @@ export const chsMapCatalogue = {
     local: '来自文件',
     rebuild: '重新载入',
     stale: '游戏更新后，需要从保存的源文件重新载入这张地图。',
-    rebuilding: '正在准备地图…',
     removeTitle: '移除这张本地地图？',
     removePrompt: '这将移除地图及其保留的源文件。若要再次添加，你需要自己的文件。',
     confirmRemove: '移除地图和源文件',

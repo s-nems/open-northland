@@ -40,7 +40,7 @@ export type StatisticsRange = (typeof STATISTICS_RANGES_MINUTES)[number];
 /** The range a window opens on before the player picks one. */
 export const DEFAULT_STATISTICS_RANGE: StatisticsRange = 60;
 
-export function rangeStartTick(range: StatisticsRange, nowTick: number): number {
+function rangeStartTick(range: StatisticsRange, nowTick: number): number {
   return range === null ? 0 : Math.max(0, nowTick - range * TICKS_PER_MINUTE);
 }
 

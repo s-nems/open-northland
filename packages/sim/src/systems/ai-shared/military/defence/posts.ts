@@ -309,7 +309,7 @@ function releaseOrders(walls: readonly Wall[]): PlayerCommand[] {
     for (const [post, keep] of wall.keep) {
       const men = wall.posted.get(post) ?? [];
       if (men.length <= keep) continue;
-      const leaving = men.reduce((a, b) => (b > a ? b : a));
+      const leaving = men.reduce((a, b) => Math.max(a, b) as Entity);
       commands.push({ kind: 'unassignWorker', entity: leaving });
       wall.crew.set(post, men.length - 1);
     }

@@ -30,21 +30,15 @@ export interface SeatChange {
 
 /** The room's seats: who sits where, and what a vacant seat does. */
 export class SeatTable {
-  private readonly seats: readonly Seat[];
+  private seats: readonly Seat[];
 
   constructor(setups: readonly RoomSeatSetup[]) {
-    this.seats = setups.map((seat) => ({
-      player: seat.player,
-      vacantMode: seat.mode,
-      offers: seat.offers,
-      claimable: seat.claimable,
-      color: seat.color,
-      ...(seat.authoredTribe === undefined
-        ? {}
-        : { tribes: { authored: seat.authoredTribe, current: seat.tribe ?? seat.authoredTribe } }),
-      ...(seat.difficulty === undefined ? {} : { difficulty: seat.difficulty }),
-      member: null,
-    }));
+    this.seats = seatsOf(setups);
+  }
+
+  /** Replaces every seat with another world's setup; the caller clears members' seats first. */
+  reset(setups: readonly RoomSeatSetup[]): void {
+    this.seats = seatsOf(setups);
   }
 
   get count(): number {
@@ -167,4 +161,19 @@ export class SeatTable {
         : { difficulty: seat.difficulty }),
     };
   }
+}
+
+function seatsOf(setups: readonly RoomSeatSetup[]): readonly Seat[] {
+  return setups.map((seat) => ({
+    player: seat.player,
+    vacantMode: seat.mode,
+    offers: seat.offers,
+    claimable: seat.claimable,
+    color: seat.color,
+    ...(seat.authoredTribe === undefined
+      ? {}
+      : { tribes: { authored: seat.authoredTribe, current: seat.tribe ?? seat.authoredTribe } }),
+    ...(seat.difficulty === undefined ? {} : { difficulty: seat.difficulty }),
+    member: null,
+  }));
 }

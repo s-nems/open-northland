@@ -1,12 +1,12 @@
 import { type FootprintCell, footprintCellDx } from '@open-northland/data';
 import { type MapScopeModel, NO_OBJECT } from '@open-northland/editor/model';
 import {
-  type ErasedObjects,
   isOwnedUnit,
   type LandscapeKind,
   nodeIndex,
   OBJECT_SECTIONS,
   type ObjectSection,
+  type ObjectSet,
   onLattice,
   RESIDUAL_SECTION,
   shownUnits,
@@ -26,15 +26,11 @@ type Unit = ScriptDocument['units'][number];
 /** A thing of the documents that takes a node: a unit by id, or the landscape object standing on a node
  *  of the lanes, by its index. */
 export type MapThing =
-  | { readonly kind: 'unit'; readonly id: UnitId }
-  | { readonly kind: 'object'; readonly node: number };
+  { readonly kind: 'unit'; readonly id: UnitId } | { readonly kind: 'object'; readonly node: number };
 
 /** What of the documents takes node `(hx, hy)` in the world the view shows, as „Zastępuj” takes it off;
  *  null for nothing, or for a take the documents name nothing of. */
 export type ThingOn = (hx: number, hy: number) => MapThing | null;
-
-/** What a placement takes off in the same step: nothing. */
-export const NOTHING_CLEARED: ErasedObjects = { nodes: new Set(), shoals: new Set(), units: new Set() };
 
 export interface WorldThingsDeps {
   readonly scope: MapScopeModel;
@@ -112,7 +108,7 @@ export function groundWalks(world: StartWorld, hx: number, hy: number): boolean 
 }
 
 /** `cleared` with `thing` added; the same object where it holds it already. */
-export function withThing(cleared: ErasedObjects, thing: MapThing): ErasedObjects {
+export function withThing(cleared: ObjectSet, thing: MapThing): ObjectSet {
   if (thing.kind === 'unit')
     return cleared.units.has(thing.id)
       ? cleared
@@ -123,7 +119,7 @@ export function withThing(cleared: ErasedObjects, thing: MapThing): ErasedObject
 }
 
 /** Whether `cleared` takes `thing` off. */
-export const clears = (cleared: ErasedObjects, thing: MapThing): boolean =>
+export const clears = (cleared: ObjectSet, thing: MapThing): boolean =>
   thing.kind === 'unit' ? cleared.units.has(thing.id) : cleared.nodes.has(thing.node);
 
 /** The units the view shows on a node, which „Zastępuj” takes off under a landscape object; and whether a
@@ -163,11 +159,7 @@ export interface ReplacedNames {
 }
 
 /** The things of `cleared` as `scope` holds them, with `over`, what the placement takes off its own node. */
-export function replacedOf(
-  scope: MapScopeModel,
-  cleared: ErasedObjects,
-  over: Partial<Replaced> = {},
-): Replaced {
+export function replacedOf(scope: MapScopeModel, cleared: ObjectSet, over: Partial<Replaced> = {}): Replaced {
   const { terrain, script } = scope;
   const objects = [...cleared.nodes].flatMap((node) => {
     const name = terrain.names.objects[terrain.lanes.objectType[node] ?? NO_OBJECT];

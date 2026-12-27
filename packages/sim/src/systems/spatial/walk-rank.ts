@@ -3,7 +3,7 @@ import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import { closer, hexNodeDistance, manhattan, nearestCell } from './metric.js';
 
 /** Added to the Manhattan distance of a cell the measured walk does not reach: above every walk length. */
-export const BEYOND_WALK = NO_WALK + 1;
+const BEYOND_WALK = NO_WALK + 1;
 
 /** Two steps into the next rows cross two rows and one column, three nodes of Manhattan distance, and the
  *  column may fall to the first of them. */

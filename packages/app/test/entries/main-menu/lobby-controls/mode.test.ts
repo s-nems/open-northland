@@ -2,7 +2,7 @@
 
 import { type MapSelectItem, mapItem } from '@open-northland/content/map-source/listing';
 import { messages } from '@open-northland/i18n';
-import { beforeEach, describe, expect, it, onTestFinished } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { TINY_FINGERPRINT } from '../../../../../content/test/support/catalog-maps.js';
 import { mapModePanel } from '../../../../src/entries/main-menu/lobby-controls/mode.js';
 
@@ -35,7 +35,7 @@ function choiceLabels(row: HTMLElement): (string | null)[] {
   return [...row.querySelectorAll('[role="option"]')].map((option) => option.textContent);
 }
 
-/** Picks a choice as a player does; jsdom has no popover API, so the list's opening is a no-op. */
+/** Picks a choice as a player does. */
 function pick(row: HTMLElement, label: string): void {
   row.querySelector('button')?.click();
   const option = [...row.querySelectorAll<HTMLElement>('[role="option"]')].find(
@@ -45,16 +45,6 @@ function pick(row: HTMLElement, label: string): void {
 }
 
 describe('mapModePanel', () => {
-  beforeEach(() => {
-    const proto = HTMLElement.prototype as { showPopover?: () => void; hidePopover?: () => void };
-    proto.showPopover = () => {};
-    proto.hidePopover = () => {};
-    onTestFinished(() => {
-      delete proto.showPopover;
-      delete proto.hidePopover;
-    });
-  });
-
   it('lists the modes led by the base as the original, its tip the chosen description', () => {
     const original = messages().mainMenu.lobby.mapModeOriginal;
     const changes: (string | null)[] = [];

@@ -2,13 +2,13 @@ import type { WindSway } from '../weather/climate.js';
 import { frac } from './random.js';
 
 /** Concurrent puffs per emitter, phase-staggered over the loop so the plume never gaps. */
-export const SMOKE_PUFFS_PER_EMITTER = 6;
+const SMOKE_PUFFS_PER_EMITTER = 6;
 
 /** One puff's rise loop, in sim ticks (~2.5 s at 12 Hz). */
 export const SMOKE_PUFF_PERIOD_TICKS = 30;
 
 /** World px a puff rises over its loop. */
-export const SMOKE_RISE_PX = 34;
+const SMOKE_RISE_PX = 34;
 
 /** Peak sideways drift of a puff over its rise, in world px. */
 const SMOKE_DRIFT_PX = 8;

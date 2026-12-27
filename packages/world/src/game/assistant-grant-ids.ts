@@ -2,11 +2,7 @@
  *  for better granted ones, one that sends school graduates straight to a free workplace, one that lets
  *  gatherers move their flags after the resources and one that houses and weds the women. */
 export type AssistantGrantId =
-  | GiveSwitchId
-  | 'upgradeTools'
-  | 'postGraduates'
-  | 'moveFlags'
-  | 'foundFamilies';
+  GiveSwitchId | 'upgradeTools' | 'postGraduates' | 'moveFlags' | 'foundFamilies';
 
 export type GiveSwitchId =
   | 'giveBoots'

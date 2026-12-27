@@ -10,6 +10,7 @@ import {
   type TradeStopView,
   type WorldSnapshot,
 } from '@open-northland/sim';
+import { seatNumber } from '@open-northland/world/game/match/seat-names';
 import { buildingDef, buildingTitle, vehicleTitle } from '@open-northland/world/game/names';
 import { num } from '@open-northland/world/game/snapshot/index';
 import { goodCategoryTab } from '../../good-categories.js';
@@ -131,8 +132,6 @@ export interface TraderSubject {
 export interface TradePanelModel extends RefusableOrders {
   /** The occupied stops in slot order. */
   readonly stops: readonly TradeStopModel[];
-  /** The slot the next house goes to, while the route has one free. */
-  readonly attachSlot: number | null;
   /** A stop belongs to another tribe: the agreement alone decides what moves. */
   readonly foreign: boolean;
   /** Both houses' stock tables while the route is two own stops, else null. Always built: the vehicle
@@ -166,7 +165,7 @@ export function offerSide(
 }
 
 /** "you give N X, you get M Y", the wording of an agreement wherever it is listed. */
-export function tradeOfferLabel(ctx: UnitPanelModelContext, offer: TradeOffer): string {
+function tradeOfferLabel(ctx: UnitPanelModelContext, offer: TradeOffer): string {
   return formatMessage(messages().hud.tradeOffer, {
     giveAmount: offer.giveAmount,
     give: goodLabel(ctx, offer.giveGood),
@@ -208,10 +207,12 @@ function houseLabel(
   const ent = entityById(snapshot, house);
   const typeId = num((ent?.components.Building as { buildingType?: unknown } | undefined)?.buildingType);
   const title = buildingTitle(ctx, typeId);
+  if (!foreign) return title;
   const owner = num((ent?.components.Owner as { player?: unknown } | undefined)?.player);
-  return foreign
-    ? formatMessage(messages().hud.tradeForeignHouse, { house: title, player: owner ?? '-' })
-    : title;
+  const name = owner === undefined ? undefined : ctx.seatNameOf?.(owner);
+  if (name !== undefined) return `${title} · ${name}`;
+  const player = owner === undefined ? '-' : seatNumber(owner);
+  return formatMessage(messages().hud.tradeForeignHouse, { house: title, player });
 }
 
 function directionOf(atA: boolean, atB: boolean): TradeDirection | null {
@@ -246,14 +247,6 @@ function transfersOf(ctx: UnitPanelModelContext, a: TradeStopView, b: TradeStopV
       },
     ];
   });
-}
-
-/** The first slot no stop fills, or null on a full route. */
-function freeSlot(stops: readonly TradeStopView[]): number | null {
-  for (let slot = 0; slot < TRADE_ROUTE_HOUSES; slot++) {
-    if (!stops.some((stop) => stop.slot === slot)) return slot;
-  }
-  return null;
 }
 
 function shipNote(state: TraderShipState): TradeShipModel['note'] {
@@ -315,7 +308,6 @@ export function tradePanelModel(
   });
   return {
     stops,
-    attachSlot: freeSlot(view.stops),
     foreign: foreign !== undefined,
     stock:
       own === null

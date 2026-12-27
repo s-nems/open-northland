@@ -135,12 +135,11 @@ function withoutUnruledRows(tribe: TribeType, unruled: ReadonlySet<number>): Tri
 /** `building` with each post the source names by a weapon class (a tower's archers) as the soldier's
  *  post with the class's weapon good: the good of the class's first weapon row in file order. */
 function withSoldierPosts(building: BuildingType, played: PlayedJobRows): BuildingType {
-  if (building.workers.every((post) => armedClassOf(played, undefined, post.jobType) === undefined))
-    return building;
+  if (building.workers.every((post) => armedClassOf(played, post.jobType) === undefined)) return building;
   return {
     ...building,
     workers: building.workers.map((post) => {
-      const armed = armedClassOf(played, undefined, post.jobType);
+      const armed = armedClassOf(played, post.jobType);
       return armed === undefined
         ? post
         : { jobType: armed.profession, count: post.count, weaponGood: armed.weaponGood };

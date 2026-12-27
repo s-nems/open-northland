@@ -5,11 +5,11 @@ import {
   VEHICLE_SHIP_BIG,
   VEHICLE_SHIP_SMALL,
 } from '@open-northland/content/catalog/ids/index';
-import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '@open-northland/content/catalog/terrain';
 import type { Simulation } from '@open-northland/sim';
-import { type CellTerrainMap, components, fx } from '@open-northland/sim';
+import { components, fx } from '@open-northland/sim';
 import { ENEMY_PLAYER, HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import { placeSandboxSite, spawnVehicleDirect } from '@open-northland/world/game/sandbox/index';
+import { groundWithWater } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
 
 const { Building, Stockpile, UnderConstruction, Vehicle } = components;
@@ -39,14 +39,6 @@ function isShore(y: number): boolean {
   return BANDS.some(
     ({ top }) => y >= shipRow(top) + SHORE_BELOW && y < shipRow(top) + SHORE_BELOW + SHORE_ROWS,
   );
-}
-
-function shipyardTerrain(): CellTerrainMap {
-  const typeIds = new Array<number>(MAP_W * MAP_H);
-  for (let y = 0; y < MAP_H; y++) {
-    for (let x = 0; x < MAP_W; x++) typeIds[y * MAP_W + x] = isShore(y) ? TERRAIN_OPEN : TERRAIN_IMPASSABLE;
-  }
-  return { width: MAP_W, height: MAP_H, typeIds };
 }
 
 /** A yard site at `tenths` of its build with its whole bill delivered, so the construction pass keeps
@@ -90,7 +82,7 @@ function build(sim: Simulation): void {
 export const vehicleShipSitesScene: SceneDefinition = {
   id: 'vehicle-ship-sites',
   seed: 1,
-  terrain: shipyardTerrain(),
+  terrain: groundWithWater(MAP_W, MAP_H, (_x, y) => !isShore(y)),
   build,
   graphicTribes: CIVILIZATIONS,
   runTicks: 1,

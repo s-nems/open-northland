@@ -14,13 +14,7 @@ export {
   unitsStart,
   withRadius,
 } from './comparison/rows.js';
-export {
-  createWalkFlood,
-  UNREACHED,
-  type WalkFlood,
-  type WalkGoal,
-  type WalkingGround,
-} from './comparison/walk.js';
+export { createWalkFlood, UNREACHED, type WalkFlood, type WalkingGround } from './comparison/walk.js';
 export {
   isBlankPlan,
   type MapKind,
@@ -81,13 +75,7 @@ export {
 } from './offers.js';
 export { MONSTER_CONTROLS, type MonsterTest, monsterTest, setPeople } from './peoples.js';
 export { type BuildingGround, offsetNode, type PlacedShape, type StartGround } from './placing.js';
-export {
-  type PlanDrawing,
-  type PlanSpot,
-  planDrawings,
-  type SoldierBounds,
-  type TaskHold,
-} from './plan/drawings.js';
+export { type PlanDrawing, planDrawings, type SoldierBounds, type TaskHold } from './plan/drawings.js';
 export { type PlanStep, planEdit, seatPlan } from './plan/edit.js';
 export {
   blankCondition,
@@ -97,13 +85,11 @@ export {
   combinedField,
   combinedIndex,
   DEFAULT_PEOPLE,
-  FIGURE_FIELD,
   heldValue,
   INACTIVE_FIELD,
   isPlanCondition,
   isPlanFlag,
   judgedSeldom,
-  lastsWhileHeld,
   ON_DEACTIVATION_FIELD,
   PLAN_BOUNDS,
   type PlanCondition,

@@ -3,6 +3,7 @@ import { RESOURCE_YIELD_GOODS } from '@open-northland/data';
 import {
   type CustomRuleName,
   type CustomSessionRules,
+  customRulesFrom,
   customRulesPatch,
   DAY_NIGHT_MODES,
   type DayNightMode,
@@ -40,7 +41,7 @@ export function dayNightModeParam(params: URLSearchParams): DayNightMode | null 
 }
 
 /** `?peace=<minutes>`, one of `PEACE_MINUTES`; null for absent or unrecognized, which opens no peace. */
-export function peaceParam(params: URLSearchParams): PeaceMinutes | null {
+function peaceParam(params: URLSearchParams): PeaceMinutes | null {
   return choiceParam(params, 'peace', PEACE_MINUTES);
 }
 
@@ -70,11 +71,8 @@ export function resourceYieldParam(
 /** Owner ruling: the campaigns play with doubled iron and gold deposits until the person picks otherwise. */
 export const CAMPAIGN_ORE_YIELD: ResourceYieldFactor = 2;
 
-/** Allies share explored ground once they have met on the map, in campaigns as in every other lobby. */
-export const CAMPAIGN_ALLIED_VISION = true;
-
-/** A network room starts with allies sharing the map once they have met, whatever the map's kind. */
-export const ROOM_ALLIED_VISION = true;
+/** What every lobby and campaign starts at: allies share explored ground once they have met on the map. */
+export const STANDARD_ALLIED_VISION = true;
 
 /** The factor of the authored stock, which a session names as null. */
 const AUTHORED_YIELD = 1;
@@ -139,7 +137,7 @@ export const CUSTOM_RULE_PARAMS: Readonly<Record<CustomRuleName, string>> = {
 
 /** A custom rule's launch param; null for absent or a value the session does not offer, which plays the
  *  standard game. */
-export function customRuleParam<K extends CustomRuleName>(
+function customRuleParam<K extends CustomRuleName>(
   params: URLSearchParams,
   rule: K,
 ): CustomSessionRules[K] | null {
@@ -155,24 +153,7 @@ export function customRuleParam<K extends CustomRuleName>(
 
 /** Every custom rule's launch param as the session's custom rules. */
 export function customRuleParams(params: URLSearchParams): CustomSessionRules {
-  const read = <K extends CustomRuleName>(rule: K) => customRuleParam(params, rule);
-  return {
-    aiDamage: read('aiDamage'),
-    playerDamage: read('playerDamage'),
-    buildingCost: read('buildingCost'),
-    buildingHitpoints: read('buildingHitpoints'),
-    aiHitpoints: read('aiHitpoints'),
-    playerHitpoints: read('playerHitpoints'),
-    needsRate: read('needsRate'),
-    workSlowdown: read('workSlowdown'),
-    populationLimit: read('populationLimit'),
-    learningSlowdown: read('learningSlowdown'),
-    productionCost: read('productionCost'),
-    childFood: read('childFood'),
-    childGrowth: read('childGrowth'),
-    aiLoot: read('aiLoot'),
-    playerLoot: read('playerLoot'),
-  };
+  return customRulesFrom((rule) => customRuleParam(params, rule));
 }
 
 /** The `?fog=`, `?progression=`, `?needs=`, `?weathermode=`, `?daynight=`, `?alliedvision=`, `?peace=`,

@@ -83,6 +83,17 @@ function setup(
   return { body, pause, resume, onQuit, onContinue, overlay, hud };
 }
 
+it('takes an open pick away, which would otherwise hold the page above the result', () => {
+  const h = setup(false);
+  const pick = document.createElement('dialog');
+  pick.setAttribute('open', '');
+  pick.addEventListener('cancel', () => pick.removeAttribute('open'));
+  document.body.append(pick);
+  h.overlay.announce('defeat');
+  expect(h.body.children).toHaveLength(1);
+  expect(pick.hasAttribute('open')).toBe(false);
+});
+
 it('lets a defeated player watch without pausing and inspect the map after the match ends', () => {
   const h = setup(true);
   h.overlay.announce('defeat');

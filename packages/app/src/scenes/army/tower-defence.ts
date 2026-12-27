@@ -10,6 +10,7 @@ import {
   placeBuiltSandboxBuilding,
   spawnSandboxSettler,
 } from '@open-northland/world/game/sandbox/index';
+import { alarmedTowers, garrisonOf } from '../sandbox-queries.js';
 import type { SceneDefinition } from '../types.js';
 
 /** The headless twin runs the hand-authored sandbox weapon and footprint approximations; the browser
@@ -40,7 +41,7 @@ const RAIDER_COLUMNS = [29, 30, 31, 32];
 const RAIDER_ROW_FIRST = 8;
 const RAIDER_ROW_LAST = 10;
 
-const { Building, DefenceMode, Health, Owner, Resting, Settler, Sheltering } = components;
+const { Health, Owner, Settler, Sheltering } = components;
 
 function build(sim: Simulation): void {
   const towers = [WEST_TOWER, EAST_TOWER].map(([ref, x, y]) =>
@@ -63,25 +64,6 @@ function build(sim: Simulation): void {
   }
   // Raised at build, so the browser view plays the scatter to cover from tick 0.
   for (const tower of towers) sim.enqueueSetup({ kind: 'setDefenceMode', building: tower, enabled: true });
-}
-
-function alarmedTowers(sim: Simulation): Entity[] {
-  const towers: Entity[] = [];
-  for (const e of sim.world.query(Building, DefenceMode)) {
-    if (sim.world.tryGet(e, Owner)?.player === HUMAN_PLAYER) towers.push(e);
-  }
-  return towers;
-}
-
-/** Counts a settler only once it has arrived, not while it still walks to its claimed shelter. */
-function garrisonOf(sim: Simulation, tower: Entity): Entity[] {
-  const inside: Entity[] = [];
-  for (const e of sim.world.query(Settler, Sheltering)) {
-    if (sim.world.get(e, Sheltering).shelter === tower && sim.world.tryGet(e, Resting)?.at === tower) {
-      inside.push(e);
-    }
-  }
-  return inside;
 }
 
 function playerSettlers(sim: Simulation): Entity[] {

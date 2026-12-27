@@ -8,15 +8,15 @@ import type { NodeId } from '../../nav/terrain/index.js';
  * `maximumValency 5`). Sown at `stage` 1 with `Resource.remaining` 0 - that gate is what keeps every
  * generic harvest scan off an unripe field - and ripe at the top stage, where `Resource.remaining` becomes
  * `yieldUnits` so the reap swing drops the whole yield as a {@link GroundDrop} sheaf pile and removes the
- * field. A field below its top stage is thirsty. A map-placed field has no sowing farm and is available
- * to a farmer working within reach of it.
+ * field. A field below its top stage is thirsty. A map-placed field and one whose farm was razed have no
+ * farm and are available to a farmer working within reach of them.
  *
  * A field blocks neither walking nor building - it carries a {@link ResourceFootprint} declaring empty
  * walk/build areas, which is how the original's wheat landscape reads (`allowedonland 1`, no block areas).
  */
 export const Crop = defineComponent<{
   goodType: number;
-  /** The farm that sowed this field; null for a field placed on the map. */
+  /** The standing farm that sowed this field; null for a field placed on the map or left by a razed farm. */
   farm: Entity | null;
   /** Current growth stage, 1..`stages`; a watering steps it once, and only a watering does. */
   stage: number;

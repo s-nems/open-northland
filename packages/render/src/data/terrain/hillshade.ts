@@ -1,4 +1,5 @@
 import { BRIGHTNESS_NEUTRAL } from '@open-northland/data';
+import { clamp } from '../math.js';
 import { TILE_HALF_H, TILE_HALF_W } from '../projection/index.js';
 import type { CellBox } from './cell-box.js';
 import { clampedCellAt } from './cell-field.js';
@@ -92,8 +93,7 @@ function accented(brightness: number, relative: number): number {
 }
 
 function clampByte(v: number): number {
-  const r = Math.round(v);
-  return r < 0 ? 0 : r > 255 ? 255 : r;
+  return clamp(Math.round(v), 0, 255);
 }
 
 /**

@@ -63,7 +63,6 @@ const UNARMED_SOLDIER = 31;
 const BEAR = 10;
 const P0 = 0;
 const P1 = 1;
-/** The axe weapon class, whose fight bucket seasons the woodcutter's swing. */
 /** The fixture axe is stamped a sword so its striker can carry a fight bucket the wall must ignore. */
 const STRIKER_CLASS = WEAPON_MAIN_TYPE.SWORD;
 /** Landed hits past the building-damage experience cap, which would double a blow on a house. */

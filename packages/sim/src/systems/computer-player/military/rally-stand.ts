@@ -29,7 +29,7 @@ const RALLY_MOVE_SLACK_NODES = 16;
  * waiting army stands blessed, its hitpoints past their max), even past its towers' reach. Null with no
  * stand, without a base, and while enemies surround the seat.
  */
-export function rallyStandOf(
+function rallyStandOf(
   world: World,
   ctx: SystemContext,
   terrain: TerrainGraph,

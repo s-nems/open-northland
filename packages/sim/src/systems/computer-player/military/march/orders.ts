@@ -10,13 +10,13 @@ import type { PlayerCommand } from '../../../../core/commands/index.js';
 import type { Entity, World } from '../../../../ecs/world.js';
 import { type HalfCellNode, hexDistance, nodeManhattan } from '../../../../nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../../../nav/terrain/index.js';
+import { inFight } from '../../../ai-shared/military/catapults.js';
 import { spokenFor } from '../../../ai-shared/military/errand.js';
-import { towardNode } from '../../../ai-shared/node-geometry.js';
 import { vehicleAnchor } from '../../../footprint/index.js';
 import { anotherSystemOwns } from '../../../settlers/action-owner.js';
 import { atomicHoldsSettler } from '../../../settlers/atomics/busy.js';
 import { ASSAULT_RING_RADIUS_NODES, marchOrders } from '../muster.js';
-import { VEHICLE_HOP_NODES } from '../siege-crew.js';
+import { attackDrive } from '../siege-crew.js';
 import { nodeOf } from './geometry.js';
 
 // How a marching wave's men and catapults are ordered: the men onto a ring as one group attack-move, the
@@ -25,7 +25,7 @@ import { nodeOf } from './geometry.js';
 /** Whether the wave may order `e` now: free, walking out one of its own attack-moves, which a new order
  *  replaces, or on a walk no order, errand, need or fight owns, as a guard's stale way back to his anchor,
  *  which would otherwise keep him out of the wave's walk. */
-export function orderable(world: World, e: Entity): boolean {
+function orderable(world: World, e: Entity): boolean {
   if (!spokenFor(world, e)) return true;
   const order = world.tryGet(e, PlayerOrder);
   if (order !== undefined) return order.attackMove !== undefined;
@@ -38,8 +38,8 @@ export function orderable(world: World, e: Entity): boolean {
   );
 }
 
-/** An attack-move to `place` unless the catapult fights, or stands or drives within `slack` (hex) of it; a
- *  place past its reach is reached in hops. The stance goes to attack first. */
+/** The {@link attackDrive} to `place` unless the catapult fights, or stands or drives within `slack` (hex)
+ *  of it. */
 export function driveCatapult(
   world: World,
   vehicle: Entity,
@@ -48,15 +48,13 @@ export function driveCatapult(
 ): PlayerCommand[] {
   const state = world.get(vehicle, Vehicle);
   const at = vehicleAnchor(world, vehicle);
-  if (state.attack !== null || at === null) return [];
-  const goal = world.tryGet(vehicle, VehicleDrive)?.goal ?? state.heldGoal ?? state.march?.goal ?? null;
-  if (goal !== null && hexDistance(goal, place) <= slack) return [];
-  if (goal === null && hexDistance(at, place) <= slack) return [];
-  const hop = hexDistance(at, place) > VEHICLE_HOP_NODES ? towardNode(at, place, VEHICLE_HOP_NODES) : place;
-  const commands: PlayerCommand[] = [];
-  if (state.stance !== 'attack') commands.push({ kind: 'setVehicleStance', vehicle, stance: 'attack' });
-  commands.push({ kind: 'moveVehicle', vehicle, x: hop.hx, y: hop.hy, attackMove: true });
-  return commands;
+  if (at === null || inFight(world, state)) return [];
+  // One still ordered at a house nothing fells is called off it wherever it stands.
+  if (state.attack === null) {
+    const goal = world.tryGet(vehicle, VehicleDrive)?.goal ?? state.heldGoal ?? state.march?.goal ?? at;
+    if (hexDistance(goal, place) <= slack) return [];
+  }
+  return attackDrive(world, vehicle, at, place);
 }
 
 /** {@link marchOrders} for the men not already headed into the ring around `centre`. */

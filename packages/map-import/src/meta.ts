@@ -270,6 +270,7 @@ function liftListing(meta: MapMeta, warn: (message: string) => void): MetaDocume
     ...(place === undefined ? {} : { campaignMission: place }),
     ...(lifted === undefined ? {} : { mode: lifted }),
     ...(meta.roomDefaults === undefined ? {} : { roomDefaults: meta.roomDefaults }),
+    ...(meta.traits === undefined ? {} : { traits: meta.traits }),
   };
 }
 

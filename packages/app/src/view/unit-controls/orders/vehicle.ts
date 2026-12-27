@@ -20,10 +20,9 @@ import { enemyAt, ownSettlerAt, ownVehicleAt } from '../pick-targets.js';
 import type { DockLanding } from '../right-click/context.js';
 import {
   type AttachPlan,
-  isMooredShip,
+  loadsInto as loadsIntoIn,
   rightClickShips as rightClickShipsOf,
   type ShipPinPlan,
-  selectedVehicle as selectedVehicleOf,
   selectedVehicles as selectedVehiclesOf,
   isShip as shipIn,
   isSiege as siegeIn,
@@ -46,7 +45,7 @@ import {
 } from './berths.js';
 import { type FormationUnit, formationTiles, pairFormation } from './formation.js';
 import { enqueueArmyOrder, enqueueUnitSelection } from './group.js';
-import { afterClickAnswer, type PendingGroundOrders } from './pending-ground.js';
+import { afterClickAnswer, type PendingGroundOrders, type StillOrdered } from './pending-ground.js';
 
 /** How far apart a group's goals lie: past a catapult's footprint disc (`logicsize 1`) and a lane
  *  beside it, so no two marched vehicles contend for one goal. A group with a ship spaces its goals
@@ -103,9 +102,6 @@ export interface VehicleOrderController {
   issueVehiclePlan(plan: VehiclePlan, queued: boolean): boolean;
   /** A `queued` order waits behind the vehicle's current one (`VehicleOrderQueue`). */
   issueMoveTo(vehicle: number, target: Tile, queued?: boolean): boolean;
-  /** Drive the selection's vehicles to `target` as a right-click on open ground does: one vehicle drives
-   *  there, or docks where a ship's mooring rule accepts the shore, and a group drives in formation. */
-  issueDriveTo(target: Tile, queued?: boolean): boolean;
   /** March `vehicles` to `target`, each to its own slot of a spaced formation around it, fighting
    *  whatever they meet on the way. */
   issueAttackMove(vehicles: readonly number[], target: Tile, queued?: boolean): boolean;
@@ -132,23 +128,23 @@ export interface VehicleOrderController {
   issueSeatRider(event: MouseEvent, vehicle: number, queued?: boolean): boolean;
   /** Drive the own land vehicle under the cursor onto `ship`'s deck. */
   issueDeckLoad(event: MouseEvent, ship: number, queued?: boolean): boolean;
-  /** Whether `vehicle` may be loaded into `carrier`: one of our moored ships other than itself. */
+  /** Whether `vehicle` may be loaded into `carrier` (`right-click/vehicles.ts`). */
   loadsInto(vehicle: number, carrier: number): boolean;
   /** Issues the selected settlers' resolved boarding (`resolveAttachSelected`), each one the attach rule
    *  admits taking a seat. `onNoneBoards` runs once the rule refused every one, so the click can take its
-   *  usual order instead. A `queued` attach waits behind each settler's current order. */
-  issueAttachPlan(plan: AttachPlan, queued: boolean, onNoneBoards: () => void): boolean;
+   *  usual order instead, for the units no newer order took. A `queued` attach waits behind each settler's
+   *  current order. */
+  issueAttachPlan(plan: AttachPlan, queued: boolean, onNoneBoards: (current: StillOrdered) => void): boolean;
   /** Issues a lone trader's resolved pin (`resolveShipPin`): a pinned ship is let go at once, any other
    *  is pinned once the sim admits it. `onSet` runs when the pin changed, `onRefused` when the sim turned
    *  the ship down, and neither once a newer order took the trader. */
-  issueShipPin(plan: ShipPinPlan, onSet: () => void, onRefused: () => void): void;
+  issueShipPin(plan: ShipPinPlan, onSet: () => void, onRefused: (current: StillOrdered) => void): void;
 }
 
 export function createVehicleOrderController(deps: VehicleOrderDeps): VehicleOrderController {
   const context = () => ({ snapshot: deps.snapshot(), content: deps.content, viewer: deps.viewer });
   const vehicleTypeOf = (e: SnapshotEntity) => vehicleTypeIn(deps.content, e);
   const isShip = (e: SnapshotEntity): boolean => shipIn(deps.content, e);
-  const selectedVehicle = (): number | null => selectedVehicleOf(context(), deps.selected());
   const selectedVehicles = (): SnapshotEntity[] => selectedVehiclesOf(context(), deps.selected());
   const selectedOwnVehicles = (): number[] => selectedVehicles().map((e) => e.id);
   const selectedSiegeVehicles = (): number[] =>
@@ -220,7 +216,7 @@ export function createVehicleOrderController(deps: VehicleOrderDeps): VehicleOrd
     target: Tile,
     snap: number,
     queued: boolean,
-    then: (berths: readonly Berth[], current: (actor: number) => boolean) => void,
+    then: (berths: readonly Berth[], current: StillOrdered) => void,
   ): void =>
     afterAnswer(ships, queued, Promise.all(ships.map((ship) => ask(ship))), (rules, current) =>
       then(planFor(berthShips(ships, rules), target, snap), current),
@@ -266,7 +262,7 @@ export function createVehicleOrderController(deps: VehicleOrderDeps): VehicleOrd
     actors: readonly number[],
     queued: boolean,
     answer: Promise<T>,
-    then: (value: T, current: (actor: number) => boolean) => void,
+    then: (value: T, current: StillOrdered) => void,
   ): void => afterClickAnswer(deps.pendingGroundOrders, deps.answered, actors, queued, answer, then);
 
   /** The node distance between a group's goals: the fleet spacing of its widest ship, or the plain
@@ -372,7 +368,7 @@ export function createVehicleOrderController(deps: VehicleOrderDeps): VehicleOrd
 
   const dockAt = (
     berths: readonly Berth[],
-    current: (actor: number) => boolean,
+    current: StillOrdered,
     queued: boolean,
     landing: DockLanding = 'none',
   ): void => {
@@ -433,8 +429,7 @@ export function createVehicleOrderController(deps: VehicleOrderDeps): VehicleOrd
     return enemy !== null && strike(vehicle, enemy, queued);
   };
 
-  const loadsInto = (vehicle: number, carrier: number): boolean =>
-    vehicle !== carrier && isMooredShip(context(), carrier);
+  const loadsInto = (vehicle: number, carrier: number): boolean => loadsIntoIn(context(), vehicle, carrier);
 
   const loadInto = (vehicle: number, carrier: number, queued = false): boolean => {
     if (!loadsInto(vehicle, carrier)) return false;
@@ -465,7 +460,7 @@ export function createVehicleOrderController(deps: VehicleOrderDeps): VehicleOrd
   const attachWhenAdmitted = (
     settlers: readonly number[],
     vehicle: number,
-    onNone: () => void,
+    onNone: (current: StillOrdered) => void,
     queued: boolean,
     group = false,
   ): boolean => {
@@ -503,10 +498,10 @@ export function createVehicleOrderController(deps: VehicleOrderDeps): VehicleOrd
       queued,
       Promise.all(settlers.map((settler) => ask(settler, vehicle))),
       (verdicts, current) => {
-        // Only the rule's refusal hands the click on: a settler a newer order took is no one's to replay.
+        // Only the rule's refusal hands the click on, never a newer order.
         const admitted = settlers.filter((_settler, index) => verdicts[index] === true);
         attach(admitted.filter(current));
-        if (admitted.length === 0) onNone();
+        if (admitted.length === 0) onNone(current);
       },
     );
     return true;
@@ -523,26 +518,26 @@ export function createVehicleOrderController(deps: VehicleOrderDeps): VehicleOrd
     return vehicle !== null && loadInto(vehicle, ship, queued);
   };
 
-  const issueAttachPlan = (plan: AttachPlan, queued: boolean, onNoneBoards: () => void): boolean =>
+  const issueAttachPlan: VehicleOrderController['issueAttachPlan'] = (plan, queued, onNoneBoards) =>
     attachWhenAdmitted(plan.settlers, plan.vehicle, onNoneBoards, queued, true);
 
-  const issueShipPin = (
-    { trader, ship, unpins }: ShipPinPlan,
-    onSet: () => void,
-    onRefused: () => void,
-  ): void => {
+  const issueShipPin: VehicleOrderController['issueShipPin'] = (
+    { trader, ship, unpins },
+    onSet,
+    onRefused,
+  ) => {
     const entity = trader as Entity;
     const ask = deps.askPinTradeShip;
     if (unpins) {
       deps.enqueue({ kind: 'setTradeShip', entity, ship: null });
       onSet();
     } else if (ask === undefined) {
-      onRefused();
+      onRefused(() => true);
     } else {
       afterAnswer([trader], false, ask(trader, ship), (admitted, current) => {
         if (!current(trader)) return;
         if (!admitted) {
-          onRefused();
+          onRefused(current);
           return;
         }
         deps.enqueue({ kind: 'setTradeShip', entity, ship: ship as Entity });
@@ -609,30 +604,19 @@ export function createVehicleOrderController(deps: VehicleOrderDeps): VehicleOrd
 
   /** Drive `vehicle` to `target`: a ship docks at the shore its mooring rule, asked as the click lands,
    *  accepts within a right-click's reach of the target, and sails there otherwise. */
-  const driveTo = (
-    vehicle: number,
-    target: Tile,
-    queued: boolean,
-    landing: DockLanding = 'none',
-  ): boolean => {
+  const driveTo = (vehicle: number, target: Tile, queued: boolean, landing: DockLanding): void => {
     const self = entityById(deps.snapshot(), vehicle);
     const type = self === undefined ? undefined : vehicleTypeOf(self);
     const ask = deps.askMooring;
     if ((type !== undefined && !systems.isShipVehicle(type)) || ask === undefined) {
-      return issueMoveTo(vehicle, target, queued);
+      issueMoveTo(vehicle, target, queued);
+      return;
     }
     afterBerths(ask, [vehicle], target, RIGHT_CLICK_SNAP_NODES, queued, (berths, current) => {
       if (!current(vehicle)) return;
       if (berths.length > 0) dockAt(berths, current, queued, landing);
       else issueMoveTo(vehicle, target, queued);
     });
-    return true;
-  };
-
-  const issueDriveTo = (target: Tile, queued = false): boolean => {
-    const vehicle = selectedVehicle();
-    if (vehicle !== null) return driveTo(vehicle, target, queued);
-    return driveInFormation(selectedOwnVehicles(), target, false, queued);
   };
 
   return {
@@ -640,7 +624,6 @@ export function createVehicleOrderController(deps: VehicleOrderDeps): VehicleOrd
     selectedOwnVehicles,
     issueVehiclePlan,
     issueMoveTo,
-    issueDriveTo,
     issueAttackMove,
     issueDock,
     previewBerths,

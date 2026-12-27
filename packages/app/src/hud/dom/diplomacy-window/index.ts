@@ -17,7 +17,7 @@ import { createSection } from '@open-northland/ui/parts/section';
 import { attachTipLayer, type TipChip } from '@open-northland/ui/parts/tip-layer';
 import { pictureSlot } from '@open-northland/ui/static-picture';
 import { centralWindowPlacer, createHudWindow } from '@open-northland/ui/window';
-import { seatNumber } from '@open-northland/world/game/match/seat-names';
+import { numberedSeat } from '@open-northland/world/game/match/seat-names';
 import type { ToolWindow } from '../../tool-panel/window-shell.js';
 import { createNoticeArt } from '../notices/art.js';
 import { createOffers, createTributes } from './details.js';
@@ -248,7 +248,7 @@ export function createDiplomacyWindow(deps: DiplomacyWindowDeps): DiplomacyWindo
     for (const nation of rows) {
       const view = nations.get(nation.player);
       if (view === undefined) continue;
-      write(view.name, nation.name ?? `${messages().hud.player} ${seatNumber(nation.player)}`);
+      write(view.name, nation.name ?? numberedSeat(nation.player));
       write(view.stance, copy.stances[nation.towardYou]);
       setAttribute(view.stance, 'data-stance', nation.towardYou);
       write(view.tribute, nation.tributes.length > 0 ? `${copy.tributes}: ${nation.tributes.length}` : '');
@@ -266,7 +266,7 @@ export function createDiplomacyWindow(deps: DiplomacyWindowDeps): DiplomacyWindo
     write(feedback, orders.failed ? copy.failed : '');
     setHidden(feedback, !orders.failed);
     if (row === undefined) return;
-    write(title, row.name ?? `${messages().hud.player} ${seatNumber(row.player)}`);
+    write(title, row.name ?? numberedSeat(row.player));
     write(tribe, row.tribe === undefined ? '' : tribeName(row.tribe));
     const emblemKey = `${row.player}:${row.tribe}:${row.colour}`;
     if (portraitKey !== emblemKey) {

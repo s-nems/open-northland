@@ -77,13 +77,8 @@ function harness({
   const targets = withPointHits({
     owned: () => [],
     buildings: () => [],
-    flags: () => [],
     signposts: () => [],
-    chests: () => [],
-    goods: () => [],
-    resources: () => [],
     wildlife: () => [],
-    claimableLivestock: () => [],
     enemies: () => [],
     ownedSettlersIn: (ids) =>
       [captain, passenger]

@@ -52,6 +52,26 @@ export interface RightClickHit extends PointHits {
   readonly tile: Tile;
 }
 
+/** The hit of a press that names the node `tile` and nothing standing on it. */
+export function openGroundHit(tile: Tile): RightClickHit {
+  return {
+    ownSettler: null,
+    ownVehicle: null,
+    ownBuilding: null,
+    site: null,
+    building: null,
+    enemy: null,
+    enemySettler: null,
+    wildlife: null,
+    claimableLivestock: null,
+    creature: null,
+    chest: null,
+    pile: null,
+    resource: null,
+    tile,
+  };
+}
+
 export function rightClickHitAt(
   targets: PointHitTargets,
   world: { readonly x: number; readonly y: number },

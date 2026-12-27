@@ -21,12 +21,12 @@ export const OverviewArgs = z.strictObject({
 
 /** How many continents of each kind and folders the overview names; the rest are counted. Agent
  *  design values. */
-export const MAX_LISTED_CONTINENTS = 12;
-export const MAX_LISTED_FOLDERS = 30;
+const MAX_LISTED_CONTINENTS = 12;
+const MAX_LISTED_FOLDERS = 30;
 /** How many smaller continents of each kind the overview names by id and node count alone. */
 const MAX_NAMED_SMALL = 30;
 /** How many rules entering or leaving one sub-map the overview names. An agent design value. */
-export const MAX_TRAVEL_RULES = 5;
+const MAX_TRAVEL_RULES = 5;
 
 const nodeText = (node: { readonly hx: number; readonly hy: number }): string => `${node.hx},${node.hy}`;
 

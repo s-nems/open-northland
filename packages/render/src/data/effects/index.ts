@@ -1,18 +1,4 @@
-export {
-  ARC_DOTS,
-  ARC_DRAW_SCALE,
-  ARC_FRAME_PX,
-  type ArcDot,
-  arcDot,
-  arcDotStrip,
-} from './amulet-arcs.js';
-export {
-  BONES_LIFETIME_TICKS,
-  type BonePileMark,
-  boneAlpha,
-  bonePileOf,
-  collectBonePiles,
-} from './bones.js';
+export { BONES_LIFETIME_TICKS, boneAlpha, bonePileOf, collectBonePiles } from './bones.js';
 export {
   type BuildingCollapse,
   COLLAPSE_LIFETIME_TICKS,
@@ -20,18 +6,14 @@ export {
   COLLAPSE_TICKS,
   collapseKey,
   collapseProgress,
-  DUST_SETTLE_TICKS,
   foldBuildingCollapses,
-  MAX_ACTIVE_COLLAPSES,
 } from './collapse.js';
 export {
   DUST_SCALE,
   dustAlpha,
   type FootfallGround,
   type FootfallKind,
-  type FootfallPattern,
   footfallAt,
-  footfallGround,
   footfallLogicTypes,
   MAX_STEP_NODES,
   marksGround,
@@ -43,7 +25,6 @@ export {
 } from './footfall.js';
 export {
   foldWreckMarks,
-  MAX_ACTIVE_WRECKS,
   WRECK_LIFETIME_TICKS,
   type WreckMark,
   wreckAlpha,
@@ -51,21 +32,11 @@ export {
 export { frac } from './random.js';
 export {
   foldShipSinkings,
-  MAX_ACTIVE_SINKINGS,
   type ShipSinking,
-  SINK_TICKS,
   SINKING_LIFETIME_TICKS,
   sinkProgress,
   sinkSmokeAlpha,
 } from './ship-sinking.js';
-export {
-  SMOKE_PUFF_PERIOD_TICKS,
-  SMOKE_PUFFS_PER_EMITTER,
-  SMOKE_RISE_PX,
-  type SmokePuffPose,
-  smokePuff,
-  smokeWindBlow,
-} from './smoke.js';
 export {
   CRESTS_PER_ARM,
   crestMark,
@@ -75,7 +46,6 @@ export {
   LAP_MARKS,
   lapMark,
   stepSailBlend,
-  WAKE_DRIFT_PX_PER_TICK,
   WASH_PUFFS,
   WATER_PLANE_SQUASH,
   type WakeMark,
@@ -105,7 +75,6 @@ export {
   WIND_GUST_SHAPES,
   WIND_GUST_TAIL_X,
   WIND_GUST_TEXELS_PER_PX,
-  type WindGust,
   windGust,
   windGustFrame,
   windGustSheet,

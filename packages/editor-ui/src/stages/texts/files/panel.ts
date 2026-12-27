@@ -3,7 +3,6 @@ import type { AssetId, Language, SubMapId } from '@open-northland/data';
 import {
   type AssetUse,
   assetBudget,
-  assetUses,
   placeKind,
   removeAsset,
   removeUnusedAssets,
@@ -18,25 +17,25 @@ import {
   ASSET_MAX_BYTES,
   type Asset,
   assetKindOf,
-  type BriefingDocument,
   idNumber,
   isPictureAsset,
   MAX_FILM_HEIGHT,
   MAX_FILM_WIDTH,
   MAX_PICTURE_SIDE,
-  type MetaDocument,
   type PageId,
   type QuestionId,
   type RuleId,
-  type ScriptDocument,
 } from '@open-northland/map-format';
 import type { EditorDialog } from '../../../controls/dialog.js';
 import type { FilmPreview } from '../../../controls/film-preview.js';
+import type { ToastAction } from '../../../controls/toast.js';
 import type { EditorMessages } from '../../../i18n/index.js';
 import type { UploadConverter } from '../../../uploads/convert.js';
 import type { FilmJobs } from '../../../uploads/film/jobs.js';
 import { placeText } from '../row-words.js';
+import { changedFile } from './changed-file.js';
 import { openFileDialog, openPicturePreview } from './dialogs.js';
+import { createFileNames } from './file-names.js';
 import { subtitleLanguages } from './film-uploads.js';
 import { filmProgressText } from './film-words.js';
 import { createFileMedia, type FileMedia } from './media.js';
@@ -51,15 +50,7 @@ import {
 } from './session.js';
 import { createFileSlot, type FileSlotView, type SlotFilms } from './slot.js';
 import { createFilesTab, type FileRow, type FilesTabView } from './tab.js';
-import {
-  type FileWordsContext,
-  fallbackFileName,
-  fileName,
-  fileSize,
-  refusalText,
-  sourceText,
-  useText,
-} from './words.js';
+import { type FileWordsContext, fileSize, refusalText, sourceText, useText } from './words.js';
 
 /** A tab of the Texts stage that the files lead to. */
 export type FilesLeadTo = 'map' | 'pages' | 'files';
@@ -81,7 +72,7 @@ export interface FilesPanelDeps {
   /** The languages of the map, the required one first, which a film's subtitles are offered in. */
   readonly languages: () => readonly Language[];
   readonly scale: () => number;
-  readonly toast: (text: string) => void;
+  readonly toast: (text: string, action?: ToastAction) => void;
   /** Opens a tab of the stage: a use's place, or „Pliki” on a refusal. */
   readonly open: (tab: FilesLeadTo) => void;
   /** Whether „Pliki” is the open tab, the only time it is drawn. */
@@ -191,7 +182,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
     },
     filmName(film) {
       const asset = model.meta.assets.find((each) => each.id === film);
-      return asset === undefined ? film : nameOf(asset);
+      return asset === undefined ? film : names.of(asset);
     },
   });
   let dialog: EditorDialog | null = null;
@@ -215,7 +206,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
   });
   const watch = (id: AssetId): boolean => {
     const film = model.meta.assets.find((asset) => asset.id === id);
-    return film !== undefined && deps.filmPreview.play(id, nameOf(film));
+    return film !== undefined && deps.filmPreview.play(id, names.of(film));
   };
   /** The seconds each held film lasts, read from its bytes once. */
   const lengths = new Map<AssetId, number | null>();
@@ -228,6 +219,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
     lengths.set(id, seconds);
     return seconds;
   };
+  const names = createFileNames(model, (id) => session.source(id), context);
   const session = createFileSession({
     model,
     history,
@@ -236,7 +228,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
     lengths,
     words: context,
     shell: deps.shell,
-    nameOf,
+    nameOf: (asset) => names.of(asset),
     toast: deps.toast,
     changed: () => {
       show();
@@ -313,7 +305,11 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
       show();
       const { count } = edit.step.params;
       if (typeof count === 'number' && count > 0) {
-        deps.toast(countText(own.toasts.removedUnused, count, deps.localeTag));
+        deps.toast(countText(own.toasts.removedUnused, count, deps.localeTag), {
+          label: deps.shell.undo,
+          run: () => history.undo(),
+          undoesStep: true,
+        });
       }
       tab.focusRowAt(0);
     },
@@ -341,61 +337,13 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
     },
   });
 
-  /** What names the map's files beside the session, read again once a document that names files is
-   *  another: each file's uses, and its number among the map's files. */
-  let read: {
-    readonly meta: MetaDocument;
-    readonly briefings: readonly (BriefingDocument | ScriptDocument)[];
-    readonly uses: ReturnType<typeof assetUses>;
-    readonly numbers: ReadonlyMap<AssetId, number>;
-  } | null = null;
-  function namers(): NonNullable<typeof read> {
-    // A script names recordings too, so each scope's briefing and script are read again once another.
-    const briefings = [model.main, ...model.subMaps.values()].flatMap((scope) => [
-      scope.briefing,
-      scope.script,
-    ]);
-    const same =
-      read?.meta === model.meta &&
-      read.briefings.length === briefings.length &&
-      read.briefings.every((briefing, at) => briefing === briefings[at]);
-    if (read === null || !same) {
-      const numbers = new Map(model.meta.assets.map((asset, at) => [asset.id, at + 1]));
-      read = { meta: model.meta, briefings, uses: assetUses(model), numbers };
-    }
-    return read;
-  }
-
-  function namingOf(asset: Asset) {
-    const { uses, numbers } = namers();
-    return {
-      uploaded: session.source(asset.id)?.name,
-      use: uses.get(asset.id)?.[0],
-      number: numbers.get(asset.id) ?? 0,
-    };
-  }
-
-  function nameOf(asset: Asset): string {
-    return fileName(asset, namingOf(asset), context());
-  }
-
-  function fallbackOf(asset: Asset): string {
-    return fallbackFileName(asset, namingOf(asset), context());
-  }
-
-  /** The name `asset` was uploaded under, where its row is named otherwise. */
-  function uploadedBeside(asset: Asset): string | null {
-    const uploaded = session.source(asset.id)?.name;
-    return uploaded === undefined || uploaded === nameOf(asset) ? null : uploaded;
-  }
-
   /** Whether `asset` only serves a film, as its poster or subtitles, so the film's row stands for it. */
   const servesFilm = (asset: Asset, uses: readonly AssetUse[]): boolean =>
     assetKindOf(asset.type) !== 'film' && uses.length > 0 && uses.every((use) => use.kind === 'film');
 
   function filmParts(asset: Asset): FileRow['film'] {
     if (asset.type !== 'video/webm') return null;
-    const { names } = context();
+    const languages = context().names;
     return {
       poster: asset.poster,
       seconds: lengthOf(asset.id),
@@ -404,8 +352,9 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
         const held = id === null ? undefined : model.meta.assets.find((each) => each.id === id);
         return {
           language,
-          name: names[language],
-          file: held === undefined ? null : (held.label ?? session.source(held.id)?.name ?? names[language]),
+          name: languages[language],
+          file:
+            held === undefined ? null : (held.label ?? session.source(held.id)?.name ?? languages[language]),
           held: held !== undefined && model.assetFiles.get(held.id) !== undefined,
         };
       }),
@@ -414,7 +363,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
 
   function show(): void {
     if (!deps.shown()) return;
-    const { uses } = namers();
+    const uses = names.uses();
     const replacing = new Set(session.pending.flatMap((upload) => upload.replacing ?? []));
     const converting = session.films.converting;
     const progressOf = (id: AssetId) => {
@@ -441,10 +390,10 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
         return [
           {
             asset,
-            name: nameOf(asset),
-            fallback: fallbackOf(asset),
+            name: names.of(asset),
+            fallback: names.fallback(asset),
             label: asset.label ?? '',
-            uploaded: uploadedBeside(asset),
+            uploaded: names.uploadedBeside(asset),
             source: sourceText(session.source(asset.id), asset, context()),
             uses: used,
             // A film's row stands for its poster too, which replacing the film makes again.
@@ -502,7 +451,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
       missing: missingName(),
       behind: behind.flatMap((id) => {
         const film = model.meta.assets.find((asset) => asset.id === id);
-        return film === undefined ? [] : [nameOf(film)];
+        return film === undefined ? [] : [names.of(film)];
       }),
     };
   }
@@ -515,7 +464,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
   function missingName(): string | null {
     const id = roomSize.missing();
     const asset = id === null ? undefined : model.meta.assets.find((each) => each.id === id);
-    return asset === undefined ? null : nameOf(asset);
+    return asset === undefined ? null : names.of(asset);
   }
 
   function showSlot(): string | null {
@@ -540,7 +489,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
     return {
       choices: choices.map((asset) => ({
         id: asset.id,
-        name: nameOf(asset),
+        name: names.of(asset),
         size: fileSize(asset.bytes, context()),
       })),
       chosen,
@@ -563,20 +512,9 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
 
   function pickName(place: SlotPlace, id: AssetId | null): string {
     const picked = model.meta.assets.find((asset) => asset.id === id);
-    if (picked !== undefined) return nameOf(picked);
+    if (picked !== undefined) return names.of(picked);
     const kind = placeKind(place);
     return kind === 'recording' ? own.slot.noRecording : kind === 'film' ? own.slot.noFilm : own.slot.none;
-  }
-
-  /** The film whose row stands for file `id`, its poster or subtitles; null for any other file. */
-  function filmOf(id: AssetId): AssetId | null {
-    const film = model.meta.assets.find(
-      (asset) =>
-        asset.type === 'video/webm' &&
-        asset.id !== id &&
-        (asset.poster === id || Object.values(asset.subtitles ?? {}).includes(id)),
-    );
-    return film?.id ?? null;
   }
 
   function remove(row: FileRow): void {
@@ -600,6 +538,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
       words: own.removeDialog,
       name: row.name,
       uses: row.uses.map((use) => useText(use, context())).join(deps.shell.listJoiner),
+      model,
       scale: deps.scale(),
       confirm: run,
       closed,
@@ -621,41 +560,10 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
     },
     revealChange(before) {
       show();
-      const held = new Set(before.map((asset) => asset.id));
-      const came = model.meta.assets.find((asset) => !held.has(asset.id));
-      if (came !== undefined) {
-        tab.focusRow(filmOf(came.id) ?? came.id);
-        return;
-      }
-      // A film whose subtitles changed is another object: its row shows them.
-      const film = model.meta.assets.find((asset) => {
-        const was = before.find((each) => each.id === asset.id);
-        return asset.type === 'video/webm' && was !== undefined && was !== asset;
-      });
-      if (film !== undefined) {
-        tab.focusRow(film.id);
-        return;
-      }
-      const kept = new Set(model.meta.assets.map((asset) => asset.id));
-      const goneAsset = before.find((asset) => !kept.has(asset.id));
-      const goneFilm = goneAsset === undefined ? null : filmOf(goneAsset.id);
-      if (goneFilm !== null) {
-        tab.focusRow(goneFilm);
-        return;
-      }
-      const gone = before.findIndex((asset) => !kept.has(asset.id));
-      if (gone >= 0) {
-        tab.focusRowAt(gone);
-        return;
-      }
-      const renamed = model.meta.assets.find(
-        (asset) => before.find((each) => each.id === asset.id)?.label !== asset.label,
-      );
-      if (renamed !== undefined) {
-        tab.focusName(renamed.id);
-        return;
-      }
-      tab.focusRowAt(0);
+      const changed = changedFile(before, model.meta.assets);
+      if (changed.kind === 'row') tab.focusRow(changed.id);
+      else if (changed.kind === 'name') tab.focusName(changed.id);
+      else tab.focusRowAt(changed.at);
     },
     silence: () => media.stop(),
     pages: {
@@ -669,7 +577,7 @@ export function createFilesPanel(deps: FilesPanelDeps): FilesPanel {
       pickName,
       name(id) {
         const asset = model.meta.assets.find((each) => each.id === id);
-        return asset === undefined ? null : nameOf(asset);
+        return asset === undefined ? null : names.of(asset);
       },
       listen(listener) {
         slotListeners.add(listener);

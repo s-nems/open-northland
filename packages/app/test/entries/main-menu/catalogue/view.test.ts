@@ -77,7 +77,7 @@ it('ignores detail responses arriving after another entry is selected', async ()
   const fetchEntry = vi.spyOn(sources, 'fetchCatalogEntry').mockImplementation(async (_api, id) => {
     if (id === 'cn-00')
       return new Promise((resolve) => {
-        resolveFirst = async (response) => resolve(await response.json());
+        resolveFirst = (response) => void response.json().then(resolve);
       });
     const entry = entries.find((entry) => entry.id === id);
     return entry ?? null;

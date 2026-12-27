@@ -56,11 +56,7 @@ function eatsNow(world: World, e: Entity): boolean {
 }
 
 /** Allow or prohibit one owned settler's regeneration - see the command doc. */
-export function setRegeneration(
-  world: World,
-  ctx: SystemContext,
-  command: Extract<Command, { kind: 'setRegeneration' }>,
-): void {
+export function setRegeneration(world: World, command: Extract<Command, { kind: 'setRegeneration' }>): void {
   const e = command.entity;
   if (!isOrderableSettler(world, e)) return;
   if (isHero(world, e)) return;

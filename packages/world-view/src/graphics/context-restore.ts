@@ -9,7 +9,7 @@ import { relinkAfterContextRestore } from './shader-warmup.js';
  * would link every program again in the first frame it draws, which blocks the page for seconds on
  * Direct3D, so the world stays still until `rewarm` has linked them, one per turn where the driver
  * cannot link off this thread; the HUD, sound and simulation run on. A stalled driver holds it no
- * longer than the warm-up waits for one.
+ * longer than the warm-up waits for one, and as long again for Pixi's plain mesh program.
  */
 export function holdWorldAfterContextRestore(
   canvas: EventTarget,

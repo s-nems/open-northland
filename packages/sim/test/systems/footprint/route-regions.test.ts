@@ -4,7 +4,7 @@ import { Building, Position } from '../../../src/components/index.js';
 import { writeLandscapeEdits } from '../../../src/components/landscape.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { fx, positionOfNode, Simulation } from '../../../src/index.js';
-import { type BlockOverlay, LayeredBlocks } from '../../../src/nav/block-overlay.js';
+import type { BlockOverlay } from '../../../src/nav/block-overlay.js';
 import { HEX_NEIGHBOUR_OFFSETS } from '../../../src/nav/halfcell.js';
 import { type NodeId, StepBuffer, type TerrainGraph } from '../../../src/nav/terrain/index.js';
 import { buildingBlockedCells, resourceBlockedCells } from '../../../src/systems/footprint/index.js';
@@ -19,6 +19,7 @@ import { retypeHouse, standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
+import { LayeredBlocks } from '../../fixtures/layered-blocks.js';
 import { grassMap, mappedSim, terrainOf } from './resource-footprint/support.js';
 
 /**
@@ -124,9 +125,7 @@ describe('routeRegions', () => {
 });
 
 describe('routeRegions under changing blockers', () => {
-  it('answers like a cold flood after every random wall, building and landscape change', {
-    timeout: RANDOM_TEST_TIMEOUT_MS,
-  }, () => {
+  it('answers like a cold flood after every random wall, building and landscape change', () => {
     const sim = new Simulation({
       seed: 1,
       content: blockerContent(),
@@ -265,8 +264,6 @@ const RANDOM_SEED = 7;
 const RANDOM_MAP_COLS = 24;
 const RANDOM_MAP_ROWS = 16;
 const RANDOM_ROUNDS = 40;
-/** Eighty rounds of cold-flood reference checks: slow by design, and slower on a loaded machine. */
-const RANDOM_TEST_TIMEOUT_MS = 60_000;
 const MAX_CHANGES_PER_ROUND = 3;
 const QUERIES_PER_ROUND = 20;
 /** Walls up to this many nodes plus two on a side. */

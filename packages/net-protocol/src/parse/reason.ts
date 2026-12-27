@@ -7,14 +7,7 @@ import { parseSeatIndex, VACANT_SEAT_MODES } from './room.js';
 import { assertNever, parseLine, parseNick } from './text.js';
 
 type ParamKind =
-  | 'count'
-  | 'seat'
-  | 'nick'
-  | 'detail'
-  | 'seatMode'
-  | 'compatibilityKind'
-  | 'compatibilityReason'
-  | 'version';
+  'count' | 'seat' | 'nick' | 'detail' | 'seatMode' | 'compatibilityKind' | 'compatibilityReason' | 'version';
 
 /** The optional values are version lines: the relay's build, which an older relay leaves out, and the
  *  two versions only a version mismatch carries. */

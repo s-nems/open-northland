@@ -120,7 +120,7 @@ const ANGLE_DEVICE_NOISE = [/^ANGLE \w+ Renderer: /, / \(0x[0-9a-f]+\)/i, / Dire
 
 /** The device name from a WebGL renderer string, so the breakdown's line stays short; a string not
  *  shaped like ANGLE's shows whole. */
-export function shortAdapterName(renderer: string): string {
+function shortAdapterName(renderer: string): string {
   const inner = ANGLE_RENDERER.exec(renderer)?.[1];
   if (inner === undefined) return renderer;
   const fields = inner.split(ANGLE_FIELD_SEPARATOR);

@@ -13,6 +13,7 @@ import { rulesScript } from '../../../../../editor/test/fixtures/rules.js';
 import {
   buttonNamed,
   click,
+  key,
   listForMultiplayer,
   NO_CHOICES,
   openRulesStage,
@@ -260,7 +261,7 @@ describe('„Gotowe reguły”', () => {
     });
   });
 
-  it('read a place or page the map lost meanwhile as not chosen, and never write it', async () => {
+  it('read a place, player or page the map lost meanwhile as not chosen, and never write it', async () => {
     const { model } = await openRulesStage(rulesScript(), CHOICES);
     click(card('waves'));
     pickChoice('recipe.waves.troop.add', 'Łucznik', panel());
@@ -278,7 +279,19 @@ describe('„Gotowe reguły”', () => {
     expect(missing()).toBe('Brakuje: gdzie się pojawia, dokąd idzie.');
     expect(create()?.getAttribute('aria-disabled')).toBe('true');
     expect(panel().querySelector('[data-key="recipe.waves.spawn"]')?.textContent).toBe('wybierz');
-    click(panel().querySelector('.editor-recipe__head .on-button') as Element);
+    const back = () => click(panel().querySelector('.editor-recipe__head .on-button') as Element);
+    back();
+    click(card('defeat'));
+    pickChoice('recipe.defeat.loser', 'gracz 1', panel());
+    const { seats } = model.main.script;
+    model.setDocument(
+      null,
+      'script',
+      { ...model.main.script, seats: seats.filter((row) => row.seat !== 1) },
+      ['rules'],
+    );
+    expect(panel().querySelector('[data-key="recipe.defeat.loser"]')?.textContent).toBe('wybierz');
+    back();
     click(card('opening'));
     pickChoice('recipe.opening.page', 'Strona 1', panel());
     expect(missing()).toBe('');
@@ -327,6 +340,31 @@ describe('„Gotowe reguły”', () => {
     model.setDocument(null, 'script', { ...script, folders }, ['rules']);
     expect(missing()).toBe('Brakuje: która reguła.');
     expect(panel().querySelector('[data-key="recipe.victory.trigger.rule"]')?.textContent).toBe('wybierz');
+  });
+
+  it('empty the search of their list of rules with the first Esc, and close the list with the next', async () => {
+    const script = rulesScript();
+    const [first] = script.folders;
+    const [rule] = first?.rules ?? [];
+    if (first === undefined || rule === undefined) throw new Error('no rule to copy');
+    // A list this long takes a search.
+    const many = Array.from({ length: 20 }, (_, at) => ({ ...rule, id: `r${100 + at}` as const }));
+    const folders = [{ ...first, rules: [...first.rules, ...many] }, ...script.folders.slice(1)];
+    await openRulesStage({ ...script, folders }, CHOICES);
+    click(card('victory'));
+    openRules('recipe.victory.trigger.rule');
+    const list = () => document.querySelector<HTMLElement>('.editor-slot-menu:not([hidden])');
+    const search = list()?.querySelector<HTMLInputElement>('input[type="search"]') as HTMLInputElement;
+    expect(document.activeElement).toBe(search);
+    search.value = '#1';
+    search.dispatchEvent(new Event('input'));
+    key(search, { key: 'Escape', isComposing: true });
+    expect([search.value, list() === null]).toEqual(['#1', false]);
+    key(search, { key: 'Escape' });
+    expect([search.value, list() === null]).toEqual(['', false]);
+    key(search, { key: 'Escape' });
+    expect(list()).toBeNull();
+    expect((document.activeElement as HTMLElement).dataset.key).toBe('recipe.victory.trigger.rule');
   });
 
   it('write an attitude both ways, and say on a map with a room that friends left alone win', async () => {

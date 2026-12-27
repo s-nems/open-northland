@@ -209,7 +209,7 @@ export interface VerdictLoads {
 }
 
 /** What holds a running game back, from the most specific measured cause to the least. */
-export function perfVerdict(loads: VerdictLoads, context: PerfReadingContext): PerfVerdict {
+function perfVerdict(loads: VerdictLoads, context: PerfReadingContext): PerfVerdict {
   if (loads.slowed && loads.simLoad !== null && loads.simLoad >= SIM_SATURATED_LOAD) return 'sim';
   const behind = loads.frameMs > loads.budgetMs * BEHIND_RATIO;
   const gpuShare = loads.gpuMs === null ? 0 : loads.gpuMs / loads.frameMs;

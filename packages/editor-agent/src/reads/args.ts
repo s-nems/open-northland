@@ -2,8 +2,7 @@ import { z } from 'zod';
 import { refusalLine, refused, type ToolReply } from '../call/index.js';
 
 export type ArgsAnswer<Args> =
-  | { readonly ok: true; readonly args: Args }
-  | { readonly ok: false; readonly reply: ToolReply };
+  { readonly ok: true; readonly args: Args } | { readonly ok: false; readonly reply: ToolReply };
 
 const Coordinate = z.number().int();
 const NODE_TEXT = /^\s*-?\d+\s*,\s*-?\d+\s*$/;
@@ -107,7 +106,7 @@ const pathText = (path: readonly PropertyKey[]): string =>
     .join('');
 
 /** The line a refusal of a tool's arguments ends with: the catalogue concepts that hold their fine print. */
-export const conceptPointer = (concepts: readonly string[]): string =>
+const conceptPointer = (concepts: readonly string[]): string =>
   `Read search_catalogue ${concepts.length === 1 ? 'concept' : 'concepts'} ${concepts.map((each) => JSON.stringify(each)).join(', ')} for what each argument takes.`;
 
 /** `args` read by `schema`; every problem refused at once, an unknown key with the keys accepted, and

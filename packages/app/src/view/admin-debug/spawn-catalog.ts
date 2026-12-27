@@ -308,7 +308,7 @@ export interface GoodEntry {
 }
 
 /** One unit per click; the sim stacks repeat clicks on a tile up to its ground-stack cap. */
-export const ADMIN_DROP_AMOUNT = 1;
+const ADMIN_DROP_AMOUNT = 1;
 
 export function goodDropCommand(good: number, x: number, y: number): Command {
   return { kind: 'dropGood', good, x, y, amount: ADMIN_DROP_AMOUNT };

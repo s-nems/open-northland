@@ -63,7 +63,7 @@ export function assistantGrantsSeam(
   content: GrantContent,
   player: () => number | null,
   enqueue: (command: PlayerCommand) => void,
-  writable = true,
+  writable: () => boolean = () => true,
 ): AssistantSwitchesSeam {
   const grantGoods = resolveGrantGoods(content);
   return {
@@ -77,13 +77,13 @@ export function assistantGrantsSeam(
         if (id === 'moveFlags') return host.assistantMovesFlags(seat);
         if (id === 'foundFamilies') return host.assistantFoundsFamilies(seat);
         const goods = grantGoods.get(id);
-        return goods !== undefined && goods.every((goodType) => granted.has(goodType));
+        return goods?.every((goodType) => granted.has(goodType)) ?? false;
       };
       return Object.fromEntries(GRANT_IDS.map((id) => [id, on(id)])) as Record<AssistantGrantId, boolean>;
     },
     set: (id, enabled) => {
       const seat = player();
-      if (!writable || seat === null) return false;
+      if (!writable() || seat === null) return false;
       if (isSimSwitch(id)) {
         enqueue({ kind: SIM_SWITCH_COMMANDS[id], player: seat, enabled });
         return true;
@@ -109,7 +109,7 @@ export function assistantGrantsSeam(
     },
     setAudience: (id, groups) => {
       const seat = player();
-      if (!writable || seat === null) return false;
+      if (!writable() || seat === null) return false;
       const goods = grantGoods.get(id);
       if (goods === undefined) return false;
       for (const goodType of goods) {

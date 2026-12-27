@@ -1,36 +1,9 @@
-import { describe, expect, it } from 'vitest';
-import { entrySearch, menuSearch } from '../src/url-params.js';
+import { expect, it } from 'vitest';
+import { menuSearch } from '../src/url-params.js';
 
-describe('entrySearch', () => {
-  it('records only the world and seat selection, dropping settings and diagnostic pins', () => {
-    const current = new URLSearchParams(
-      'map=twierdza&player=2&colors=1:3&tribe=2&computer=3&map-ai=4&idle=5&absent=6&difficulty=3:easy&seed=42&lang=pol&speed=3&fog=recon-fow&uiscale=2&postfx=off&debug=perf',
-    );
-    // The seed rides along: relaunching a save into a fresh world on the default seed would build a
-    // different world from the one the save was taken in.
-    expect(entrySearch(current)).toBe(
-      '?map=twierdza&player=2&colors=1%3A3&tribe=2&computer=3&idle=5&absent=6&difficulty=3%3Aeasy&seed=42',
-    );
-  });
-
-  it("keeps a sub-map selection beside its map, and leaves it out of a menu's search", () => {
-    const current = new URLSearchParams('map=twierdza&subMap=s2&player=0&lang=pol');
-    expect(entrySearch(current)).toBe('?map=twierdza&subMap=s2&player=0');
-    expect(menuSearch(current)).toBe('?lang=pol');
-  });
-
-  it('keeps a scene selection and reports null when nothing selects a world or seat', () => {
-    expect(entrySearch(new URLSearchParams('scene=sandbox&sound=off'))).toBe('?scene=sandbox');
-    expect(entrySearch(new URLSearchParams('lang=pol&speed=3'))).toBeNull();
-  });
-});
-
-describe('a match started from the editor', () => {
-  it('neither saves its way back with the session nor carries it to the menu', () => {
-    const current = new URLSearchParams(
-      'map=twierdza&player=0&seed=4&lang=pol&editorReturn=twierdza%3Arules',
-    );
-    expect(entrySearch(current)).toBe('?map=twierdza&player=0&seed=4');
-    expect(menuSearch(current)).toBe('?lang=pol');
-  });
+it('carries the player settings to the menu, and no world, seat, way back to the editor or diagnostic pin', () => {
+  const current = new URLSearchParams(
+    'map=twierdza&subMap=s2&player=0&seed=4&lang=pol&editorReturn=twierdza%3Arules&uiscale=2&speed=3',
+  );
+  expect(menuSearch(current)).toBe('?lang=pol&speed=3');
 });

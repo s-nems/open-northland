@@ -46,10 +46,10 @@ export function createUnitPanel(opts: UnitPanelOptions): UnitPanel {
     answersVersion: () => (opts.answersVersion?.() ?? 0) + (ordersRefusal() === null ? 0 : 1),
   });
   const update = (snapshot: WorldSnapshot, force: boolean): void => {
-    const next = gate.decide(snapshot, opts.screen(), force);
-    if (next === null) return;
+    const model = gate.decide(snapshot, opts.screen(), force);
+    if (model === null) return;
     gate.rebuilt();
-    opts.onModel(next.model);
+    opts.onModel(model);
   };
   return {
     render(snapshot, selected): void {

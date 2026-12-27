@@ -115,13 +115,13 @@ export function metricDeltas(before, after, frames) {
   };
 }
 
+/** The most repainted layers `report.json` lists per scenario. */
+const LAYER_TOP = 12;
+
 /**
  * The composited layers at a window's end with each one's repaints per frame over the window, most
  * repainted first. `before` is the layer list at the window's start, matched by layer id.
  */
-/** The most repainted layers `report.json` lists per scenario. */
-const LAYER_TOP = 12;
-
 export function foldLayers(after, before, frames) {
   const paintsBefore = new Map(before.map((layer) => [layer.layerId, layer.paintCount ?? 0]));
   const rows = after.map((layer) => ({

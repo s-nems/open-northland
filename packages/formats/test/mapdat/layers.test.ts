@@ -1,16 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   decodeMapDat,
-  encodeMapDat,
   MAP_LAYER_CODEC_X6,
   MAP_LAYER_CODEC_X8,
   MAP_LAYER_HEADER_SIZE,
-  MAP_LAYER_SUBFORMAT,
-  packMapLayer,
-  packX6elLayer,
   unpackMapLayer,
   unpackX6elLayer,
 } from '../../src/mapdat/index.js';
+import { encodeMapDat, MAP_LAYER_SUBFORMAT, packMapLayer, packX6elLayer } from '../fixtures/mapdat.js';
 
 /**
  * Packed grid-layer codec (`pck`/`X8el`). No copyrighted fixtures: we round-trip a synthetic grid

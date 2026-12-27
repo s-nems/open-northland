@@ -26,8 +26,9 @@ const NO_PEOPLE: ReadonlySet<number> = new Set([NO_PEOPLE_TRIBE]);
 /** The characters of a sheet, and the way to add a civilization's to them while the sheet draws. */
 export interface GrowingCharacters {
   readonly set: SettlerCharacterSet;
-  /** Load `tribe`'s looks into {@link set}, composed over the base table as the first ones were. */
-  grow(tribe: number): Promise<void>;
+  /** Load `tribe`'s looks into {@link set}, composed over the base table as the first ones were; resolves
+   *  with whether the set took any it lacked. */
+  grow(tribe: number): Promise<boolean>;
 }
 
 /**
@@ -116,11 +117,13 @@ export async function loadCharacters(
   return {
     set: { ...(byTribe[tribes[0]] ?? baseTable), byTribe, unseenTribes: NO_PEOPLE },
     async grow(tribe) {
-      if (byTribe[tribe] !== undefined) return;
+      if (byTribe[tribe] !== undefined) return false;
       const read = looksOf([tribe]);
       await loadBodies(read.looks);
       const table = tribeCharacters(ir, goods, tribe, inputsFor(read, tribe), baseTable);
-      if (table !== undefined) byTribe[tribe] = table;
+      if (table === undefined) return false;
+      byTribe[tribe] = table;
+      return true;
     },
   };
 }

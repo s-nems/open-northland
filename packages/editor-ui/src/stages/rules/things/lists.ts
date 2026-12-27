@@ -291,9 +291,10 @@ export function createThingLists<Kind extends string>(deps: ThingListsDeps<Kind>
     deps.choose(next);
     focusRow(next);
   });
-  // From the search the down arrow leads into the list, onto its tab stop.
+  // From the search the down arrow leads into the list, onto its tab stop, but an input method's walks its
+  // candidates.
   search.addEventListener('keydown', (event) => {
-    if (event.key !== 'ArrowDown') return;
+    if (event.key !== 'ArrowDown' || event.isComposing) return;
     const stop = chosen !== null && places.has(chosen) ? chosen : rows[0];
     if (stop === undefined) return;
     event.preventDefault();

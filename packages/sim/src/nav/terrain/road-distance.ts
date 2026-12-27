@@ -18,7 +18,7 @@ export const NO_ROAD_DISTANCE: Fixed = fx.fromInt(2 ** 14);
  * 48 columns and more. Authored: on magiczny_las routes match an unbounded field from 24 columns up,
  * and at 16 cost 0.3% more between towns.
  */
-export const ROAD_DISTANCE_REACH: Fixed = fx.fromInt(16);
+const ROAD_DISTANCE_REACH: Fixed = fx.fromInt(16);
 
 /** Slots a wavefront queue starts with; it doubles as a lay outgrows it. */
 const INITIAL_QUEUE_CAPACITY = 1024;

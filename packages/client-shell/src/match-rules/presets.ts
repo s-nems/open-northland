@@ -21,7 +21,7 @@ import {
 export const RULE_PRESETS_VERSION = 1;
 
 /** The player's own preset slots, beside the standard game. */
-export const RULE_PRESET_SLOTS = 3;
+const RULE_PRESET_SLOTS = 3;
 
 /** The most characters a preset's name holds. */
 export const RULE_PRESET_NAME_LENGTH = 16;

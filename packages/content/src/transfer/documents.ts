@@ -6,6 +6,7 @@ import {
   assetShareOf,
   type BriefingDocument,
   decodeTerrain,
+  isPictureType,
   type LoweredScript,
   MAP_DOCUMENT_SUFFIXES,
   MAP_DOCUMENTS,
@@ -256,6 +257,15 @@ export function missingFilms(handle: VerifiedMapDocuments): readonly AssetId[] {
     .map((film) => film.id);
 }
 
+/** The menu picture a room delivered with `handle`; null for a copy without its own delivered
+ *  files, without a pictured meta, or whose picture stayed behind. */
+export function deliveredMapPicture(handle: VerifiedMapDocuments): MapAssetFile | null {
+  const { assets, parsed } = retainedOf(handle);
+  if (assets.kind !== 'delivered' || parsed.meta?.picture === undefined) return null;
+  const file = assets.files.get(parsed.meta.picture);
+  return file !== undefined && isPictureType(file.type) ? file : null;
+}
+
 /** Where the mission book reads the files a room delivered with `handle`; null for a copy whose files,
  *  if any, are its store's. */
 export function deliveredMapFiles(handle: VerifiedMapDocuments): MapFileSource | null {
@@ -284,12 +294,8 @@ export function readVerifiedMapDocuments(
 
 /** The verified script as the world build reads it over the content `ir`; null when the map has none.
  *  Throws `MapScriptUnreadable` for one the content cannot lower. */
-export function lowerVerifiedMapScript(
-  handle: VerifiedMapDocuments,
-  ir: ContentIr,
-  mapId: string = handle.mapId,
-): LoweredScript | null {
-  const { script, texts, meta } = readVerifiedMapDocuments(handle, mapId);
+export function lowerVerifiedMapScript(handle: VerifiedMapDocuments, ir: ContentIr): LoweredScript | null {
+  const { script, texts, meta } = readVerifiedMapDocuments(handle);
   return script === null ? null : lowerMapScript(script, ir, { texts, meta, room: true, mainScript: null });
 }
 

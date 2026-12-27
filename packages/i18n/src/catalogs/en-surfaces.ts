@@ -24,8 +24,6 @@ export const enSurfaces = {
       credits: 'About',
       exit: 'Exit',
     },
-    comingSoon: 'coming soon',
-    comingSoonTip: 'Coming soon',
     fullscreenPrompt: 'For a better experience, play in fullscreen',
     fullscreenButton: 'Fullscreen',
     news: {
@@ -93,6 +91,57 @@ export const enSurfaces = {
       modeTag: 'Game type: {mode}',
       modeTags: 'Game types: {modes}',
       versionChanged: '{label} + changes',
+      traitCaptions: {
+        players: 'Players',
+        lineup: 'Lineup',
+        style: 'Style',
+        difficulty: 'Difficulty',
+        length: 'Length',
+        resources: 'Resources',
+        terrain: 'Terrain',
+        nation: 'Suggested nation',
+        year: 'Year',
+      },
+      traitAny: 'Any',
+      traits: {
+        style: {
+          story: 'story',
+          military: 'military',
+          economic: 'economic',
+          coop: 'co-op',
+          survival: 'survival',
+          race: 'race',
+          speedrun: 'speedrun',
+        },
+        difficulty: {
+          easy: 'easy',
+          medium: 'medium',
+          hard: 'hard',
+          extreme: 'extreme',
+        },
+        length: {
+          short: 'short',
+          medium: 'medium',
+          long: 'long',
+        },
+        resources: {
+          low: 'scarce',
+          medium: 'average',
+          high: 'plentiful',
+        },
+        terrain: {
+          land: 'land',
+          islands: 'islands',
+        },
+        nation: {
+          viking: 'Vikings',
+          frank: 'Franks',
+          byzantine: 'Byzantines',
+          saracen: 'Saracens',
+          egypt: 'Egypt',
+          several: 'several nations',
+        },
+      },
       originalGames: {
         asgard: 'The Gates of Asgard',
         northland: 'Northland',
@@ -905,10 +954,7 @@ export const enSurfaces = {
       'The browser gives the game no graphics (WebGL) right now, often after the graphics driver failed. Close the game or the browser completely and start it again; if it happens again, update the graphics driver.',
     availableScenes: 'Available worlds:',
     unknownScene: 'Unknown world: "{id}"',
-    copied: 'copied',
-    recordings: 'recordings',
     noRecordings: '(no recordings in the bank)',
-    randomMore: '▶ random (+{count} more)',
   },
   // Shared by the in-game save panels and the main menu's load screen.
   saveList: {
@@ -1073,7 +1119,6 @@ export const enSurfaces = {
     intro: 'Choose an atlas, filter frame names and click a tile to copy its frame id.',
     missingDetail:
       'Run the asset pipeline on the Open Northland data pack to browse the local decoded atlases.',
-    atlas: 'Atlas',
     filter: 'Filter frames…',
     zoom: 'Zoom',
     loadFailed: 'Could not load {stem} (/bobs/atlases.json)',

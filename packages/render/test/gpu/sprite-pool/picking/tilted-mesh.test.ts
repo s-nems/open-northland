@@ -5,6 +5,7 @@ import { addTiltedBox, BoundsUnion } from '../../../../src/gpu/sprite-pool/layer
 import * as alphaMask from '../../../../src/gpu/sprite-pool/picking/alpha-mask.js';
 import { pixelHit } from '../../../../src/gpu/sprite-pool/picking/pick.js';
 import { createPooled } from '../../../../src/gpu/sprite-pool/pooled-entity.js';
+import { pixelMask } from '../../../support/alpha-mask.js';
 import { syntheticHumanLut } from '../../../support/human-palettes.js';
 import { useHeadlessShaderContext } from '../../../support/shader-context.js';
 
@@ -18,7 +19,7 @@ it('picks a tilted vehicle frame where it lies turned, not where it would stand'
   const lut = syntheticHumanLut();
   const page = new TextureSource({ width: PAGE, height: PAGE });
   vi.spyOn(alphaMask, 'alphaMaskOf').mockReturnValue(
-    alphaMask.buildAlphaMask(new Uint8Array(PAGE * PAGE * 4).fill(255), PAGE, PAGE),
+    pixelMask(new Uint8Array(PAGE * PAGE * 4).fill(255), PAGE, PAGE),
   );
   const pe = createPooled('vehicle', lut);
   if (!pe.paletted) throw new Error('Expected an indexed vehicle');

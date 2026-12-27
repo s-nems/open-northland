@@ -87,7 +87,6 @@ function translationFor(
 export async function importPersonalNames(
   textRoot: string,
   files: OverlayFile[],
-  pools: readonly PersonalNamePool[] = PERSONAL_NAMES,
 ): Promise<PersonalNameResult> {
   const english = await readNameLines(textRoot, ENGLISH_FOLDER);
   const languages: Partial<Record<LocalizationLanguage, { names: number }>> = {};
@@ -106,7 +105,7 @@ export async function importPersonalNames(
     }
 
     let written = 0;
-    for (const pool of pools) {
+    for (const pool of PERSONAL_NAMES) {
       const names: Record<string, string> = {};
       for (const name of pool.names) {
         const text = translationFor(byName.get(name), pool.sex);

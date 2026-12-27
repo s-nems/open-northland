@@ -5,13 +5,13 @@ import { type PalisadeLayout, planShiftX } from '../../data/scene/palisades/conn
 import { type ElevationField, terrainLiftAtNode } from '../../data/terrain/index.js';
 import { mintRangeRing } from '../selection/range-ring.js';
 import { resolveLayers } from '../sprite-pool/index.js';
-import type { SpriteSheet } from '../textures/sprite-sheet.js';
+import { type SpriteSheet, sheetRevision } from '../textures/sprite-sheet.js';
 import type { TextureCache } from '../textures/texture-cache.js';
 import { addBerthMarks } from './berth-marks.js';
 import { type GhostPlot, mintGhostPlot } from './ghost-plot.js';
 import { mintLayerSprite } from './layer-sprite.js';
 import type { PlacementOverlayCell } from './overlay.js';
-import { drawPlotCross, mintPlanRoad, type PlanRoadTextures, plotRim } from './plan-road.js';
+import { drawPlotCross, mintPlanRoad, type PlanRoadTextures, plotRim, REFUSED_TINT } from './plan-road.js';
 import {
   ANCHOR_RING,
   mintPlanStake,
@@ -167,9 +167,8 @@ const PLACEHOLDER_COLOR = 0xc8a04a;
 /** A warned building ghost's golden orange, tuned by eye: plain to tell from the untinted ghost, yellow
  *  enough not to read as the refused-placement red. */
 const BUILDING_WARN_TINT = 0xffc640;
-/** Multiplied over a refused building ghost, with the cover it keeps: fainter than a house that fits, so
- *  the red plot under it carries the refusal. Tuned by eye. */
-const BUILDING_REFUSED_TINT = 0xff6a5a;
+/** The cover a refused building ghost keeps: fainter than a house that fits, so the red plot under it
+ *  carries the refusal. Tuned by eye. */
 const REFUSED_GHOST_ALPHA = 0.42;
 /** The ring on the ground under a started line's first node. */
 const ANCHOR_RING_RADIUS = { x: 9, y: 4.5 } as const;
@@ -219,6 +218,8 @@ export class PlacementGhostLayer {
   private plot: { ground: Container; key: string; elevation: ElevationField } | null = null;
   private rangeRing: { g: Mesh; radiusNodes: number; kind: 'defence' | 'blessing' } | null = null;
   private builtForKey: string | null = null;
+  /** The sheet's revision the ghost was built from: a grown sheet may now have its look's art. */
+  private builtForRevision = 0;
   /** The line plan and wall layout the memoized `lineShifts` were worked out for. The app hands a new
    *  node list every frame, so the plan compares by value. */
   private readonly shiftsFor: {
@@ -241,11 +242,6 @@ export class PlacementGhostLayer {
     this.groundContainer.addChild(this.plotContainer, this.rangeContainer);
   }
 
-  /** The sheet took more art: the next {@link set} draws its ghost again, which may now have its look's. */
-  sheetGrew(): void {
-    this.builtForKey = null;
-  }
-
   /** `walls` is the scene's palisade layout, which a line plan staggers with. */
   set(ghost: PlacementGhost | null, elevation: ElevationField, walls?: PalisadeLayout): void {
     this.setRange(ghost, elevation);
@@ -253,6 +249,11 @@ export class PlacementGhostLayer {
     if (ghost === null) {
       this.container.visible = false;
       return;
+    }
+    const revision = sheetRevision(this.sheet);
+    if (this.builtForRevision !== revision) {
+      this.builtForRevision = revision;
+      this.builtForKey = null;
     }
     if (ghost.kind === 'line') {
       const planned = this.shiftsFor;
@@ -510,7 +511,7 @@ export class PlacementGhostLayer {
       // The tints live on the ghost's own sprites, so the shared texture cache a placed building draws
       // from keeps its plain bodies.
       if (ghost.kind === 'building' && ghost.warn === true) sprite.tint = BUILDING_WARN_TINT;
-      if (ghost.kind === 'building' && ghost.refused === true) sprite.tint = BUILDING_REFUSED_TINT;
+      if (ghost.kind === 'building' && ghost.refused === true) sprite.tint = REFUSED_TINT;
       if (ghost.kind === 'gate' && !ghost.ok) sprite.tint = STRING_BLOCKED;
       sprite.x += dx;
       sprite.y += dy;

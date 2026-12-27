@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { createExitLatch } from '@open-northland/client-shell/runtime/entry-exit';
+import { createEntryExit } from '@open-northland/client-shell/runtime/entry-exit';
 import { MapChangedSinceSave } from '@open-northland/client-shell/runtime/save-load/map-rules';
 import { messages } from '@open-northland/i18n';
 import {
@@ -21,9 +21,13 @@ import {
   savedEntry,
   startReplay,
 } from '../../../src/view/runtime/sub-missions.js';
+import { createWorldExit, type WorldExit } from '../../../src/view/runtime/world/exit.js';
 
 /** Milliseconds between checks of an outcome that lands within a few microtasks. */
 const POLL = { interval: 1 };
+
+const worldExit = (record: () => Promise<void> = () => Promise.resolve()): WorldExit =>
+  createWorldExit({ hold: () => undefined, release: () => undefined, record });
 
 const sim = new Simulation({ seed: 3, content: testContent() });
 const save = (options: ExportSaveOptions): SaveGame => exportSaveGame(sim, options);
@@ -45,7 +49,7 @@ describe('replayPlan', () => {
     const plan = replayPlan(params, undefined, undefined);
     params.set('lang', 'eng');
     expect(plan?.scope).toBe('thisMap');
-    expect(await plan?.prepare()).toBe('?map=saga&player=1&lang=eng');
+    expect((await plan?.prepare())?.search).toBe('?map=saga&player=1&lang=eng');
   });
 
   it('offers no replay of a sub-mission it cannot restart', () => {
@@ -62,12 +66,12 @@ describe('a match started from the editor', () => {
     expect(keepingWayBack(new URLSearchParams('map=cave&subMap=s1'), params).toString()).toBe(
       `map=cave&subMap=s1&${back}`,
     );
-    expect(await replayPlan(params, undefined, undefined)?.prepare()).toBe(`?map=isle&${back}`);
+    expect((await replayPlan(params, undefined, undefined)?.prepare())?.search).toBe(`?map=isle&${back}`);
     const main = save({ mapId: 'saga', entry: savedEntry(new URLSearchParams(`map=saga&seed=42&${back}`)) });
     const restarted = save({ mapId: 'isle', entry: '?map=isle', parent: main });
     const plan = replayPlan(params, main, async () => restarted);
     expect(plan?.scope).toBe('subMission');
-    expect(await plan?.prepare()).toBe(`?map=isle&${back}`);
+    expect((await plan?.prepare())?.search).toBe(`?map=isle&${back}`);
     expect(pending.storePendingLoad).toHaveBeenCalledOnce();
   });
 
@@ -80,21 +84,43 @@ describe('a match started from the editor', () => {
 });
 
 describe('startReplay', () => {
-  it('leaves once, and frees the exits again when its start fails', async () => {
-    const exit = createExitLatch();
+  it('leaves once, and frees the ways out again when its start fails', async () => {
+    const exit = worldExit();
     const left: string[] = [];
-    const leave = (search: string): void => void left.push(search);
+    const enter = (search: string): void => void left.push(search);
     vi.spyOn(pending, 'clearPendingLoad').mockResolvedValue(undefined);
-    const failing = { scope: 'thisMap', prepare: () => Promise.reject(new Error('map gone')) } as const;
-    startReplay(failing, exit, leave);
-    expect(exit.claim()).toBe(false);
-    await vi.waitFor(() => expect(exit.claim()).toBe(true), POLL);
-    exit.release();
+    startReplay(
+      { scope: 'thisMap', prepare: () => Promise.reject(new Error('map gone')) } as const,
+      exit,
+      enter,
+    );
+    const plan = { scope: 'thisMap', prepare: async () => ({ search: '?map=saga' }) } as const;
+    startReplay(plan, exit, enter);
+    await vi.waitFor(() => {
+      startReplay(plan, exit, enter);
+      expect(left).toEqual(['?map=saga']);
+    }, POLL);
+    expect(pending.clearPendingLoad).toHaveBeenCalledOnce();
+  });
 
-    const plan = { scope: 'thisMap', prepare: async () => '?map=saga' } as const;
-    startReplay(plan, exit, leave);
-    startReplay(plan, exit, leave);
-    await vi.waitFor(() => expect(left).toEqual(['?map=saga']), POLL);
+  it('stages a sub-mission again, its parent with it, when its entry fails once the world is gone', async () => {
+    const trace: string[] = [];
+    vi.mocked(pending.storePendingLoad).mockImplementation(async () => void trace.push('stage'));
+    const main = save({ mapId: 'saga', entry: '?map=saga' });
+    const restarted = save({ mapId: 'isle', entry: '?map=isle', parent: main });
+    const plan = replayPlan(new URLSearchParams('map=isle'), main, async () => restarted);
+    if (plan === null) throw new Error('no replay');
+    const enter = createEntryExit({
+      teardown: () => trace.push('teardown'),
+      swap: async (_search, teardown) => {
+        teardown();
+        throw new Error('the art did not load');
+      },
+      navigate: (search) => trace.push(`navigate ${search}`),
+    });
+    startReplay(plan, worldExit(), enter);
+    await vi.waitFor(() => expect(trace.at(-1)).toBe('navigate ?map=isle'), POLL);
+    expect(trace).toEqual(['stage', 'teardown', 'stage', 'navigate ?map=isle']);
   });
 });
 
@@ -111,10 +137,7 @@ describe('createSubMissions', () => {
     const subMissions = createSubMissions({
       host: { exportSave: async (options) => save(options ?? {}) },
       hudScale: () => 1,
-      recordOnLeave: async () => {
-        await new Promise((resolve) => setTimeout(resolve, 0));
-        trace.push('record');
-      },
+      exit: worldExit(async () => void trace.push('record')),
       worldToken: 'saga',
       subMapId: null,
       mapRulesFingerprint: null,
@@ -137,7 +160,7 @@ describe('createSubMissions', () => {
   const subMapDeps = () => ({
     host: { exportSave: vi.fn((options: ExportSaveOptions) => Promise.resolve(save(options))) },
     hudScale: () => 1,
-    recordOnLeave: vi.fn(),
+    exit: worldExit(),
     worldToken: 'saga-campaign_04_05',
     subMapId: 's1',
     mapRulesFingerprint: null,
@@ -156,11 +179,9 @@ describe('createSubMissions', () => {
     expect(subMissions.onEvents([end])).toBe(true);
     expect(subMissions.onEvents([end])).toBe(true);
     expect(deps.finish).toHaveBeenCalledOnce();
-    expect(
-      [deps.prepare, deps.pause, deps.host.exportSave, deps.recordOnLeave].map(
-        (spy) => spy.mock.calls.length,
-      ),
-    ).toEqual([0, 0, 0, 0]);
+    expect([deps.prepare, deps.pause, deps.host.exportSave].map((spy) => spy.mock.calls.length)).toEqual([
+      0, 0, 0,
+    ]);
   });
 
   it('says a return to a map changed since the parent save was taken, offering to stay alone', async () => {
@@ -179,5 +200,80 @@ describe('createSubMissions', () => {
     expect(buttons.map((button) => button.textContent)).toEqual([stay]);
     buttons[0]?.click();
     expect(deps.resume).toHaveBeenCalledOnce();
+  });
+
+  const start = {
+    kind: 'missionSubMission',
+    transition: { kind: 'start', mission: 1, campaignId: 4, mapId: 2 },
+  } as const;
+  const buttons = (): HTMLButtonElement[] => [
+    ...document.querySelectorAll<HTMLButtonElement>('.on-system-confirm__actions button'),
+  ];
+
+  it('hands over again after its world is gone, which can prepare nothing more', async () => {
+    let standing = true;
+    const entered: string[] = [];
+    const deps = {
+      ...subMapDeps(),
+      // A torn-down session never answers a capture.
+      captureSave: (options: ExportSaveOptions): Promise<SaveGame> =>
+        standing ? Promise.resolve(save(options)) : new Promise(() => undefined),
+      prepare: async () => save({ mapId: 'isle', entry: '?map=isle' }),
+      teardown: () => {
+        standing = false;
+      },
+      swap: async (search: string, teardown: () => void) => {
+        teardown();
+        entered.push(search);
+        if (entered.length === 1) throw new Error('the art did not load');
+      },
+    };
+    vi.spyOn(pending, 'clearPendingLoad').mockResolvedValue(undefined);
+    createSubMissions(deps).onEvents([start]);
+    await vi.waitFor(() => expect(buttons()).toHaveLength(1), POLL);
+    buttons()[0]?.click();
+    await vi.waitFor(() => expect(entered).toEqual(['?map=isle', '?map=isle']), POLL);
+    expect(pending.storePendingLoad).toHaveBeenCalledTimes(2);
+  });
+
+  it('offers staying on when the session does not answer the capture', async () => {
+    const deps = { ...subMapDeps(), captureSave: () => new Promise<SaveGame>(() => undefined) };
+    vi.useFakeTimers();
+    try {
+      createSubMissions(deps).onEvents([start]);
+      await vi.runAllTimersAsync();
+    } finally {
+      vi.useRealTimers();
+    }
+    const [stay] = buttons();
+    expect(stay?.textContent).toBe(messages().subMission.stay);
+    stay?.click();
+    expect(deps.resume).toHaveBeenCalledOnce();
+  });
+
+  it('yields to a way out already under way, and hands over once that one falls through', async () => {
+    const exit = worldExit();
+    let fallThrough: () => void = () => undefined;
+    const other = exit.leave(
+      () => undefined,
+      () =>
+        new Promise((_resolve, reject) => {
+          fallThrough = () => reject(new Error('the save did not load'));
+        }),
+    );
+    const deps = {
+      ...subMapDeps(),
+      exit,
+      prepare: vi.fn(async () => save({ mapId: 'isle', entry: '?map=isle' })),
+    };
+    const subMissions = createSubMissions(deps);
+    subMissions.onEvents([start]);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect([deps.prepare.mock.calls.length, document.body.childElementCount]).toEqual([0, 0]);
+    expect(subMissions.isPending()).toBe(true);
+
+    fallThrough();
+    await expect(other).rejects.toThrow('the save did not load');
+    await vi.waitFor(() => expect(deps.swap).toHaveBeenCalledOnce(), POLL);
   });
 });

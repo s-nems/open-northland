@@ -243,6 +243,10 @@ describe('the Miejsca tab', () => {
       ],
       'rules.steps.routeNodeAdded',
     ]);
+    // A click beside a point is no drag: the point stays, and no step is made.
+    const made = history.nextUndo;
+    map.stroke({ col: 1, row: 0 });
+    expect([nodes()?.[0], history.nextUndo === made]).toEqual([[0, 0], true]);
     // Open ground adds a point at the end, and Alt with a click takes one away.
     map.stroke({ col: 5, row: 3 });
     map.stroke({ col: 2, row: 3 }, { col: 2, row: 3 }, true);

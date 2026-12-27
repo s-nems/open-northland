@@ -1,9 +1,8 @@
 import type { Seat } from '@open-northland/data';
 import { takeOver } from '@open-northland/editor/rules';
 import { element } from '@open-northland/ui/parts/dom';
-import { KEY_ATTRIBUTE } from '../../../controls/control-key.js';
 import type { RecipeContext } from './fields/form.js';
-import { humanSeat, seated, seatField } from './fields/seats.js';
+import { humanSeat, liveSeat, seatField } from './fields/seats.js';
 import { type HeroDraft, heroField } from './hero.js';
 import { blankOutcome, type OutcomeDraft, outcomeFields } from './outcome.js';
 import { blankTrigger, type TriggerDraft, triggerFields } from './trigger.js';
@@ -26,10 +25,7 @@ export function createJoinsForm(ctx: RecipeContext): RecipeView {
     trigger: blankTrigger('reached'),
   });
   let draft = blank();
-  const player = (): Seat | null => {
-    const seat = draft.player ?? humanSeat(ctx.scope);
-    return seated(ctx.scope, seat) ? seat : null;
-  };
+  const player = (): Seat | null => liveSeat(ctx.scope, draft.player ?? humanSeat(ctx.scope));
   const hero = heroField(ctx, {
     key: 'recipe.joins.hero',
     label: said.hero,
@@ -65,7 +61,6 @@ export function createJoinsForm(ctx: RecipeContext): RecipeView {
     show() {
       for (const control of [hero, seat, trigger, after]) control.show();
     },
-    focus: () => root.querySelector<HTMLElement>(`[${KEY_ATTRIBUTE}]`)?.focus(),
     missing: () => [
       ...(hero.choice() === null ? [said.parts.hero] : []),
       ...(player() === null ? [said.parts.player] : []),

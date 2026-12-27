@@ -176,6 +176,8 @@ export const itGame = {
     palisadePanel: {
       finished: 'Completato',
       stoneFinished: 'Completato',
+      foundation: 'Fondamenta',
+      foundationHint: 'I costruttori lo rialzano quando non c’è nessun nemico vicino.',
       mode: 'Modalità cancello',
       open: 'Apri',
       close: 'Chiudi',
@@ -188,6 +190,7 @@ export const itGame = {
     },
     demolishPalisade: 'Demolisci palizzata',
     demolishStoneWall: 'Demolisci muro',
+    cancelFoundation: 'Rimuovi fondamenta',
     roadSite: 'Cantiere stradale',
     cancelRoadSite: 'Annulla strada',
     roadSiteNeeds: 'Serve {good}: {have}/{need}',

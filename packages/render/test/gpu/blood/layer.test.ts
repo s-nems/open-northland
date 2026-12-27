@@ -15,6 +15,7 @@ import { type BloodFrame, BloodLayer } from '../../../src/gpu/blood/layer.js';
 import { BloodSurfaceSprite, bloodSurface } from '../../../src/gpu/blood/surface-sprite.js';
 import * as alphaMasks from '../../../src/gpu/sprite-pool/picking/alpha-mask.js';
 import { cameraViewport, makeElevationField } from '../../../src/index.js';
+import { pixelMask } from '../../support/alpha-mask.js';
 import { snapshotOf } from '../../support/fixtures.js';
 import { useHeadlessShaderContext } from '../../support/shader-context.js';
 
@@ -183,7 +184,7 @@ useHeadlessShaderContext();
 it('deposits scenery blood at contact, retires caught drops, and clears through the blood switch', () => {
   const mask = vi
     .spyOn(alphaMasks, 'alphaMaskOf')
-    .mockReturnValue({ width: 32, height: 32, bits: new Uint8Array(128).fill(255) });
+    .mockReturnValue(pixelMask(new Uint8Array(32 * 32 * 4).fill(255), 32, 32));
   const root = new Container();
   const texture = new Texture({
     source: new TextureSource({ width: 32, height: 32 }),
@@ -217,7 +218,7 @@ it('deposits scenery blood at contact, retires caught drops, and clears through 
 it('delivers contacts once when the camera leaves during flight or returns before the burst ends', () => {
   const mask = vi
     .spyOn(alphaMasks, 'alphaMaskOf')
-    .mockReturnValue({ width: 32, height: 32, bits: new Uint8Array(128).fill(255) });
+    .mockReturnValue(pixelMask(new Uint8Array(32 * 32 * 4).fill(255), 32, 32));
   const far = { minX: 10000, minY: 10000, maxX: 11000, maxY: 11000 };
   function run(frames: readonly (readonly [number, boolean])[]): number[] {
     const root = new Container();

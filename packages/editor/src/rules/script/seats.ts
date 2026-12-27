@@ -1,5 +1,12 @@
 import type { Seat } from '@open-northland/data';
-import type { AreaId, PointId, RuleId, ScriptDocument } from '@open-northland/map-format';
+import {
+  type AreaId,
+  type PointId,
+  type Rule,
+  type RuleId,
+  type ScriptDocument,
+  THIS_SEAT,
+} from '@open-northland/map-format';
 import { ruleStep, type ScriptEdit } from './edit.js';
 import { rewritten, ruleEdit, withRule } from './rules.js';
 
@@ -11,6 +18,11 @@ interface Node {
   readonly hx: number;
   readonly hy: number;
 }
+
+/** The seats `held`, what a line of `rule` holds as its seat, stands for: each seat the rule runs for
+ *  where it is the rule's own. */
+export const seatsHeld = <Held>(rule: Rule, held: Held): readonly (Held | Seat)[] =>
+  held === THIS_SEAT ? (rule.seats ?? []) : [held];
 
 /** Rule `id` run for each of `seats`, in ascending order, or once for none. The lines keep what they
  *  name: one that names the rule's own seat in a rule that runs once is the check's to report. */

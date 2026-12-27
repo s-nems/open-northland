@@ -17,6 +17,7 @@ import {
   kinOf,
   LABEL,
   labelOf,
+  recordPatched,
   recordThing,
   roomProblem,
   TEXT_ID,
@@ -185,9 +186,7 @@ const patch: OpHandler<'patch'> = {
         // A thing of the button type has a button id.
         const button = id as ButtonId;
         draft.script = changes.reduce((script, change) => setButton(script, button, change).script, before);
-        // Without a change of its own the label step writes the label and reports it changed.
-        const change = draft.script === before ? 'unchanged' : 'patched';
-        recordThing(draft, draft.script === before ? [] : ['rules'], { type: TYPE, id, change });
+        recordPatched(draft, before, TYPE, id);
       },
     };
   },

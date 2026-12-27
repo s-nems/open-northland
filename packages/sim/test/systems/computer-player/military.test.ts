@@ -34,13 +34,13 @@ import {
   serializeSaveGame,
   type TerrainMap,
 } from '../../../src/index.js';
-import { cellAnchorNode, cellOfAnchorNode } from '../../../src/nav/halfcell.js';
+import { cellAnchorNode, cellOfNode } from '../../../src/nav/halfcell.js';
 import type { NodeId, TerrainGraph } from '../../../src/nav/terrain/index.js';
 import {
   AI_PROFILES,
   ARMY_CAP_SOLDIERS,
   ASSAULT_RING_RADIUS_NODES,
-  campaignTarget,
+  campaignObjective,
   militaryModule,
   OPENING_WAVE,
   RALLY_HOLD_RADIUS_NODES,
@@ -318,8 +318,8 @@ describe('military module - the muster', () => {
     // One visual cell apart: every place is a cell's centre node.
     for (const node of destinations) {
       const { x, y } = terrain.coordsOf(node);
-      const { cx, cy } = cellOfAnchorNode(x, y);
-      expect(Number.isInteger(cx) && cellAnchorNode(cx, cy).hx === x).toBe(true);
+      const { cx, cy } = cellOfNode(x, y);
+      expect(cellAnchorNode(cx, cy)).toEqual({ hx: x, hy: y });
     }
   });
 
@@ -602,7 +602,8 @@ describe('military module - the campaign', () => {
 
 describe('military module - the objective', () => {
   function targetOf(sim: Simulation): Entity | null {
-    return campaignTarget(sim.world, ctxOf(sim), terrainOf(sim), SEAT, rallyOf(sim).node);
+    const objective = campaignObjective(sim.world, ctxOf(sim), terrainOf(sim), SEAT, rallyOf(sim).node);
+    return objective?.entity ?? null;
   }
 
   it('falls back to another standing enemy building, then to enemy people', () => {
@@ -696,9 +697,8 @@ describe('military module - the objective', () => {
   });
 });
 
-// These drive the real tick schedule for a full march, so they share the CPU with the whole suite - the
-// explicit timeout keeps a loaded machine from flaking them (the convention in computer-player-modules).
-describe('military module - the live seat', { timeout: 60_000 }, () => {
+// These drive the real tick schedule for a full march.
+describe('military module - the live seat', () => {
   /** Ticks to watch a wave: the seat calls its men in to the barracks door, holds them there for the size
    *  it drew or the patience window, and marches them the whole way from there. */
   const MARCH_TICKS = 4000;

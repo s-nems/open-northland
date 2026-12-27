@@ -28,14 +28,12 @@ import { believedEnemyBuildings } from '../knowledge/intel/index.js';
 import { type SeatThreat, seatThreatsOf } from '../knowledge/map-intent/index.js';
 import { campaignObjective } from '../military/campaign.js';
 import {
-  type BelievedArmy,
   believedDefendingPoints,
   ownArmyPoints,
   strongestBelievedEnemy,
 } from '../military/enemy-strength.js';
 import { friendHoldsArea, holdAreaOf, postOf, stayingGuardians } from '../military/operations/hold-area.js';
 import { launchRatioReached, WAVE_GATHER_TICKS } from '../military/plan.js';
-import type { ArmyPoints } from '../military/points.js';
 import { seaRouteOf } from '../sea-route.js';
 
 const SECONDS_PER_MINUTE = 60;
@@ -58,7 +56,7 @@ const WHOLE: Share = { num: 1, den: 1 };
 /** Owner ruling: an aggressive seat attacks more often, from a smaller edge, with more army and fewer
  *  towers; a defensive one attacks only from a clear edge and rings more towers. Balanced keeps the
  *  parity launch the computer player had before plans. */
-export const PLAN_TUNING: Readonly<Record<MilitaryPlan, PlanTuning>> = {
+const PLAN_TUNING: Readonly<Record<MilitaryPlan, PlanTuning>> = {
   aggressive: {
     launchRatio: { num: 4, den: 5 },
     floorShare: { num: 3, den: 2 },
@@ -95,7 +93,7 @@ export interface HoldTuning {
 /** Owner ruling: the hold is a seat's main offensive use of its army when the map rewards one; an
  *  aggressive seat sets out with more of its spare men, a defensive one with fewer. The shares are
  *  authored. */
-export const HOLD_TUNING: Readonly<Record<MilitaryPlan, HoldTuning>> = {
+const HOLD_TUNING: Readonly<Record<MilitaryPlan, HoldTuning>> = {
   aggressive: { spareShare: WHOLE },
   defensive: { spareShare: { num: 1, den: 2 } },
   harasser: { spareShare: { num: 2, den: 3 } },
@@ -107,30 +105,30 @@ export const HOLD_TUNING: Readonly<Record<MilitaryPlan, HoldTuning>> = {
 export const POSTURE_REVIEW_EVERY_DECISIONS = 3;
 /** How many reviews in a row a calm change of posture must win (authored); a forecast attack or a raid on
  *  the settlement switches at once. */
-export const POSTURE_SWITCH_REVIEWS = 2;
+const POSTURE_SWITCH_REVIEWS = 2;
 /** How long before a forecast scripted attack the seat prepares (authored): two wave gather windows,
  *  enough to call a marching wave home and draft. Mroczny_las' first wave lands at minute 25. */
 export const PREPARE_LEAD_TICKS = 2 * WAVE_GATHER_TICKS;
 /** How long past an exact forecast tick the seat still prepares (authored): the attackers walk in. */
-export const THREAT_ARRIVAL_GRACE_TICKS = 2 * SECONDS_PER_MINUTE * TICKS_PER_SECOND;
+const THREAT_ARRIVAL_GRACE_TICKS = 2 * SECONDS_PER_MINUTE * TICKS_PER_SECOND;
 /** An enemy outmatches the seat from this share of its points (authored: "clearly exceeds"), and keeps
  *  it defending while above {@link DEFEND_HOLD_RATIO}. */
-export const DEFEND_RATIO: Share = { num: 3, den: 2 };
-export const DEFEND_HOLD_RATIO: Share = { num: 6, den: 5 };
+const DEFEND_RATIO: Share = { num: 3, den: 2 };
+const DEFEND_HOLD_RATIO: Share = { num: 6, den: 5 };
 /** An attacking seat keeps attacking down to this share of its plan's launch edge (authored). */
-export const ATTACK_HOLD_SHARE: Share = { num: 9, den: 10 };
+const ATTACK_HOLD_SHARE: Share = { num: 9, den: 10 };
 /** Owner ruling: a defensive seat whose target lies over the sea cannot scout him from home, so it must not
  *  wait forever for an edge it cannot measure: from this many fit soldiers its army is too big to keep at
  *  home, and it attacks by landing from parity with what it believes defends him. Authored figure: a big
  *  landing of four small ships loaded to nine tenths carries 72 men; on arabskie_wyspy with every seat at
  *  war the defensive seats held 64 and 68 soldiers at minute 90 and 112 and 80 at minute 100, one stopping
  *  there, the other going on to 210 by minute 120. */
-export const DEFENSIVE_SEA_ARMY_MEN = 80;
+const DEFENSIVE_SEA_ARMY_MEN = 80;
 /** A seat that prepares or defends keeps this much more of its floor (authored). */
-export const HOLD_FLOOR_SHARE: Share = { num: 5, den: 4 };
+const HOLD_FLOOR_SHARE: Share = { num: 5, den: 4 };
 
 /** The seat's plan, drawn once. The hook for a later lobby or map setting. */
-export function drawMilitaryPlan(ctx: SystemContext): MilitaryPlan {
+function drawMilitaryPlan(ctx: SystemContext): MilitaryPlan {
   return MILITARY_PLANS[ctx.rng.int(MILITARY_PLANS.length)] ?? 'balanced';
 }
 
@@ -324,7 +322,7 @@ export function postureInputsOf(world: World, ctx: SystemContext, seat: number):
 
 /** Whether `seat` builds up for a hold: the map rewards it for holding an area with a spot on its home's
  *  land, and no friend holds that area already. Costs the friends' people and the enemies' fighters. */
-export function holdAimOf(world: World, ctx: SystemContext, terrain: TerrainGraph, seat: number): boolean {
+function holdAimOf(world: World, ctx: SystemContext, terrain: TerrainGraph, seat: number): boolean {
   const area = holdAreaOf(ctx, seat);
   if (area === null) return false;
   const start = mapBriefOf(world)?.seats.find((s) => s.player === seat);
@@ -336,7 +334,7 @@ export function holdAimOf(world: World, ctx: SystemContext, terrain: TerrainGrap
 /** Ticks until the nearest forecast scripted attack on `seat` by an enemy or an unknown owner: 0 inside a
  *  window or within {@link THREAT_ARRIVAL_GRACE_TICKS} past an exact tick; null for none ahead. A
  *  conditional trigger has no forecast tick and is left out (gap: it waits on world state). */
-export function nearestThreatIn(world: World, ctx: SystemContext, seat: number): number | null {
+function nearestThreatIn(world: World, ctx: SystemContext, seat: number): number | null {
   let nearest: number | null = null;
   for (const threat of seatThreatsOf(ctx, mapBriefOf(world), seat)) {
     if (threat.player !== null && diplomacyStance(world, seat, threat.player) !== 'enemy') continue;
@@ -473,22 +471,4 @@ function holdsIn(plan: MilitaryPlan, posture: MilitaryPosture, evidence: readonl
     case 'attack':
       return true;
   }
-}
-
-/** A seat's army as its posture review reads it, for a debug view. */
-export interface SeatMilitaryView {
-  readonly orders: MilitaryOrders;
-  readonly own: ArmyPoints;
-  readonly strongestEnemy: BelievedArmy;
-  /** {@link nearestThreatIn}. */
-  readonly threatInTicks: number | null;
-}
-
-export function seatMilitaryViewOf(world: World, ctx: SystemContext, seat: number): SeatMilitaryView {
-  return {
-    orders: militaryOrdersOf(world, seat),
-    own: ownArmyPoints(world, ctx, seat),
-    strongestEnemy: strongestBelievedEnemy(world, ctx, seat),
-    threatInTicks: nearestThreatIn(world, ctx, seat),
-  };
 }

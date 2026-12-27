@@ -1,10 +1,10 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { decodePcx, encodePcx, expandToRgba } from '@open-northland/formats/pcx';
+import { decodePcx, expandToRgba } from '@open-northland/formats/pcx';
 import { decodePng } from '@open-northland/formats/png';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { rampPalette } from '../../../../packages/formats/test/fixtures/palette.js';
-import { samplePcx } from '../../../../packages/formats/test/fixtures/pcx.js';
+import { encodePcx, samplePcx } from '../../../../packages/formats/test/fixtures/pcx.js';
 import { collectReport } from '../../src/report.js';
 import { DATA_TEXTURES_DIR } from '../../src/roots.js';
 import { TEXTURES_DIR } from '../../src/stages/content-tree.js';

@@ -1,6 +1,6 @@
 import { clamp, clamp01 } from '../math.js';
 import { TILE_HALF_H, TILE_HALF_W } from '../projection/iso.js';
-import type { CellBox } from '../terrain/cell-box.js';
+import { type CellBox, joinedBox } from '../terrain/cell-box.js';
 import { forEachStaggerNeighbour, laneOf, staggerBlur } from './grid.js';
 import { CELL_LIGHT_REACH, cellLight, meanElevation } from './light.js';
 import { valueNoise } from './noise.js';
@@ -222,15 +222,6 @@ function grownBox(box: CellBox, cols: number, rows: number, width: number, heigh
   };
 }
 
-function joinedBox(a: CellBox, b: CellBox): CellBox {
-  return {
-    minCol: Math.min(a.minCol, b.minCol),
-    maxCol: Math.max(a.maxCol, b.maxCol),
-    minRow: Math.min(a.minRow, b.minRow),
-    maxRow: Math.max(a.maxRow, b.maxRow),
-  };
-}
-
 /** The box of the cells whose values differ between two lanes of a `width`-wide map; null for none. */
 function changedCells(before: ArrayLike<number>, after: ArrayLike<number>, width: number): CellBox | null {
   let box: CellBox | null = null;
@@ -239,7 +230,7 @@ function changedCells(before: ArrayLike<number>, after: ArrayLike<number>, width
     const col = cell % width;
     const row = (cell - col) / width;
     const at = { minCol: col, maxCol: col, minRow: row, maxRow: row };
-    box = box === null ? at : joinedBox(box, at);
+    box = joinedBox(box, at);
   }
   return box;
 }
@@ -383,7 +374,7 @@ function fieldOf(
 }
 
 /** One channel of the water colour at depth term `t`: shallows to shelf, then shelf to open water. */
-export function waterRamp(t: number, shift: number): number {
+function waterRamp(t: number, shift: number): number {
   if (t <= SHELF_DEPTH) {
     const shallow = channel(SHALLOW_WATER, shift);
     return shallow + (channel(SHELF_WATER, shift) - shallow) * (t / SHELF_DEPTH);
@@ -397,7 +388,7 @@ export function waterRamp(t: number, shift: number): number {
  * stand's shadow falls on the open ground below and right of it. Reads the touching cell up-left
  * (half a column left, one row up) and the one beyond it; a cell under its own canopy takes none.
  */
-export function canopyShadow(forest: ArrayLike<number>, width: number, height: number): Float32Array {
+function canopyShadow(forest: ArrayLike<number>, width: number, height: number): Float32Array {
   const out = new Float32Array(width * height);
   for (let row = 1; row < height; row++) {
     const left = -1 + (row & 1);

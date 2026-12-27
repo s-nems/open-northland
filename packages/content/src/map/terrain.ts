@@ -53,7 +53,7 @@ function rgbToHex(rgb: readonly [number, number, number] | undefined): number | 
 }
 
 /** Index the extracted per-terrain debug colours used by flat minimap fallbacks. */
-export function buildTerrainDebugColourIndex(tables: ContentIr): ReadonlyMap<number, number> {
+function buildTerrainDebugColourIndex(tables: ContentIr): ReadonlyMap<number, number> {
   const colours = new Map<number, number>();
   for (const row of tables.terrainPatterns ?? []) {
     const colour = rgbToHex(row.debugColor);

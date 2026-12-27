@@ -12,7 +12,6 @@ export {
   findsAny,
   findsWord,
   isKeyword,
-  STOP_WORDS,
   splitWords,
   wordsOf,
 } from './tokens.js';

@@ -30,7 +30,7 @@ export function storesHeld(env: ColonyEnv, buildings: readonly Entity[]): Map<nu
 }
 
 /** The edible units in the colony's warehouses. */
-export function colonyFoodHeld(env: ColonyEnv, buildings: readonly Entity[]): number {
+function colonyFoodHeld(env: ColonyEnv, buildings: readonly Entity[]): number {
   const held = storesHeld(env, buildings);
   return storedFoodUnits(env.ctx.content, { units: (good) => held.get(good) ?? 0 });
 }
@@ -40,7 +40,7 @@ export function colonyFoodHeld(env: ColonyEnv, buildings: readonly Entity[]): nu
  *  colony had the men for its mill and bakery, at six a third did and the seats' totals rose past no colony),
  *  and a hand at a kitchen, whose baker made 4.7. */
 export const MOUTHS_PER_FOOD_HAND = 6;
-export const MOUTHS_PER_KITCHEN_HAND = 30;
+const MOUTHS_PER_KITCHEN_HAND = 30;
 
 /** The mouths the colony's kitchens' crews feed. */
 export function kitchenMouths(env: ColonyEnv, buildings: readonly Entity[]): number {

@@ -36,7 +36,6 @@ export const itMapCatalogue = {
     local: 'Da file',
     rebuild: 'Carica di nuovo',
     stale: 'Dopo questo aggiornamento del gioco, carica di nuovo questa mappa dal file sorgente salvato.',
-    rebuilding: 'Preparazione della mappa…',
     removeTitle: 'Rimuovere questa mappa locale?',
     removePrompt:
       'Vengono rimosse le mappe e i file sorgente conservati. Per aggiungerle di nuovo ti servirà il tuo file.',

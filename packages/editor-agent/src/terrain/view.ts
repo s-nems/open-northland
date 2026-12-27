@@ -22,8 +22,7 @@ export interface TerrainView {
 }
 
 export type ViewAnswer =
-  | { readonly ok: true; readonly view: TerrainView }
-  | { readonly ok: false; readonly refusal: string };
+  { readonly ok: true; readonly view: TerrainView } | { readonly ok: false; readonly refusal: string };
 
 /** The view of `call`'s scope, or the `terrainUnavailable` refusal while the host has no ground. */
 export async function terrainView(call: Call): Promise<ViewAnswer> {

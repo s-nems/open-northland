@@ -25,12 +25,6 @@ export function missionObjects(world: World, id: number): readonly Entity[] {
   return indexFor(world).byId.get(id) ?? NO_ENTITIES;
 }
 
-/** Every mission object id present in the world, ascending. Allocates and sorts on every call - a
- *  report and test seam, not a per-tick lookup. */
-export function missionObjectIds(world: World): number[] {
-  return [...indexFor(world).byId.keys()].sort((a, b) => a - b);
-}
-
 function indexFor(world: World): MissionObjectIndex {
   // Both generations: a spawn or a removal changes membership, re-stamping an id in place changes
   // only the stored value.

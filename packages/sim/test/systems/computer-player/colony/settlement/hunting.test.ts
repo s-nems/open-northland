@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { Livestock, Settler } from '../../../../../src/components/index.js';
+import { exportSaveGame, serializeSaveGame } from '../../../../../src/index.js';
 import { minutesToTicks } from '../../../../../src/systems/computer-player/game-phase.js';
 import { addFishSwarms } from '../../../../../src/systems/economy/fish.js';
 import {
@@ -8,6 +9,7 @@ import {
   colonyWorld,
   huntingColonyContent,
   mooredShip,
+  restoredColony,
   SMALL_SHIP,
   stepUntil,
 } from '../../../../fixtures/colony-islands.js';
@@ -27,27 +29,29 @@ const FISH_IN_SWARM = 40;
 const COW_DY = 6;
 
 describe('a running colony', () => {
-  it('puts no man on the hunter seat where no game is left, and sets him to other work', () => {
+  let running = '';
+  beforeAll(() => {
     const sim = colonyWorld(SEED, huntingColonyContent());
     stepUntil(sim, SITE_DUE_TICKS, () => colonyState(sim) !== undefined);
     mooredShip(sim);
     stepUntil(sim, SCOUT_DUE_TICKS, () => colonyState(sim)?.phase === 'fittingOut');
     mooredShip(sim, SMALL_SHIP, SECOND_SHIP_AT);
-    expect(stepUntil(sim, FOUND_DUE_TICKS, () => colonyState(sim)?.phase === 'running')).toBe(true);
+    if (!stepUntil(sim, FOUND_DUE_TICKS, () => colonyState(sim)?.phase === 'running'))
+      throw new Error('setup: no running colony');
+    running = serializeSaveGame(exportSaveGame(sim));
+  });
+
+  it('puts no man on the hunter seat where no game is left, and sets him to other work', () => {
+    const sim = restoredColony(running, huntingColonyContent());
     stepUntil(sim, GATHER_DUE_TICKS, () => false);
     expect(colonySettlersOf(sim).filter((e) => sim.world.get(e, Settler).jobType === HUNTER)).toEqual([]);
   });
 
   it('puts no man on the hunter seat while a wild cow grazes within the hunt and fish feed it, so the cow lives', () => {
-    const sim = colonyWorld(SEED, huntingColonyContent());
+    const sim = restoredColony(running, huntingColonyContent());
     const terrain = sim.terrain;
     if (terrain === undefined) throw new Error('setup: no terrain');
     addFishSwarms(sim.world, terrain, [{ ...EAST_FISH_AT, count: FISH_IN_SWARM }]);
-    stepUntil(sim, SITE_DUE_TICKS, () => colonyState(sim) !== undefined);
-    mooredShip(sim);
-    stepUntil(sim, SCOUT_DUE_TICKS, () => colonyState(sim)?.phase === 'fittingOut');
-    mooredShip(sim, SMALL_SHIP, SECOND_SHIP_AT);
-    expect(stepUntil(sim, FOUND_DUE_TICKS, () => colonyState(sim)?.phase === 'running')).toBe(true);
     const site = colonyState(sim)?.site;
     if (site === undefined) throw new Error('setup: no site');
     sim.enqueueSetup({

@@ -20,9 +20,11 @@ import {
   tagElements,
   versionElement,
 } from './card.js';
+import { facetFilterBar } from './facet-filters.js';
 import { gameLogoBadge } from './game-logo.js';
 import {
   filterItems,
+  filtersByFacets,
   type MapContentTab,
   type MapFilter,
   type MapFilterTab,
@@ -142,7 +144,12 @@ export function mapPicker(options: MapPickerOptions): MapPicker {
   listScroll.append(list, fade);
   const count = document.createElement('div');
   count.className = 'main-menu__map-count';
-  listCol.append(tutorialIntro, search, listScroll, count);
+  const facetFilters = facetFilterBar((facet, value) => {
+    const { [facet]: _dropped, ...others } = memory.facets;
+    memory.facets = value === null ? others : { ...others, [facet]: value };
+    renderList();
+  });
+  listCol.append(tutorialIntro, search, facetFilters.root, listScroll, count);
 
   const previewCol = document.createElement('div');
   previewCol.className = 'main-menu__map-preview-col';
@@ -255,7 +262,10 @@ export function mapPicker(options: MapPickerOptions): MapPicker {
   new ResizeObserver(paintFade).observe(listScroll);
 
   const renderList = (): void => {
-    const rows = filterItems(items, options.listing, memory.filter, search.value);
+    const rows = filterItems(items, options.listing, memory.filter, search.value, memory.facets);
+    if (filtersByFacets(memory.filter))
+      facetFilters.show(filterItems(items, options.listing, memory.filter, ''), memory.facets);
+    else facetFilters.root.hidden = true;
     tutorialIntro.hidden = memory.filter !== 'tutorial';
     const countForms =
       memory.filter === 'scenes'

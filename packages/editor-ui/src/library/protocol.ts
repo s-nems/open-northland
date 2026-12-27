@@ -177,5 +177,6 @@ export type LibraryResponse =
       readonly notes: ConversionNotes;
     }
   | { readonly kind: 'notImported'; readonly id: number; readonly failure: ImportFailure }
-  | { readonly kind: 'restored'; readonly id: number }
+  /** A version put back, the map as it was before kept as its automatic version `before`. */
+  | { readonly kind: 'restored'; readonly id: number; readonly before: string }
   | { readonly kind: 'notRestored'; readonly id: number; readonly failure: RestoreFailure };

@@ -12,6 +12,7 @@ import { TRIANGLES } from '@open-northland/editor/terrain';
 import {
   elevationLiftPerUnit,
   makeElevationField,
+  REFUSED_TINT,
   TILE_HALF_H,
   TILE_HALF_W,
   type Viewport,
@@ -20,7 +21,7 @@ import { type CellBox, cellNode } from '@open-northland/render/data';
 import { BitmapText, Container, Graphics, Mesh, MeshGeometry, type Texture } from 'pixi.js';
 import { type CellGrid, groundPoint } from '../../../layers/cells.js';
 import { paletteTexture } from '../../../layers/flat.js';
-import { AREA_INK_HALF_PX, createTwoToneLine, REFUSED_TINT } from '../../../layers/lines.js';
+import { AREA_INK_HALF_PX, createTwoToneLine } from '../../../layers/lines.js';
 import {
   drawLabelPlate,
   GOLD,

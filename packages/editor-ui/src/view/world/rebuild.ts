@@ -18,7 +18,8 @@ import {
   redecodedGroundOf,
   writeLanePatch,
 } from '@open-northland/editor/model';
-import { lowerTerrain, relowerTerrain, type TerrainCellBox } from '@open-northland/map-format';
+import { lowerTerrain, relowerTerrain } from '@open-northland/map-format';
+import { joinedBox } from '@open-northland/render/data';
 import {
   createLandscapeCountsCache,
   releaseNodeFactsScratch,
@@ -221,23 +222,13 @@ export function createEditorWorldBuilder({ ir, content }: EditorWorldContent): E
 function joinedChange(a: LoweredChange | null, b: LoweredChange): LoweredChange {
   if (a === null) return b;
   return {
-    cells: joinedCells(a.cells, b.cells),
+    cells: b.cells === null ? a.cells : joinedBox(a.cells, b.cells),
     nodes: joinedNodes(a.nodes, b.nodes),
     objects: a.objects || b.objects,
     changes: {
       lanes: new Set([...a.changes.lanes, ...b.changes.lanes]),
       names: new Set([...a.changes.names, ...b.changes.names]),
     },
-  };
-}
-
-function joinedCells(a: TerrainCellBox | null, b: TerrainCellBox | null): TerrainCellBox | null {
-  if (a === null || b === null) return a ?? b;
-  return {
-    minCol: Math.min(a.minCol, b.minCol),
-    maxCol: Math.max(a.maxCol, b.maxCol),
-    minRow: Math.min(a.minRow, b.minRow),
-    maxRow: Math.max(a.maxRow, b.maxRow),
   };
 }
 

@@ -1,50 +1,12 @@
-@import "@open-northland/ui/theme.css";
-
-/* A bounded workspace; large displays gain breathing room instead of longer fields. */
-.main-menu__screen.network-menu {
-  --u-unscaled: clamp(1px, 100vh / 1440, 1.3px);
+/* The multiplayer screen, in the look of bronze.css: a bounded workspace; large displays gain breathing
+   room instead of longer fields. */
+.network-menu {
   /* The entry card needs about 625 units of height, so a taller interface scale yields to the
      window's height instead of clipping the connection settings below the fold. */
-  --u-dense-height-cap: calc(100vh / 650);
-  --u: clamp(
-    var(--u-dense-floor),
-    var(--u-unscaled) *
-    var(--ui-factor),
-    max(min(var(--u-dense-width-cap), var(--u-dense-height-cap)), var(--u-unscaled))
-  );
-  --accent: var(--bronze);
-  --accent-bright: var(--bronze-hi);
-  --accent-rgb: 201 162 98;
-  --text-primary: var(--text-hi);
-  --text-body: var(--text);
-  --text-muted: var(--muted);
+  --u-dense-cap: min(var(--u-dense-width-cap), calc(100vh / 650));
   width: min(100%, calc(var(--u) * 1320));
-  margin-inline: auto;
-  padding: calc(var(--u) * 32);
-  gap: calc(var(--u) * 20);
   overflow-y: auto;
-  color: var(--text);
-  font: calc(var(--u) * 17) / 1.4 var(--font-body);
   scrollbar-color: var(--wood-hi) var(--deep);
-}
-.network-menu *,
-.network-menu *::before,
-.network-menu *::after {
-  box-sizing: border-box;
-}
-.network-menu .main-menu__screen-head {
-  flex-wrap: wrap;
-  margin: 0;
-  gap: calc(var(--u) * 24);
-}
-.network-menu .main-menu__screen-title {
-  font-size: calc(var(--u) * 30);
-  line-height: 1.2;
-}
-.network-menu .main-menu__back {
-  font: inherit;
-  color: var(--muted);
-  padding-block: calc(var(--u) * 10);
 }
 .network-menu h2,
 .network-menu h3,
@@ -77,13 +39,6 @@
 .network-menu__room-list,
 .network-hall__card {
   padding: calc(var(--u) * 26);
-  border: 1px solid var(--bronze-lo);
-  border-radius: 4px;
-  background: linear-gradient(135deg, #273832f5, #182521fa);
-  box-shadow:
-    0 12px 36px #0005,
-    inset 0 0 0 3px #182521,
-    inset 0 0 0 4px #7a5f4040;
 }
 .network-menu__connection,
 .network-menu__intro,
@@ -120,12 +75,9 @@
   color: var(--muted);
   font-size: calc(var(--u) * 15);
 }
-/* A map mode's switch reads at the form's text size, as the room's settings rows do. */
-.network-menu__create .main-menu__lobby-option-row {
-  font: inherit;
-}
-/* The form controls here; the HUD's save list inside the screen keeps its own (saves/panel.ts). */
-.network-menu input:where(:not(.on-hud *)),
+/* The form controls here; the HUD's save list inside the screen keeps its own (saves/panel.ts), and a
+   slider is no text field. */
+.network-menu input:where(:not(.on-hud *, [type="range"])),
 .network-menu .main-menu__dropdown-btn {
   width: 100%;
   min-width: 0;
@@ -145,39 +97,6 @@
 }
 .network-menu .main-menu__dropdown-option {
   font: inherit;
-}
-.network-menu :is(.main-menu__primary, .main-menu__ghost, .network-room__button) {
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  min-height: calc(var(--u) * 40);
-  padding: calc(var(--u) * 8) calc(var(--u) * 16);
-  border: 1px solid var(--wood-hi);
-  border-radius: 3px;
-  background: var(--fill);
-  color: var(--text);
-  box-shadow: none;
-  font: 500 calc(var(--u) * 16) / 1.25 var(--font-body);
-  letter-spacing: 0;
-  cursor: var(--cursor-pointer, pointer);
-  text-align: center;
-  transform: none;
-}
-.network-menu :is(.main-menu__primary, .network-room__button--primary) {
-  color: var(--ink);
-  border-color: var(--bronze-hi);
-  background: linear-gradient(var(--bronze-hi), var(--bronze));
-  font-weight: 700;
-}
-.network-menu button:where(:not(.on-hud *)):hover:not(:disabled) {
-  border-color: var(--bronze-hi);
-  filter: brightness(1.1);
-  transform: none;
-  box-shadow: none;
-}
-.network-menu button:where(:not(.on-hud *)):disabled {
-  opacity: 0.45;
-  cursor: var(--cursor-default, default);
 }
 .network-menu__advanced {
   border-top: 1px solid var(--wood-hi);
@@ -289,9 +208,6 @@
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   gap: calc(var(--u) * 20);
 }
-.network-menu__room-list > p {
-  margin-top: calc(var(--u) * 12);
-}
 .network-menu__rooms {
   margin-top: calc(var(--u) * 20);
   display: flex;
@@ -313,7 +229,6 @@
   overflow-wrap: anywhere;
 }
 .network-menu__room-row p {
-  margin-top: calc(var(--u) * 4);
   color: var(--muted);
   font-size: calc(var(--u) * 15);
 }

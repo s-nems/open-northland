@@ -6,13 +6,13 @@ import { pickableSeat, type ViewerSeat } from '@open-northland/world/game/viewer
 /**
  * A selection panel's press that orders an entity: it runs with the confirm click when the viewer's
  * seat owns the entity (the whole-map view owns everything), else it fails with the GUI click and
- * sends nothing.
+ * sends nothing. Answers whether the order went out: false too when `run` says the session refused it.
  */
 export function ownedOrder(
   snapshot: () => WorldSnapshot,
   viewer: ViewerSeat,
   cue: (cue: UiCue) => void,
-): <A extends unknown[]>(run: (id: number, ...args: A) => void) => (id: number, ...args: A) => void {
+): <A extends unknown[]>(run: (id: number, ...args: A) => unknown) => (id: number, ...args: A) => boolean {
   const owns = (id: number): boolean => {
     const ent = entityById(snapshot(), id);
     if (ent === undefined) return false;
@@ -23,9 +23,9 @@ export function ownedOrder(
     (id, ...args) => {
       if (!owns(id)) {
         cue('fail');
-        return;
+        return false;
       }
       cue('confirm');
-      run(id, ...args);
+      return run(id, ...args) !== false;
     };
 }

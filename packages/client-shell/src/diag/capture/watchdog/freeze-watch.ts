@@ -20,11 +20,11 @@ export const BOOT_GRACE_MS = 3000;
 
 /** A watchdog check this late means the page did not run at all that long: the machine slept or the
  *  browser suspended the tab, far past any delay of a busy scheduler. */
-export const MACHINE_AWAY_MS = 30_000;
+const MACHINE_AWAY_MS = 30_000;
 
 /** A freeze that began this soon after such a wake is the system bringing the app back, paging its
  *  memory in and restarting the GPU: one woken desktop page stalled 11 to 38 s. An approximation. */
-export const WAKE_GRACE_MS = 60_000;
+const WAKE_GRACE_MS = 60_000;
 
 /** A freeze of `lastedMs` is worth a report; a `slow` one, of a boot, of a page drawn in software or
  *  of a page just woken, only when it lasted as long as a stuck boot. */

@@ -175,6 +175,8 @@ export const chsGame = {
     palisadePanel: {
       finished: '已完工',
       stoneFinished: '已完工',
+      foundation: '地基',
+      foundationHint: '敌人离开后，建筑工人会重建。',
       mode: '栅门模式',
       open: '开启',
       close: '关闭',
@@ -187,6 +189,7 @@ export const chsGame = {
     },
     demolishPalisade: '拆除木栅栏',
     demolishStoneWall: '拆除石墙',
+    cancelFoundation: '拆除地基',
     roadSite: '道路工地',
     cancelRoadSite: '取消道路',
     roadSiteNeeds: '需要{good}：{have}/{need}',

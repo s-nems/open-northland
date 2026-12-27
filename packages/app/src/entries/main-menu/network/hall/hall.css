@@ -1,5 +1,5 @@
-/* The server hall: games, players and the server chat, in the network screen's panels (network.css).
-   The four panels share a two-by-two grid, so each row's pair stretches to one height. */
+/* The server hall: games, players and the server chat, in the panels of bronze.css. The four panels
+   share a two-by-two grid, so each row's pair stretches to one height. */
 .network-hall__games:focus {
   outline: none;
 }
@@ -83,11 +83,7 @@
 }
 .network-menu .network-hall__password-refusal {
   flex-basis: 100%;
-  margin: 0;
   color: var(--danger);
-}
-.network-menu .network-hall__room-meta {
-  margin: 0;
 }
 .network-hall__nicks {
   display: flex;

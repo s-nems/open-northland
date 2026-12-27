@@ -1,21 +1,14 @@
 import { BUILDING_WAREHOUSE_00, VEHICLE_SHIP_SMALL } from '@open-northland/content/catalog/ids/index';
 import { JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
-import { TERRAIN_IMPASSABLE, TERRAIN_OPEN } from '@open-northland/content/catalog/terrain';
-import {
-  type CellTerrainMap,
-  components,
-  type Entity,
-  fx,
-  type Simulation,
-  systems,
-} from '@open-northland/sim';
+import { components, type Entity, fx, type Simulation, systems } from '@open-northland/sim';
 import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import {
   placeBuiltSandboxBuilding,
   spawnSandboxSettlerDirect,
   spawnVehicleDirect,
 } from '@open-northland/world/game/sandbox/index';
-import { goodBySlug } from '../sandbox-queries.js';
+import { goodBySlug, ownVehicles } from '../sandbox-queries.js';
+import { groundWithWater } from '../setting.js';
 import type { SceneDefinition } from '../types.js';
 
 /**
@@ -43,15 +36,6 @@ const RUN_TICKS = 800;
 
 const { Building, Equipment, Health, Position, SettlerNeeds, Stockpile, WALK_DIRECTION } = components;
 
-function islandTerrain(): CellTerrainMap {
-  const typeIds = new Array<number>(MAP_W * MAP_H);
-  for (let y = 0; y < MAP_H; y++) {
-    for (let x = 0; x < MAP_W; x++)
-      typeIds[y * MAP_W + x] = x >= SHORE_FROM ? TERRAIN_IMPASSABLE : TERRAIN_OPEN;
-  }
-  return { width: MAP_W, height: MAP_H, typeIds };
-}
-
 function seatStarving(sim: Simulation, ship: Entity, mead: boolean): void {
   const misc = [{ goodType: goodBySlug(sim, 'mead') }, null, null, null];
   const soldier = spawnSandboxSettlerDirect(sim, JOB_SOLDIER, MUSTER.x, MUSTER.y, HUMAN_PLAYER, {
@@ -72,14 +56,14 @@ function build(sim: Simulation): void {
 }
 
 function crew(sim: Simulation): Entity[] {
-  const ship = sim.vehiclesOf(HUMAN_PLAYER).find((v) => v.vehicleType === VEHICLE_SHIP_SMALL);
+  const [ship] = ownVehicles(sim, VEHICLE_SHIP_SMALL);
   return ship === undefined ? [] : ship.passengers.map((seat) => seat.entity);
 }
 
 export const vehicleShipCrewMealScene: SceneDefinition = {
   id: 'vehicle-ship-crew-meal',
   seed: 17,
-  terrain: islandTerrain(),
+  terrain: groundWithWater(MAP_W, MAP_H, (x) => x >= SHORE_FROM),
   build,
   needs: true,
   runTicks: RUN_TICKS,

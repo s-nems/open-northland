@@ -290,6 +290,28 @@ describe('paste region', () => {
     expect(walls.sort()).toEqual([1, NO_OWNER]);
   });
 
+  it('as a move carries the units and walls of a seat the roster lacks, as they stand on the same map', () => {
+    const { model, history } = regionMap(RULES);
+    const { script } = model.main;
+    const unlisted = script.seats.filter((entry) => entry.seat !== 1);
+    model.setDocument(null, 'script', { ...script, seats: unlisted }, ['seats']);
+    const region = copyRegion(model.main, REGION_BOX, RULES);
+    const to = near(region);
+    const carried = region.units.filter(({ unit }) => unit.seat === 1);
+    expect(carried.length).toBeGreaterThan(0);
+    commit(model, history, { region, from: REGION_BOX, to, objects: true });
+    for (const { at, unit } of carried)
+      expect(model.main.script.units).toContainEqual({
+        ...unit,
+        ...placedNode(to, ...regionSteps(region, at)),
+      });
+    const { lanes, names } = model.main.terrain;
+    const owners = [...lanes.objectType].flatMap((type, node) =>
+      names.objects[type] === 'wall 01' ? [lanes.objectOwner[node]] : [],
+    );
+    expect(owners).toEqual([1]);
+  });
+
   it('pastes its objects in the tints they stood in', () => {
     const { model, history } = regionMap(RULES);
     const { lanes } = model.main.terrain;

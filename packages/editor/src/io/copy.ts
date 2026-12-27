@@ -39,6 +39,14 @@ export function listingOfKind(
   return { ...rest, ...kept, types: [...LISTINGS_OF_KIND[kind]] };
 }
 
+/** `listing` without the year its map was made, which says nothing of a copy. */
+function withoutYear(listing: MetaDocument['listing']): MetaDocument['listing'] {
+  const { traits, ...rest } = listing;
+  if (traits === undefined) return rest;
+  const { year: _, ...kept } = traits;
+  return Object.keys(kept).length === 0 ? rest : { ...rest, traits: kept };
+}
+
 /** The documents of the main map or a sub-map, the terrain in whichever form its holder keeps it. */
 interface CopiedScope {
   readonly terrain: { readonly header: Header };
@@ -87,7 +95,9 @@ export function copyAsEditorMap<Scope extends CopiedScope, Meta extends MetaDocu
       identity: { revision: 1, created: stamp.made, saved: stamp.made },
       checkedAgainst: { pack: stamp.pack },
       origin: { kind: 'editor', copyOf: { map: meta.header.map, revision: meta.identity.revision } },
-      listing: meta.origin.kind === 'original' ? listingOfKind(meta.listing, editor.kind) : meta.listing,
+      listing: withoutYear(
+        meta.origin.kind === 'original' ? listingOfKind(meta.listing, editor.kind) : meta.listing,
+      ),
     },
     editor,
     main: scope(map.main),

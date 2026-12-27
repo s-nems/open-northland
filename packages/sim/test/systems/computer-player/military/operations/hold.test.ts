@@ -29,12 +29,7 @@ import {
   COMPUTER_DECISION_INTERVAL_TICKS,
   moduleBeatDue,
 } from '../../../../../src/systems/ai-shared/cadence.js';
-import {
-  militaryModule,
-  type OperationView,
-  seatOperationsOf,
-  selectPosture,
-} from '../../../../../src/systems/computer-player/index.js';
+import { militaryModule, selectPosture } from '../../../../../src/systems/computer-player/index.js';
 import { ASSUMED_PEACE_TICKS } from '../../../../../src/systems/computer-player/military/deadline.js';
 import {
   HOLD_HOME_FLOOR_MEN,
@@ -47,6 +42,7 @@ import { interactionCell } from '../../../../../src/systems/settlers/targets/ind
 import { aiContent } from '../../../../fixtures/ai-content.js';
 import { placing } from '../../../../fixtures/buildings.js';
 import { grassNodeMap } from '../../../../fixtures/terrain.js';
+import { type OperationView, seatOperationsOf } from './view.js';
 
 const VIKING = 1;
 const SEAT = 2;

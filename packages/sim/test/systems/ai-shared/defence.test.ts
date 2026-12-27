@@ -8,6 +8,7 @@ import {
   computerModuleEnables,
   DefenceMode,
   Engagement,
+  Hero,
   JobAssignment,
   MapAiDefence,
   PlayerOrder,
@@ -498,7 +499,7 @@ describe('ai defence - the soldier list', () => {
     return commands.flatMap((c) => (c.kind === 'setRegeneration' && !c.enabled ? [c.entity] : []));
   }
 
-  it('forbids every fighter its regeneration once, the posted garrison included, and never a civilian', () => {
+  it('forbids every fighter its regeneration once, the posted garrison included, and never a civilian or hero', () => {
     const sim = aiSim();
     place(sim, BARRACKS_TYPE, BARRACKS);
     const tower = place(sim, TOWER_TYPE, { x: BARRACKS.x, y: BARRACKS.y + 10 });
@@ -507,6 +508,9 @@ describe('ai defence - the soldier list', () => {
     if (archer === undefined) throw new Error('setup: the archer spawn was refused');
     sim.world.add(archer, JobAssignment, { workplace: tower });
     spawn(sim, 1, { x: BARRACKS.x + 8, y: BARRACKS.y + 2 }, CIVILIST);
+    const [hero] = spawn(sim, 1, { x: BARRACKS.x + 10, y: BARRACKS.y + 2 }, SPEARMAN);
+    if (hero === undefined) throw new Error('setup: the hero spawn was refused');
+    sim.world.add(hero, Hero, { hero: 1 });
 
     const first = run(sim);
     expect(enlistments(first)).toEqual([...band, archer]);

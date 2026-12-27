@@ -32,7 +32,7 @@ export interface EditorAgentSetup {
 
 /** What a call answers once the server stopped while it waited or ran: the player switched it off, left
  *  the map editor or quit the game. */
-export const SWITCHED_OFF: ToolAnswer = {
+const SWITCHED_OFF: ToolAnswer = {
   text: 'The player switched the AI connection off, left the map editor or quit the game. A call that was running may or may not have been applied. Ask the player to open a map in the map editor and switch the connection on before you call again.',
   isError: true,
 };

@@ -14,8 +14,7 @@ import type { SentenceContext } from './values.js';
 
 /** A piece of a row's short form: words, or a seat the row shows as a chip with its number. */
 export type ShortPiece =
-  | { readonly kind: 'text'; readonly text: string }
-  | { readonly kind: 'seat'; readonly seat: number };
+  { readonly kind: 'text'; readonly text: string } | { readonly kind: 'seat'; readonly seat: number };
 
 /**
  * A rule in one line, which stands for the name of a rule without one: what it waits for, then its

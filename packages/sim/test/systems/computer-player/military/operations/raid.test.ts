@@ -41,10 +41,8 @@ import {
 import { planSettlementDefence } from '../../../../../src/systems/ai-shared/military/settlement-defence.js';
 import {
   militaryModule,
-  type OperationView,
   RAID_BAND_MEN,
   RAID_LOOK_EVERY_DECISIONS,
-  seatOperationsOf,
   selectPosture,
 } from '../../../../../src/systems/computer-player/index.js';
 import {
@@ -62,6 +60,7 @@ import type { FogState } from '../../../../../src/systems/vision/state.js';
 import { aiContent } from '../../../../fixtures/ai-content.js';
 import { placing } from '../../../../fixtures/buildings.js';
 import { grassNodeMap } from '../../../../fixtures/terrain.js';
+import { type OperationView, seatOperationsOf } from './view.js';
 
 const VIKING = 1;
 const SEAT = 2;

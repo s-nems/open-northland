@@ -163,8 +163,7 @@ export function ignoredLines(script: ScriptDocument, rules: FamilyRules): Readon
 
 /** A family line's edit: the script it makes, or why not, naming the person in the way. */
 export type FamilyChange =
-  | { readonly script: ScriptDocument }
-  | { readonly refused: FamilyRefusal; readonly by?: UnitId };
+  { readonly script: ScriptDocument } | { readonly refused: FamilyRefusal; readonly by?: UnitId };
 
 /** `script` with family lines `families`. */
 const withFamilies = (script: ScriptDocument, families: readonly Family[]): ScriptDocument => ({

@@ -101,14 +101,6 @@ export function stubRulesLayout(): void {
   vi.stubGlobal('ResizeObserver', NoResizes);
   vi.stubGlobal('matchMedia', STILL_SCREEN);
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(VIEW_HEIGHT);
-  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-    this.open = false;
-    this.dispatchEvent(new Event('close'));
-  };
-  Element.prototype.scrollIntoView = () => {};
 }
 
 /** A map that keeps what the stage last showed and armed, so a test can pick on it. */
@@ -213,6 +205,8 @@ export interface OpenedStage {
   readonly stage: RulesStage;
   /** Every toast the stage showed, in order. */
   readonly toasts: string[];
+  /** The toasts among them that offer „Cofnij”. */
+  readonly undoToasts: string[];
   /** Every stage the Rules stage asked to open, a briefing page as `texts:<page>` and a text's row as
    *  `text:<id>`. */
   readonly opens: string[];
@@ -298,6 +292,7 @@ export async function openRulesStage(
   const { model } = openWithScript(script, subScript);
   const history = createHistory();
   const toasts: string[] = [];
+  const undoToasts: string[] = [];
   const opens: string[] = [];
   const travels: OpenedStage['travels'] = [];
   const map = fakeMap();
@@ -321,7 +316,11 @@ export async function openRulesStage(
     frame: () => document.body,
     mapView: () => document.body,
     scale: () => 1,
-    toast: (text) => toasts.push(text),
+    toast(text, actions) {
+      toasts.push(text);
+      const offered = actions === undefined ? [] : 'run' in actions ? [actions] : actions;
+      if (offered.some((action) => action.label === words.shell.undo)) undoToasts.push(text);
+    },
     undo: () => history.undo(),
     openStage: (next) => opens.push(next),
     openPage(page, trail, back) {
@@ -368,6 +367,7 @@ export async function openRulesStage(
     history,
     stage,
     toasts,
+    undoToasts,
     opens,
     travels,
     map,

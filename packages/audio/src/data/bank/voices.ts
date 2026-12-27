@@ -66,7 +66,7 @@ function lifelongPool(
  * answers with, and a second it alternates with where the pool has one no longer than
  * {@link SELECT_SECOND_LINE_MAX_S}. Authored here because the bank carries no durations.
  */
-export const SELECT_LINES: ReadonlyMap<string, readonly string[]> = new Map([
+const SELECT_LINES: ReadonlyMap<string, readonly string[]> = new Map([
   ['viking male ok 13', ['humantalk/m13ok01.wav', 'humantalk/m13ok02.wav']],
   ['viking male ok 01', ['humantalk/m1ok02.wav', 'humantalk/m1ok03.wav']],
   ['viking male ok 02', ['humantalk/m2ok08.wav', 'humantalk/m2ok07.wav']],
@@ -107,9 +107,9 @@ export const SELECT_LINES: ReadonlyMap<string, readonly string[]> = new Map([
 /** The longest a selection's second line may run, in seconds: a longer one would drag where the first
  *  stays quick. Authored for {@link SELECT_LINES}; also the decoded-length cap for a pool it does not
  *  name. */
-export const SELECT_SECOND_LINE_MAX_S = 1;
+const SELECT_SECOND_LINE_MAX_S = 1;
 /** Lines a selection alternates between at most. */
-export const SELECT_LINE_COUNT = 2;
+const SELECT_LINE_COUNT = 2;
 
 /** A pool → the select lines worked out for it, kept once settled so the same array comes back and the
  *  ledger can alternate its lines. */

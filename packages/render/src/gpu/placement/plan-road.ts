@@ -47,8 +47,9 @@ const FALLBACK_COLOUR: Readonly<Record<PlanRoadLook, number>> = {
   claimed: FALLBACK_CLAIMED,
 };
 
-/** Multiplied over a refused plot's art, so its stones read red. Tuned by eye. */
-const BLOCKED_TINT = 0xff6a5a;
+/** The light red of what a click would not place, multiplied over a refused plot's or ghost's art. Tuned
+ *  by eye. */
+export const REFUSED_TINT = 0xff6a5a;
 /** Half the width of the cross over a refused plot or a site a cancel line withdraws, in world px. */
 const CROSS_HALF_W = PLOT_WIDTH * 0.3;
 const CROSS_HALF_H = CROSS_HALF_W * 0.6;
@@ -91,7 +92,7 @@ function mintPlot(art: PlanRoadTextures | undefined, look: PlanRoadLook): Contai
     const sprite = worldBatched(new Sprite(art[look]));
     sprite.anchor.set(ART_GROUND.x, ART_GROUND.y);
     sprite.scale.set(PLOT_HEIGHT / sprite.texture.height);
-    if (look === 'blocked') sprite.tint = BLOCKED_TINT;
+    if (look === 'blocked') sprite.tint = REFUSED_TINT;
     return sprite;
   }
   const colour = FALLBACK_COLOUR[look];

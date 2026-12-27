@@ -182,9 +182,10 @@ source root, or the zip of a map in the map format, never an installation path. 
 menu lists a map from these is the menu's rule (`map-select-model.ts`). A map with joined sub-maps
 carries `joined`: `mainFingerprint`, its fingerprint when converted without joining, and each
 sub-map's `id` with its separate `mapId` and `folder`, so a catalogue copy converted that way still
-matches it. A map whose meta document names a version (`identity.version`) carries `version`: its
-`label` and `changed`, set when the map's revision moved past the one the label was given at; the
-lists show it beside the title and nothing branches on it. `picture` names the menu picture's asset,
+matches it. A labelled map carries its `traits` (`listing.traits`), which the map lists show and filter
+by. A map whose meta document names a version (`identity.version`) carries `version`: its `label` and
+`changed`, set when the map's revision moved past the one the label was given at; the lists show it
+beside the title and nothing branches on it. `picture` names the menu picture's asset,
 served as `maps/<id>.asset-<picture>.png`; a WebP one, which a map made in the format may hold, also
 carries `pictureType: "image/webp"` and is served with its own extension.
 
@@ -342,7 +343,8 @@ resolved arguments participate; object key order does not. Scripts remain extern
 embedded in a save.
 The shared `packages/data/src/fingerprint/content.ts` function hashes canonical JSON with SHA-256,
 preserving table and array order while excluding installation paths, provenance, goods/job display
-names, locale, map inventory and sound data. It includes balance and content bindings as well as ids;
+names, locale, map inventory, sound data, and what only the picture or the editor reads: the render-only
+palettes, the night lights and vehicle lanterns, the editor's landscape groups and the vertex colour table. It includes balance and content bindings as well as ids;
 the sim memoizes it per content set. A lobby folds it with the authored goods and job names, so a
 lobby match is stricter than a save's.
 

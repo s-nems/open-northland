@@ -6,7 +6,7 @@ import {
   type ScriptEdit,
 } from '@open-northland/editor/rules';
 import { formatMessage } from '@open-northland/i18n';
-import { ROUTE_NODES_MIN, type Route, type RuleId } from '@open-northland/map-format';
+import { ROUTE_NODES_MIN, type Route } from '@open-northland/map-format';
 import { button, element, setHidden, setTip, write } from '@open-northland/ui/parts/dom';
 import { createNote } from '../../../controls/note.js';
 import { mapPlaceOf } from '../../../marks/rule-marks.js';
@@ -14,9 +14,10 @@ import type { MapPickDeps } from '../../../rule-lines/map-picks.js';
 import { editRoute } from '../../../rule-lines/route-picks.js';
 import { focusBack } from '../../../shell/map/armed.js';
 import { createShowOnMap } from '../../../shell/map/show-on-map.js';
-import { type Control, field, HOME_ATTRIBUTE, numberControl, removeButton } from '../form/fields.js';
+import { type Control, field, numberControl, removeButton } from '../form/fields.js';
 import { typedTexts } from '../form/parts.js';
 import { createThingHead } from '../things/head.js';
+import type { ThingForm } from '../things/tab.js';
 import { createLineUses } from '../things/uses.js';
 import { onMap, type PlaceFormDeps } from './form.js';
 
@@ -25,14 +26,10 @@ export interface RouteFormDeps extends PlaceFormDeps {
   readonly picks: MapPickDeps;
 }
 
-export interface RouteForm {
-  readonly element: HTMLElement;
-  show(route: Route): void;
-  focusName(): void;
+export interface RouteForm extends ThingForm<Route> {
   /** After an undo or redo took `was` to `route`: the keyboard on its name, or on the list of its
    *  points when they changed. */
   focusChanged(was: Route | undefined, route: Route): void;
-  focusRule(rule: RuleId): boolean;
 }
 
 /** The two numbers of a route's point, each its field's key. */
@@ -57,14 +54,10 @@ export function createRouteForm(deps: RouteFormDeps): RouteForm {
   const { form } = words;
   const root = element('article', 'editor-thing editor-place editor-route');
   root.tabIndex = -1;
-  root.setAttribute(HOME_ATTRIBUTE, '');
   let shown: Route | null = null;
 
   const head = createThingHead({
-    deleteLabel: words.things.delete,
-    explain: words.things.explainThing,
-    empty: words.things.nameEmpty,
-    taken: words.slots.taken,
+    words,
     rename: (typed) => (shown === null ? null : deps.actions.rename(shown.id, typed)),
     delete: () => {
       if (shown !== null) deps.actions.delete(shown.id);

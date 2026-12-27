@@ -3,7 +3,7 @@
 import { diag } from '@open-northland/platform/log';
 import { onStoredSettingsChange, readStoredSettings } from '../settings/store.js';
 import { createHeldButtonMark, heldButton } from './held-button.js';
-import { CURSOR_HOTSPOTS } from './hotspots.js';
+import { cursorHotspot } from './hotspots.js';
 import {
   type ArtCursorTheme,
   CURSOR_STATES,
@@ -38,7 +38,7 @@ export function cursorCss(
   size: CursorSize,
   retina: boolean,
 ): string {
-  const [x, y] = CURSOR_HOTSPOTS[theme][size][state];
+  const [x, y] = cursorHotspot(theme, state, size);
   const normal = `url("${cursorImage(theme, state, size)}")`;
   const source = retina ? `image-set(${normal} 1x, url("${cursorImage(theme, state, size, 2)}") 2x)` : normal;
   return `${source} ${x} ${y}, ${cursorFallback(state)}`;

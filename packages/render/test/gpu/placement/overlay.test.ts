@@ -1,3 +1,4 @@
+import { type Renderer, SystemRunner } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { depthKey } from '../../../src/data/projection/index.js';
 import { projectNode } from '../../../src/data/terrain/index.js';
@@ -8,6 +9,7 @@ import {
   fillGridWash,
   overlayBounds,
   type PlacementOverlayCell,
+  PlacementOverlayLayer,
   SIDE_BLOCKED,
   SIDE_OPEN,
 } from '../../../src/gpu/placement/overlay.js';
@@ -107,6 +109,30 @@ describe('fillGridWash', () => {
     ]) {
       expect(covers(shapes.open, neighbour)).toBe(true);
     }
+  });
+});
+
+describe('PlacementOverlayLayer', () => {
+  it('composites a held frame again once the WebGL context is restored, and clears it after a restore', () => {
+    const contextChange = new SystemRunner('contextChange');
+    let renders = 0;
+    const renderer: unknown = { runners: { contextChange }, render: () => renders++ };
+    const layer = new PlacementOverlayLayer(renderer as Renderer);
+    const frame = { minCol: 0, maxCol: 3, minRow: 0, maxRow: 3, blocked: [{ col: 1, row: 1 }], reserved: [] };
+    const shown = (): boolean => layer.container.children.some((sprite) => sprite.visible);
+
+    layer.set(frame, FLAT);
+    const once = renders;
+    layer.set(frame, FLAT);
+    expect(renders).toBe(once);
+    contextChange.emit();
+    layer.set(frame, FLAT);
+    expect(renders).toBe(2 * once);
+
+    contextChange.emit();
+    layer.set(null, FLAT);
+    expect(shown()).toBe(false);
+    layer.destroy();
   });
 });
 

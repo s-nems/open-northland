@@ -35,7 +35,7 @@ const SELF_KINDS: readonly LinkKind[] = ['on', 'off'];
 
 /** The line a link drawn from a rule to rule `to` writes into the drawing rule: it switches `to` on or
  *  off, runs its actions, shows it in the mission objectives, or waits until `to` has fired. */
-export function drawnLine(to: RuleId, kind: LinkKind): ListedLine {
+function drawnLine(to: RuleId, kind: LinkKind): ListedLine {
   switch (kind) {
     case 'on':
       return { list: 'actions', line: { kind: 'switchOnRule', rule: to } };

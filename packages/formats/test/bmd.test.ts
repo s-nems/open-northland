@@ -10,9 +10,8 @@ import {
   type BobRecord,
   decodeBmd,
   decodeBobFrame,
-  encodeBmd,
 } from '../src/bmd/index.js';
-import { packLineControl } from './fixtures/bmd.js';
+import { encodeBmd, packLineControl } from './fixtures/bmd.js';
 import { u32Into } from './support/bytes.js';
 
 /**

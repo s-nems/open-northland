@@ -8,7 +8,7 @@ import sharp from 'sharp';
 
 /** The served format of a sheet whose every pixel is opaque or transparent: lossless WebP, about half
  *  the bytes of our zlib-default PNG. */
-export const ATLAS_IMAGE_EXTENSION = '.webp';
+const ATLAS_IMAGE_EXTENSION = '.webp';
 
 /**
  * The served format of a sheet with graded alpha. Chromium premultiplies a decoded WebP with its own

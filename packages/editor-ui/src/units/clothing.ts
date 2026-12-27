@@ -12,6 +12,7 @@ import type { EditorMessages } from '../i18n/index.js';
 import { seatChipOf } from '../shell/seat-ink.js';
 import type { PlayerChoices } from './choices.js';
 import { playedPairs } from './played.js';
+import '../controls/controls.css';
 import './clothing.css';
 
 type ColourName = (typeof PLAYER_COLOR_NAMES)[number];
@@ -322,7 +323,7 @@ export function createClothingPick(
   key: string,
   pick: (recipes: readonly string[]) => void,
 ): ClothingPick {
-  const root = button('editor-clothingpick');
+  const root = button('editor-pick editor-clothingpick');
   root.setAttribute(KEY_ATTRIBUTE, key);
   let popover: Popover | null = null;
   const choice = createClothingChoice(clothing, words, key, (recipes) => {

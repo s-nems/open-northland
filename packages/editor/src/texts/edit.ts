@@ -1,4 +1,10 @@
-import { type Language, MAX_AUTHOR_CHARS, type SubMapId } from '@open-northland/data';
+import {
+  type Language,
+  MAX_AUTHOR_CHARS,
+  type MapTraitLabel,
+  MapTraits,
+  type SubMapId,
+} from '@open-northland/data';
 import {
   type BriefingDocument,
   clipText,
@@ -55,6 +61,7 @@ export type TextStep =
   | 'startTranslation'
   | 'dropText'
   | 'author'
+  | 'traits'
   | 'music'
   | 'subMapMusic'
   | 'newPage'
@@ -341,6 +348,28 @@ export function setAuthor(map: MapContent, name: string): TextEdit {
     subMap: null,
     swaps: [{ document: 'meta', base, next, parts: TEXT_PARTS }],
     clipped: fitted !== trimmed,
+  };
+}
+
+/** The map labelled `value` under `label` on the map lists, or not labelled there for null; a value the
+ *  format does not know throws. */
+export function setTrait(map: MapContent, label: MapTraitLabel, value: string | null): TextEdit {
+  const base = map.meta;
+  const { traits = {}, ...listing } = base.listing;
+  const { [label]: held, ...others } = traits;
+  let next: EditableMeta = base;
+  if ((held ?? null) !== value) {
+    const written = MapTraits.parse(value === null ? others : { ...others, [label]: value });
+    next = {
+      ...base,
+      listing: Object.keys(written).length === 0 ? listing : { ...listing, traits: written },
+    };
+  }
+  return {
+    step: textStep('traits'),
+    subMap: null,
+    swaps: [{ document: 'meta', base, next, parts: TEXT_PARTS }],
+    clipped: false,
   };
 }
 
