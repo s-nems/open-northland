@@ -1032,13 +1032,9 @@
               "fightPoints": null
             },
             {
-              "kind": "turnPeopleIntoAnimals",
+              "kind": "transformPeople",
               "people": null,
-              "species": null
-            },
-            {
-              "kind": "turnAnimalsIntoPeople",
-              "animals": null
+              "form": null
             },
             {
               "kind": "setCounter",

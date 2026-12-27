@@ -216,6 +216,7 @@ export function exampleValues(names: MapContentNames): { readonly [V in LineValu
     everySeat: EXAMPLE_SEAT,
     countedSeat: EXAMPLE_SEAT,
     tribe: pick(names.tribes, PREFERRED.tribe),
+    speciesForm: pick(names.species, PREFERRED.species),
     vehicleType: pick(names.vehicles, PREFERRED.vehicleType),
     good: pick(names.goods, PREFERRED.good),
     houseType,

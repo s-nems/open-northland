@@ -800,9 +800,9 @@ A condition or action is `{ kind, ...fields }`. The kinds and their fields in wr
   `setDarkness`, `applyEffectInArea`, `applyEffectToPeople`, `setPeopleFrostBlows`, `playVideo`,
   `removeObjectType`, `revealAreaFor`, `limitSight`, `fixCamera`, `unfixCamera`, `buttonPressed`,
   `showButton`, `hideButton`, `lockButton`, `unlockButton`, `questionAnswered`, `askQuestion`,
-  `closeQuestion`, `sendAnimals` and `setAnimalsHoldPlace`, `turnPeopleIntoAnimals` and
-  `turnAnimalsIntoPeople` stands for an original goal or result (`groupPeopleInArea` for
-  two), `setAreaMarkers` but for its `fireCircle` style, and `sendGroup` for one of ours where its
+  `closeQuestion`, `sendAnimals` and `setAnimalsHoldPlace`, `transformPeople` (a species form runs
+  `TurnHumansIntoAnimals`; `ownForm` runs `TurnAnimalsIntoHumans` on the same `people` group) and
+  `setAreaMarkers` but for its `fireCircle` style, and `sendGroup` for one of ours where its
   `destination` names a route.
   `CloseMap` has no kind (`RESULTS_NOT_RUN`).
 - A condition of any kind may carry `not: true` after its kind (`CONDITION_MODIFIERS`, `contract.json`
@@ -837,6 +837,7 @@ Value types (`LINE_VALUES`, `script/lines.ts`). A field named as its type alone 
 | `seat`; `wildSeat`; `everySeat` | seat 0..19; or `'wild'`, the owner of wild animals; or `'every'`; each also `'thisSeat'` in a rule for each seat ("Rules for each seat") | the seat; named forms 20; `'thisSeat'` the seat of the run |
 | `countedSeat` | seat 0..19; `'own'`, the seat that reads the line; `'enemies'`, every seat at enemy stance with it; or `'thisSeat'` in a rule for each seat | the seat, or `'enemies'`; nothing for `'own'`; `'thisSeat'` the seat of the run |
 | `tribe`, `vehicleType`, `good`, `houseType` | content slug; a `species` field holds a `tribe` that has an animal record | type id, joined at load |
+| `speciesForm` | an animal tribe or monster species slug, or `'ownForm'`: the person's own form again | `TurnHumansIntoAnimals` with the species' tribe (and `monster` for a monster species), or `TurnAnimalsIntoHumans` for `'ownForm'` |
 | `figure` | a figure ("Content names"): `{ species }`, or an identity with `tribe`, absent for the people of the line's first seat | the tribe and the job of the profession, with `weapon`, `stage`, `female` and `hero` beside it; a line that makes a monster, the tribe and its species alone; a line that permits, discovers or asks of a profession, the tribe and the job a ban of the identity names |
 | `identity` | an identity ("Content names"), a person of whatever people | the job of the profession, with `weapon`, `stage`, `female` and `hero` beside it |
 | `building`, `buildingSet`, `buildingVariant`, `buildingStage` | a building's `houseType`, `set`, `variant` (the one field a line may leave out) and `stage` ("Content names") | the look's house type, the tribe of its record and the record level its stage stands at |

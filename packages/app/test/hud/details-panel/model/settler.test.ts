@@ -1,3 +1,4 @@
+import { ANIMAL_TRIBE_WOLVES } from '@open-northland/content/catalog/animal-tribes';
 import {
   BUILDING_FARM,
   BUILDING_HOME_00,
@@ -134,6 +135,53 @@ describe('the settler panel model', () => {
       { ...sandboxCtx(), mapText: (id) => (id === 7 ? 'Ykol' : undefined) },
     );
     expect(scripted.name).toBe('Ykol');
+  });
+
+  it('shows a person in animal form under the person name and species, without human controls', () => {
+    const animal = {
+      Settler: { tribe: ANIMAL_TRIBE_WOLVES, jobType: null },
+      Health: { hitpoints: 10, max: 10 },
+    };
+    const model = settlerModel(
+      [
+        {
+          id: SETTLER,
+          components: owned({
+            ...animal,
+            AnimalForm: {
+              animal: true,
+              name: { pool: 'viking-male', name: 'Bryn' },
+              scriptedName: { stringId: 7 },
+            },
+          }),
+        },
+      ],
+      { ...sandboxCtx(), mapText: (id) => (id === 7 ? 'Ykol' : undefined) },
+    );
+    expect(model.name).toBe('Ykol');
+    expect(model.profession).toBe('wolf');
+    expect(model.jobType).toBeNull();
+    expect(model.status.detail).toBeNull();
+    expect(model.rename).toBeNull();
+    expect(model.workplace).toBeNull();
+    expect(model.home).toBeNull();
+    expect(model.family).toBeNull();
+    expect(model.production).toBeNull();
+    expect(model.military).toBeNull();
+    expect(model.trade).toBeNull();
+    expect(model.experience).toEqual([]);
+    expect(model.equipmentRows).toEqual([]);
+
+    const generated = settlerModel([
+      {
+        id: SETTLER,
+        components: owned({
+          ...animal,
+          AnimalForm: { animal: true, name: { pool: 'viking-male', name: 'Bryn' } },
+        }),
+      },
+    ]);
+    expect(generated.name).toContain('Bryn');
   });
 
   it('offers a rename for the seat’s own person alone, not a hero, a scripted character or a kept animal', () => {

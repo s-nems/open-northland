@@ -243,7 +243,11 @@ export function resolveCombatHit(
   }
   // A damaging blow on a human marks its owner as attacked by the striker's owner, shield or no shield:
   // the original marks it on the computed damage, before the pool is touched.
-  if (dealtDamage && source !== 'collateral' && world.has(target, Person)) {
+  if (
+    dealtDamage &&
+    source !== 'collateral' &&
+    (world.has(target, Person) || world.has(target, AnimalForm))
+  ) {
     recordPlayerAttack(world, ownerOf(world, target), ownerOf(world, attacker));
   }
   // Fight experience is earned by blow time, and only from a blow that took hitpoints: a script-shielded
@@ -257,7 +261,7 @@ export function resolveCombatHit(
       const struck = isStructureTarget(world, target) ? 'structure' : 'living';
       grantFightExperience(world, ctx, attacker, weaponMainType, 'melee', blowTicks, struck, share);
     }
-    if (survives && world.has(target, Person)) {
+    if (survives && (world.has(target, Person) || world.has(target, AnimalForm))) {
       grantBlowTakenExperience(world, ctx, target, blowTicks, share);
     }
   }

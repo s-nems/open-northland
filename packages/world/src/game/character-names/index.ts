@@ -19,10 +19,22 @@ function heroJobOf(ctx: NameContext, ent: SnapshotEntity): ContentSet['jobs'][nu
   return hero === undefined ? undefined : ctx.jobs.find((j) => j.plays?.hero === hero);
 }
 
+type FormNameFields = {
+  readonly name?: { readonly pool?: unknown; readonly name?: unknown } | undefined;
+  readonly scriptedName?: { readonly stringId?: unknown } | undefined;
+};
+
+function animalFormFields(ent: SnapshotEntity): FormNameFields | undefined {
+  return ent.components.AnimalForm as FormNameFields | undefined;
+}
+
 /** The settler as its player's names know it: the entity and the generated name it carries. A settler
- *  of a tribe without a name pool has an empty one. */
+ *  of a tribe without a name pool has an empty one. A person in animal form keeps its name on the
+ *  visible form marker, since the sim stashes the person's identity away. */
 export function namedSettlerOf(ent: SnapshotEntity): NamedSettler {
-  const identity = ent.components.NameIdentity as { pool?: unknown; name?: unknown } | undefined;
+  const identity = (ent.components.NameIdentity ?? animalFormFields(ent)?.name) as
+    | { pool?: unknown; name?: unknown }
+    | undefined;
   return {
     entity: ent.id,
     pool: typeof identity?.pool === 'string' ? identity.pool : '',
@@ -49,7 +61,9 @@ export function givenNameOf(ent: SnapshotEntity): string {
 
 /** One identity on every surface, including departed snapshots used by death notices. */
 export function settlerName(ctx: NameContext, ent: SnapshotEntity): string {
-  const scripted = ent.components.ScriptedName as { stringId?: unknown } | undefined;
+  const scripted = (ent.components.ScriptedName ?? animalFormFields(ent)?.scriptedName) as
+    | { stringId?: unknown }
+    | undefined;
   const stringId = num(scripted?.stringId);
   // A scripted name is the map author's, which a name the player gave does not outrank.
   const mapName = stringId === undefined ? undefined : nonblank(ctx.mapText?.(stringId));

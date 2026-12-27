@@ -2,7 +2,7 @@ import { type AttackLeash, Owner, Person, Settler } from '../../components/index
 import type { Entity, World } from '../../ecs/world.js';
 import type { TerrainGraph } from '../../nav/terrain/index.js';
 import type { SystemContext } from '../context.js';
-import { isAnimalTribe, isFighter, seatStrikesBackUnarmed } from '../readviews/index.js';
+import { isAnimalTribe, isBattleFighter, isFighter, seatStrikesBackUnarmed } from '../readviews/index.js';
 import { entityNode } from '../spatial/nodes.js';
 import { strikeParty } from './leash.js';
 import { seatFieldsSoldier } from './seat-soldiers.js';
@@ -27,7 +27,7 @@ function strikesUnarmed(world: World, ctx: SystemContext, attacker: Entity): boo
 export function mayStrikeBack(world: World, ctx: SystemContext, victim: Entity, attacker: Entity): boolean {
   const owner = world.tryGet(victim, Owner);
   if (owner === undefined || !seatStrikesBackUnarmed(world, owner.player)) return false;
-  if (isFighter(world, ctx.content, victim)) return false;
+  if (isBattleFighter(world, ctx.content, victim)) return false;
   if (!strikesUnarmed(world, ctx, attacker)) return false;
   return !seatFieldsSoldier(world, ctx, owner.player);
 }

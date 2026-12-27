@@ -39,6 +39,7 @@ import {
   type LineValue,
   NAMED_FORMS,
   NORMAL_SIGHT,
+  OWN_FORM,
   SEAT_VALUES,
   SHARE_WHOLE_PCT,
   untaggedKind,
@@ -260,6 +261,11 @@ function lowerField(
       }
       if (identity.profession === HERO_PROFESSION && identity.hero !== undefined)
         params[HERO_PARAM] = nameRef(identity.hero);
+      return;
+    }
+    case 'speciesForm': {
+      if (value === OWN_FORM) return;
+      params[first] = nameRef(value);
       return;
     }
     case 'tribe': {
@@ -676,7 +682,12 @@ export function lowerResult(scope: LineScope, line: ActionLine, where: string): 
   const result = lowerLine(scope, RESULT_FIELDS, RESULT_PICKS, line, where);
   // The mission stores one id for either kind of target; the flag keeps a monster species id apart
   // from an animal tribe id (dragon species 8 and bears tribe 8 share a number).
-  if (line.kind === 'turnPeopleIntoAnimals' && line.species !== null && scope.isMonster(line.species))
+  if (
+    line.kind === 'transformPeople' &&
+    line.form !== OWN_FORM &&
+    line.form !== null &&
+    scope.isMonster(line.form)
+  )
     result.monster = true;
   const pinned = pinsWhatItMakes(line) ? { ...result, [PINNED_PARAM]: true } : result;
   return (

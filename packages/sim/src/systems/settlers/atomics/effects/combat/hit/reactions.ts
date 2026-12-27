@@ -46,7 +46,7 @@ import { settlersByNode } from '../../../../../movement/settler-nodes.js';
 import {
   angryGameTimeOf,
   isAggressiveAnimal,
-  isFighter,
+  isBattleFighter,
   isProvokableAnimal,
   MILITARY_MODE,
   type MilitaryMode,
@@ -119,7 +119,7 @@ export function turnOnAttacker(world: World, ctx: SystemContext, attacker: Entit
   const terrain = ctx.terrain;
   const settler = trySettlerIdentity(world, ctx.content, victim);
   if (terrain === undefined || settler === undefined || !world.has(victim, Owner)) return;
-  if (!isFighter(world, ctx.content, victim)) return;
+  if (!isBattleFighter(world, ctx.content, victim)) return;
   const mode = stanceMode(world, ctx.content, victim);
   const held = world.tryGet(victim, Engagement)?.target;
   turnFighterOn(world, ctx, terrain, strikeBy(world, ctx, terrain, attacker), victim, settler, mode, held);

@@ -289,6 +289,7 @@ export {
   type MarkerStyle,
   NAMED_FORMS,
   NORMAL_SIGHT,
+  OWN_FORM,
   SEAT_VALUES,
   SHARE_WHOLE_PCT,
   type StoredValue,

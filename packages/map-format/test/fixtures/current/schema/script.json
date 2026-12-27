@@ -6670,7 +6670,7 @@
                         "properties": {
                           "kind": {
                             "type": "string",
-                            "const": "turnPeopleIntoAnimals"
+                            "const": "transformPeople"
                           },
                           "people": {
                             "anyOf": [
@@ -6682,10 +6682,10 @@
                               }
                             ]
                           },
-                          "species": {
+                          "form": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Label"
+                                "$ref": "#/$defs/line.speciesForm"
                               },
                               {
                                 "type": "null"
@@ -6693,28 +6693,7 @@
                             ]
                           }
                         },
-                        "required": ["kind", "people", "species"],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "const": "turnAnimalsIntoPeople"
-                          },
-                          "animals": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/$defs/line.people"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          }
-                        },
-                        "required": ["kind", "animals"],
+                        "required": ["kind", "people", "form"],
                         "additionalProperties": false
                       },
                       {
@@ -11629,6 +11608,17 @@
         },
         {
           "$ref": "#/$defs/NumberSource"
+        }
+      ]
+    },
+    "line.speciesForm": {
+      "anyOf": [
+        {
+          "type": "string",
+          "const": "ownForm"
+        },
+        {
+          "$ref": "#/$defs/Label"
         }
       ]
     },

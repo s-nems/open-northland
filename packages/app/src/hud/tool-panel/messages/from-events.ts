@@ -1,6 +1,7 @@
 import { isSoldierJob, professionDefForJob } from '@open-northland/content/catalog/professions';
 import { entityById, type HalfCellNode, type SimEvent, type WorldSnapshot } from '@open-northland/sim';
 import {
+  isAnimalForm,
   isBuilding,
   isFemale,
   isPalisade,
@@ -214,7 +215,7 @@ function fightVictimKind(e: SnapshotEntity): FightVictimKind | undefined {
   if (isBuilding(e)) return 'building';
   if (isPalisade(e)) return 'wall';
   if (isVehicle(e)) return 'vehicle';
-  return isPerson(e) ? 'settler' : undefined;
+  return isPerson(e) || isAnimalForm(e) ? 'settler' : undefined;
 }
 
 export function isPerson(e: SnapshotEntity): boolean {

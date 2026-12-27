@@ -9,6 +9,7 @@ import { settlerName } from '@open-northland/world/game/character-names/index';
 import { jobDisplayName, vehicleTitle } from '@open-northland/world/game/names';
 import {
   healthOf,
+  isAnimalForm,
   isPlayerControllable,
   isSettler,
   isVehicle,
@@ -17,6 +18,8 @@ import {
   ownerPlayerOf,
   regeneratesInWorld,
   type SnapshotEntity,
+  settlerTribeOf,
+  speciesOfComponents,
   stanceModeOf,
   vehicleCommanderOf,
   vehicleSeatsOf,
@@ -25,6 +28,7 @@ import { soldierWeaponFamily } from '@open-northland/world/game/unit-kind';
 import { pickableSeat } from '@open-northland/world/game/viewer-seat';
 import { pctRatio, remainingPct } from './bars.js';
 import {
+  animalFormSpeciesName,
   type Comp,
   goodDef,
   goodLabel,
@@ -238,38 +242,48 @@ function settlerFacts(
   owned: boolean,
 ): MemberFacts {
   const copy = messages().hud.groupPanel;
+  const animal = isAnimalForm(ent);
   const role = settlerRole(ctx, ent);
-  const jobType = playedJobIn(ctx, ent);
-  const fighter = role === 'soldier' || role === 'hero';
+  const jobType = animal ? undefined : playedJobIn(ctx, ent);
+  const fighter = !animal && (role === 'soldier' || role === 'hero');
   const soldierClass = jobType === undefined ? undefined : SOLDIER_CLASS_OF_JOB.get(jobType)?.soldierClass;
   let kind: string;
   let plural: string;
   let singular: string;
-  switch (role) {
-    case 'soldier': {
-      const family = soldierWeaponFamily(ctx.weapons ?? [], ent, jobType);
-      const label = family === undefined ? undefined : SOLDIER_FAMILY_OF_MAIN_TYPE.get(family);
-      kind = family === undefined ? `job:${jobType ?? ''}` : `soldier:${family}`;
-      plural =
-        label === undefined
-          ? soldierClass === undefined
-            ? jobDisplayName(ctx, jobType)
-            : copy.soldierClasses[soldierClass]
-          : copy.soldierFamilies[label];
-      singular = soldierClass === undefined ? jobDisplayName(ctx, jobType) : copy.soldierClass[soldierClass];
-      break;
+  if (animal) {
+    const species = animalFormSpeciesName(ctx, ent) ?? '';
+    const key = speciesOfComponents(ent.components) ?? settlerTribeOf(ent) ?? ent.id;
+    kind = `animal:${key}`;
+    plural = species;
+    singular = species;
+  } else {
+    switch (role) {
+      case 'soldier': {
+        const family = soldierWeaponFamily(ctx.weapons ?? [], ent, jobType);
+        const label = family === undefined ? undefined : SOLDIER_FAMILY_OF_MAIN_TYPE.get(family);
+        kind = family === undefined ? `job:${jobType ?? ''}` : `soldier:${family}`;
+        plural =
+          label === undefined
+            ? soldierClass === undefined
+              ? jobDisplayName(ctx, jobType)
+              : copy.soldierClasses[soldierClass]
+            : copy.soldierFamilies[label];
+        singular =
+          soldierClass === undefined ? jobDisplayName(ctx, jobType) : copy.soldierClass[soldierClass];
+        break;
+      }
+      case 'worker':
+        kind = `job:${jobType ?? ''}`;
+        plural = jobPluralName(ctx, jobType);
+        singular = jobDisplayName(ctx, jobType);
+        break;
+      default:
+        kind = `role:${role}`;
+        plural = copy.roles[role];
+        // A hero and a child read the name their job shows on every other surface; the children's row
+        // gathers babies, girls and boys under one plural.
+        singular = role === 'hero' || role === 'child' ? jobDisplayName(ctx, jobType) : copy.role[role];
     }
-    case 'worker':
-      kind = `job:${jobType ?? ''}`;
-      plural = jobPluralName(ctx, jobType);
-      singular = jobDisplayName(ctx, jobType);
-      break;
-    default:
-      kind = `role:${role}`;
-      plural = copy.roles[role];
-      // A hero and a child read the name their job shows on every other surface; the children's row
-      // gathers babies, girls and boys under one plural.
-      singular = role === 'hero' || role === 'child' ? jobDisplayName(ctx, jobType) : copy.role[role];
   }
   const hunger = satisfactionBars(ent, snapshot.tick, needsOn, role !== 'hero').find(
     (bar) => bar.need === 'hunger',
@@ -288,8 +302,9 @@ function settlerFacts(
     rank: KIND_RANK[role],
     order: jobType ?? 0,
     plural,
-    icon:
-      role !== 'soldier'
+    icon: animal
+      ? { glyph: 'people' }
+      : role !== 'soldier'
         ? ROLE_GLYPH[role]
         : weaponId === undefined
           ? { glyph: 'swords' }
@@ -305,7 +320,7 @@ function settlerFacts(
       carriesMead: misc.some((item) => goodDef(ctx, item.goodType)?.id === MEAD_GOOD_ID),
     },
     fighter,
-    worker: role === 'worker' || role === 'civilian',
+    worker: !animal && (role === 'worker' || role === 'civilian'),
     owned,
     weapon: weaponGood,
     armor: fighter ? armorGood(ctx, ent, slotGood(eq?.armor)) : null,

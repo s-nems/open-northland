@@ -31,6 +31,7 @@ import {
   restoreSimulation,
 } from '../../../../src/index.js';
 import { nodeOfPosition } from '../../../../src/nav/halfcell.js';
+import { needLevels, turnAnimalIntoPerson, turnPersonIntoAnimal } from '../../../../src/systems/index.js';
 import type { MissionPass } from '../../../../src/systems/missions/pass.js';
 import { handAnimalsToPlayer } from '../../../../src/systems/missions/results/ownership.js';
 import {
@@ -39,6 +40,7 @@ import {
 } from '../../../../src/systems/missions/results/shapeshift.js';
 import { missionAnimals, missionGroupGone } from '../../../../src/systems/missions/targets.js';
 import { animalHitpoints, MILITARY_MODE } from '../../../../src/systems/readviews/index.js';
+import { entityNode } from '../../../../src/systems/spatial/nodes.js';
 import { armedContent, armSoldier } from '../../../fixtures/content/armed.js';
 import { testContent } from '../../../fixtures/content.js';
 import { ctxOf } from '../../../fixtures/context.js';
@@ -125,6 +127,7 @@ describe('turning people into animals by script', () => {
 
     expect(isAnimalForm(sim.world, adult)).toBe(true);
     expect(sim.world.has(adult, Person)).toBe(false);
+    expect(sim.world.get(adult, AnimalForm).name).toEqual({ pool: 'test', name: 'Bryn' });
     expect(sim.world.has(adult, Stance)).toBe(true);
     expect(sim.world.get(adult, Owner).player).toBe(OWNER);
     expect(sim.world.get(adult, Settler)).toMatchObject({ tribe: WOLF, jobType: null });
@@ -151,7 +154,16 @@ describe('turning people into animals by script', () => {
     });
     expect(sim.world.get(adult, StashedPerson).name).toEqual({ pool: 'test', name: 'Bryn' });
     expect(sim.world.get(adult, StashedPerson).progress.experience.get(EXPERIENCE)).toBe(fx.fromInt(3));
-    expect(sim.world.get(adult, StashedPerson).needs).toEqual(beforeNeeds);
+    expect(sim.world.get(adult, StashedPerson).needs).toMatchObject({
+      hunger: beforeNeeds.hunger,
+      fatigue: beforeNeeds.fatigue,
+      piety: beforeNeeds.piety,
+      enjoyment: beforeNeeds.enjoyment,
+      asOf: beforeNeeds.asOf,
+      drain: 'none',
+    });
+    expect(sim.world.get(adult, StashedPerson).needs.drainPct).toBeUndefined();
+    expect(sim.world.get(adult, StashedPerson).needsDrain).toBe(beforeNeeds.drain);
     expect(sim.world.get(adult, StashedPerson).health).toEqual(beforeHealth);
     expect(sim.world.has(child, Person)).toBe(true);
     expect(sim.world.has(child, AnimalForm)).toBe(false);
@@ -176,6 +188,41 @@ describe('turning people into animals by script', () => {
     expect(sim.world.get(adult, Health)).toEqual(beforeHealth);
     expect(sim.world.get(adult, SettlerProgress).experience.get(EXPERIENCE)).toBe(fx.fromInt(3));
     expect(sim.world.get(adult, Equipment).weapon?.goodType).toBe(SWORD);
+  });
+
+  it('freezes the stashed needs while an animal and returns the soldier stance to the current node', () => {
+    const sim = scriptedSim([], testContent());
+    spawn(sim, { player: OWNER, job: SOLDIER, missionId: ACTOR, at: { hx: 20, hy: 20 } });
+    sim.run(1);
+    const [adult] = sim.world.query(Settler);
+    if (adult === undefined) throw new Error('unplaced');
+    const before = needLevels(sim.world.get(adult, SettlerNeeds), sim.tick - 1);
+    const beforeDrain = sim.world.get(adult, SettlerNeeds).drain;
+    const terrain = sim.terrain;
+    if (terrain === undefined) throw new Error('expected terrain');
+    expect(turnPersonIntoAnimal(sim.world, ctxOf(sim), adult, WOLF)).toBe(true);
+    expect(sim.world.get(adult, StashedPerson).needs.drain).toBe('none');
+    expect(sim.world.get(adult, StashedPerson).needsDrain).toBe(beforeDrain);
+    const start = nodeOfPosition(sim.world.get(adult, Position).x, sim.world.get(adult, Position).y);
+
+    sim.run(500);
+    expect(needLevels(sim.world.get(adult, StashedPerson).needs, sim.tick)).toEqual(before);
+
+    sim.enqueue(playerCommand(OWNER, { kind: 'moveUnit', entity: adult, x: 30, y: 20 }));
+    for (let i = 0; i < 40; i++) sim.step();
+    const moved = nodeOfPosition(sim.world.get(adult, Position).x, sim.world.get(adult, Position).y);
+    expect(moved.hx).toBeGreaterThan(start.hx);
+    expect(needLevels(sim.world.get(adult, StashedPerson).needs, sim.tick)).toEqual(before);
+
+    expect(turnAnimalIntoPerson(sim.world, ctxOf(sim), adult)).toBe(true);
+    const restored = sim.world.get(adult, SettlerNeeds);
+    expect(restored.drain).toBe(beforeDrain);
+    expect(restored.asOf).toBe(sim.tick - 1);
+    expect(needLevels(restored, sim.tick - 1)).toEqual(before);
+    const anchor = sim.world.get(adult, Stance).anchorCell;
+    expect(anchor).toBe(entityNode(sim.world, terrain, adult));
+    expect(anchor).toBe(terrain.nodeAt(moved.hx, moved.hy));
+    expect(anchor).not.toBe(terrain.nodeAt(start.hx, start.hy));
   });
 
   it('refuses a species without an adult hit point pool, such as a decorative butterfly', () => {

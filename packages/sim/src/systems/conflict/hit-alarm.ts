@@ -1,5 +1,6 @@
 import { hexDistanceBetween, MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
+  AnimalForm,
   CurrentAtomic,
   Engagement,
   hasMissionBehaviour,
@@ -12,7 +13,7 @@ import {
 import type { Entity, World } from '../../ecs/world.js';
 import type { NodeId, TerrainGraph } from '../../nav/terrain/index.js';
 import type { SystemContext } from '../context.js';
-import { isFighter, MILITARY_MODE, settlerIdentity, stanceMode } from '../readviews/index.js';
+import { isBattleFighter, MILITARY_MODE, settlerIdentity, stanceMode } from '../readviews/index.js';
 import { type Strike, strikeBy, turnFighterOn } from '../settlers/atomics/effects/combat/hit/reactions.js';
 import { hexNodeDistance } from '../spatial/metric.js';
 import { entityNode } from '../spatial/nodes.js';
@@ -62,8 +63,8 @@ function tickAlarms(world: World, tick: number): TickAlarms {
  * Raise the alarm for a blow that landed on `victim`. Original behavior: a blow on a person re-runs the
  * struck reaction for its side's soldiers within {@link ALARM_SOLDIER_RADIUS_NODES} and its people within
  * {@link ALARM_PEOPLE_RADIUS_NODES}. A melee blow lands before this tick's combat pass and waits for it; a
- * shot lands after it and is answered at once from the pass's index. Only a player's person raises it;
- * a struck animal rouses its kin through `reactToBlowOnAnimal` instead.
+ * shot lands after it and is answered at once from the pass's index. Only a player's person, including a
+ * person in animal form, raises it; a struck wild animal rouses its kin through `reactToBlowOnAnimal` instead.
  *
  * An alarm on a tick whose combat pass did not run goes unanswered, since the queue is tick-scoped state no
  * save carries. The pass's gate lets a tick through whenever the striker could still be fought: another
@@ -73,7 +74,8 @@ function tickAlarms(world: World, tick: number): TickAlarms {
 export function raiseHitAlarm(world: World, ctx: SystemContext, attacker: Entity, victim: Entity): void {
   const terrain = ctx.terrain;
   const owner = world.tryGet(victim, Owner);
-  if (terrain === undefined || owner === undefined || !world.has(victim, Person)) return;
+  if (terrain === undefined || owner === undefined) return;
+  if (!world.has(victim, Person) && !world.has(victim, AnimalForm)) return;
   if (!world.has(victim, Position)) return;
   const alarm: Alarm = { player: owner.player, victim, node: entityNode(world, terrain, victim), attacker };
   const index = passIndexOf(world, ctx.tick);
@@ -158,10 +160,10 @@ function answerAlarm(
     const key = answering.keys[i] ?? 0;
     const entity = keyEntity(key);
     if (holdsNearerEnemy(world, ctx, terrain, index, strike, entity)) continue;
-    if (!world.has(entity, Person) || indoors(world, entity)) continue;
+    if ((!world.has(entity, Person) && !world.has(entity, AnimalForm)) || indoors(world, entity)) continue;
     const settler = settlerIdentity(world, ctx.content, entity);
     const mode = stanceMode(world, ctx.content, entity);
-    if (isFighter(world, ctx.content, entity)) {
+    if (isBattleFighter(world, ctx.content, entity)) {
       // The struck fighter itself turned as the blow landed.
       if (entity === alarm.victim) continue;
       // Already on this attacker: the turn would write nothing.
@@ -205,7 +207,7 @@ function holdsNearerEnemy(
   const heldReach = hexNodeDistance(terrain, here, entityNode(world, terrain, held));
   const strikeReach = hexDistanceBetween(terrain.xOf(here), terrain.yOf(here), strike.x, strike.y);
   if (world.has(e, UnreachableTargets)) return false;
-  if (!isFighter(world, ctx.content, e)) return false;
+  if (!isBattleFighter(world, ctx.content, e)) return false;
   strike.rank ??= strikeRank(world, ctx, strike.striker, strike.firingNow);
   const heldRank = strikeRank(world, ctx, held, strike.firingNow);
   return heldRank < strike.rank || (heldRank === strike.rank && heldReach <= strikeReach);

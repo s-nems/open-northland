@@ -485,6 +485,8 @@ export async function createUnitChrome(
     people: opts.content,
     jobExperience: opts.content.jobExperience,
     tribes: opts.content.tribes,
+    animals: opts.content.animals,
+    species: opts.content.species,
     ...(opts.standsTo !== undefined ? { standsTo: opts.standsTo } : {}),
     vehicles: opts.content.vehicles,
     weapons: opts.content.weapons,

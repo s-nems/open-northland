@@ -21,6 +21,7 @@ import {
   type GroupKind,
   HALF_TIME_MIN_SECONDS,
   type LineValue,
+  OWN_FORM,
   type PlaceValue,
   SHARE_WHOLE_PCT,
 } from './line-values.js';
@@ -462,9 +463,9 @@ export const OWN_RESULT_FIELDS = {
   ],
   TurnHumansIntoAnimals: [
     { field: 'people', value: 'people', into: 'humanId' },
-    { field: 'species', value: 'tribe', into: 'tribe' },
+    { field: 'form', value: 'speciesForm', into: 'tribe' },
   ],
-  TurnAnimalsIntoHumans: [{ field: 'animals', value: 'animals', into: 'objectId' }],
+  TurnAnimalsIntoHumans: [{ field: 'people', value: 'people', into: 'objectId' }],
   SetCounter: [COUNTER, { field: 'value', value: 'counterValue', into: 'value' }],
   AddToCounter: [COUNTER, { field: 'amount', value: 'counterValue', into: 'amount' }],
   MovePlace: [
@@ -760,6 +761,14 @@ export const LINE_PICKS = {
       { opcode: 'RemoveFXSmokeLandscapeInArea', values: { objects: 'smoke' } },
       { opcode: 'RemoveFX1LandscapeInArea', values: { objects: 'fogAndWaterfalls' } },
       { opcode: 'RemoveFX2LandscapeInArea', values: { objects: 'fireAndSmoke' } },
+    ],
+  },
+  /** A species form turns people into animals or monsters; the own form turns them back. */
+  transformPeople: {
+    stores: 'TurnHumansIntoAnimals',
+    picks: [
+      { opcode: 'TurnAnimalsIntoHumans', values: { form: OWN_FORM } },
+      { opcode: 'TurnHumansIntoAnimals' },
     ],
   },
   /** A kind of several kinds of group runs the opcode that reads the kinds its groups are. */

@@ -4726,7 +4726,7 @@
         },
         {
           "id": "r252",
-          "label": "turnPeopleIntoAnimals",
+          "label": "transformPeople",
           "require": "all",
           "conditions": [
             {
@@ -4735,34 +4735,24 @@
           ],
           "actions": [
             {
-              "kind": "turnPeopleIntoAnimals",
+              "kind": "transformPeople",
               "people": "gp1",
-              "species": "elk"
+              "form": "elk"
             },
             {
-              "kind": "turnPeopleIntoAnimals",
-              "people": "gp1",
-              "species": "elk"
-            }
-          ]
-        },
-        {
-          "id": "r253",
-          "label": "turnAnimalsIntoPeople",
-          "require": "all",
-          "conditions": [
-            {
-              "kind": "always"
-            }
-          ],
-          "actions": [
-            {
-              "kind": "turnAnimalsIntoPeople",
-              "animals": "ga4"
+              "kind": "transformPeople",
+              "people": "untaggedPeople",
+              "form": "bogwight"
             },
             {
-              "kind": "turnAnimalsIntoPeople",
-              "animals": "untaggedAnimals"
+              "kind": "transformPeople",
+              "people": "gp1",
+              "form": "ownForm"
+            },
+            {
+              "kind": "transformPeople",
+              "people": "untaggedPeople",
+              "form": "ownForm"
             }
           ]
         },
@@ -8436,10 +8426,6 @@
             },
             {
               "kind": "never",
-              "not": true
-            },
-            {
-              "kind": "always",
               "not": true
             },
             {

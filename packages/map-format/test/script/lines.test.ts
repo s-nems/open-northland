@@ -65,21 +65,26 @@ describe('lowering a typed line', () => {
     });
   });
 
-  it('marks a monster species as a monster but leaves an animal species unmarked', () => {
+  it('turns people into an animal or monster, and their own form back into people', () => {
     const scope: LineScope = {
       ...NOTHING,
       groups: new Map([['gp1', { id: 'gp1', kind: 'people' }]]),
       isMonster: (name) => name === 'werewolf',
     };
     expect(
-      lowerResult(scope, { kind: 'turnPeopleIntoAnimals', people: 'gp1', species: 'werewolf' }, 'line'),
+      lowerResult(scope, { kind: 'transformPeople', people: 'gp1', form: 'werewolf' }, 'line'),
     ).toMatchObject({
       opcode: 'TurnHumansIntoAnimals',
+      humanId: 1,
       tribe: { ref: 'name', name: 'werewolf' },
       monster: true,
     });
     expect(
-      lowerResult(scope, { kind: 'turnPeopleIntoAnimals', people: 'gp1', species: 'wolves' }, 'line'),
-    ).not.toHaveProperty('monster');
+      lowerResult(scope, { kind: 'transformPeople', people: 'gp1', form: 'wolves' }, 'line'),
+    ).toMatchObject({ opcode: 'TurnHumansIntoAnimals', tribe: { ref: 'name', name: 'wolves' } });
+    expect(lowerResult(scope, { kind: 'transformPeople', people: 'gp1', form: 'ownForm' }, 'line')).toEqual({
+      opcode: 'TurnAnimalsIntoHumans',
+      objectId: 1,
+    });
   });
 });

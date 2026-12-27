@@ -22,7 +22,7 @@ import {
   seatTribes,
 } from '../script/document.js';
 import type { LineField } from '../script/line-table.js';
-import type { LineValue } from '../script/line-values.js';
+import { type LineValue, OWN_FORM } from '../script/line-values.js';
 import { storedIn } from '../script/lines.js';
 import { type DecodedTerrain, objectIndexAt } from '../terrain/decoded.js';
 import {
@@ -418,7 +418,6 @@ export function forEachScriptName(script: ScriptDocument, visit: (name: ScriptNa
     else name([...path, 'good'], 'good', ban.good);
   }
   forEachRuleLine(script, ({ path, line, fields }) => {
-    const lineKind = 'kind' in line ? line.kind : undefined;
     for (const field of fields) {
       const value = storedIn(line, field);
       if (field.value === 'palettes' && Array.isArray(value)) {
@@ -427,13 +426,18 @@ export function forEachScriptName(script: ScriptDocument, visit: (name: ScriptNa
         continue;
       }
       if (typeof value !== 'string') continue;
-      if (field.name === SPECIES_FIELD) {
+      if (field.value === 'speciesForm') {
+        if (value === OWN_FORM) continue;
         visit({
           kind: 'species',
           name: value,
           path: [...path, field.name],
-          ...(lineKind === 'turnPeopleIntoAnimals' ? { also: 'monster' as const } : {}),
+          also: 'monster' as const,
         });
+        continue;
+      }
+      if (field.name === SPECIES_FIELD) {
+        visit({ kind: 'species', name: value, path: [...path, field.name] });
         continue;
       }
       const kind = LINE_NAMES[field.value];

@@ -104,6 +104,7 @@ import {
 import { contentIndex } from '../../core/content-index.js';
 import type { Component, DeepReadonly, Entity, World } from '../../ecs/world.js';
 import type { SystemContext } from '../context.js';
+import { needLevel } from '../lifecycle/needs/levels.js';
 import { unitHitpoints } from '../lifecycle/unit-health.js';
 import { ruledUnitPool } from '../match/strength-rules.js';
 import { animalHitpoints, isAnimalTribe, locomotionOf, MILITARY_MODE } from '../readviews/index.js';
@@ -313,6 +314,27 @@ function stashPerson(world: World, e: Entity): StashedPersonState {
   };
 }
 
+/**
+ * Store the stashed person's bars as they stand at `through`, so time in animal form leaves them
+ * untouched. The original drain class waits in the separate fields and returns when the form ends.
+ */
+function freezeStash(stash: StashedPersonState, through: number): StashedPersonState {
+  const needs = stash.needs;
+  const frozen = cloneNeeds(needs);
+  frozen.hunger = needLevel(needs, 'hunger', through);
+  frozen.fatigue = needLevel(needs, 'fatigue', through);
+  frozen.enjoyment = needLevel(needs, 'enjoyment', through);
+  frozen.asOf = through;
+  frozen.drain = 'none';
+  delete frozen.drainPct;
+  return {
+    ...stash,
+    needs: frozen,
+    needsDrain: needs.drain,
+    ...(needs.drainPct === undefined ? {} : { needsDrainPct: needs.drainPct }),
+  };
+}
+
 /** Turn owned adult person `e` into a living animal of `species` or, with `monster`, a monster of
  *  that species, keeping its entity id, owner, mission object id and durable bindings. The person's
  *  state waits in {@link StashedPerson}. */
@@ -328,7 +350,7 @@ export function turnPersonIntoAnimal(
   if (monster && monsterRow === undefined) return false;
   const owner = ownerOf(world, e);
   const anchor = ctx.terrain === undefined ? null : entityNode(world, ctx.terrain, e);
-  const stash = stashPerson(world, e);
+  const stash = freezeStash(stashPerson(world, e), Math.max(world.get(e, SettlerNeeds).asOf, ctx.tick - 1));
   // A wedding cannot wait on an animal: its partner's marker is cleared with it.
   const wedding = world.tryGet(e, Wedding);
   if (wedding !== undefined && world.isAlive(wedding.partner)) world.remove(wedding.partner, Wedding);
@@ -337,7 +359,11 @@ export function turnPersonIntoAnimal(
   for (const component of DROPPED_IN_FORM) world.remove(e, component);
   for (const component of PERSON_COMPONENTS) world.remove(e, component);
 
-  world.add(e, AnimalForm, { animal: true });
+  world.add(e, AnimalForm, {
+    animal: true,
+    ...(stash.name === undefined ? {} : { name: { ...stash.name } }),
+    ...(stash.scriptedName === undefined ? {} : { scriptedName: { ...stash.scriptedName } }),
+  });
   world.add(e, StashedPerson, stash);
   if (monsterRow !== undefined) {
     // A monster is a person of a monster tribe, so keep Person and mark its species.
@@ -376,24 +402,34 @@ export function mayTurnIntoPerson(world: World, e: Entity): boolean {
 }
 
 /** Return animal-form entity `e` to its stashed person, in place. The animal body is replaced by the
- *  person's stashed components; durable bindings are kept and checked. */
-export function turnAnimalIntoPerson(world: World, e: Entity): boolean {
+ *  person's stashed components; durable bindings are kept and checked. The bars resume from the tick
+ *  before this one, so the time spent as an animal never drains them. */
+export function turnAnimalIntoPerson(world: World, ctx: SystemContext, e: Entity): boolean {
   if (!mayTurnIntoPerson(world, e)) return false;
   const stash = world.get(e, StashedPerson);
   removeCurrentAtomic(world, e);
   for (const component of DROPPED_IN_FORM) world.remove(e, component);
   for (const component of ANIMAL_COMPONENTS) world.remove(e, component);
 
+  const needs = cloneNeeds(stash.needs);
+  needs.asOf = ctx.tick - 1;
+  needs.drain = stash.needsDrain ?? stash.needs.drain;
+  const drainPct = stash.needsDrain === undefined ? stash.needs.drainPct : stash.needsDrainPct;
+  if (drainPct === undefined) delete needs.drainPct;
+  else needs.drainPct = drainPct;
+  const anchor =
+    ctx.terrain === undefined || !world.has(e, Position) ? null : entityNode(world, ctx.terrain, e);
+
   world.add(e, Settler, {
     tribe: stash.settler.tribe,
     jobType: stash.settler.jobType,
     ...(stash.settler.membership === 'seat' ? { membership: 'seat' as const } : {}),
   });
-  world.add(e, SettlerNeeds, cloneNeeds(stash.needs));
+  world.add(e, SettlerNeeds, needs);
   world.add(e, SettlerProgress, cloneProgress(stash.progress));
   world.add(e, Person, { person: true });
   world.add(e, Health, { hitpoints: stash.health.hitpoints, max: stash.health.max });
-  world.add(e, Stance, { mode: stash.stance.mode, anchorCell: stash.stance.anchorCell });
+  world.add(e, Stance, { mode: stash.stance.mode, anchorCell: anchor });
   if (stash.age !== undefined) world.add(e, Age, { ...stash.age });
   if (stash.female !== undefined) world.add(e, Female, { female: true });
   if (stash.hero !== undefined) world.add(e, Hero, { hero: stash.hero.hero });

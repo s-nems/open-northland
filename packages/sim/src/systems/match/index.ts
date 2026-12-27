@@ -1,4 +1,5 @@
 import {
+  AnimalForm,
   deadPlayerBits,
   Female,
   goalsMatchVictory,
@@ -13,6 +14,7 @@ import {
   Person,
   playerBit,
   playersOfBits,
+  StashedPerson,
   scriptedMatchVictory,
   wonPlayerBits,
 } from '../../components/index.js';
@@ -96,14 +98,25 @@ function defeatSeat(world: World, ctx: SystemContext, player: number, announce: 
  *  persons, so the check costs the population once per cadence tick rather than once per player. */
 function playersWithAdultMen(world: World, candidates: number): number {
   let manned = 0;
-  for (const e of world.query(Person, Owner)) {
-    const player = world.get(e, Owner).player;
-    if (!isValidPlayer(player)) continue;
+  const mark = (player: number): boolean => {
+    if (!isValidPlayer(player)) return false;
     const bit = playerBit(player);
-    if ((candidates & bit) === 0 || (manned & bit) !== 0) continue;
-    if (world.has(e, Female) || !isAdultSettler(world, e)) continue;
+    if ((candidates & bit) === 0 || (manned & bit) !== 0) return false;
     manned |= bit;
-    if (manned === candidates) break;
+    return manned === candidates;
+  };
+  for (const e of world.query(Person, Owner)) {
+    if (world.has(e, AnimalForm)) continue;
+    if (world.has(e, Female) || !isAdultSettler(world, e)) continue;
+    if (mark(world.get(e, Owner).player)) return manned;
+  }
+  // A person in monster form also holds `Person`; a person in an animal body only keeps the stash.
+  // Both still count as the seat's adult man, so a script changing the last one does not defeat him.
+  for (const e of world.query(AnimalForm, Owner, StashedPerson)) {
+    if (!world.isAlive(e)) continue;
+    const stash = world.get(e, StashedPerson);
+    if (stash.female !== undefined || stash.age !== undefined) continue;
+    if (mark(world.get(e, Owner).player)) return manned;
   }
   return manned;
 }

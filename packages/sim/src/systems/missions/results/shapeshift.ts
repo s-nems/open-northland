@@ -28,9 +28,9 @@ export function turnScriptedAnimalsIntoHumans(
   pass: MissionPass,
   op: Extract<MissionResultOp, { opcode: 'TurnAnimalsIntoHumans' }>,
 ): void {
-  const { world } = pass;
+  const { world, ctx } = pass;
   for (const e of missionAnimals(world, op.objectId)) {
     if (!isAnimalForm(world, e) || !mayTurnIntoPerson(world, e)) continue;
-    turnAnimalIntoPerson(world, e);
+    turnAnimalIntoPerson(world, ctx, e);
   }
 }

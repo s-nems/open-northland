@@ -144,8 +144,8 @@ export type SlotPick =
         | 'chest'
         | 'chestType';
     }
-  // An animal species, and for a shapeshift also a monster species.
-  | { readonly kind: 'species'; readonly monsters?: true }
+  // An animal species, and for a shapeshift also a monster species and the person's own form.
+  | { readonly kind: 'species'; readonly monsters?: true; readonly ownForm?: true }
   // Who a line makes or names: a figure of any people or a monster, or an identity of the seat's people.
   | { readonly kind: 'figure' | 'identity' }
   | {
@@ -284,9 +284,9 @@ export function slotPick(slot: SlotLine, name: string): SlotPick {
       return { kind: 'seat', form: 'counted' };
     case 'tribe':
       if (row.optional?.[name] === SEAT_TRIBE) return { kind: 'tribe' };
-      return slot.line.kind === 'turnPeopleIntoAnimals'
-        ? { kind: 'species', monsters: true }
-        : { kind: 'species' };
+      return { kind: 'species' };
+    case 'speciesForm':
+      return { kind: 'species', monsters: true, ownForm: true };
     case 'animalAge':
       return { kind: 'age' };
     case 'sound':

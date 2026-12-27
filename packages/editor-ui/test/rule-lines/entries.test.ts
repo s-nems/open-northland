@@ -169,13 +169,14 @@ describe('the entries of a slot list', () => {
       monsters: [{ species: 'weresnake_bear', tribe: 'weresnake', job: 'soldier_sword_long' }],
     };
     const shift = slotChoices(
-      { kind: 'species', monsters: true },
+      { kind: 'species', monsters: true, ownForm: true },
       { ...from, choices },
-      { list: 'actions', line: blankResult('turnPeopleIntoAnimals') },
+      { list: 'actions', line: blankResult('transformPeople') },
     );
     expect(shift?.map(({ value, section }) => ({ value, section }))).toEqual([
       { value: 'wolves', section: undefined },
       { value: 'weresnake_bear', section: from.words.slots.figures.monsters },
+      { value: 'ownForm', section: undefined },
     ]);
     const animal = slotChoices(
       { kind: 'species' },

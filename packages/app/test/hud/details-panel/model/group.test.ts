@@ -1,8 +1,10 @@
+import { ANIMAL_TRIBE_WOLVES } from '@open-northland/content/catalog/animal-tribes';
 import { JOB_CARRIER } from '@open-northland/content/catalog/jobs';
 import { cellAnchorNode } from '@open-northland/sim';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
 import { isSettler, isVehicle } from '@open-northland/world/game/snapshot/index';
 import { describe, expect, it } from 'vitest';
+import { groupPanelModel } from '../../../../src/hud/details-panel/model/group.js';
 import {
   buildUnitPanelModel,
   type GroupPanelModel,
@@ -11,7 +13,7 @@ import {
 import { createSceneSim } from '../../../../src/scenes/index.js';
 import { groupPanelScene } from '../../../../src/scenes/interface/group-panel.js';
 import { vehicleDockFleetScene } from '../../../../src/scenes/vehicles/vehicle-dock-fleet.js';
-import { ctxOf } from '../../../support/sandbox.js';
+import { ctxOf, sandboxCtx, snapshotOf } from '../../../support/sandbox.js';
 
 /** A land cell west of the fleet scene's coast. */
 const SHORE_CELL = { x: 4, y: 4 } as const;
@@ -85,6 +87,26 @@ describe('group panel model', () => {
     if (mixed.kind !== 'group') throw new Error(`expected a group, got ${mixed.kind}`);
     expect(mixed.members.some((m) => m.look === 'settler')).toBe(true);
     expect(mixed.scopes.every((s) => s.fleet === null)).toBe(true);
+  });
+
+  it('groups a person in animal form under the species name and the person’s own name', () => {
+    const snapshot = snapshotOf([
+      {
+        id: 1,
+        components: {
+          Owner: { player: HUMAN_PLAYER },
+          Settler: { tribe: ANIMAL_TRIBE_WOLVES, jobType: null },
+          AnimalForm: { animal: true, name: { pool: 'viking-male', name: 'Bryn' } },
+          Health: { hitpoints: 10, max: 10 },
+        },
+      },
+    ]);
+    const model = groupPanelModel(sandboxCtx(), snapshot, snapshot.entities);
+    expect(model.members[0]).toMatchObject({
+      kind: `animal:${ANIMAL_TRIBE_WOLVES}`,
+      kindLabel: 'wolf',
+      name: 'Bryn',
+    });
   });
 
   it('makes one settler boxed with a vehicle a group, not the settler panel', () => {

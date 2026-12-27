@@ -13,6 +13,7 @@ import {
   type Hero,
   type Monster,
   type NameIdentity,
+  type NeedDrain,
   Settler,
   type SettlerNeeds,
   type SettlerProgress,
@@ -20,7 +21,12 @@ import {
 
 /** Marks a person changed by a script into an animal: the body stays the same entity, with an animal
  *  {@link Settler} and this marker, while the person lives on in {@link StashedPerson}. */
-export const AnimalForm = defineComponent<{ readonly animal: true }>('AnimalForm', 'settlers');
+export const AnimalForm = defineComponent<{
+  readonly animal: true;
+  /** The stashed person's generated or scripted name, so a selected animal form reads as the person. */
+  readonly name?: { readonly pool: string; readonly name: string } | undefined;
+  readonly scriptedName?: { readonly stringId: number } | undefined;
+}>('AnimalForm', 'settlers');
 
 type SettlerState = NonNullable<(typeof Settler)['__value']>;
 type NeedsState = NonNullable<(typeof SettlerNeeds)['__value']>;
@@ -45,6 +51,9 @@ type FrostBlowsState = NonNullable<(typeof FrostBlows)['__value']>;
 export const StashedPerson = defineComponent<{
   readonly settler: SettlerState;
   readonly needs: NeedsState;
+  /** The original needs drain, kept apart from the frozen bars the stash holds while the form lasts. */
+  readonly needsDrain?: NeedDrain | undefined;
+  readonly needsDrainPct?: number | undefined;
   readonly progress: ProgressState;
   readonly health: HealthState;
   readonly stance: { readonly mode: MilitaryMode; readonly anchorCell: NodeId | null };

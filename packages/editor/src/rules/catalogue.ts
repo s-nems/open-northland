@@ -756,13 +756,20 @@ export const RESULT_ROWS = {
     category: 'people',
     aliases: ['experience', 'veteran', 'fight', 'combat', 'training', 'xp'],
   },
-  turnPeopleIntoAnimals: {
+  transformPeople: {
     category: 'people',
-    aliases: ['animal', 'shape', 'shapeshift', 'transform', 'turn', 'bear', 'wolf'],
-  },
-  turnAnimalsIntoPeople: {
-    category: 'people',
-    aliases: ['animal', 'people', 'human', 'shape', 'shapeshift', 'transform', 'turn', 'back'],
+    aliases: [
+      'animal',
+      'people',
+      'human',
+      'shape',
+      'shapeshift',
+      'transform',
+      'turn',
+      'back',
+      'bear',
+      'wolf',
+    ],
   },
   namePerson: { category: 'people', aliases: ['name', 'hero'] },
 

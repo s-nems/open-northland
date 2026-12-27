@@ -1,4 +1,5 @@
 import {
+  AnimalForm,
   AssistantChildOrder,
   ChildOrder,
   Female,
@@ -117,6 +118,7 @@ export function mayBearChild(world: World, e: Entity): boolean {
   if (!world.has(e, Female)) return false; // only the wife carries the order (she runs its stages)
   const marriage = world.tryGet(e, Marriage);
   if (marriage === undefined || !world.isAlive(marriage.spouse)) return false;
+  if (world.has(marriage.spouse, AnimalForm)) return false; // a husband in animal form fathers no child
   const child = marriage.child;
   return child === null || !world.isAlive(child) || !isMinor(world, child); // one child at a time
 }

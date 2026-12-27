@@ -7312,7 +7312,7 @@
             },
             {
               "active": false,
-              "debugName": "turnPeopleIntoAnimals",
+              "debugName": "transformPeople",
               "descriptionStringId": -1,
               "goals": [
                 {
@@ -7330,30 +7330,15 @@
                   }
                 },
                 {
-                  "humanId": 1,
+                  "humanId": 0,
                   "opcode": "TurnHumansIntoAnimals",
                   "tribe": {
-                    "name": "elk",
+                    "name": "bogwight",
                     "ref": "name"
                   }
-                }
-              ],
-              "successfullIf": 0,
-              "visible": false
-            },
-            {
-              "active": false,
-              "debugName": "turnAnimalsIntoPeople",
-              "descriptionStringId": -1,
-              "goals": [
+                },
                 {
-                  "opcode": "True"
-                }
-              ],
-              "other": [],
-              "results": [
-                {
-                  "objectId": 4,
+                  "objectId": 1,
                   "opcode": "TurnAnimalsIntoHumans"
                 },
                 {
@@ -8866,7 +8851,7 @@
               "other": [],
               "results": [
                 {
-                  "missionIndex": 143,
+                  "missionIndex": 142,
                   "opcode": "ActivateMission"
                 }
               ],
@@ -13130,10 +13115,6 @@
                   "opcode": "True"
                 },
                 {
-                  "negated": true,
-                  "opcode": "True"
-                },
-                {
                   "comparison": "atLeast",
                   "counter": 0,
                   "live": {
@@ -13807,7 +13788,7 @@
                   "slot": 1
                 },
                 {
-                  "missionIndex": 194,
+                  "missionIndex": 193,
                   "opcode": "IfMissionIsActive"
                 }
               ],
@@ -13876,11 +13857,11 @@
                   "place": 9
                 },
                 {
-                  "missionIndex": 194,
+                  "missionIndex": 193,
                   "opcode": "ActivateMission"
                 },
                 {
-                  "missionIndex": 194,
+                  "missionIndex": 193,
                   "opcode": "ActivateMission"
                 }
               ],
@@ -13944,7 +13925,7 @@
                   "slot": 2
                 },
                 {
-                  "missionIndex": 195,
+                  "missionIndex": 194,
                   "opcode": "IfMissionIsActive"
                 }
               ],
@@ -14013,11 +13994,11 @@
                   "place": 11
                 },
                 {
-                  "missionIndex": 195,
+                  "missionIndex": 194,
                   "opcode": "ActivateMission"
                 },
                 {
-                  "missionIndex": 195,
+                  "missionIndex": 194,
                   "opcode": "ActivateMission"
                 }
               ],
@@ -14081,7 +14062,7 @@
                   "slot": 3
                 },
                 {
-                  "missionIndex": 196,
+                  "missionIndex": 195,
                   "opcode": "IfMissionIsActive"
                 }
               ],
@@ -14150,11 +14131,11 @@
                   "place": 12
                 },
                 {
-                  "missionIndex": 196,
+                  "missionIndex": 195,
                   "opcode": "ActivateMission"
                 },
                 {
-                  "missionIndex": 196,
+                  "missionIndex": 195,
                   "opcode": "ActivateMission"
                 }
               ],
@@ -14173,6 +14154,10 @@
               "other": [],
               "results": [
                 {
+                  "missionIndex": 193,
+                  "opcode": "ActivateMission"
+                },
+                {
                   "missionIndex": 194,
                   "opcode": "ActivateMission"
                 },
@@ -14181,12 +14166,8 @@
                   "opcode": "ActivateMission"
                 },
                 {
-                  "missionIndex": 196,
-                  "opcode": "ActivateMission"
-                },
-                {
                   "count": 1,
-                  "missionIndexes": [1, 194, 195, 196],
+                  "missionIndexes": [1, 193, 194, 195],
                   "opcode": "ActivateRandomMissions"
                 }
               ],
