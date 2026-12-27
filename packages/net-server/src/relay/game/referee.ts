@@ -83,9 +83,9 @@ export interface Referee {
   linkBroke?(member: Member): void;
   /** The member's world was found to differ from the room's. */
   diverged(member: Member, at: Divergence): void;
-  /** The relay has just handed the member a world another client sent. */
+  /** The relay has just handed the member a copy of a client's world. */
   copyGiven?(member: Member, snapshot: Pick<CachedSnapshot, 'from' | 'tick'>): void;
-  /** The member's client said that this world of its stands. */
+  /** The member's client says that it runs this world. */
   stands?(member: Member, world: LoadedWorld): void;
   /** The member gave up its seat and watches on. */
   stoodUp?(member: Member): void;

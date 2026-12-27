@@ -16,11 +16,12 @@ export const SNAPSHOT_UPLOAD_MAX_MS = 60_000;
 const RETURN_REPLAY_SECONDS = 10;
 export const RETURN_SNAPSHOT_MAX_TICKS = RETURN_REPLAY_SECONDS * TICKS_PER_SECOND;
 
-/** A player who has to run ticks again that it had run, for want of a fresh copy. */
+/** The way back of a player who runs ticks again that it had run, for want of a fresh copy. */
 interface Replay {
-  /** The last tick it had run. */
+  /** The last tick the player had run. */
   readonly from: number;
-  /** It has said since it last connected where it stands, or that it has no world, so a copy may reach it. */
+  /** Since it last connected, the player has said where its world stands or that it has none, so a copy may be
+   *  sent to it. */
   heard: boolean;
 }
 
@@ -39,8 +40,8 @@ export class Resync {
    *  cache, or builds its own world while there is none, when nothing arrives within the retry window or
    *  no donor is left to send one. */
   private readonly freshSince = new Map<Member, number>();
-  /** Where the clock waits for returning members: those back in a world so old that a fresh snapshot,
-   *  though late, still spares the room a wait. It stays wanted until one comes or they have caught up. */
+  /** Under a strict referee, the members back in a world so old that a fresh snapshot, though late, still
+   *  shortens the wait for them. One stays wanted until it comes or they have caught up. */
   private readonly replaying = new Map<Member, Replay>();
   /** The ticks of the snapshots each member was sent, by token. */
   private readonly sentTicks = new Map<string, Set<number>>();
@@ -94,8 +95,8 @@ export class Resync {
     return this.catchUp.record(frame, now - this.stoodMs);
   }
 
-  /** The clock stands for `ms`. Where it waits for returning members, a donor who sends nothing could end the
-   *  room by the age of a history that grows no longer. */
+  /** The clock stands for `ms`. Under a strict referee the history does not age meanwhile: it grows no longer, and
+   *  a donor who sends nothing could end the room by its age. */
   stand(ms: number): void {
     if (this.strict) this.stoodMs += ms;
   }
@@ -133,8 +134,8 @@ export class Resync {
     return this.awaiting.has(member) || this.replaying.get(member)?.heard === true;
   }
 
-  /** A snapshot at `tick` answers a request to the member. Its world stood at the first one's tick already, so
-   *  an older one is no copy of it, and would only make whoever gets it run the ticks since again. */
+  /** A snapshot at `tick` answers a request to the member. The member's world had got to `askedAt` by the first
+   *  request, so an older snapshot is no copy of it and would only make its receiver run the ticks since again. */
   answers(member: Member, tick: number): boolean {
     const askedAt = this.askedDonors.get(member.token);
     return askedAt !== undefined && tick >= askedAt;
@@ -145,8 +146,8 @@ export class Resync {
     return this.sentTicks.get(member.token)?.has(tick) === true;
   }
 
-  /** The member is silent for the copy of its world that somebody waits for: its export runs on the thread
-   *  that answers pings. */
+  /** The member may be silent because it exports the copy that somebody waits for, on the thread that answers
+   *  pings. */
   exports(member: Member, now: number): boolean {
     return (
       this.askedDonor === member.token &&
@@ -156,8 +157,7 @@ export class Resync {
     );
   }
 
-  /** The member goes on in a world of its own that stands at its acknowledged tick, after one that had got
-   *  to `reached`. */
+  /** The member goes on from its acknowledged tick, in a world that replaces one that had got to `reached`. */
   returned(member: Member, reached: number): void {
     if (!this.strict) return;
     const from = this.furthest(member, reached);
@@ -256,8 +256,8 @@ export class Resync {
     this.served(member, snapshot);
   }
 
-  /** Take a snapshot at `tick`; true when it is newer than the cached one. Then whoever waits gets it, as
-   *  nobody can hold a world of a later one. */
+  /** Take a snapshot at `tick`; true when it is newer than the cached one. Then every waiting member gets it, as
+   *  none can hold a world of a later snapshot. */
   take(from: string, tick: number, bytes: string, now: number): boolean {
     const cached = this.catchUp.snapshot;
     const newer = this.catchUp.cache({ tick, from, bytes }, this.snapshotInvalid);

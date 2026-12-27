@@ -50,7 +50,7 @@ interface Proven {
 
 /** What today's names changed. */
 export interface Renaming {
-  /** The chat reads differently: no listener's is good any more, as with `hear`. */
+  /** The chat reads differently, and every listener needs the whole of it. */
   readonly chat: boolean;
   /** The players whose account has another name, by their `by`. */
   readonly players: ReadonlyMap<string, { readonly was: string; readonly name: string }>;
@@ -170,8 +170,7 @@ export class Hall {
 
   /** Take lines said on the other official relays, oldest first; one heard before may have another name now.
    *  Returns the new ones when they follow what was said here. After a restart or an outage they may be older,
-   *  and go to where they belong: null then, as no listener's chat is good any more, and `history` gives each
-   *  the whole of it. */
+   *  and go to where they belong: null then, and every listener needs the whole of the chat. */
   hear(lines: readonly RemoteChatLine[]): readonly HallChatLine[] | null {
     const kept = new Map(this.lines.map((line) => [keyOf(line), line]));
     const newest = this.lines.at(-1)?.at ?? 0;

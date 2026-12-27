@@ -16,8 +16,8 @@ export interface Standing {
   /** The clock runs, but only at a crawl, for the player's computer. */
   readonly crawls: boolean;
   readonly ackedTick: number;
-  /** The tick the player was to get a fresh copy of the opponent's world on, which has not come; null when it
-   *  needs none. */
+  /** The tick the match stands on while the relay wants a copy of the opponent's world for the player; null
+   *  otherwise. */
   readonly copyDue: number | null;
 }
 

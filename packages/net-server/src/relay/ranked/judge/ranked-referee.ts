@@ -23,9 +23,9 @@ import type { JudgeNotice, JudgeRefusal, Standing, Verdict } from './rulings.js'
 
 type SeatedPlayer = RankedMatchPlayer & Pick<Member, 'token'>;
 
-/** A ranked match between two accounts: the judge decides, and this carries what happens in the room to
- *  it and what it says to the players, the recording and the host. The host hears of the end from inside
- *  the message or the poll that decided it, when the room may still be half way through a leave. */
+/** A ranked match between two accounts. The judge decides. The referee tells it what happens in the room, and
+ *  tells the players, the recording and the host what the judge said. The host hears of the end from inside the
+ *  message or the poll that decided it, when the room may still be half way through a leave. */
 export class RankedReferee implements Referee {
   readonly strict = true;
   private readonly players: readonly SeatedPlayer[];
@@ -150,7 +150,7 @@ export class RankedReferee implements Referee {
       });
     }
     this.judge.advance(now, standings);
-    // Of a player whose world is over the clients would else think that the clock stands.
+    // Told of a player whose world is over, the clients would think that the clock stands.
     const holding = waited.filter(({ token }) => {
       const seat = this.players.find((player) => player.token === token)?.seat;
       return seat === undefined || this.judge.waitsFor(seat);
@@ -160,8 +160,8 @@ export class RankedReferee implements Referee {
     return { told, held: !this.judge.clockRuns };
   }
 
-  /** The governor slows the clock for a computer, whose speed the player's client alone reports. Below a
-   *  game's normal speed that would be a way to put a match off for nothing. */
+  /** The governor slows the clock below a game's normal speed for the player's computer. Only the player's client
+   *  reports how slow it is: a crawl that cost nothing would be a way to put a match off. */
   private crawlsFor({ nick }: Member): boolean {
     const { governed } = this.table.clock;
     return governed !== null && governed.nick === nick && governed.speed < RANKED_CRAWL_BELOW_SPEED;
@@ -179,7 +179,7 @@ export class RankedReferee implements Referee {
   }
 
   setPaused(member: Member, paused: boolean): Refusal {
-    // Who drops in the last moment of the countdown leaves it over and the clock without a world to run.
+    // A player who drops in the last moment of the countdown leaves the match started and its clock not running.
     if (!this.over && !this.table.clock.running) return { code: 'gameNotStarted' };
     return this.act(member, (seat) => (paused ? this.judge.pause(seat) : this.judge.resume(seat)));
   }
@@ -204,7 +204,7 @@ export class RankedReferee implements Referee {
   }
 
   welcome(member: Member, told: boolean): void {
-    // Whoever is in the room has heard the verdict.
+    // Everybody in the room has heard the verdict.
     if (this.over) return;
     const { deliver } = this.table;
     if (!told) deliver(member, this.waitingMessage());
@@ -218,7 +218,7 @@ export class RankedReferee implements Referee {
       nick: member.nick,
       tick,
       first: this.table.clock.tick,
-      // The first one may have been the member's own, before it came back.
+      // The first world may have been the member's own, before it came back.
       other: other === undefined ? null : { nick: other.nick, tick: other.loaded ? other.ackedTick : null },
     });
     this.judge.builtApart();
@@ -298,7 +298,7 @@ export class RankedReferee implements Referee {
     return code === null ? null : ({ code } satisfies RelayReason);
   }
 
-  /** Pass on what the judge has said since the last time, the verdict last. That one reaches the host whatever
+  /** Pass on what the judge has said since the last time, the verdict last. The verdict reaches the host whatever
    *  fails before it, or the match would never end there. */
   private speak(): void {
     const verdict = this.concluded ? null : this.judge.verdict;
@@ -363,7 +363,7 @@ export class RankedReferee implements Referee {
     return true;
   }
 
-  /** `voteAfterMs` is what the player has left: here the other one may act on it alone. */
+  /** `voteAfterMs` is what the player has left: after it the opponent decides alone, without a vote. */
   private waitingMessage(): Extract<ServerMessage, { kind: 'waiting' }> {
     return {
       kind: 'waiting',

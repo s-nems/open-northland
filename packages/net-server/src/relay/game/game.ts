@@ -214,8 +214,8 @@ export class Game {
     return null;
   }
 
-  /** The client's world from the snapshot it was sent stands. The word on one that another snapshot
-   *  replaced since comes late and says nothing. */
+  /** The client runs the world of the snapshot it was sent. Word of a world that another snapshot has replaced
+   *  since comes late and is ignored. */
   private copyRuns(member: Member, world: Loaded): Refusal {
     if (!member.restoring || world.tick === null) return { code: 'alreadyLoaded' };
     if (world.world !== member.world) return null;
@@ -227,7 +227,7 @@ export class Game {
   /** An acknowledgement from a world generation other than the one the relay served is still in
    *  flight from before a resync, and says nothing. */
   ack(member: Member, tick: number, digest: WireDigest, world: number, now: number): Refusal {
-    // Whoever comes back after a decided match loads no world, and still runs out the frames it held.
+    // A client that comes back after a decided match loads no world, and still runs out the frames it held.
     if (!member.loaded) return this.referee.over ? null : { code: 'notLoaded' };
     if (member.outOfSync !== null || world !== member.world) return null;
     if (tick !== member.ackedTick + 1) return { code: 'ackOutOfOrder', expected: member.ackedTick + 1 };
@@ -292,7 +292,7 @@ export class Game {
   }
 
   /** The seat's fallout on the clock: the AI takes it on the next tick, an idle seat just goes quiet.
-   *  Returns the tick it takes effect on; null while no world is built, and where a leave ends the game. */
+   *  Returns the tick it takes effect on; null while no world is built, and under a strict referee. */
   kicked(target: Member, player: number, mode: DepartedSeatMode, cause: DepartureCause): number | null {
     if (this.referee.strict) return null;
     return this.departures.schedule({ nick: target.nick, player, mode, cause }, this.builtTick !== null);
@@ -410,9 +410,9 @@ export class Game {
     return null;
   }
 
-  /** The member can hold a world of the generation it names: every one of the room begins as the same, and
-   *  another comes only with a copy the relay sent, from whose tick it goes on. The number is the client's
-   *  own word, and with a later one the relay would take every copy it needs for an old one. */
+  /** The member can hold a world of the generation it names. Every world of the room begins as the same one, and
+   *  another generation comes only with a copy the relay sent, from whose tick it goes on. The number is the
+   *  client's own word: with a later one the relay would take every copy the client needs for an old one. */
   private isPossible(member: Member, { tick, world }: LoadedWorld): boolean {
     if (world === (this.initialSaveTick ?? DESCRIPTOR_WORLD)) return true;
     return world <= tick && this.resync.sent(member, world);
@@ -454,7 +454,7 @@ export class Game {
     return null;
   }
 
-  /** Reports held from the world this one replaces say nothing about it. */
+  /** Digests held from the member's last world say nothing about the new one. */
   private admit(member: Member, world: LoadedWorld): void {
     this.ledger.forget(member.token);
     member.ackedTick = world.tick;
@@ -550,15 +550,15 @@ export class Game {
   private absentReason(member: Member, now: number): Exclude<WaitReason, 'slow'> | null {
     if (member.seat === null) return null;
     if (!member.connected) return 'gone';
-    // One that never asks for the copy it needs is loading, whoever owes it one.
+    // A client that never asks for the copy it needs is loading: the relay owes it none.
     if (member.outOfSync !== null && this.resync.awaits(member)) return 'resync';
     // A loader that stopped answering is away, not loading: its last progress says nothing now.
     if (isSilent(member, now) && !(this.referee.strict && this.resync.exports(member, now))) return 'silent';
     return !member.loaded || this.comesBack(member) ? 'loading' : null;
   }
 
-  /** The player is on the way back: its world is being built from a snapshot, or still further behind the
-   *  standing clock than that of a player who keeps up. With nobody left to play on, a loaded one is back. */
+  /** The player is on the way back: its world is being built from a snapshot, or trails the standing clock by more
+   *  than that of a player who keeps up. In a room with nobody else, a loaded player is back. */
   private comesBack(member: Member): boolean {
     if (!this.referee.strict || this.members.size < 2) return false;
     if (member.restoring) return true;

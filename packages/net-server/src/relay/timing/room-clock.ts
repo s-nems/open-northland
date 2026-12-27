@@ -119,7 +119,7 @@ export class RoomClock {
     envelope: PlayerWireEnvelope,
     fromTick: number,
     delayTicks: number,
-    /** What the recovery history still takes, before what is pending here. */
+    /** What the recovery history still takes; the orders pending here come out of it too. */
     history: HistoryRoom = UNBOUNDED,
   ): ScheduleOutcome {
     const bytes = orderBytes(envelope);

@@ -43,15 +43,16 @@ export class CatchUpStore {
   private covered = 0;
   private coveredBytes = 0;
   private cached: CachedSnapshot | null = null;
-  /** Of the frames after the snapshot, as all below but `coveredBytes`. */
+  /** The size of the frames after the snapshot. */
   private retainedBytes = 0;
-  private readonly orderBytes = new Map<number, number>();
+  /** What the orders in them are charged, by seat; empty where nobody shares the space. */
+  private readonly seatBytes = new Map<number, number>();
   /** Every world that may come back stands at this tick or later. */
   private neededAfter = Number.POSITIVE_INFINITY;
   private readonly shareBytes: number;
 
-  /** `sharers` have equal parts of the space for orders, so none of them can take another's; with fewer
-   *  than two, whoever orders first takes it. */
+  /** Each of the `sharers` has an equal part of the space for orders and can take no more. With fewer than two,
+   *  orders take the space as they come. */
   constructor(sharers = 0) {
     this.shareBytes = sharers < 2 ? Number.POSITIVE_INFINITY : MAX_COMMAND_HISTORY_BYTES / sharers;
   }
@@ -67,13 +68,13 @@ export class CatchUpStore {
   roomFor(seat: number): HistoryRoom {
     return {
       all: Math.max(0, MAX_COMMAND_HISTORY_BYTES - this.retainedBytes),
-      own: Math.max(0, this.shareBytes - (this.orderBytes.get(seat) ?? 0)),
+      own: Math.max(0, this.shareBytes - (this.seatBytes.get(seat) ?? 0)),
     };
   }
 
   needsRefresh(now: number): boolean {
     if (this.retainedBytes >= HISTORY_REFRESH_BYTES || this.age(now) >= HISTORY_REFRESH_AGE_MS) return true;
-    for (const bytes of this.orderBytes.values()) if (bytes >= this.shareBytes / 2) return true;
+    for (const bytes of this.seatBytes.values()) if (bytes >= this.shareBytes / 2) return true;
     return false;
   }
 
@@ -87,8 +88,7 @@ export class CatchUpStore {
     const orders = this.shareBytes === Number.POSITIVE_INFINITY ? [] : ordersOf(frame);
     this.frames.push({ frame, bytes, orders, recordedAt: now });
     this.retainedBytes += bytes;
-    for (const [seat, charged] of orders)
-      this.orderBytes.set(seat, (this.orderBytes.get(seat) ?? 0) + charged);
+    for (const [seat, charged] of orders) this.seatBytes.set(seat, (this.seatBytes.get(seat) ?? 0) + charged);
     return true;
   }
 
@@ -135,9 +135,9 @@ export class CatchUpStore {
       this.coveredBytes += next.bytes;
       this.retainedBytes -= next.bytes;
       for (const [seat, charged] of next.orders) {
-        const left = (this.orderBytes.get(seat) ?? 0) - charged;
-        if (left > 0) this.orderBytes.set(seat, left);
-        else this.orderBytes.delete(seat);
+        const left = (this.seatBytes.get(seat) ?? 0) - charged;
+        if (left > 0) this.seatBytes.set(seat, left);
+        else this.seatBytes.delete(seat);
       }
     }
   }

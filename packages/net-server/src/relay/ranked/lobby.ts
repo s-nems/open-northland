@@ -55,7 +55,7 @@ interface Player {
   readonly member: Member;
   /** As the ticket brought it, then as the accounts server last told. */
   standing: RankedStanding;
-  /** False for one who left after the start: the match is still between these two. */
+  /** False for a player who left after the start, but still belongs to the match. */
   inside: boolean;
   /** What its nation is drawn from, never empty. */
   nations: readonly number[];
@@ -195,8 +195,7 @@ export class RankedLobby {
     return null;
   }
 
-  /** Whoever was ready for the room as it was before `rulesRevision` moved on has not seen what it became,
-   *  and that word is ignored. */
+  /** Readiness for an earlier `rulesRevision` is ignored: the member has not seen yet what the room became. */
   setReady(member: Member, ready: boolean, rulesRevision: number | undefined): Refusal {
     const player = this.players.get(member);
     if (player === undefined || this.phase !== 'open') return this.phaseRefusal();
@@ -216,7 +215,7 @@ export class RankedLobby {
     return null;
   }
 
-  /** A setup made for another map than the room's is on its way from before the change, and ignored. */
+  /** A setup made for another map than the room's was sent before the map changed, and is ignored. */
   submitSetup(member: Member, mapRevision: number, setup: RankedSetup): Refusal {
     const player = this.players.get(member);
     if (mapRevision !== this.lobby.mapRevision) return null;
@@ -297,7 +296,7 @@ export class RankedLobby {
   resign(member: Member): Refusal {
     if (this.judging === null) return { code: 'gameNotStarted' };
     const refusal = this.judging.resign(member);
-    // The match may wait for the other one, who has to know that this one gave it up.
+    // The match may wait for the opponent, who has to know that this player gave it up.
     if (refusal === null && !this.decided) this.lobby.changed();
     return refusal;
   }
@@ -349,8 +348,8 @@ export class RankedLobby {
     if (accounts.length > 0) this.host.stakes(accounts);
   }
 
-  /** An open room plays by the settings of the day; when something of theirs changes, whoever was ready
-   *  was ready for something else. */
+  /** An open room plays by the settings of the day. When they change nobody stays ready: the players were ready
+   *  for something else. */
   private follow(): void {
     const latest = this.host.settings();
     if (latest === null || latest === this.terms) return;
@@ -373,7 +372,7 @@ export class RankedLobby {
     this.play(map);
   }
 
-  /** `member` chose what the other one learns nothing of but the readiness that goes with it. */
+  /** `member` made a choice of which the opponent learns nothing but that it withdraws the readiness. */
   private choseInSecret(member: Member): void {
     if (member.ready) {
       member.ready = false;

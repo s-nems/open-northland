@@ -233,9 +233,9 @@ export class Relay {
     this.rankedPointsMoved(settlement.changes.map(({ account }) => account));
   }
 
-  /** What accounts are called today, the answer to `HallBoard.accounts`. Whoever goes by the old name of its account
-   *  goes by the new one from now on; the player of a deleted one has a mere nick for as long as they are in a
-   *  room. */
+  /** What accounts are called today, the answer to `HallBoard.accounts`. A player under the old name of an account
+   *  goes by the new one from now on. The player of a deleted account has a mere nick for as long as they are in
+   *  a room. */
   learnNames(names: readonly OfficialName[]): void {
     this.entrance.learn(names);
     const renamings = this.hall.learn(names);
@@ -752,7 +752,7 @@ export class Relay {
     wallClock: (): number => this.wallClock(),
     matchDecided: (room: Room, match: DecidedMatch): void => {
       this.rankedResults.keep(match, this.now());
-      // A player who left while the other one was away hears only now how it ended.
+      // A player who left while the opponent was away hears only now how the match ended.
       for (const { token } of match.players)
         if (room.memberOf(token) === null) this.byToken.get(token)?.connection.send(match.verdict);
     },
