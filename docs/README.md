@@ -32,6 +32,7 @@ Other references:
 - [`LEGAL.md`](LEGAL.md): game-data, licensing, trademark rules, and acceptable evidence
 - [`GLOSSARY.md`](GLOSSARY.md): project and format terms
 - [`formats/`](formats/): notes about decoded file formats
+- [`formats/CAMPAIGN-FORMAT.md`](formats/CAMPAIGN-FORMAT.md): the campaigns players make of maps
 - [`formats/MAP-FORMAT.md`](formats/MAP-FORMAT.md): the map documents the game loads and the editor
   saves; [`formats/MAP-GROUND.md`](formats/MAP-GROUND.md): the ground and transitions the editor bakes
 

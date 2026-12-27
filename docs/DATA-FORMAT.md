@@ -51,17 +51,19 @@ content/
 
 ## Campaign manifest
 
-`campaigns-index.json` (version 3, `CampaignIndex` in `packages/data`) lists the installed
-campaigns. The pipeline writes it from the data pack's campaigns ([DATA-PACK.md](DATA-PACK.md#campaigns))
-with the `campaigns/<id>/` tree. Each entry is one original game:
+`campaigns-index.json` (version 4, `CampaignIndex` in `packages/data`) lists the installed
+campaigns: the original games' ([DATA-PACK.md](DATA-PACK.md#campaigns)), then those made in the campaign
+format ([DATA-PACK.md](DATA-PACK.md#campaigns-in-the-campaign-format)). The pipeline writes it with the
+`campaigns/<id>/` tree. `frame` is the frame shown over a bare background. Each entry of `campaigns`:
 
 | Field | Meaning |
 | --- | --- |
-| `id`, `campaignId`, `order` | campaign identity, the numeric id its scripts use in `AllowMap`, and its place on the campaign screen |
+| `id`, `campaignId`, `order` | campaign identity, the numeric id its scripts use in `AllowMap`, and its place on the campaign screen. Without a `campaignId`, winning a stage opens the next |
+| `author` | who made it, for a campaign no original game ships |
 | `languages` | the text languages every map of the campaign carries; the app plays the UI language, else English, else the first listed, and texts, artwork and films fall back the same way |
 | `title`, `logo` | per-language title text and optional title artwork |
-| `maps[]` | the campaign's maps with the numeric mission id their scripts unlock; a sub-mission map joined into the map that starts it is a sub-map of that map and is not listed |
-| `background`, `stages[]` | the background picture and the stages in play order; a stage names its map id, per-language title, its point on the background and an optional `route`, the dotted path drawn into it from the previous stage, all as fractions of the background |
+| `maps[]` | the campaign's maps with the numeric mission id their scripts unlock, where the campaign has a `campaignId`; a sub-mission map joined into the map that starts it is a sub-map of that map and is not listed |
+| `background`, `framed`, `stages[]` | the background picture, `framed` when it is bare and shows under `frame`, and the stages in play order; a stage names its map id, per-language title, its point on the background and an optional `route`, the picture of the dotted path into it from the previous stage, all as fractions of the background; without a `route` the app draws one |
 | `movies` | per language: an optional `intro` and numbered `videos`, of which sequence 0 is the finale; a language without films is omitted |
 
 A film has `url`, the silent picture every language shares (`campaigns/<id>/video/<stem>.webm`),

@@ -30,6 +30,9 @@ The base tree has these source namespaces:
   [Maps in the map format](#maps-in-the-map-format).
 - `maps/replacements/`: optional; fixed copies of shipped maps, one map editor export per map it
   replaces. See [Fixed copies of shipped maps](#fixed-copies-of-shipped-maps).
+- `maps/campaigns/`: optional; campaigns made of the pack's maps, one campaign editor export per campaign,
+  and the frame of their pictures. See
+  [Campaigns in the campaign format](#campaigns-in-the-campaign-format).
 - `Data/` and `DataX/`: binary resources and base tables; their internal paths are also stored in
   resource references, so these namespaces retain their source spelling.
 - `Usermaps/`: bundled user maps; `extras/`: supplementary source pictures and legacy scenario files.
@@ -279,6 +282,22 @@ shipped.
 
 To fix a shipped map again, copy it in the editor, fix and export the copy, and put its zip in place of
 the one before.
+
+## Campaigns in the campaign format
+
+`base/maps/campaigns/<campaign-id>.zip` is a campaign the map editor exported
+([CAMPAIGN-FORMAT.md](formats/CAMPAIGN-FORMAT.md)), under a slug in place of the editor's UUID, in the file
+name and in the document's header. `frame.png` beside them is the frame the game lays over a campaign's own
+picture: as large as the original campaigns' backgrounds, transparent where the picture shows.
+
+The missions are maps the pack ships apart, base maps or maps in the map format, so the zip carries none. The pipeline lists
+such a campaign after the original ones in `campaigns-index.json`, serves its pictures under
+`campaigns/<campaign-id>/presentation/`, and gives each mission the listing type `campaign` alone, which
+takes the map out of the free play lists. The campaign's languages are those every mission has a name in.
+
+The run fails for any other file in the folder, a zip the reader refuses, a file named after another id, a
+UUID id, a zip that carries maps, a campaign without a mission, a mission the pack does not ship or joins
+into another map as a sub-map, and an own picture without `frame.png`.
 
 ## Ground patterns
 
