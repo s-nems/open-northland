@@ -1,120 +1,428 @@
-/* The multiplayer screen, in the look of bronze.css: a bounded workspace; large displays gain breathing
-   room instead of longer fields. */
-.network-menu {
-  /* The entry card needs about 625 units of height, so a taller interface scale yields to the
-     window's height instead of clipping the connection settings below the fold. */
-  --u-dense-cap: min(var(--u-dense-width-cap), calc(100vh / 650));
-  width: min(100%, calc(var(--u) * 1320));
-  overflow-y: auto;
-  scrollbar-color: var(--wood-hi) var(--deep);
-}
-.network-menu h2,
-.network-menu h3,
-.network-menu p {
-  margin: 0;
-}
-.network-menu h2,
-.network-menu h3 {
-  color: var(--text-hi);
-  font-family: var(--font-title);
-}
-.network-menu h2 {
-  font-size: calc(var(--u) * 22);
-}
-.network-menu h3 {
-  font-size: calc(var(--u) * 17);
-}
-.network-menu__browser {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--u) * 20);
-}
-/* The entry's place once the player is in: without a height it would still take a gap. */
-.network-menu__browser > :empty {
+/* The multiplayer screen in the look of bronze.css: its head, the panels every view is built from, and the
+   dialogs over them. A rem of the views below is ten units of the 1280x900 frame. */
+.network-menu [hidden] {
   display: none;
 }
-.network-menu__connection,
-.network-menu__create,
-.network-menu__room-list,
-.network-hall__card {
-  padding: calc(var(--u) * 26);
+:where(.network-menu) :where(h1, h2, h3, p, ul, ol, dl, dd) {
+  margin: 0;
+  padding: 0;
 }
-.network-menu__connection,
-.network-menu__create {
+:where(.network-menu) :where(ul, ol) {
+  list-style: none;
+}
+:where(.network-menu) :where(h2, h3) {
+  color: var(--text-hi);
+  font: 700 calc(var(--u) * 21) / 1.2 var(--font-title);
+}
+.network-menu :is(button, input, a, summary, [tabindex="0"]):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.network-menu .on-glyph {
+  flex: none;
+  width: calc(var(--u) * 19);
+  height: calc(var(--u) * 19);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.network-muted {
+  color: var(--muted);
+}
+.network-small {
+  font-size: calc(var(--u) * 15);
+}
+.network-ok {
+  color: var(--ok);
+}
+.network-warn {
+  color: var(--warning);
+}
+.network-bad {
+  color: var(--danger);
+}
+/* A title over a part of a panel or a list. */
+.network-caption {
+  color: var(--bronze);
+  font: 700 calc(var(--u) * 15.5) / 1.2 var(--font-caps);
+  letter-spacing: 0.04em;
+}
+.network-badge {
+  flex: none;
+  padding: calc(var(--u) * 0.5) calc(var(--u) * 8);
+  border: 1px solid var(--bronze);
+  border-radius: 3px;
+  color: var(--bronze-hi);
+  font: 700 calc(var(--u) * 15) / 1.35 var(--font-body);
+}
+.network-badge.is-round {
+  border-radius: 999px;
+}
+.network-menu .network-link {
+  overflow: hidden;
+  max-width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bronze-hi);
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: var(--cursor-pointer, pointer);
+}
+/* A round mark or a sign to press. */
+.network-menu .network-icon-button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: calc(var(--u) * 32);
+  min-height: calc(var(--u) * 32);
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: none;
+  color: var(--muted);
+  font: calc(var(--u) * 18) / 1 var(--font-body);
+  cursor: var(--cursor-pointer, pointer);
+}
+.network-menu .network-icon-button:hover:not(:disabled) {
+  background: #fff1;
+  color: var(--bronze-hi);
+}
+
+/* ---- The head ---- */
+
+.main-menu__screen.network-menu > .main-menu__screen-head,
+.network-view > .main-menu__screen-head {
+  flex-wrap: nowrap;
+}
+.network-menu .main-menu__screen-title {
+  white-space: nowrap;
+}
+.network-head__end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: calc(var(--u) * 20);
+  margin-inline-start: auto;
+}
+.network-menu .network-head__tabs > .main-menu__seg-btn {
+  padding: calc(var(--u) * 10) calc(var(--u) * 22);
+  font-size: calc(var(--u) * 17.5);
+}
+/* What the player has to know, in the middle of the head, so that the view under it stays where it is. */
+.network-news {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: calc(var(--u) * 16);
+  min-width: 0;
+  min-height: calc(var(--u) * 44);
+  margin-inline: auto;
+  padding: calc(var(--u) * 4) calc(var(--u) * 6) calc(var(--u) * 4) calc(var(--u) * 16);
+  border: 1px solid var(--bronze-hi);
+  border-radius: 4px;
+  background: linear-gradient(90deg, #5a4a28f5, #2a2f24fa);
+}
+.network-news:not(:has(.network-notice:not(:empty))) {
+  display: none;
+}
+.network-news:has(.network-notice:not(:empty)) + .network-head__end {
+  margin-inline-start: 0;
+}
+.network-news > .network-notice {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 16);
+  color: var(--text-hi);
+  font-size: calc(var(--u) * 16);
+  font-weight: 500;
+  line-height: 1.2;
+}
+.network-notice {
+  min-width: 0;
+  color: var(--warning);
+  overflow-wrap: anywhere;
+}
+.network-notice:empty {
+  display: none;
+}
+.network-notice > button {
+  flex: none;
+}
+.network-news .main-menu__ghost {
+  min-height: calc(var(--u) * 34);
+  padding: calc(var(--u) * 3) calc(var(--u) * 12);
+  border-color: var(--bronze-hi);
+  background: linear-gradient(var(--bronze-hi), var(--bronze));
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* The player: their name, and what there is to do about them. */
+.network-player {
+  position: relative;
+}
+.network-menu .network-player__button {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 9);
+  max-width: calc(var(--u) * 260);
+  min-height: calc(var(--u) * 42);
+  padding: calc(var(--u) * 8) calc(var(--u) * 14);
+  border: 1px solid var(--wood-hi);
+  border-radius: 3px;
+  background: var(--deep);
+  color: var(--text);
+  font: 700 calc(var(--u) * 17) / 1.2 var(--font-body);
+  cursor: var(--cursor-pointer, pointer);
+}
+.network-player__button > bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.network-player__button > .network-flag {
+  flex: none;
+  margin: 0;
+}
+.network-player__button[aria-expanded="true"] > .on-glyph {
+  rotate: 180deg;
+}
+.network-player > .network-player__menu:not([hidden]) {
+  position: absolute;
+  z-index: 6;
+  top: calc(100% + var(--u) * 8);
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: calc(var(--u) * 260);
+  padding: calc(var(--u) * 8);
+}
+.network-menu .network-player__menu > button {
+  min-height: calc(var(--u) * 40);
+  padding: calc(var(--u) * 8) calc(var(--u) * 13);
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: var(--cursor-pointer, pointer);
+}
+.network-menu .network-player__menu > button:is(:hover, :focus-visible) {
+  background: #c9a26230;
+  color: var(--bronze-hi);
+  filter: none;
+}
+.network-player__menu > button.is-apart {
+  margin-top: calc(var(--u) * 11);
+}
+.network-player__menu > button.is-apart::before {
+  content: "";
+  position: absolute;
+  inset-inline: calc(var(--u) * 12);
+  translate: 0 calc(var(--u) * -14);
+  border-top: 1px solid #7a5f4060;
+}
+
+/* ---- Views and panels ---- */
+
+/* What stands under the head: the lobby, the ranking, the way in or a room. It takes the rest of the window. */
+.network-view {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: calc(var(--u) * 20);
+  min-height: 0;
+}
+.network-view:focus {
+  outline: none;
+}
+/* A wide part and a panel beside it. */
+.network-split {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) calc(var(--u) * 415);
+  gap: calc(var(--u) * 26);
+  min-height: 0;
+}
+.network-column {
   display: flex;
   flex-direction: column;
   gap: calc(var(--u) * 14);
+  min-width: 0;
+  min-height: 0;
 }
-.network-menu__fields {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(calc(var(--u) * 150), 1fr));
+.menu-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.menu-panel__scroll {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: calc(var(--u) * 18);
+  min-height: 0;
+  padding: calc(var(--u) * 20) calc(var(--u) * 24);
+  overflow-y: auto;
+  scrollbar-color: var(--wood-hi) transparent;
+  scrollbar-width: thin;
+}
+.menu-panel__foot {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: calc(var(--u) * 11);
+  padding: calc(var(--u) * 16) calc(var(--u) * 24) calc(var(--u) * 18);
+  border-top: 1px solid var(--bronze-lo);
+}
+/* A line over a list: its title, how many there are, and what to do. */
+.network-bar-line {
+  display: flex;
+  flex: none;
+  align-items: center;
   gap: calc(var(--u) * 14);
+  min-height: calc(var(--u) * 40);
 }
-.network-menu__muted {
+.network-bar-line > .is-end {
+  margin-inline-start: auto;
+}
+.network-count {
   color: var(--muted);
-  font-size: calc(var(--u) * 15);
+  font-variant-numeric: tabular-nums;
 }
-.network-menu__field {
+/* Facts under each other: what it is, and how it stands. */
+.network-facts > :is(li, div) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--u) * 10);
+  min-height: calc(var(--u) * 38);
+  border-bottom: 1px solid #7a5f4040;
+}
+.network-facts > :last-child {
+  border: 0;
+}
+.network-facts > * > :first-child {
+  color: var(--muted);
+}
+.network-facts > * > :last-child {
+  font-weight: 700;
+  text-align: end;
+}
+/* What stands where there is nothing to list. */
+.network-none {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 6);
+  min-height: calc(var(--u) * 150);
+  padding: calc(var(--u) * 20);
+  border: 1px dashed #7a5f4099;
+  border-radius: 4px;
+  background: #18252180;
+  text-align: center;
+}
+.network-none > strong {
+  color: var(--text-hi);
+  font-size: calc(var(--u) * 20);
+}
+.network-none > .main-menu__primary {
+  margin-top: calc(var(--u) * 14);
+  padding-inline: calc(var(--u) * 30);
+}
+.network-menu .main-menu__primary {
+  gap: calc(var(--u) * 8);
+}
+.network-menu .main-menu__primary.is-small {
+  min-height: calc(var(--u) * 40);
+  font-size: calc(var(--u) * 16);
+}
+.network-menu .main-menu__ghost {
+  gap: calc(var(--u) * 8);
+}
+.network-menu .main-menu__ghost.is-large {
+  min-height: calc(var(--u) * 52);
+  font-size: calc(var(--u) * 20);
+}
+
+/* ---- Fields ---- */
+
+.network-field {
   display: flex;
   flex-direction: column;
   gap: calc(var(--u) * 6);
   min-width: 0;
 }
-.network-menu__field > :is(span, label) {
+.network-field > :is(span, label):first-child {
   color: var(--muted);
-  font-size: calc(var(--u) * 15);
+  font-size: calc(var(--u) * 15.5);
 }
-/* The form controls here; the HUD's save list (saves/panel.ts), the rules window (lobby-controls/advanced.ts)
-   and the sign-in (account.css) inside the screen keep their own, and a slider is no text field. */
-.network-menu input:where(:not(.on-hud *, .main-menu__advanced *, .account-window *, [type="range"])),
-.network-menu .main-menu__dropdown-btn:where(:not(.main-menu__advanced *)) {
+.network-field__line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--u) * 12);
+  min-height: calc(var(--u) * 34);
+}
+.network-field__line > label {
+  font-weight: 500;
+}
+.network-input {
   width: 100%;
   min-width: 0;
-  min-height: calc(var(--u) * 40);
+  min-height: calc(var(--u) * 42);
   padding: calc(var(--u) * 8) calc(var(--u) * 12);
   border: 1px solid var(--wood-hi);
   border-radius: 3px;
-  background: var(--deep);
+  background: #0f1815;
   color: var(--text);
   font: inherit;
 }
-.network-menu .main-menu__dropdown-btn {
-  padding-right: calc(var(--u) * 28);
+.network-input::placeholder {
+  color: #a69f8e;
+  opacity: 1;
 }
-.network-menu .main-menu__dropdown-btn::after {
-  right: calc(var(--u) * 10);
+.network-input[aria-invalid="true"] {
+  border-color: var(--danger);
 }
-.network-menu .main-menu__dropdown-option {
-  font: inherit;
+.network-menu .main-menu__toggle:not(.is-on) {
+  border: 1px solid #a58a5c;
 }
-/* A region with the player's ping to it (server/region-mark.ts). The colour is the reading's alone. */
+
+/* ---- A region with the player's ping to it (server/region-mark.ts). The colour is the reading's alone. ---- */
+
 .network-region {
   --signal: var(--muted);
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--u) * 2);
-  min-width: 0;
-}
-.network-region[data-quality="good"] {
-  --signal: #8fc46a;
-}
-.network-region[data-quality="fair"] {
-  --signal: #e0b44c;
-}
-.network-region:is([data-quality="poor"], [data-quality="silent"]) {
-  --signal: #e07a5c;
-}
-.network-region__name {
-  white-space: nowrap;
-}
-.network-region__reading {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: calc(var(--u) * 7);
-  color: var(--signal);
-  font-size: calc(var(--u) * 14);
+  min-width: 0;
+  font-size: calc(var(--u) * 15);
+  white-space: nowrap;
+}
+.network-region[data-quality="good"] {
+  --signal: var(--ok);
+}
+.network-region[data-quality="fair"] {
+  --signal: var(--warning);
+}
+.network-region:is([data-quality="poor"], [data-quality="silent"]) {
+  --signal: var(--danger);
+}
+.network-region__reading {
+  color: var(--muted);
   font-variant-numeric: tabular-nums;
-  line-height: 1.3;
 }
 .network-region__bars {
   display: inline-flex;
@@ -124,8 +432,9 @@
   height: calc(var(--u) * 12);
 }
 .network-region__bars > i {
-  width: calc(var(--u) * 3);
-  background: var(--wood-hi);
+  width: calc(var(--u) * 3.5);
+  border-radius: 1px;
+  background: #fff3;
 }
 .network-region__bars > i:nth-child(1) {
   height: 40%;
@@ -142,14 +451,13 @@
   background: var(--signal);
 }
 
-/* A card to choose, over the radio button or the check box that fills it. */
+/* A tile or a line to choose, over the radio button or the check box that fills it. */
 .network-choice {
   position: relative;
-  background: var(--deep);
+  border: 1px solid var(--wood-hi);
+  border-radius: 3px;
+  background: #0f1815;
   cursor: var(--cursor-pointer, pointer);
-}
-.network-choice:has(> input:checked) {
-  border-color: var(--bronze-hi);
 }
 .network-choice:has(> input:disabled) {
   cursor: var(--cursor-default, default);
@@ -157,224 +465,36 @@
 .network-choice:has(> input:not(:disabled)):hover {
   border-color: var(--bronze);
 }
+.network-choice:has(> input:checked) {
+  border-color: var(--bronze-hi);
+  background: linear-gradient(135deg, #4a4129, #242a20);
+  box-shadow: inset 0 0 0 1px var(--bronze-hi);
+}
 .network-choice:has(> input:focus-visible) {
-  outline: 2px solid var(--bronze-hi);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 .network-menu .network-choice > input {
   position: absolute;
   inset: 0;
-  min-height: 0;
   margin: 0;
   opacity: 0;
   cursor: inherit;
 }
 
-/* The region of a new room. */
-.network-region-choice {
-  container-type: inline-size;
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--u) * 6);
-}
-.network-region-choice__label {
-  color: var(--muted);
-  font-size: calc(var(--u) * 15);
-}
-.network-region-choice__row {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(calc(var(--u) * 104), 1fr));
-  gap: calc(var(--u) * 10);
-}
-.network-region-choice__option {
-  padding: calc(var(--u) * 6) calc(var(--u) * 12);
-  border: 1px solid var(--wood-hi);
-  border-radius: 3px;
-}
-.network-region-choice__option .network-region__name {
-  font-weight: 700;
-}
-/* Too narrow for the names side by side: a line each. */
-@container (max-width: 22.5em) {
-  .network-region-choice__row {
-    grid-template-columns: minmax(0, 1fr);
-    gap: calc(var(--u) * 6);
-  }
-  .network-region-choice__option > .network-region {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-  }
-}
-.network-region-choice__option:has(> input:checked) {
-  background: linear-gradient(135deg, #3a3a28, #23281d);
-  box-shadow: inset 0 0 0 1px var(--bronze-hi);
-}
-.network-region-choice__option:has(> .network-region[data-quality="silent"]) > .network-region {
-  opacity: 0.6;
-}
-.network-menu__account,
-.network-menu__section-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: calc(var(--u) * 16);
-}
-.network-menu__account {
-  padding: calc(var(--u) * 8) calc(var(--u) * 20);
-  background: #182521e8;
-  border-block: 1px solid var(--wood-hi);
-}
-.network-menu__account strong {
-  overflow-wrap: anywhere;
-  color: var(--ok);
-}
-.network-menu__columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  gap: calc(var(--u) * 20);
-}
-/* Each column has its own height, so a long list of games pushes neither the chat nor the new room away. */
-.network-menu__main,
-.network-menu__side {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--u) * 20);
-  min-width: 0;
-}
-.network-menu__rooms {
-  margin-top: calc(var(--u) * 20);
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--u) * 10);
-}
-.network-menu__room-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: calc(var(--u) * 16);
-  padding: calc(var(--u) * 16);
-  background: var(--deep);
-  border: 1px solid var(--wood-hi);
-  border-radius: 3px;
-}
-.network-menu__room-row > div {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.network-menu__room-row p {
-  color: var(--muted);
-  font-size: calc(var(--u) * 15);
-}
-.network-menu__empty {
-  padding: calc(var(--u) * 48) calc(var(--u) * 16);
-  text-align: center;
-  border-block: 1px solid #7a5f4050;
-}
-.network-menu__empty p {
-  margin-top: calc(var(--u) * 12);
-  color: var(--muted);
-}
-.network-menu__game-pick,
-.network-menu__pick {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-height: calc(var(--u) * 420);
-}
-.network-menu__game-pick {
-  --room-u: var(--u);
-}
-.network-menu__pick {
-  /* The map card cannot scroll its button into view, so the lists yield to the window's height: the card
-     of a map with modes needs about 860 units. */
-  --u: max(var(--u-dense-floor), min(var(--room-u), calc(100vh / 860)));
-  gap: calc(var(--u) * 20);
-  font-size: calc(var(--u) * 17);
-}
-/* The switch between the maps and the saves stands beside the head's buttons, at their size. */
-.network-menu__pick .main-menu__head-tools > .main-menu__seg > .main-menu__seg-btn {
-  padding: calc(var(--u) * 9) calc(var(--u) * 16);
-  font-size: calc(var(--u) * 16);
-}
-/* The mode of a map with several, as one row over the choice, so the card keeps its button in view. */
-.network-menu__pick .main-menu__mode-panel {
-  padding: calc(var(--u) * 8) calc(var(--u) * 14);
-  border-width: 1px;
-  border-radius: 3px;
-  box-shadow: none;
-}
-.network-menu__pick .main-menu__mode-panel-row {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: calc(var(--u) * 16);
-}
-.network-menu__pick .main-menu__mode-panel-title {
-  font-size: calc(var(--u) * 15);
-}
-.network-menu__pick .main-menu__mode-panel .main-menu__dropdown {
-  flex: 0 1 calc(var(--u) * 280);
-  min-width: 0;
-}
-.network-menu__pick .main-menu__mode-panel .main-menu__dropdown-btn {
-  font-size: calc(var(--u) * 17);
-}
-.network-menu__notice {
-  color: var(--warning);
-  overflow-wrap: anywhere;
-}
-.network-menu > .network-menu__notice:not(:empty) {
-  padding: calc(var(--u) * 12) calc(var(--u) * 16);
-  background: var(--deep);
-  border-left: 3px solid var(--warning);
-}
-.network-menu__notice:empty,
-.network-menu [hidden] {
-  display: none;
-}
-@media (max-width: 900px) {
-  .network-menu__columns {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .network-menu__main,
-  .network-menu__side {
-    display: contents;
-  }
-  .network-hall__players {
-    order: 1;
-  }
-}
-@media (max-width: 600px) {
-  .main-menu__screen.network-menu {
-    padding: 16px;
-  }
-  .network-menu__connection,
-  .network-menu__create,
-  .network-menu__room-list {
-    padding: 20px;
-  }
-}
+/* ---- A player's flag before their nick (flags/catalog.ts), at the 4:3 of the flag set ---- */
 
-.network-menu .main-menu__map-card {
-  background: var(--deep);
-  border-radius: 3px;
-  box-shadow: none;
-}
-
-/* A player's flag before their nick (flags/catalog.ts), at the 4:3 of the flag set. */
 .network-flag {
   display: inline-block;
-  width: 1.2em;
-  height: 0.9em;
-  margin-inline-end: 0.35em;
+  width: 1.24em;
+  height: 0.93em;
+  margin-inline-end: 0.4em;
   vertical-align: -0.1em;
   border-radius: 2px;
-  box-shadow: 0 0 0 1px #0007;
+  box-shadow: 0 0 0 1px #0006;
   object-fit: cover;
 }
-.network-menu__flag .main-menu__dropdown-btn-image,
-.network-menu__flag .main-menu__dropdown-option-image {
+.network-menu__flag :is(.main-menu__dropdown-btn-image, .main-menu__dropdown-option-image) {
   width: 24px;
   height: 18px;
   border-radius: 2px;
@@ -384,28 +504,179 @@
 .network-menu__flag .main-menu__dropdown-option {
   gap: 8px;
 }
-/* The flag field on the nick's line: the flag and the caret alone; its list shows the names. */
-.network-menu__nick-line {
-  display: flex;
-  gap: calc(var(--u) * 8);
-}
-.network-menu__nick-line > .network-menu__flag {
-  flex: none;
-}
-.network-menu .network-menu__flag .main-menu__dropdown-btn {
+/* The flag alone and the caret; its list shows the names. */
+.network-menu__flag .main-menu__dropdown-btn {
   width: auto;
   min-width: 0;
-  height: 100%;
-  padding-right: calc(var(--u) * 36);
+  min-height: calc(var(--u) * 42);
 }
 .network-menu__flag .main-menu__dropdown-btn-image + .main-menu__dropdown-btn-label {
   display: none;
 }
-/* No flag: a dash as wide as a flag, so the nick keeps its place. */
+/* No flag: a dash as wide as a flag. */
 .network-menu__flag .main-menu__dropdown-btn-label {
   min-width: 24px;
   text-align: center;
 }
 .network-menu__flag .main-menu__dropdown-list {
   width: calc(var(--u) * 320);
+}
+.network-nick-line {
+  display: flex;
+  gap: calc(var(--u) * 8);
+}
+.network-nick-line > .network-menu__flag {
+  flex: none;
+}
+
+/* ---- Dialogs (dialog.ts) ---- */
+
+.network-dialog {
+  width: min(100vw - 24px, calc(var(--u) * 580));
+  max-width: none;
+  max-height: calc(100vh - 24px);
+  margin: auto;
+  padding: 0;
+  color: var(--text);
+  font: inherit;
+}
+.network-dialog:not([open]) {
+  display: none;
+}
+.network-dialog::backdrop {
+  background: #080c0ecc;
+}
+.network-dialog__head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--u) * 12);
+  padding: calc(var(--u) * 18) calc(var(--u) * 24) 0;
+}
+.network-menu .network-dialog__head > h2 {
+  overflow: hidden;
+  font-size: calc(var(--u) * 26);
+  text-overflow: ellipsis;
+}
+.network-dialog > form {
+  display: contents;
+}
+.network-dialog .menu-panel__foot {
+  flex-direction: row;
+  justify-content: flex-end;
+}
+
+/* ---- The new room and its password ---- */
+
+.network-kinds {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(var(--u) * 10);
+}
+.network-kinds > .network-choice {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 3);
+  padding: calc(var(--u) * 14);
+}
+.network-kinds > .network-choice:has(> input:disabled) {
+  opacity: 0.45;
+}
+.network-menu .network-kinds .on-glyph {
+  width: calc(var(--u) * 28);
+  height: calc(var(--u) * 28);
+  margin-bottom: calc(var(--u) * 5);
+  color: var(--bronze);
+}
+.network-kinds strong {
+  font-size: calc(var(--u) * 18);
+}
+.network-kinds > :has(> input:checked) strong {
+  color: var(--bronze-hi);
+}
+.network-kinds .network-small {
+  line-height: 1.25;
+}
+.network-region-choice__row {
+  display: flex;
+  flex-direction: column;
+}
+.network-region-choice__option {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 10);
+  min-height: calc(var(--u) * 39);
+  padding-inline: calc(var(--u) * 13);
+  border-radius: 0;
+}
+.network-region-choice__option + .network-region-choice__option {
+  margin-top: -1px;
+}
+.network-region-choice__option:first-child {
+  border-radius: 3px 3px 0 0;
+}
+.network-region-choice__option:last-child {
+  border-radius: 0 0 3px 3px;
+}
+.network-region-choice__option::before {
+  content: "";
+  flex: none;
+  width: calc(var(--u) * 14);
+  height: calc(var(--u) * 14);
+  border: 2px solid var(--wood-hi);
+  border-radius: 50%;
+}
+.network-region-choice__option:has(> input:checked)::before {
+  border-color: var(--bronze-hi);
+  background: radial-gradient(var(--bronze-hi) 40%, transparent 50%);
+}
+.network-region-choice__option:has(> input:checked) {
+  z-index: 1;
+}
+.network-region-choice__option > .network-region {
+  flex: 1;
+  font-size: inherit;
+}
+.network-region-choice__option .network-region__name {
+  flex: 1;
+}
+
+/* ---- The maps a room can change to, in New Game's list ---- */
+
+.network-menu__game-pick,
+.network-menu__pick {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.network-menu__pick {
+  gap: calc(var(--u) * 20);
+}
+.network-menu__hint {
+  color: var(--muted);
+  font-size: calc(var(--u) * 15);
+  text-align: center;
+}
+.network-menu__hint.is-warning {
+  color: var(--warning);
+}
+
+.network-entry {
+  display: grid;
+  flex: 1;
+  align-items: center;
+  min-height: 0;
+}
+
+@media (max-width: 900px) {
+  .network-split {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: max-content;
+    overflow-y: auto;
+  }
+  .main-menu__screen.network-menu > .main-menu__screen-head {
+    flex-wrap: wrap;
+  }
 }

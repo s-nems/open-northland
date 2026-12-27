@@ -17,13 +17,16 @@ export function roomPermissions(room: RoomView, nick: string, connected: boolean
   const creator = interactive && room.creator === nick;
   const issues = compatibilityIssues(room.members, room.creator, room.settings.initialSave);
   const ready = room.seats.find((seat) => seat.player === self?.seat)?.ready ?? false;
-  const allReady =
-    room.members.length > 0 &&
-    room.members.every(
+  /** Who still has to be back or to get ready, but the creator, who says so by starting. */
+  const awaited = room.members
+    .filter(
       (member) =>
-        member.connected &&
-        (member.seat === null || room.seats.some((seat) => seat.player === member.seat && seat.ready)),
-    );
+        !member.connected ||
+        (member.seat !== null &&
+          member.nick !== room.creator &&
+          !room.seats.some((seat) => seat.player === member.seat && seat.ready)),
+    )
+    .map((member) => member.nick);
   return {
     interactive,
     canRejoin: inProgress && connected && self !== undefined,
@@ -31,10 +34,24 @@ export function roomPermissions(room: RoomView, nick: string, connected: boolean
     canSetupSeats: creator && room.settings.initialSave === undefined,
     self,
     ready,
+    awaited,
     issues,
     canReady: interactive && self.seat !== null && (ready || issues.length === 0),
-    canStart: creator && allReady && issues.length === 0,
+    canStart: creator && awaited.length === 0 && issues.length === 0,
   };
+}
+
+/** The seat a player who sits down gets; null where none is free. */
+export function freeSeat(room: Pick<RoomView, 'seats'>): number | null {
+  return room.seats.find(({ claimable, nick }) => claimable && nick === null)?.player ?? null;
+}
+
+/** The seat for a player who has just come to play: none in a room from a save, where they choose whom to be. */
+export function seatOnArrival(room: RoomView, nick: string): number | null {
+  const self = room.members.find((member) => member.nick === nick);
+  const comes =
+    room.state === 'lobby' && room.ranked === undefined && room.settings.initialSave === undefined;
+  return comes && self?.seat === null ? freeSeat(room) : null;
 }
 
 export function canClaimSeat(room: RoomView, seat: RoomSeatView, nick: string, connected: boolean): boolean {
@@ -60,12 +77,6 @@ export function canSetSeatLook(
   const permissions = roomPermissions(room, nick, connected);
   if (!permissions.interactive || room.settings.initialSave !== undefined) return false;
   return permissions.creator || (seat.nick !== null && seat.nick === nick);
-}
-
-/** The creator sets a computer seat's level while the room is set up; a saved world's levels stand. */
-export function canSetSeatDifficulty(room: RoomView, nick: string, connected: boolean): boolean {
-  const permissions = roomPermissions(room, nick, connected);
-  return permissions.canSetupSeats && permissions.creator && room.settings.initialSave === undefined;
 }
 
 export function savedSeatHint(metadata: SavedSessionMetadata | null, player: number, nick: string) {

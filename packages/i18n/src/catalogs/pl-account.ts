@@ -1,5 +1,4 @@
 export const plAccount = {
-  title: 'Twoje konto',
   signIn: 'Zaloguj się',
   signOut: 'Wyloguj się',
   close: 'Zamknij',
@@ -19,7 +18,6 @@ export const plAccount = {
   mailedCode: 'Kod z e-maila',
   passwordHint: 'Co najmniej {min} znaków.',
   emailHint: 'Wyślemy na niego kod.',
-  why: 'Do gry na oficjalnych serwerach potrzebne jest konto.',
   signInWith: 'Zaloguj się przez {service}',
   continueWith: 'Kontynuuj przez {service}',
   or: 'albo',
@@ -63,7 +61,7 @@ export const plAccount = {
   },
   manage: {
     since: 'Konto założone {date}',
-    changeName: 'Zmień nazwę',
+    changeName: 'Zmień nazwę i flagę',
     nameRule: 'Nazwę można zmienić raz na 30 dni. Starej przez 30 dni nie zajmie nikt inny.',
     waysIn: 'Sposoby logowania',
     passwordSet: 'Ustawione',
@@ -149,4 +147,5 @@ export const plAccount = {
     loginExists: 'Konto {service} jest już połączone.',
     lastLogin: 'To twój jedyny sposób logowania. Najpierw dodaj inny.',
   },
+  title: 'Twoje konto',
 } as const;

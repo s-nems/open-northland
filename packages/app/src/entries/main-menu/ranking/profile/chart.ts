@@ -1,14 +1,12 @@
-import { bcp47Tag, formatMessage, messages } from '@open-northland/i18n';
+import { formatMessage, messages } from '@open-northland/i18n';
 import { shape } from '@open-northland/ui/parts/svg';
 import { node } from '../../dom.js';
-import { formatChange, formatDay, formatPoints } from '../format.js';
+import { formatChange, formatDate, formatDay, formatPoints } from '../format.js';
 import { nearestPoint, type RatingPoint, ratingScale } from './chart-model.js';
 
 const PERCENT = 100;
 /** Points a page key moves. */
 const PAGE_POINTS = 10;
-/** Shares of the width beyond which the readout hangs from its other side. */
-const READOUT_TURNS_AT = 0.5;
 
 const percent = (share: number): string => `${(share * PERCENT).toFixed(2)}%`;
 
@@ -29,9 +27,9 @@ function keyTarget(key: string, at: number, count: number): number | null {
 }
 
 /**
- * The points over a season's games as one line. The pointer finds the nearest game and the arrow keys step
- * from game to game, each telling its points, change and day. Drawn in shares of its box, so it takes
- * whatever size the page gives it.
+ * The points over a season's games as one line, under the most they came to. The pointer finds the nearest
+ * game and the arrow keys step from game to game, each telling its points, change and day in place of that.
+ * Drawn in shares of its box, so it takes whatever size the panel gives it.
  */
 export function ratingChart(points: readonly RatingPoint[]): HTMLElement {
   const copy = messages().ranking.profile;
@@ -40,19 +38,22 @@ export function ratingChart(points: readonly RatingPoint[]): HTMLElement {
   const across = (index: number): number => (last === 0 ? 0 : index / last);
   const down = (rating: number): number => (high - rating) / (high - low);
 
-  const chart = node('div', 'ranking-chart');
+  const chart = node('section', 'ranking-chart');
+  const head = node('header', 'ranking-part');
+  const readout = node('span', 'network-muted network-small');
+  head.append(node('h3', 'network-caption', copy.points), readout);
+  const best = formatPoints(Math.max(...points.map(({ rating }) => rating)));
   const plot = node('div', 'ranking-chart__plot');
   // It reads like a slider: one value among many, moved by the arrow keys and spoken as it moves.
   plot.tabIndex = 0;
   plot.setAttribute('role', 'slider');
-  plot.setAttribute('aria-label', copy.chart);
+  plot.setAttribute('aria-label', copy.points);
   plot.setAttribute('aria-valuemin', String(points[0]?.game ?? 0));
   plot.setAttribute('aria-valuemax', String(points[last]?.game ?? 0));
 
   for (const level of levels) {
     const line = node('div', 'ranking-chart__level');
     line.style.top = percent(down(level));
-    line.append(node('span', '', formatPoints(level)));
     plot.append(line);
   }
   const path = points.map(({ rating }, index) => `${across(index)},${down(rating)}`).join(' L');
@@ -64,74 +65,50 @@ export function ratingChart(points: readonly RatingPoint[]): HTMLElement {
   );
   const cursor = node('div', 'ranking-chart__cursor');
   const dot = node('div', 'ranking-chart__dot');
-  const readout = node('div', 'ranking-chart__readout');
-  plot.append(drawing, cursor, dot, readout);
+  plot.append(drawing, cursor, dot);
 
   let at = last;
-  const wordsOf = (index: number) => {
+  const put = (index: number, reading: boolean): void => {
     const point = points[index];
-    const before = points[index - 1];
-    if (point === undefined) return null;
-    return {
-      point,
-      value: formatPoints(point.rating),
-      change: before === undefined ? '' : formatChange(before.rating, point.rating),
-      game: point.at === null ? copy.chartStart : formatMessage(copy.chartGame, { game: point.game }),
-      day: point.at === null ? '' : formatDay(point.at),
-    };
-  };
-  const put = (index: number): void => {
-    const words = wordsOf(index);
-    if (words === null) return;
+    if (point === undefined) return;
     at = index;
-    const { point, value, change, game, day } = words;
+    const before = points[index - 1];
+    const value = formatPoints(point.rating);
+    const change = before === undefined ? '' : formatChange(before.rating, point.rating);
     cursor.style.left = percent(across(index));
     dot.style.left = percent(across(index));
     dot.style.top = percent(down(point.rating));
-    readout.style.left = percent(across(index));
-    readout.classList.toggle('is-turned', across(index) > READOUT_TURNS_AT);
-    const about = [game, day].filter((text) => text !== '').join(' · ');
-    const main = node('strong', '', value);
-    if (change !== '') main.append(node('span', 'ranking-chart__change', change));
-    readout.replaceChildren(main, node('span', '', about));
+    chart.classList.toggle('is-reading', reading);
+    if (reading) {
+      const when = point.at === null ? copy.chartStart : formatDate(point.at);
+      const words = [change === '' ? value : `${value} ${change}`, when];
+      readout.textContent = words.join(' · ');
+    } else readout.textContent = formatMessage(copy.best, { points: best });
+    const about =
+      point.at === null
+        ? copy.chartStart
+        : `${formatMessage(copy.chartGame, { game: point.game })} · ${formatDay(point.at)}`;
     plot.setAttribute('aria-valuenow', String(point.game));
     plot.setAttribute('aria-valuetext', [value, change, about].filter((text) => text !== '').join(', '));
   };
-  const read = (index: number): void => {
-    put(index);
-    chart.classList.add('is-reading');
-  };
   /** Back to the last game, whose points the line ends on. */
-  const rest = (): void => {
-    chart.classList.remove('is-reading');
-    put(last);
-  };
+  const rest = (): void => put(last, false);
   plot.addEventListener('pointermove', (event) => {
     const box = plot.getBoundingClientRect();
-    if (box.width > 0) read(nearestPoint((event.clientX - box.left) / box.width, points.length));
+    if (box.width > 0) put(nearestPoint((event.clientX - box.left) / box.width, points.length), true);
   });
   plot.addEventListener('pointerleave', () => (document.activeElement === plot ? undefined : rest()));
   plot.addEventListener('keydown', (event) => {
     const target = keyTarget(event.key, at, points.length);
     if (target === null) return;
     event.preventDefault();
-    read(target);
+    put(target, true);
   });
   plot.addEventListener('focus', () => {
-    if (plot.matches(':focus-visible')) read(at);
+    if (plot.matches(':focus-visible')) put(at, true);
   });
   plot.addEventListener('blur', rest);
-  put(last);
-
-  const ends = node('div', 'ranking-chart__ends');
-  const first = points[0];
-  const end = points[last];
-  const opening = first?.at ?? null;
-  ends.append(
-    node('span', '', opening === null ? copy.chartStart : formatDay(opening)),
-    node('span', '', end?.at == null ? '' : formatDay(end.at)),
-  );
-  ends.lang = bcp47Tag();
-  chart.append(plot, ends);
+  rest();
+  chart.append(head, plot);
   return chart;
 }

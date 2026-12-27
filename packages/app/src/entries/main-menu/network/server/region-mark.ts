@@ -40,9 +40,7 @@ export function regionMark(name: string) {
   bars.setAttribute('aria-hidden', 'true');
   bars.append(node('i'), node('i'), node('i'));
   const reading = node('span', 'network-region__reading');
-  const latency = node('span');
-  reading.append(bars, latency);
-  element.append(node('span', 'network-region__name', name), reading);
+  element.append(node('span', 'network-region__name', name), bars, reading);
   return {
     element,
     show(ping: RegionPing): void {
@@ -53,7 +51,7 @@ export function regionMark(name: string) {
           : ping === null
             ? copy.pingUnavailable
             : formatMessage(copy.pingMs, { ms: ping });
-      if (latency.textContent !== text) latency.textContent = text;
+      if (reading.textContent !== text) reading.textContent = text;
     },
   };
 }

@@ -6,7 +6,7 @@ import * as mapSources from '@open-northland/content/map-source/index';
 import { verifiedMapListing, verifyMapDocuments } from '@open-northland/content/transfer/index';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { encodeTerrain } from '@open-northland/map-format';
-import type { RoomSummary, ServerMessage } from '@open-northland/net-protocol';
+import type { RoomSummary, RoomView, ServerMessage } from '@open-northland/net-protocol';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   briefingDocument,
@@ -16,7 +16,6 @@ import {
 } from '../../../../../content/test/support/catalog-maps.js';
 import { decodedTerrain } from '../../../../../content/test/support/world-maps.js';
 import { entryTicketFor } from '../../../../src/entries/main-menu/network/entry/ticket.js';
-import type { networkScreen } from '../../../../src/entries/main-menu/network/index.js';
 import { type RankedPlay, rankedPlay } from '../../../../src/entries/main-menu/network/ranked/play.js';
 import { NEWS_EVERY_MS } from '../../../../src/entries/main-menu/network/ranked/room/news.js';
 import type { NetworkScreenServices } from '../../../../src/entries/main-menu/network/services.js';
@@ -32,13 +31,14 @@ import {
   connecting,
   cue,
   EU,
-  enter,
+  enterByNick,
   type FakeConnection,
   fakeConnection,
   freshPage,
   lobby,
   NA,
   NO_RANKED,
+  nickField,
   offering,
   openScreen,
   POOL,
@@ -82,9 +82,8 @@ it('shows the games, players and chat the relay pushes to the hall, and says a l
   fake.relay({ kind: 'hallChat', from: 'Emil', text: 'gg', at: Date.now() });
   const text = screen.element.textContent ?? '';
   for (const shown of ['Open', 'Bjorn', 'Battle', '1:01:01', 'Space', 'gg']) expect(text).toContain(shown);
-  const copy = messages().network;
-  expect(text).toContain(copy.playingIn.replace('{room}', 'Battle'));
-  const input = screen.element.querySelector<HTMLInputElement>('.network-hall__chat-form input');
+  expect(screen.element.querySelector('.network-people .is-playing')?.textContent).toContain('Emil');
+  const input = screen.element.querySelector<HTMLInputElement>('.network-hall .network-chat__form input');
   if (input === null) throw new Error('no chat field');
   input.value = ' hej ';
   input.form?.requestSubmit();
@@ -149,9 +148,8 @@ it('shows a guest without the map the card of the copy the room delivered', asyn
     }),
   });
   fake.relay({ kind: 'room', room: { ...room('lobby'), creator: 'Bjorn' } });
-  const card = screen.element.querySelector('.network-room__map');
-  expect(card?.querySelector('strong')?.textContent).toBe('Puszcza');
-  expect(card?.querySelector<HTMLElement>('.main-menu__map-thumb')?.hidden).toBe(false);
+  const side = () => screen.element.querySelector('.network-room__side')?.textContent;
+  expect(side()).toContain('Puszcza');
   // A card of another map than the room plays is no card of this room.
   fake.relay({
     kind: 'room',
@@ -162,7 +160,7 @@ it('shows a guest without the map the card of the copy the room delivered', asyn
       settings: { ...room('lobby').settings, world: { kind: 'map', mapId: 'coast' } },
     },
   });
-  expect(card?.querySelector<HTMLElement>('.main-menu__map-thumb')?.hidden).toBe(true);
+  expect(side()).not.toContain('Puszcza');
   screen.dispose();
 });
 
@@ -286,47 +284,92 @@ it('words the relay refusal of the kept map instead of showing its code', async 
   screen.dispose();
 });
 
-it("asks a locked room's password in its row, keeps the typing through a repaint and retypes after a refusal", async () => {
+it("asks a locked room's password, keeps the typing through news of the rooms and asks again after a refusal", async () => {
   const fake = fakeConnection();
   const screen = await connectedScreen(fake, vi.fn());
-  const copy = messages().network;
   const rooms = (): RoomSummary[] => [roomSummary('r1', { locked: true })];
+  const press = (): HTMLInputElement => {
+    button(screen.element, network.join).click();
+    const field = document.querySelector<HTMLInputElement>('.network-dialog input[type="password"]');
+    if (field === null) throw new Error('no password field');
+    return field;
+  };
   fake.relay({ kind: 'rooms', rooms: rooms() });
-  const join = [...screen.element.querySelectorAll('.network-hall__room button')].find(
-    (button) => button.textContent === copy.join,
-  );
-  if (!(join instanceof HTMLButtonElement)) throw new Error('no join button');
-  join.click();
+  const input = press();
   expect(fake.client.joinRoom).not.toHaveBeenCalled();
-  const input = screen.element.querySelector<HTMLInputElement>('.network-hall__password input');
-  if (input === null) throw new Error('no password field');
   input.value = ' tajne ';
   fake.relay({ kind: 'rooms', rooms: rooms() });
-  expect(input.isConnected).toBe(true);
-  expect(input.value).toBe(' tajne ');
-  expect(document.activeElement).toBe(input);
+  expect([input.isConnected, input.value, document.activeElement]).toEqual([true, ' tajne ', input]);
   input.form?.requestSubmit();
   expect(fake.client.joinRoom).toHaveBeenCalledExactlyOnceWith('r1', 'tajne');
   fake.relay({ kind: 'rejected', of: 'joinRoom', reason: { code: 'wrongPassword' } });
-  expect(input.isConnected).toBe(true);
-  expect(input.closest('form')?.textContent).toContain(messages().networkRelay.reasons.wrongPassword);
+  expect(input.closest('form')?.textContent).toContain(messages().account.errors.wrongPassword);
   expect([input.selectionStart, input.selectionEnd]).toEqual([0, input.value.length]);
-  input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
   expect(input.isConnected).toBe(false);
   expect(fake.client.leaveRoom).not.toHaveBeenCalled();
-  // A refusal no password answers closes the field and says why in the screen's notice.
-  const joinAgain = [...screen.element.querySelectorAll('.network-hall__room button')].find(
-    (button) => button.textContent === copy.join,
-  );
-  if (!(joinAgain instanceof HTMLButtonElement)) throw new Error('no join button');
-  joinAgain.click();
-  const reopened = screen.element.querySelector<HTMLInputElement>('.network-hall__password input');
-  if (reopened === null) throw new Error('no password field');
-  reopened.value = 'tajne';
-  reopened.form?.requestSubmit();
+  // A refusal no password answers closes the dialog and says why over the lobby.
+  const again = press();
+  again.value = 'tajne';
+  again.form?.requestSubmit();
   fake.relay({ kind: 'rejected', of: 'joinRoom', reason: { code: 'gameStarted' } });
-  expect(reopened.isConnected).toBe(false);
+  expect(again.isConnected).toBe(false);
   expect(screen.element.textContent).toContain(messages().networkRelay.reasons.gameStarted);
+  screen.dispose();
+});
+
+it('asks for the server again with the reason once its link is lost, and gives it up when the player does', async () => {
+  const [own, official] = [fakeConnection(), fakeConnection(EU)];
+  const connect = connecting(own, official);
+  const screen = openScreen({ connect, ranked: offering(POOL) });
+  await enterByNick(screen);
+  await reached(own);
+  await own.letIn();
+  const asks = () => document.querySelector<HTMLElement>('.network-server');
+  expect(asks()).toBeNull();
+  own.link({ state: 'closed', reason: 'replaced' });
+  expect(asks()?.textContent).toContain(messages().networkRelay.reasons.replaced);
+  expect(asks()?.querySelector('input')?.value).toBe(own.connection.url);
+  expect(connect).toHaveBeenCalledOnce();
+  button(document, network.cancel).click();
+  await reached(official);
+  expect(asks()).toBeNull();
+  screen.dispose();
+});
+
+it('gives whoever comes into a room a free seat, but not in a room from a save, nor to one who returns', async () => {
+  const fake = fakeConnection();
+  const screen = await connectedScreen(fake, vi.fn());
+  const claimSeat = vi.fn();
+  Object.assign(fake.client, { claimSeat });
+  const open = room('lobby');
+  const [seat] = open.seats;
+  if (seat === undefined) throw new Error('no seat');
+  const vacant = { ...seat, nick: null, ready: false };
+  const unseated: RoomView = {
+    ...open,
+    seats: [
+      { ...vacant, player: 0, claimable: false },
+      { ...vacant, player: 1, nick: 'Bjorn' },
+      { ...vacant, player: 2 },
+    ],
+    members: open.members.map((member) => ({ ...member, seat: null })),
+  };
+  const join = (view: RoomView): void => {
+    fake.relay({ kind: 'rooms', rooms: [roomSummary('r1')] });
+    button(screen.element, network.join).click();
+    fake.relay({ kind: 'room', room: view });
+  };
+  const leave = (): void => fake.relay({ kind: 'left' });
+  join(unseated);
+  expect(claimSeat).toHaveBeenCalledExactlyOnceWith(2);
+  fake.relay({ kind: 'room', room: unseated });
+  leave();
+  fake.relay({ kind: 'room', room: unseated });
+  leave();
+  const initialSave = { fingerprint: 'd'.repeat(64), tick: 20 };
+  join({ ...unseated, settings: { ...unseated.settings, initialSave } });
+  expect(claimSeat).toHaveBeenCalledOnce();
   screen.dispose();
 });
 
@@ -350,24 +393,23 @@ it('tells the peace of the settings as they are by now to a player who waits in 
     ranked: (relay, onChanged) =>
       rankedPlay({ api: new RankedApi(client), account: player, relay, onChanged }),
   });
-  await enter(screen);
   await reached(europe);
   await europe.letIn({ relay: 'eu' });
   const self = rankedPlayer(OGAR.name, { account: OGAR.id, nick: NICK });
   europe.client.ranked = { ...europe.client.ranked, self };
   europe.relay({ kind: 'room', room: duel('open') });
-  const { peace } = messages().networkRanked.room;
-  expect(text()).toContain(formatMessage(peace, { minutes: POOL.peaceMinutes }));
+  const { minutes: told } = messages().networkRanked.rules;
+  expect(text()).toContain(formatMessage(told, { minutes: POOL.peaceMinutes }));
   settings.peaceMinutes = 45;
   await vi.advanceTimersByTimeAsync(NEWS_EVERY_MS);
-  expect(text()).toContain(formatMessage(peace, { minutes: 45 }));
+  expect(text()).toContain(formatMessage(told, { minutes: 45 }));
   screen.dispose();
 });
 
 it('takes neither the name nor the rooms of a relay on its word', async () => {
   const fake = fakeConnection(EU);
   const ping = vi.fn<NetworkScreenServices['ping']>(async () => null);
-  const evil = { relay: 'na', url: 'ws://evil.test/', room: rankedSummary('r9', { name: 'Trap' }) };
+  const evil = { relay: 'na', url: 'ws://evil.test/', room: rankedSummary('r9') };
   let list: typeof RELAYS = [];
   let changed: () => void = () => undefined;
   const play: RankedPlay = {
@@ -383,28 +425,27 @@ it('takes neither the name nor the rooms of a relay on its word', async () => {
       return play;
     },
   });
-  const regionsOffered = (): boolean =>
-    screen.element.querySelector('.network-menu__create [role="radiogroup"]')?.closest('[hidden]') === null;
+  const regionsOffered = (): boolean => {
+    button(screen.element, network.newRoom).click();
+    const offered = document.querySelector('.network-region-choice')?.closest('[hidden]') === null;
+    button(document, network.cancel).click();
+    return offered;
+  };
   fake.relay({ kind: 'welcome', nick: NICK, relay: 'eu', ranked: true } as ServerMessage);
-  fake.relay({ kind: 'rooms', rooms: [rankedSummary('r1', { name: 'Bait' })], ranked: true, remote: [evil] });
+  fake.relay({ kind: 'rooms', rooms: [rankedSummary('r1')], ranked: true, remote: [evil] });
   list = [{ id: 'eu', url: 'ws://eu.test' }];
   changed();
-  const { network, networkRanked } = messages();
-  const text = screen.element.textContent ?? '';
-  expect(text).not.toContain('Bait');
-  expect(text).not.toContain('Trap');
+  expect(screen.element.querySelectorAll('.network-cards > *')).toHaveLength(0);
   expect(ping).not.toHaveBeenCalledWith(evil.url);
   expect(regionsOffered()).toBe(false);
-  expect(text).toContain(network.hallChatHint);
   // On the list after all: the same relay is what it says.
   list = RELAYS;
   changed();
   expect(regionsOffered()).toBe(true);
-  expect(screen.element.textContent).toContain(networkRanked.chat.hint);
   screen.dispose();
 });
 
-it('offers ranked rooms as soon as the player is in again, in the same region or another one', async () => {
+it('offers ranked games as soon as the player is in, and again in another region', async () => {
   const player = playerOver(
     {
       '/v1/auth/me': () => ok({ account: OGAR }),
@@ -415,9 +456,9 @@ it('offers ranked rooms as soon as the player is in again, in the same region or
     OGAR,
   );
   const api = new RankedApi(player.client);
-  const fakes = [fakeConnection(NA), fakeConnection(NA), fakeConnection(EU)] as const;
+  const fakes = [fakeConnection(NA), fakeConnection(EU)] as const;
   for (const { client } of fakes) client.offersRanked = true;
-  const [america, again, europe] = fakes;
+  const [america, europe] = fakes;
   let changed: () => void = () => undefined;
   const { screen } = lobby(fakes, {
     account: () => player.account,
@@ -426,20 +467,13 @@ it('offers ranked rooms as soon as the player is in again, in the same region or
       return rankedPlay({ api, account: player.account, relay, onChanged });
     },
   });
-  const ranked = () => button(screen.element, messages().networkRanked.create.ranked);
-  await enter(screen);
+  const ranked = () => button(screen.element, messages().networkRanked.own.play);
   await reached(america);
-  await america.letIn({ relay: 'na' });
-  expect(ranked().disabled).toBe(false);
-  button(screen.element, network.disconnect).click();
-  // Such as the player's points, which arrive meanwhile.
-  changed();
-  await enter(screen);
-  await reached(again);
-  await again.letIn({ relay: 'na', remote: [roomIn('eu', roomSummary('r9'))] });
+  await america.letIn({ relay: 'na', remote: [roomIn('eu', roomSummary('r9'))] });
   expect(ranked().disabled).toBe(false);
   button(screen.element, network.join).click();
   await reached(europe);
+  // Such as the player's points, which arrive meanwhile.
   changed();
   await europe.letIn({ relay: 'eu' });
   europe.relay({ kind: 'rejected', of: 'joinRoom', reason: { code: 'gameStarted' } });
@@ -463,7 +497,7 @@ describe('back from a ranked game on the connection it left', () => {
     await reached(europe);
     await europe.letIn({ relay: 'eu' });
     expect(left.dispose).toHaveBeenCalledOnce();
-    expect(button(screen.element, network.create).disabled).toBe(false);
+    expect(button(screen.element, network.newRoom).disabled).toBe(false);
     screen.dispose();
   });
 
@@ -472,7 +506,7 @@ describe('back from a ranked game on the connection it left', () => {
     expect(text()).toContain(network.reconnecting);
     left.link({ state: 'ok' });
     await left.letIn({ relay: 'na' });
-    expect(text()).toContain(formatMessage(network.connected, { nick: NICK }));
+    expect(text()).not.toContain(network.reconnecting);
     screen.dispose();
   });
 });
@@ -497,15 +531,13 @@ describe('the way onto an official relay', () => {
   it('asks a player who is not signed in for an account, and lets them onto a server of their own without', async () => {
     const own = fakeConnection(EU);
     const { screen, connect, text } = official([own], { account: () => playerOver({}).account });
-    await vi.waitFor(() => expect(text()).toContain(network.entry.why));
-    expect(text()).toContain(account.create);
-    expect(screen.element.querySelector('input[autocomplete="nickname"]')).toBeNull();
-    button(screen.element, network.entry.withoutAccount).click();
+    await vi.waitFor(() => expect(text()).toContain(account.create));
+    expect(nickField(screen)).toBeNull();
+    button(screen.element, network.entry.ownAddress).click();
     const address = screen.element.querySelector<HTMLInputElement>('input[placeholder="wss://"]');
     if (address === null) throw new Error('no address field');
     address.value = 'ws://home.test/';
-    address.dispatchEvent(new Event('change'));
-    await enter(screen);
+    await enterByNick(screen);
     expect(connect).toHaveBeenCalledExactlyOnceWith('ws://home.test/', { nick: NICK, account: null });
     screen.dispose();
   });
@@ -524,14 +556,13 @@ describe('the way onto an official relay', () => {
       account: () => known,
       ranked: (relay, onChanged) =>
         rankedPlay({
-          api: { config: nothing, profile: nothing, matches: nothing },
+          api: { config: nothing, profile: nothing, matches: nothing, match: nothing, report: nothing },
           account: known,
           relay,
           onChanged,
         }),
     });
-    expect(screen.element.querySelector('input[autocomplete="nickname"]')).not.toBeNull();
-    await enter(screen);
+    await enterByNick(screen);
     expect(connect).toHaveBeenCalledExactlyOnceWith(own.connection.url, { nick: NICK, account: null });
     screen.dispose();
   });
@@ -540,9 +571,9 @@ describe('the way onto an official relay', () => {
     const features = { accounts: false, google: false, discord: false, email: false, terms: 1 };
     const { account: nobody } = playerOver({ '/v1/auth/features': () => ok(features) });
     const { screen, connect } = official([fakeConnection(EU)], { account: () => nobody });
-    await enter(screen);
+    await enterByNick(screen);
     await vi.waitFor(() =>
-      expect(connect).toHaveBeenCalledExactlyOnceWith(`${EU}/`, { nick: NICK, account: null }),
+      expect(connect).toHaveBeenCalledExactlyOnceWith(EU, { nick: NICK, account: null }),
     );
     screen.dispose();
   });
@@ -554,20 +585,18 @@ describe('the way onto an official relay', () => {
         ok({ accounts: on.accounts, google: false, discord: false, email: on.accounts, terms: 1 }),
       ...answers,
     });
-    const nickField = (screen: ReturnType<typeof networkScreen>) =>
-      screen.element.querySelector('input[autocomplete="nickname"]')?.closest('[hidden]') === null;
 
     it('on: asks whoever came by a nick to sign in, once the relay closes', async () => {
       const on = { accounts: false };
       const { account: nobody } = playerOver(switching(on));
       const fake = fakeConnection(EU);
       const { screen, text } = official([fake], { account: () => nobody });
-      await enter(screen);
+      await enterByNick(screen);
       await reached(fake);
       await fake.letIn();
       on.accounts = true;
       fake.link({ state: 'closed', reason: 'ticketRequired' });
-      await vi.waitFor(() => expect(text()).toContain(network.entry.why));
+      await vi.waitFor(() => expect(text()).toContain(account.create));
       expect(text()).toContain(networkRelay.reasons.ticketRequired);
       screen.dispose();
     });
@@ -577,7 +606,10 @@ describe('the way onto an official relay', () => {
       const { account: player, client } = playerOver(
         switching(on, {
           '/v1/auth/me': () => (on.accounts ? ok({ account: OGAR }) : refuse('notOffered')),
-          '/v1/ranked/tickets': () => refuse('notOffered'),
+          '/v1/ranked/tickets': () => {
+            on.accounts = false;
+            return refuse('notOffered');
+          },
         }),
         null,
         OGAR,
@@ -587,11 +619,8 @@ describe('the way onto an official relay', () => {
         account: () => player,
         entryTicket: (address) => entryTicketFor(address, { account: player, api }),
       });
-      await vi.waitFor(() => expect(player.offered).toBe(true));
-      on.accounts = false;
-      await enter(screen);
       await vi.waitFor(() => expect(text()).toContain(network.entry.accountsOff));
-      expect(nickField(screen)).toBe(true);
+      expect(nickField(screen)).not.toBeNull();
       expect(text()).not.toContain(account.errors.signedOut);
       screen.dispose();
     });
@@ -610,7 +639,7 @@ describe('the way onto an official relay', () => {
       password.value = 'a long password';
       form?.requestSubmit();
       await vi.waitFor(() => expect(text()).toContain(network.entry.accountsOff));
-      expect(nickField(screen)).toBe(true);
+      expect(nickField(screen)).not.toBeNull();
       screen.dispose();
     });
   });
@@ -624,24 +653,22 @@ describe('the way onto an official relay', () => {
     });
     const fake = fakeConnection(EU);
     const { screen, connect, text } = official([fake], { entryTicket });
-    await enter(screen);
     await reached(fake);
     // The relay may still know this browser from a moment ago, so it is asked without a ticket.
-    expect(connect).toHaveBeenCalledExactlyOnceWith(`${EU}/`, {
+    expect(connect).toHaveBeenCalledExactlyOnceWith(EU, {
       nick: OGAR.name,
       account: OGAR.id,
     });
     fake.link({ state: 'closed', reason: 'ticketRequired' });
     await settle();
     expect(text()).toContain(account.errors.unreachable);
-    expect(button(screen.element, network.entry.enter).disabled).toBe(false);
+    expect(button(screen.element, networkRelay.retry).disabled).toBe(false);
     screen.dispose();
   });
 
   it('says a refused ticket and does not ask for another by itself', async () => {
     const fake = fakeConnection(EU);
     const { screen, connect, text } = official([fake]);
-    await enter(screen);
     await reached(fake);
     fake.link({ state: 'closed', reason: 'ticketUsed' });
     await vi.waitFor(() => expect(text()).toContain(networkRelay.reasons.ticketUsed));
@@ -653,13 +680,12 @@ describe('the way onto an official relay', () => {
     const america = fakeConnection(NA);
     const player = signedIn();
     const { screen, urls, text } = lobby([america], { account: () => player });
-    await enter(screen);
     await reached(america);
     await player.signedIn();
     await player.signOut();
     expect(america.dispose).toHaveBeenCalledOnce();
     await america.letIn();
-    expect(text()).toContain(network.entry.why);
+    expect(text()).toContain(account.create);
     expect(urls()).toEqual([NA]);
     screen.dispose();
   });
@@ -691,14 +717,17 @@ describe('the way onto an official relay', () => {
       entryTicket: (address) => entryTicketFor(address, { account: player, api }),
     });
     const paths = (): string[] => asked.map(({ path }) => path).sort();
-    const before = ['/v1/auth/features', '/v1/auth/me', '/v1/ranked/config', `/v1/ranked/players/${OGAR.id}`];
-    await vi.waitFor(() => expect(paths()).toEqual(before));
-    await enter(screen);
     await reached(america);
     america.client.offersRanked = true;
     await america.letIn();
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(paths()).toEqual([...before, '/v1/ranked/tickets']);
+    expect(paths()).toEqual([
+      '/v1/auth/features',
+      '/v1/auth/me',
+      '/v1/ranked/config',
+      `/v1/ranked/players/${OGAR.id}`,
+      '/v1/ranked/tickets',
+    ]);
     screen.dispose();
   });
 
@@ -711,7 +740,6 @@ describe('the way onto an official relay', () => {
       const made = official([first, second], {
         entryTicket: async (address) => (entryTicket.shift() ?? entry)(address),
       });
-      await enter(made.screen);
       await reached(first);
       await first.letIn({ kept: room('running') });
       expect(made.screen.element.querySelector('.network-room')).not.toBeNull();
@@ -732,7 +760,7 @@ describe('the way onto an official relay', () => {
       await reached(second);
       await second.letIn();
       expect(text()).toContain(roomGoneWhileAway);
-      expect(button(screen.element, network.create).disabled).toBe(false);
+      expect(button(screen.element, network.newRoom).disabled).toBe(false);
       screen.dispose();
     });
 
@@ -770,7 +798,7 @@ describe('the way onto an official relay', () => {
         ticket: 'entry.ticket',
       });
       await second.letIn();
-      expect(screen.element.querySelector('.network-entry')).toBeNull();
+      expect(screen.element.querySelector('.network-entry')?.closest('[hidden]')).not.toBeNull();
       screen.dispose();
     });
 
@@ -790,10 +818,10 @@ describe('the way onto an official relay', () => {
       const { screen, text } = official([fake], { account: () => player });
       await reached(fake);
       await fake.letIn();
-      expect(text()).not.toContain(network.entry.why);
+      expect(text()).not.toContain(account.create);
       await player.signedIn();
       await player.signOut();
-      await vi.waitFor(() => expect(text()).toContain(network.entry.why));
+      await vi.waitFor(() => expect(text()).toContain(account.create));
       expect(fake.dispose).toHaveBeenCalledOnce();
       screen.dispose();
     });

@@ -12,16 +12,15 @@ export function roomSettings(deps: NetworkRoomDeps) {
   const { copy, client } = deps;
   const lobby = messages().mainMenu.lobby;
   const queue = roomSettingsQueue((settings) => client.setSettings(settings));
-  const root = node('section', 'network-room__card network-room__settings-panel');
-  const fields = node('div', 'network-room__settings');
-  const hint = node('p', 'network-room__muted', copy.creatorSettings);
-  root.append(node('h3', '', copy.settings), hint);
+  const root = node('section', 'network-room__rules');
+  const fields = node('div', 'network-room__settings main-menu__lobby-card');
+  const hint = node('p', 'network-muted network-small', copy.savedSettings);
+  fields.append(node('h3', 'main-menu__lobby-card-title', lobby.settingsTitle), hint);
   let world: SessionWorld | null = null;
   let mapRevision: number | null = null;
   const mapOptions = mapOptionsPanel((options) => queue.change({ options }));
   const rules = gameRuleControls({
     inheritedLabel: copy.authored,
-    fieldClassName: 'network-room__field',
     map: { label: lobby.mapLabel, modes: lobby.mapModes, revealed: messages().admin.fogModes.off },
     fogOfWar: { label: lobby.fogOfWarLabel, on: copy.enabled, off: copy.disabled },
     progression: {
@@ -56,7 +55,6 @@ export function roomSettings(deps: NetworkRoomDeps) {
   });
   root.append(mapOptions.root, fields);
   fields.append(...rules.basicElements, ...rules.advancedElements);
-  root.append(node('p', 'network-room__muted', copy.departure));
   return {
     root,
     rejected(): void {
@@ -78,8 +76,7 @@ export function roomSettings(deps: NetworkRoomDeps) {
       queue.update(next, editable);
       if (editable && next.settings.kickedSeatMode !== 'idle') queue.change({ kickedSeatMode: 'idle' });
       const saved = next.settings.initialSave !== undefined;
-      hint.textContent = saved ? copy.savedSettings : copy.creatorSettings;
-      hint.hidden = editable && !saved;
+      hint.hidden = !saved;
       const frozen = !editable || saved;
       // A guest reads the rules as text rather than as dimmed controls.
       fields.classList.toggle('is-readonly', frozen);

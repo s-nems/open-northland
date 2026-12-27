@@ -1,10 +1,10 @@
 import { foldMapModes, listedIn, type MapSelectItem } from '@open-northland/content/map-source/listing';
 import { installedMapStore } from '@open-northland/content/map-source/store';
-import { messages } from '@open-northland/i18n';
+import { bcp47Tag, formatMessage, messages, pluralForm } from '@open-northland/i18n';
 import { localImportControls } from '../catalogue/local-import.js';
 import { type CatalogueView, catalogueView, initialCatalogueMemory } from '../catalogue/view.js';
 import { node, textButton } from '../dom.js';
-import { hasClaimableSeat } from '../lobby/roster-state.js';
+import { claimableSeats, hasClaimableSeat } from '../lobby/roster-state.js';
 import { mapModePanel } from '../lobby-controls/mode.js';
 import { filterItems, type MapSelectMemory, ROOM_TABS } from '../map-select/model.js';
 import { mapPicker } from '../map-select/picker.js';
@@ -18,6 +18,8 @@ interface MapPickOptions {
   readonly sources: HTMLElement;
   /** The map or mode the room plays, which the list opens on. */
   readonly current: string | null;
+  /** How many people have a seat in the room; 0 where nobody but the host is in it. */
+  readonly seated: number;
   /** The chosen map, or the chosen mode of it. */
   readonly onChoose: (item: MapSelectItem) => void;
   readonly onBack: () => void;
@@ -34,13 +36,25 @@ export function isRoomMap(item: MapSelectItem): boolean {
 export function openingMaps(maps: readonly MapSelectItem[], lastHosted: string | null): readonly string[] {
   const playable = maps.filter((map) => isRoomMap(map) && map.refused === undefined);
   const listed = filterItems(foldMapModes(playable), 'multiplayer', 'all', '');
-  const seats = (map: MapSelectItem) => map.players.filter((seat) => seat.claimable && !seat.hidden).length;
   const ids = [
     ...playable.filter((map) => map.id === lastHosted),
-    ...listed.filter((map) => seats(map) >= SEATS_FOR_TWO),
+    ...listed.filter((map) => claimableSeats(map.players) >= SEATS_FOR_TWO),
     ...listed,
   ].map((map) => map.id);
   return [...new Set(ids)];
+}
+
+/** What a change to `item` means for the people in the room: they get ready again, or some find no seat. */
+function pickHint(item: MapSelectItem, seated: number): HTMLElement {
+  const copy = messages().network;
+  const missing = seated - claimableSeats(item.players);
+  return missing > 0
+    ? node(
+        'p',
+        'network-menu__hint is-warning',
+        formatMessage(pluralForm(missing, copy.tooFewSeats, bcp47Tag()), { count: missing }),
+      )
+    : node('p', 'network-menu__hint', copy.readyAgain);
 }
 
 /** The New Game map list over the room, and the map catalogue in the list's place, since leaving the
@@ -63,14 +77,23 @@ export function roomMapPick(options: MapPickOptions) {
     listing: 'multiplayer',
     tabs: ROOM_TABS,
     include: isRoomMap,
-    primaryLabel: () => copy.network.choose,
+    primaryLabel: () => copy.network.pickMap,
     onPrimary: (item) => options.onChoose(picked?.mode ?? item),
     choices(item) {
       if (picked?.base !== item.id)
         picked = { base: item.id, mode: item.modes.find((mode) => mode.id === options.current) ?? null };
-      return mapModePanel(item, picked.mode, (mode) => {
+      const box = node('div', 'network-menu__choices');
+      const modes = mapModePanel(item, picked.mode, (mode) => {
         picked = { base: item.id, mode };
+        showHint(mode ?? item);
       });
+      const showHint = (now: MapSelectItem): void =>
+        box.replaceChildren(
+          ...(modes === null ? [] : [modes]),
+          ...(options.seated === 0 ? [] : [pickHint(now, options.seated)]),
+        );
+      showHint(picked.mode ?? item);
+      return box;
     },
     onMaps(maps) {
       if (listed) return;

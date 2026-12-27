@@ -1,13 +1,14 @@
-import { bcp47Tag, formatMessage, messages } from '@open-northland/i18n';
+import { bcp47Tag, formatClockTime, messages } from '@open-northland/i18n';
 import type { HallChatLine } from '@open-northland/net-protocol';
-import { formatAgo } from '../../age.js';
-import { node } from '../../dom.js';
+import { node, textButton } from '../../dom.js';
 import { nameOf } from '../../ranking/player.js';
-import { regionName } from '../../region-name.js';
-import { chatPanel } from '../chat-panel.js';
+import { chatPanel, chatRow } from '../chat-panel.js';
 import { nickWithFlag } from '../flags/catalog.js';
-import { formatChatStamp, isOwnLine, type OnlineRow, type OwnNames, onlineRows } from './model.js';
-import { hallGames, subhead } from './rooms.js';
+import { hallCards } from './cards.js';
+import './hall.css';
+import { chatDay, isOwnLine, type OwnNames } from './model.js';
+import { ownStrip } from './own-strip.js';
+import { hallPeople } from './people.js';
 import type { HallDeps } from './types.js';
 
 /** Chat lines kept on screen; the relay replays at most as many. */
@@ -15,57 +16,31 @@ const CHAT_LOG_LINES = 200;
 /** How often running clocks and "seen ago" times are rewritten. */
 const TICK_MS = 1000;
 
+/** What the lobby has to show: the relay's own word, nothing yet, or that no server is there. */
+export type HallState = 'on' | 'connecting' | 'offline';
+
 /**
- * What a connected player sees outside a room: the games, who is there, and the chat; of every region, or of
- * a server of one's own alone.
+ * What a player sees outside a room: where they stand, the games, who is there, and the chat; of every region, or
+ * of a server of one's own alone.
  * Each part repaints from the client's state when the relay's matching message arrives.
  */
 export function networkHall(deps: HallDeps) {
   const copy = messages().network;
-  const ranked = messages().networkRanked;
-  const games = hallGames(deps);
-  let ago: { readonly time: HTMLElement; readonly at: number }[] = [];
-
-  const onlineCount = node('span', 'network-hall__count');
-  const recentCount = node('span', 'network-hall__count');
-  const onlineList = node('ul', 'network-hall__people');
-  const recentList = node('ul', 'network-hall__people network-hall__people--recent');
-  const recentHead = subhead(copy.recentPlayers, recentCount);
-  const players = node('section', 'network-hall__card network-hall__players');
-  players.append(
-    node('h2', '', copy.players),
-    subhead(copy.onlinePlayers, onlineCount),
-    onlineList,
-    recentHead,
-    recentList,
-  );
-
+  const element = node('div', 'network-view network-hall');
+  element.tabIndex = -1;
+  const cards = hallCards(deps);
+  const own = ownStrip({
+    ...deps,
+    rival: cards.rival,
+    enter: cards.enter,
+    flagOf: (nick) => deps.client()?.online.find((player) => player.nick === nick)?.flag,
+  });
+  const people = hallPeople(deps);
   const tag = bcp47Tag();
-  const chatRow = (line: HallChatLine): HTMLElement => {
-    const self = deps.self();
-    const own = isOwnLine(line, self);
-    const row = node('p', own ? 'is-own' : '');
-    if (!own && mentions(line.text, self)) row.classList.add('is-mention');
-    const time = node('time', 'network-hall__chat-time', formatChatStamp(line.at, Date.now(), tag));
-    time.setAttribute('datetime', new Date(line.at).toISOString());
-    const speaker = nameOf({ name: line.from });
-    row.append(
-      time,
-      nickWithFlag('strong', line.from === null ? 'is-deleted' : '', speaker, line.flag),
-      node('span', '', line.text),
-    );
-    return row;
-  };
-  const chatHead = node('header', 'network-hall__chat-head');
-  const chatTitle = node('h2', '', copy.hallChat);
-  const chatHint = node('p', 'network-menu__muted', copy.hallChatHint);
-  chatHead.append(chatTitle, chatHint);
   const chat = chatPanel<HallChatLine>({
-    block: 'network-hall',
-    head: chatHead,
-    empty: node('p', 'network-hall__chat-empty', copy.hallChatEmpty),
-    send: node('button', 'main-menu__ghost', copy.send),
-    texts: { title: copy.hallChat, placeholder: copy.hallChatPlaceholder },
+    title: copy.hallChat,
+    placeholder: copy.hallChatPlaceholder,
+    empty: copy.hallChatEmpty,
     lines: CHAT_LOG_LINES,
     say(text) {
       // A line said while the link is down would be lost.
@@ -73,109 +48,92 @@ export function networkHall(deps: HallDeps) {
       deps.client()?.sayInHall(text);
       return true;
     },
-    row: chatRow,
+    day: (line) => chatDay(line.at, Date.now(), tag),
+    row(line) {
+      const self = deps.self();
+      const time = node('time', '', formatClockTime(line.at));
+      time.dateTime = new Date(line.at).toISOString();
+      const speaker = nickWithFlag(
+        'strong',
+        line.from === null ? 'is-deleted' : '',
+        nameOf({ name: line.from }),
+        line.flag,
+      );
+      const row = chatRow(time, speaker, line.text);
+      if (isOwnLine(line, self)) row.classList.add('is-own');
+      else if (mentions(line.text, self)) row.classList.add('is-mention');
+      return row;
+    },
   });
 
-  const whereText = (row: OnlineRow): string => {
-    switch (row.where.kind) {
-      case 'hall':
-        return copy.lookingForGame;
-      case 'lobby':
-        return formatMessage(copy.inRoom, { room: row.where.room });
-      case 'playing':
-        return formatMessage(copy.playingIn, { room: row.where.room });
-    }
-  };
+  const main = node('div', 'network-column');
+  main.append(own.element, cards.element);
+  const side = node('section', 'menu-panel network-hall__side');
+  side.append(people.element, chat.root);
+  const split = node('div', 'network-split');
+  split.append(main, side);
+  const retry = textButton('main-menu__primary', messages().networkRelay.retry, deps.retry);
+  /** Holds why there is no server, where that is known. */
+  const why = node('div', 'network-hall__why');
+  const offline = node('div', 'network-none');
+  offline.append(node('strong', '', copy.noServer), why, retry);
+  element.append(split, offline);
 
-  const tick = (): void => {
-    games.tick();
-    const now = Date.now();
-    for (const entry of ago) {
-      const text = formatAgo(entry.at, now, tag) ?? copy.justNow;
-      if (entry.time.textContent !== text) entry.time.textContent = text;
-    }
-  };
-  const timer = setInterval(tick, TICK_MS);
-
-  const showPresence = (): void => {
-    const client = deps.client();
-    if (client === null) return;
-    const now = Date.now();
-    const { here } = deps.official();
-    const online = onlineRows(client.online, client.rooms, client.remoteRooms, deps.self());
-    onlineCount.textContent = String(online.length);
-    onlineList.replaceChildren(
-      ...online.map((row) => {
-        const item = node('li', `is-online is-${row.where.kind}${row.self ? ' is-self' : ''}`);
-        const name = nickWithFlag('span', 'network-hall__nick', row.nick, row.flag);
-        if (row.self) name.append(node('em', '', copy.you));
-        item.append(
-          node('i', 'network-hall__dot'),
-          name,
-          node('span', 'network-hall__where', whereText(row)),
-        );
-        if (here !== null)
-          item.append(node('span', 'network-hall__region', regionName(row.relay ?? here.id)));
-        return item;
-      }),
-    );
-    ago = [];
-    recentCount.textContent = String(client.recent.length);
-    recentList.replaceChildren(
-      ...client.recent.map((player) => {
-        const item = node('li', 'is-away');
-        const time = node('time', 'network-hall__where', formatAgo(player.at, now, tag) ?? copy.justNow);
-        time.setAttribute('datetime', new Date(player.at).toISOString());
-        ago.push({ time, at: player.at });
-        item.append(node('i', 'network-hall__dot'), node('span', 'network-hall__nick', player.nick), time);
-        return item;
-      }),
-    );
-    if (client.recent.length === 0) recentList.append(node('li', 'network-hall__none', copy.noRecentPlayers));
-  };
-
+  let state: HallState | null = null;
+  const timer = setInterval(() => {
+    cards.tick();
+    people.tick();
+  }, TICK_MS);
   /** The relay sent its rooms. Whereabouts name them, so they follow the list. */
   const showRooms = (): void => {
-    games.show();
-    showPresence();
+    cards.show();
+    own.update();
+    people.show();
   };
-  const stopPings = deps.pings.subscribe(() => void games.repaint());
+  const stopPings = deps.pings.subscribe(() => void cards.repaint());
 
   return {
-    rooms: games.element,
-    players,
-    chat: chat.root,
-    /** The relay said who it is, or the list of the official ones came: those share one chat. */
-    showRelay(): void {
-      const shared = deps.client()?.officialRelay != null && deps.official().here !== null;
-      chatTitle.textContent = shared ? ranked.chat.title : copy.hallChat;
-      chatHint.textContent = shared ? ranked.chat.hint : copy.hallChatHint;
-      chat.name({
-        title: chatTitle.textContent,
-        placeholder: shared ? ranked.chat.placeholder : copy.hallChatPlaceholder,
-      });
+    element,
+    why,
+    /** Whether the lobby has the relay's word to show. */
+    setState(next: HallState): void {
+      if (next === state) return;
+      const { activeElement } = document;
+      const held = element.contains(activeElement);
+      state = next;
+      split.hidden = next === 'offline';
+      offline.hidden = next !== 'offline';
+      if (next === 'connecting') {
+        cards.wait();
+        people.wait();
+        chat.show([]);
+      }
+      if (next === 'offline') retry.focus();
+      else if (held && document.activeElement !== activeElement) element.focus();
     },
     showRooms,
-    /** What the list says of its rooms and regions changed. */
-    repaintRooms(): void {
-      if (games.repaint()) showPresence();
+    /** What the lobby says of its rooms and regions, or of ranked games, changed. */
+    repaint(): void {
+      if (cards.repaint()) people.show();
+      own.update();
     },
-    showPresence,
+    showPresence: people.show,
     /** The relay's whole chat, as it replays it to a player arriving outside a room. */
     showChat(): void {
       const client = deps.client();
       if (client !== null) chat.show(client.hallChat);
     },
-    observeChat: (line: HallChatLine): void => chat.add(chatRow(line), isOwnLine(line, deps.self())),
+    observeChat: (line: HallChatLine): void => chat.add(line, isOwnLine(line, deps.self())),
     enable(on: boolean): void {
       chat.enable(on);
-      games.enable(on);
+      cards.enable(on);
+      own.enable(on);
     },
-    joinRefused: games.joinRefused,
+    joinRefused: cards.joinRefused,
     get asksPassword(): boolean {
-      return games.asksPassword;
+      return cards.asksPassword;
     },
-    closePassword: games.closePassword,
+    closePassword: cards.closePassword,
     dispose(): void {
       clearInterval(timer);
       stopPings();

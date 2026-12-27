@@ -34,7 +34,6 @@ import { networkScreen } from './network/index.js';
 import { reloadedPlace } from './network/reload.js';
 import { loadMenuNews } from './news/source.js';
 import { originalGameGateScreen } from './original-game/gate-screen.js';
-import { openRanking } from './ranking/index.js';
 import { loadScreen } from './saves/load-screen.js';
 import { replaysScreen } from './saves/replays-screen.js';
 import { settingsScreen } from './settings/screen.js';
@@ -202,9 +201,7 @@ export async function renderMainMenu(canvas: HTMLCanvasElement, params: URLSearc
   const openFirst = (): void => {
     if (editorReturn === null) {
       // A player whose page reloaded on a multiplayer server goes back there.
-      const reloaded = reloadedPlace();
-      show(reloaded === null ? deepLink.screen : 'multiplayer');
-      if (reloaded === null && params.get('menu') === 'ranking') openRanking();
+      show(reloadedPlace() === null ? deepLink.screen : 'multiplayer');
       return;
     }
     const mapId = editorReturn.mapId;

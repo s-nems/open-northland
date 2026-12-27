@@ -2,7 +2,7 @@ import { formatClockTime } from '@open-northland/i18n';
 import type { ChatLine, RoomView } from '@open-northland/net-protocol';
 import { nickColor, seatColorOf } from '../../../../net/nick-color.js';
 import { node } from '../../dom.js';
-import { chatPanel } from '../chat-panel.js';
+import { chatPanel, chatRow } from '../chat-panel.js';
 import { nickWithFlag } from '../flags/catalog.js';
 import type { NetworkRoomCopy, RoomClient } from './types.js';
 
@@ -18,47 +18,41 @@ interface RoomChatDeps {
 
 /** The chat of a room, with the room's own notes among what its members say. */
 export function roomChat({ client, copy, room }: RoomChatDeps) {
-  const { root, enable, add, show } = chatPanel<ChatLine>({
-    block: 'network-room',
-    head: node('h3', '', copy.chat),
-    empty: node('p', 'network-room__muted', copy.chatEmpty),
-    send: node('button', 'network-room__button', copy.send),
-    texts: { title: copy.chat, placeholder: copy.chatPlaceholder },
+  const { root, enable, add, note, show } = chatPanel<ChatLine>({
+    title: copy.chat,
+    placeholder: copy.chatPlaceholder,
+    empty: copy.chatEmpty,
     lines: CHAT_LOG_LINES,
     say(text) {
       client.say(text);
       return true;
     },
-    row: (line) => chatRow(line, room()),
+    row: (line) => lineRow(line, room()),
   });
   return {
     root,
     enable,
     show,
     /** A line of the room's own. */
-    note: (text: string): void => add(noteRow(text), false),
-    observe: (line: ChatLine): void => add(chatRow(line, room()), line.from === client.nick),
+    note(text: string): void {
+      const row = chatRow(clock(Date.now()), null, text);
+      row.classList.add('is-note');
+      note(row);
+    },
+    observe: (line: ChatLine): void => add(line, line.from === client.nick),
   };
 }
 
-function noteRow(text: string): HTMLElement {
-  const row = node('p');
-  row.append(clock(Date.now()), node('span', 'network-room__muted', text));
-  return row;
-}
-
 /** A line with its nick in the colour of the seat the speaker holds in `room` as the line is drawn. */
-function chatRow(line: ChatLine, room: RoomView | null): HTMLElement {
-  const row = node('p');
-  const nick = nickWithFlag('strong', '', `${line.from}: `, line.flag);
+function lineRow(line: ChatLine, room: RoomView | null): HTMLElement {
+  const nick = nickWithFlag('strong', '', line.from, line.flag);
   const seat = seatColorOf(room, line.from);
   if (seat !== null) nick.style.color = nickColor(seat, 'dark');
-  row.append(clock(line.at), nick, document.createTextNode(line.text));
-  return row;
+  return chatRow(clock(line.at), nick, line.text);
 }
 
 function clock(at: number): HTMLElement {
-  const time = node('time', 'network-room__chat-time', formatClockTime(at));
+  const time = node('time', '', formatClockTime(at));
   time.setAttribute('datetime', new Date(at).toISOString());
   return time;
 }

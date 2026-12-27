@@ -1,37 +1,36 @@
 import { type PageApi, pageApi } from '@open-northland/client-shell/api/page';
 import { RankedApi } from '@open-northland/client-shell/api/ranked';
 import { loadMapSources } from '@open-northland/content/map-source/index';
-import { messages } from '@open-northland/i18n';
-import { textButton } from '../dom.js';
 import { mapItems } from '../map-select/items.js';
-import type { RankingPlace } from './context.js';
-import { openRankingWindow, type RankingWindow } from './window.js';
+import type { RankingContext } from './context.js';
+import { type ProfileOf, profileDialog } from './profile/dialog.js';
+import './ranking.css';
+import { type RankingView, seasonRanking } from './view.js';
 
-export type { RankingWindow } from './window.js';
+export type { RankingView } from './view.js';
 
-/** The season's table and matches. */
-export function openRanking(): RankingWindow {
-  return open({ kind: 'table' });
+interface RankingViewDeps {
+  /** Leads to a ranked game; null where none can be played now. */
+  readonly play: () => (() => void) | null;
 }
 
-/** The profile of the account with this id. */
-export function openProfile(account: string): RankingWindow {
-  return open({ kind: 'profile', account });
-}
+/** The season's players and matches, as a view of the multiplayer screen. */
+export const rankingView = ({ play }: RankingViewDeps): RankingView => seasonRanking(pageRanking(), play);
 
-/** The way in from a screen of the menu. */
-export const rankingButton = (): HTMLButtonElement =>
-  textButton('main-menu__ghost', messages().ranking.title, openRanking);
+/** The profile of a player as a dialog over the lobby or a room. Without `openMatch` its matches lead nowhere. */
+export const openProfile = (
+  by: ProfileOf,
+  anchor: HTMLElement,
+  openMatch: ((id: string) => void) | null,
+): { close(): void } => profileDialog(pageRanking(), by, anchor, openMatch);
 
-function open(place: RankingPlace): RankingWindow {
+function pageRanking(): Omit<RankingContext, 'closed'> {
   const { client, account } = pageApi();
-  // Inside the menu the window leaves with it.
-  const parent = document.querySelector<HTMLElement>('body > .main-menu') ?? document.body;
-  return openRankingWindow(parent, place, {
+  return {
     api: new RankedApi(client),
     viewer: viewerOf(account),
     maps: loadMapSources().then(mapItems, () => new Map()),
-  });
+  };
 }
 
 /** Whose account is signed in. A page that never had one asks nothing. */

@@ -16,19 +16,24 @@ const PERCENT = 100;
 /** The share of the points a match counts for. */
 export const formatShare = (share: number): string => `${formatNumber(share * PERCENT)}%`;
 
-const YEAR: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' };
+const DATE: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' };
+const YEAR: Intl.DateTimeFormatOptions = { ...DATE, year: 'numeric' };
 const CLOCK: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' };
 
 export function formatDay(iso: string): string {
   return new Intl.DateTimeFormat(bcp47Tag(), YEAR).format(Date.parse(iso));
 }
 
+/** The day without its year, inside one season. */
+export function formatDate(iso: string): string {
+  return new Intl.DateTimeFormat(bcp47Tag(), DATE).format(Date.parse(iso));
+}
+
 /** The day and the clock, with the year once it is not this one. */
 export function formatMoment(iso: string, now = Date.now()): string {
   const at = Date.parse(iso);
   const thisYear = new Date(at).getFullYear() === new Date(now).getFullYear();
-  const day: Intl.DateTimeFormatOptions = thisYear ? { day: 'numeric', month: 'short' } : YEAR;
-  return new Intl.DateTimeFormat(bcp47Tag(), { ...day, ...CLOCK }).format(at);
+  return new Intl.DateTimeFormat(bcp47Tag(), { ...(thisYear ? DATE : YEAR), ...CLOCK }).format(at);
 }
 
 export function formatDays(from: string, to: string): string {

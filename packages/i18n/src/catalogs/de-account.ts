@@ -1,5 +1,4 @@
 export const deAccount = {
-  title: 'Dein Konto',
   signIn: 'Anmelden',
   signOut: 'Abmelden',
   close: 'Schließen',
@@ -19,7 +18,6 @@ export const deAccount = {
   mailedCode: 'Code aus der E-Mail',
   passwordHint: 'Mindestens {min} Zeichen.',
   emailHint: 'Wir schicken dir einen Code.',
-  why: 'Auf den offiziellen Servern spielst du mit einem Konto.',
   signInWith: 'Mit {service} anmelden',
   continueWith: 'Weiter mit {service}',
   or: 'oder',
@@ -65,7 +63,7 @@ export const deAccount = {
   },
   manage: {
     since: 'Konto erstellt am {date}',
-    changeName: 'Namen ändern',
+    changeName: 'Name und Flagge ändern',
     nameRule:
       'Du kannst deinen Namen alle 30 Tage ändern. Den alten kann 30 Tage lang niemand anders nehmen.',
     waysIn: 'Anmeldearten',
@@ -152,4 +150,5 @@ export const deAccount = {
     loginExists: '{service} ist schon verbunden.',
     lastLogin: 'Das ist deine einzige Anmeldeart. Füge zuerst eine andere hinzu.',
   },
+  title: 'Dein Konto',
 } as const;

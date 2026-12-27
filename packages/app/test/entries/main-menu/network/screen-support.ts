@@ -209,6 +209,8 @@ export const NO_RANKED: RankedPlay = {
     follow: () => undefined,
     dispose: () => undefined,
   }),
+  placeOf: () => null,
+  desk: { match: async () => null, report: () => ({ open: () => undefined, close: () => undefined }) },
   show: () => undefined,
   heardShut: () => undefined,
   relayChanged: () => undefined,
@@ -299,16 +301,19 @@ export function lobby(fakes: readonly FakeConnection[], services: Partial<Networ
   };
 }
 
-/** Leaves for the server: by the nick where the entry asks for one, else by the account. */
-export async function enter(screen: ReturnType<typeof networkScreen>): Promise<void> {
-  const form = await vi.waitFor(() => {
-    const found = screen.element.querySelector<HTMLFormElement>('form.network-entry');
-    if (found === null) throw new Error('no way in yet');
+/** The field of whoever comes by a nick. A player with an account comes in by themselves. */
+export const nickField = (screen: ReturnType<typeof networkScreen>): HTMLInputElement | null =>
+  screen.element.querySelector('input[autocomplete="nickname"]');
+
+/** Leaves for the server by a nick, once that is asked for. */
+export async function enterByNick(screen: ReturnType<typeof networkScreen>): Promise<void> {
+  const nick = await vi.waitFor(() => {
+    const found = nickField(screen);
+    if (found === null) throw new Error('no way in by a nick yet');
     return found;
   });
-  const nick = form.querySelector<HTMLInputElement>('input[autocomplete="nickname"]');
-  if (nick !== null && nick.closest('[hidden]') === null) nick.value = NICK;
-  form.requestSubmit();
+  nick.value = NICK;
+  nick.form?.requestSubmit();
 }
 
 /** The multiplayer screen connected through `fake` and welcomed by the relay. */
@@ -318,7 +323,7 @@ export async function connectedScreen(
   services: Partial<NetworkScreenServices> = {},
 ): Promise<ReturnType<typeof networkScreen>> {
   const screen = openScreen({ connect: () => fake.connection, startGame, ...services }, fake.connection.url);
-  await enter(screen);
+  if (fake.connection.url === OWN_SERVER) await enterByNick(screen);
   await reached(fake);
   await fake.letIn();
   return screen;

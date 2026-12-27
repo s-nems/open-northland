@@ -5,11 +5,10 @@ import type { HallChatLine } from '@open-northland/net-protocol';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NetworkScreenServices } from '../../../../../src/entries/main-menu/network/services.js';
 import { OGAR } from '../../account/support.js';
-import { NICK, room, roomSummary } from '../rooms.js';
+import { room, roomSummary } from '../rooms.js';
 import {
   button,
   EU,
-  enter,
   type FakeConnection,
   fakeConnection,
   freshPage,
@@ -42,6 +41,16 @@ beforeEach(() => {
   vi.useFakeTimers();
 });
 
+/** The screen says that no server is there. */
+const isOffline = (screen: HTMLElement): boolean =>
+  screen.querySelector<HTMLElement>('.network-hall > .network-none')?.hidden === false;
+/** The field of the password a locked room asks for. */
+function passwordField(): HTMLInputElement {
+  const input = document.querySelector<HTMLInputElement>('.network-dialog input[type="password"]');
+  if (input === null) throw new Error('no password field');
+  return input;
+}
+
 /** In the lobby by way of the first of `fakes`, with a room open in each region. */
 async function inLobby(
   fakes: readonly [FakeConnection, ...FakeConnection[]],
@@ -49,7 +58,6 @@ async function inLobby(
 ) {
   const made = lobby(fakes, { ping: NEAR_EUROPE, ...services });
   const [first] = fakes;
-  await enter(made.screen);
   await reached(first);
   await first.letIn(
     first.connection.url === EU
@@ -72,18 +80,18 @@ async function inLobby(
     if (found === null) throw new Error(`nothing at ${selector}`);
     return found;
   };
-  const rowOf = (id: string): HTMLElement => {
-    const rows = [...made.screen.element.querySelectorAll<HTMLElement>('.network-hall__room')];
-    const found = rows.find((row) => row.querySelector('.network-hall__room-name')?.textContent === id);
+  const cardOf = (id: string): HTMLElement => {
+    const cards = [...made.screen.element.querySelectorAll<HTMLElement>('.network-card')];
+    const found = cards.find((card) => card.querySelector('.network-card__title')?.textContent === id);
     if (found === undefined) throw new Error(`no room ${id}`);
     return found;
   };
   return {
     ...made,
     find,
-    rowOf,
-    chatField: () => find('.network-hall__chat-form input') as HTMLInputElement,
-    atEntry: () => made.screen.element.classList.contains('is-entry'),
+    cardOf,
+    chatField: () => find('.network-hall .network-chat__form input') as HTMLInputElement,
+    offline: () => isOffline(made.screen.element),
   };
 }
 /** The lobby as America's relay has it. */
@@ -114,17 +122,16 @@ describe('when the region of the lobby falls away', () => {
 
   it('goes on in the nearest other one, under the hands of a player who types a line', async () => {
     const [europe, america] = [fakeConnection(EU), fakeConnection(NA)];
-    const { screen, urls, entryTicket, chatField, rowOf, atEntry, text } = await inLobby([europe, america]);
-    const row = rowOf('a');
-    button(row, network.join).click();
-    const password = row.querySelector('input');
-    if (password === null) throw new Error('no password field');
+    const { screen, urls, entryTicket, chatField, cardOf, offline, text } = await inLobby([europe, america]);
+    const card = cardOf('a');
+    button(card, network.join).click();
+    const password = passwordField();
     password.value = 'sec';
     chatField().focus();
     chatField().value = 'I am';
     europe.link({ state: 'closed', reason: 'serverRestart' });
     await settle();
-    expect(atEntry()).toBe(false);
+    expect(offline()).toBe(false);
     expect(america.listened()).toBe(true);
     expect(entryTicket).toHaveBeenCalledExactlyOnceWith(NA);
     // The line waits for a relay to say it to.
@@ -135,7 +142,7 @@ describe('when the region of the lobby falls away', () => {
     expect(urls()).toEqual([EU, NA]);
     expect(europe.dispose).toHaveBeenCalledOnce();
     expect(document.activeElement).toBe(chatField());
-    expect(rowOf('a')).toBe(row);
+    expect(cardOf('a')).toBe(card);
     expect([password.isConnected, password.value]).toEqual([true, 'sec']);
     expect(text()).toContain('me');
     expect(text()).not.toContain(networkRelay.reasons.serverRestart);
@@ -151,9 +158,10 @@ describe('when the region of the lobby falls away', () => {
   it('offers a new room no region that is gone', async () => {
     const [europe, america] = [fakeConnection(EU), fakeConnection(NA)];
     let ping = NEAR_EUROPE;
-    const { screen, find } = await inLobby([europe, america], { ping: (url) => ping(url) });
+    const { screen } = await inLobby([europe, america], { ping: (url) => ping(url) });
+    button(screen.element, network.newRoom).click();
     const chosen = () =>
-      (find('.network-menu__create input[type="radio"]:checked') as HTMLInputElement).value;
+      document.querySelector<HTMLInputElement>('.network-region-choice input:checked')?.value;
     expect(chosen()).toBe('eu');
     ping = pings({ [NA]: 120 });
     europe.link({ state: 'closed', reason: 'serverRestart' });
@@ -164,7 +172,7 @@ describe('when the region of the lobby falls away', () => {
 
   it('waits a few seconds for a lost link, and stays where the old relay is back first', async () => {
     const [europe, america] = [fakeConnection(EU), fakeConnection(NA)];
-    const { screen, urls, atEntry, text } = await inLobby([europe, america]);
+    const { screen, urls, offline, text } = await inLobby([europe, america]);
     europe.link({ state: 'reconnecting' });
     await vi.advanceTimersByTimeAsync(MOMENT_MS);
     expect(text()).toContain(network.reconnecting);
@@ -179,8 +187,8 @@ describe('when the region of the lobby falls away', () => {
     await europe.letIn({ relay: 'eu' });
     expect(america.dispose).toHaveBeenCalledOnce();
     expect(europe.dispose).not.toHaveBeenCalled();
-    expect(atEntry()).toBe(false);
-    expect(text()).toContain(formatMessage(network.connected, { nick: NICK }));
+    expect(offline()).toBe(false);
+    expect(text()).not.toContain(network.reconnecting);
     screen.dispose();
   });
 
@@ -205,11 +213,11 @@ describe('when the region of the lobby falls away', () => {
 
   it('lets a join that is pressed meanwhile come first', async () => {
     const [europe, america, again] = [fakeConnection(EU), fakeConnection(NA), fakeConnection(NA)];
-    const { screen, urls, rowOf } = await inLobby([europe, america, again]);
+    const { screen, urls, cardOf } = await inLobby([europe, america, again]);
     europe.relay({ kind: 'rooms', rooms: [], remote: [roomIn('na', roomSummary('a'))] });
     europe.link({ state: 'closed', reason: 'serverRestart' });
     await settle();
-    button(rowOf('a'), network.join).click();
+    button(cardOf('a'), network.join).click();
     await settle();
     expect(america.dispose).toHaveBeenCalledOnce();
     expect(urls()).toEqual([EU, NA, NA]);
@@ -220,9 +228,9 @@ describe('when the region of the lobby falls away', () => {
 
   it('says at once that no room can be joined in the region that is gone', async () => {
     const [europe, america] = [fakeConnection(EU), fakeConnection(NA)];
-    const { screen, rowOf, text } = await inLobby([europe, america]);
+    const { screen, cardOf, text } = await inLobby([europe, america]);
     europe.link({ state: 'reconnecting' });
-    button(rowOf('e'), network.join).click();
+    button(cardOf('e'), network.join).click();
     expect(text()).toContain(formatMessage(network.entry.regionSilent, { region: network.regions.eu }));
     expect(europe.client.joinRoom).not.toHaveBeenCalled();
     screen.dispose();
@@ -230,14 +238,14 @@ describe('when the region of the lobby falls away', () => {
 
   it('tries again while no region answers, and is back in the one that restarted', async () => {
     let host = isAway;
-    const { screen, europe, urls, atEntry, text } = await inEurope((relay, url) => host(relay, url));
+    const { screen, europe, urls, offline, text } = await inEurope((relay, url) => host(relay, url));
     europe.link({ state: 'closed', reason: 'serverRestart' });
     await vi.advanceTimersByTimeAsync(MOMENT_MS);
-    expect([atEntry(), urls()]).toEqual([false, [EU, NA]]);
+    expect([offline(), urls()]).toEqual([false, [EU, NA]]);
     host = letsIn;
     await vi.advanceTimersByTimeAsync(FEW_SECONDS_MS);
-    expect([atEntry(), urls()]).toEqual([false, [EU, NA, EU]]);
-    expect(text()).toContain(formatMessage(network.connected, { nick: NICK }));
+    expect([offline(), urls()]).toEqual([false, [EU, NA, EU]]);
+    expect(text()).not.toContain(network.reconnecting);
     expect(text()).not.toContain(networkRelay.reasons.serverRestart);
     screen.dispose();
   });
@@ -245,55 +253,55 @@ describe('when the region of the lobby falls away', () => {
   it('waits for a relay that restarted and has yet to hear from the accounts server', async () => {
     const isEarly: Host = (relay) => relay.link({ state: 'closed', reason: 'accountsUnreachable' });
     let host = isEarly;
-    const { screen, europe, atEntry, text } = await inEurope((relay, url) => host(relay, url));
+    const { screen, europe, offline, text } = await inEurope((relay, url) => host(relay, url));
     europe.link({ state: 'closed', reason: 'accountsUnreachable' });
     await vi.advanceTimersByTimeAsync(MOMENT_MS);
-    expect(atEntry()).toBe(false);
+    expect(offline()).toBe(false);
     host = letsIn;
     await vi.advanceTimersByTimeAsync(FEW_SECONDS_MS);
-    expect(atEntry()).toBe(false);
-    expect(text()).toContain(formatMessage(network.connected, { nick: NICK }));
+    expect(offline()).toBe(false);
+    expect(text()).not.toContain(network.reconnecting);
     screen.dispose();
   });
 
-  it('takes the player to the entry with the reason only when no region was there for a while', async () => {
-    const { screen, europe, atEntry, text, chatField } = await inEurope(isAway);
+  it('says that no server is there, and why, only when no region was there for a while', async () => {
+    const { screen, europe, offline, text, chatField } = await inEurope(isAway);
     chatField().value = 'I am';
     europe.link({ state: 'closed', reason: 'serverRestart' });
     await vi.advanceTimersByTimeAsync(FEW_SECONDS_MS);
-    expect(atEntry()).toBe(false);
+    expect(offline()).toBe(false);
     await vi.advanceTimersByTimeAsync(HALF_MINUTE_MS);
-    expect(atEntry()).toBe(true);
+    expect(offline()).toBe(true);
     expect(text()).toContain(networkRelay.reasons.serverRestart);
-    expect(button(screen.element, network.entry.enter).disabled).toBe(false);
+    expect(button(screen.element, networkRelay.retry).disabled).toBe(false);
     screen.dispose();
   });
 
   it("stands a short failure of the player's own line, with every region gone at once", async () => {
     const [europe, america, again] = [fakeConnection(EU), fakeConnection(NA), fakeConnection(NA)];
-    const { screen, urls, atEntry, text } = await inLobby([europe, america, again]);
+    const { screen, urls, offline, text } = await inLobby([europe, america, again]);
     europe.link({ state: 'reconnecting' });
     await vi.advanceTimersByTimeAsync(FEW_SECONDS_MS);
     america.link({ state: 'reconnecting' });
     await vi.advanceTimersByTimeAsync(FEW_SECONDS_MS);
-    expect(atEntry()).toBe(false);
+    expect(offline()).toBe(false);
     await europe.letIn({ relay: 'eu' });
     await vi.advanceTimersByTimeAsync(HALF_MINUTE_MS);
-    expect(atEntry()).toBe(false);
+    expect(offline()).toBe(false);
     expect(urls()).toEqual([EU, NA]);
 
     europe.link({ state: 'reconnecting' });
     await vi.advanceTimersByTimeAsync(FEW_SECONDS_MS);
     again.link({ state: 'reconnecting' });
     await vi.advanceTimersByTimeAsync(HALF_MINUTE_MS);
-    expect(atEntry()).toBe(true);
+    expect(offline()).toBe(true);
     expect(text()).toContain(network.entry.noRegion);
     screen.dispose();
   });
 
   it('tries the relay that is back and wants a ticket before it says that no region answers', async () => {
     const [europe, america, back] = [fakeConnection(EU), fakeConnection(NA), fakeConnection(EU)];
-    const { screen, urls, atEntry, text } = await inLobby([europe, america, back]);
+    const { screen, urls, offline, text } = await inLobby([europe, america, back]);
     // A computer that woke up: its line is not there yet, and the relay forgot it meanwhile.
     europe.link({ state: 'reconnecting' });
     await vi.advanceTimersByTimeAsync(FEW_SECONDS_MS);
@@ -302,10 +310,10 @@ describe('when the region of the lobby falls away', () => {
     europe.relay({ kind: 'error', reason: { code: 'ticketRequired' } });
     europe.link({ state: 'closed', reason: 'ticketRequired' });
     await vi.advanceTimersByTimeAsync(FEW_SECONDS_MS);
-    expect(atEntry()).toBe(false);
+    expect(offline()).toBe(false);
     expect(urls()).toEqual([EU, NA, EU]);
     await back.letIn({ relay: 'eu' });
-    expect(atEntry()).toBe(false);
+    expect(offline()).toBe(false);
     expect(text()).not.toContain(networkRelay.reasons.ticketRequired);
     expect(europe.dispose).toHaveBeenCalledOnce();
     screen.dispose();
@@ -318,7 +326,7 @@ describe('when the region of the lobby falls away', () => {
     const [, second, third] = more;
     let away = true;
     const noTicket = { ok: false, text: errors.unreachable, signedOut: false, relayUnknown: false } as const;
-    const { screen, urls, entryTicket, atEntry, text } = await inLobby([europe, ...more]);
+    const { screen, urls, entryTicket, offline, text } = await inLobby([europe, ...more]);
     const given = entryTicket.getMockImplementation();
     entryTicket.mockImplementation(async (address) =>
       away || given === undefined ? noTicket : given(address),
@@ -329,55 +337,55 @@ describe('when the region of the lobby falls away', () => {
     };
     await forget(europe);
     await forget(more[0]);
-    expect(atEntry()).toBe(false);
+    expect(offline()).toBe(false);
     away = false;
     await vi.advanceTimersByTimeAsync(FEW_SECONDS_MS);
     await second?.letIn({ relay: 'eu' });
-    expect([atEntry(), urls().length]).toEqual([false, 3]);
-    expect(text()).toContain(formatMessage(network.connected, { nick: NICK }));
+    expect([offline(), urls().length]).toEqual([false, 3]);
+    expect(text()).not.toContain(network.reconnecting);
 
     away = true;
     await vi.advanceTimersByTimeAsync(HALF_MINUTE_MS);
     await forget(second);
     await forget(third);
-    expect(atEntry()).toBe(false);
+    expect(offline()).toBe(false);
     await vi.advanceTimersByTimeAsync(HALF_MINUTE_MS);
     await forget(more[3]);
-    expect(atEntry()).toBe(true);
+    expect(offline()).toBe(true);
     expect(text()).toContain(errors.unreachable);
     screen.dispose();
   });
 
   it('goes nowhere when another page took over the player', async () => {
     const europe = fakeConnection(EU);
-    const { screen, urls, atEntry, text } = await inLobby([europe]);
+    const { screen, urls, offline, text } = await inLobby([europe]);
     europe.link({ state: 'closed', reason: 'replaced' });
     await vi.advanceTimersByTimeAsync(FEW_SECONDS_MS);
     expect(urls()).toEqual([EU]);
-    expect(atEntry()).toBe(true);
+    expect(offline()).toBe(true);
     expect(text()).toContain(networkRelay.reasons.replaced);
     screen.dispose();
   });
 
   it('comes to the lobby of another one from a room that ended with it, and says why', async () => {
     const [europe, america] = [fakeConnection(EU), fakeConnection(NA)];
-    const { screen, atEntry, text } = await inLobby([europe, america]);
+    const { screen, offline, text } = await inLobby([europe, america]);
     europe.relay({ kind: 'room', room: room('lobby') });
     europe.link({ state: 'closed', reason: 'serverRestart' });
     await settle();
     expect(screen.element.querySelector('.network-room')).toBeNull();
     await letIntoAmerica(america);
-    expect(atEntry()).toBe(false);
+    expect(offline()).toBe(false);
     expect(text()).toContain(networkRelay.reasons.serverRestart);
     screen.dispose();
   });
 
   it('says once why the room and every region with it are gone', async () => {
-    const { screen, europe, atEntry, text } = await inEurope(isAway);
+    const { screen, europe, offline, text } = await inEurope(isAway);
     europe.relay({ kind: 'room', room: room('lobby') });
     europe.link({ state: 'closed', reason: 'serverRestart' });
     await vi.advanceTimersByTimeAsync(HALF_MINUTE_MS);
-    expect(atEntry()).toBe(true);
+    expect(offline()).toBe(true);
     expect(text().split(networkRelay.reasons.serverRestart)).toHaveLength(2);
     screen.dispose();
   });
@@ -398,7 +406,7 @@ describe('after a room in a far region', () => {
     return { ...made, america };
   }
 
-  it('goes home to the nearest one after a few seconds, unseen but for the region of the player', async () => {
+  it('goes home to the nearest one after a few seconds, unseen by the player', async () => {
     const europe = fakeConnection(EU);
     const { screen, urls, entryTicket, america, chatField, text, find } = await backInLobby(
       [europe],
@@ -411,13 +419,19 @@ describe('after a room in a far region', () => {
     expect(urls()).toEqual([NA, EU]);
     expect(entryTicket).toHaveBeenCalledExactlyOnceWith(EU);
     expect(america.dispose).not.toHaveBeenCalled();
-    const before = find('.network-menu__browser > :nth-child(2)').textContent;
-    await europe.letIn({ relay: 'eu', online: [{ nick: OGAR.name, room: null }], chat: CHAT });
+    const before = find('.network-games').textContent;
+    await europe.letIn({
+      relay: 'eu',
+      rooms: [roomSummary('e')],
+      remote: [roomIn('na', roomSummary('a', { locked: true }))],
+      online: [{ nick: OGAR.name, room: null }],
+      chat: CHAT,
+    });
     expect(america.dispose).toHaveBeenCalledOnce();
     expect(document.activeElement).toBe(chatField());
     expect(chatField().value).toBe('I am');
-    expect(find('.network-menu__browser > :nth-child(2)').textContent).toBe(before);
-    expect(find('.is-self').textContent).toContain(network.regions.eu);
+    expect(find('.network-games').textContent).toBe(before);
+    expect(find('.is-self').textContent).toContain(OGAR.name);
     expect(text()).toContain('who plays?');
     screen.dispose();
   });
@@ -443,12 +457,12 @@ describe('after a room in a far region', () => {
   });
 
   it('stays while the password of a room is asked for', async () => {
-    const { screen, urls, rowOf } = await backInLobby([fakeConnection(EU)], NEAR_EUROPE);
-    button(rowOf('a'), network.join).click();
+    const { screen, urls, cardOf } = await backInLobby([fakeConnection(EU)], NEAR_EUROPE);
+    button(cardOf('a'), network.join).click();
     await vi.advanceTimersByTimeAsync(3 * FEW_SECONDS_MS);
     expect(urls()).toEqual([NA]);
-    const field = rowOf('a').querySelector('input');
-    field?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    const leaves = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    passwordField().dispatchEvent(leaves);
     await vi.advanceTimersByTimeAsync(2 * FEW_SECONDS_MS);
     expect(urls()).toEqual([NA, EU]);
     screen.dispose();
@@ -463,12 +477,12 @@ describe('after a room in a far region', () => {
 
   it('says nothing of a way home that failed, and tries again with the next round of pings', async () => {
     const [europe, again] = [fakeConnection(EU), fakeConnection(EU)];
-    const { screen, urls, text, atEntry } = await backInLobby([europe, again], NEAR_EUROPE);
+    const { screen, urls, text, offline } = await backInLobby([europe, again], NEAR_EUROPE);
     await vi.advanceTimersByTimeAsync(FEW_SECONDS_MS);
     const before = text();
     europe.link({ state: 'closed', reason: 'accountsUnreachable' });
     await settle();
-    expect(atEntry()).toBe(false);
+    expect(offline()).toBe(false);
     expect(text()).toBe(before);
     await vi.advanceTimersByTimeAsync(HALF_MINUTE_MS - 2 * MOMENT_MS);
     expect(urls()).toEqual([NA, EU]);
@@ -519,17 +533,16 @@ describe('what the trips cost', () => {
         return relay.connection;
       },
     });
-    await enter(screen);
     for (let at = 0; at < MINUTES * MINUTE_MS; at += MOMENT_MS) {
       await vi.advanceTimersByTimeAsync(MOMENT_MS);
       eachSecond(screen.element);
     }
-    const atEntry = screen.element.classList.contains('is-entry');
+    const offline = isOffline(screen.element);
     screen.dispose();
     const inAMinute = trips.map(
       ({ at }) => trips.filter((one) => one.at >= at && one.at < at + MINUTE_MS).length,
     );
-    return { trips, tickets: entryTicket.mock.calls.length, busiest: Math.max(...inAMinute), atEntry };
+    return { trips, tickets: entryTicket.mock.calls.length, busiest: Math.max(...inAMinute), offline };
   }
 
   it.each<[string, Host]>([
@@ -542,8 +555,8 @@ describe('what the trips cost', () => {
     ['each loses whom it let in', dropsAfter({ state: 'reconnecting' })],
     ['the nearest lets nobody in', nearestOnly(refuses)],
   ])('stays small where %s', async (_what, host) => {
-    const { tickets, busiest, atEntry } = await tenMinutes(host);
-    expect(atEntry).toBe(false);
+    const { tickets, busiest, offline } = await tenMinutes(host);
+    expect(offline).toBe(false);
     expect(tickets).toBeLessThanOrEqual(FEW_TICKETS);
     expect(busiest).toBeLessThanOrEqual(FEW_A_MINUTE);
   });
@@ -568,7 +581,7 @@ describe('what the trips cost', () => {
         second++;
         if (second === 10) ping = NEAR_EUROPE;
         if (second % 7 !== 0) return;
-        const field = screen.querySelector('.network-hall__chat-form input');
+        const field = screen.querySelector('.network-hall .network-chat__form input');
         field?.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
       },
     });

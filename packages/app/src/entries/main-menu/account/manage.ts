@@ -9,7 +9,9 @@ import {
   type OutsideLogin,
 } from '@open-northland/data';
 import { currentLocale, formatMessage, messages } from '@open-northland/i18n';
+import { rememberFlag } from '../../../net/identity.js';
 import { node, textButton } from '../dom.js';
+import { flagPicker } from '../network/flags/picker.js';
 import {
   accountForm,
   emailField,
@@ -26,11 +28,12 @@ import { SERVICE_NAMES, visitOutside } from './outside.js';
 import { accountOverview } from './overview.js';
 import { type Problem, problemOf } from './problems.js';
 import { sentence } from './sentence.js';
-import { openSignIn, whenReady } from './sign-in.js';
+import { whenReady } from './sign-in.js';
 import { accountWindow, type Step } from './window.js';
 
-/** The window of the player's own account: what it holds, and every change to it. */
-export function openAccount(anchor: HTMLElement, player: PlayerAccount): void {
+/** The window of the player's own account: what it holds, and every change to it. `renamed` runs once they go by
+ *  another name or flag. */
+export function openAccount(anchor: HTMLElement, player: PlayerAccount, renamed: () => void): void {
   const copy = messages().account;
   const { manage } = copy;
   const win = accountWindow(anchor, true, () => undefined);
@@ -67,10 +70,7 @@ export function openAccount(anchor: HTMLElement, player: PlayerAccount): void {
 
     /** The session ended meanwhile: its owner ended it elsewhere, or it grew old. */
     const signedOut = (): void => {
-      const again = textButton('main-menu__primary', copy.signIn, () => {
-        win.close();
-        void openSignIn(anchor, player);
-      });
+      const again = textButton('main-menu__primary', copy.signIn, win.close);
       win.show({ title: copy.title, body: [node('p', '', copy.errors.signedOut), again], leave: 'close' });
     };
 
@@ -173,13 +173,24 @@ export function openAccount(anchor: HTMLElement, player: PlayerAccount): void {
 
     const rename = (account: Account): void => {
       const name = newNameField(account.name);
+      const flag = flagPicker();
+      const flagLine = node('div', 'account-field');
+      flagLine.append(node('span', 'account-field__label', messages().network.flag), flag.element);
+      const isSameName = (): boolean => name.input.value.trim() === account.name;
       change({
         title: manage.changeName,
         hint: manage.nameRule,
         fields: [name],
+        notes: [flagLine],
         submit: copy.save,
-        run: () => player.rename(name.input.value),
-        done: () => overview(...sentence(manage.renamed, { name: node('bdi', '', player.current?.name) })),
+        // A name that stays costs none of the changes a player has.
+        run: async () => (isSameName() ? { ok: true, value: undefined } : player.rename(name.input.value)),
+        done() {
+          rememberFlag(flag.value());
+          renamed();
+          if (isSameName()) overview();
+          else overview(...sentence(manage.renamed, { name: node('bdi', '', player.current?.name) }));
+        },
       });
       name.input.select();
     };

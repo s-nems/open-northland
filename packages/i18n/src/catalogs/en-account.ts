@@ -1,5 +1,4 @@
 export const enAccount = {
-  title: 'Your account',
   signIn: 'Sign in',
   signOut: 'Sign out',
   close: 'Close',
@@ -19,7 +18,6 @@ export const enAccount = {
   mailedCode: 'Code from the e-mail',
   passwordHint: 'At least {min} characters.',
   emailHint: 'We will send a code to it.',
-  why: 'You need an account to play on the official servers.',
   signInWith: 'Sign in with {service}',
   continueWith: 'Continue with {service}',
   or: 'or',
@@ -63,7 +61,7 @@ export const enAccount = {
   },
   manage: {
     since: 'Account created on {date}',
-    changeName: 'Change name',
+    changeName: 'Change name and flag',
     nameRule:
       'You can change your name once every 30 days. Nobody else can take the old one for the next 30 days.',
     waysIn: 'Ways to sign in',
@@ -149,4 +147,5 @@ export const enAccount = {
     loginExists: '{service} is already connected.',
     lastLogin: 'This is your only way to sign in. Add another one first.',
   },
+  title: 'Your account',
 } as const;

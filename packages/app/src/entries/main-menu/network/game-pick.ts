@@ -14,6 +14,8 @@ interface GamePickOptions {
   /** What the room plays: its map or mode, and whether from a saved game. */
   readonly mapId: string | null;
   readonly fromSave: boolean;
+  /** How many people have a seat in the room; 0 where nobody but the host is in it. */
+  readonly seated: number;
   readonly onChoose: (game: RoomGame) => void;
   readonly onBack: () => void;
 }
@@ -46,6 +48,7 @@ export function roomGamePick(options: GamePickOptions) {
         memory: options.memory,
         sources: sources(source),
         current: options.mapId,
+        seated: options.seated,
         onChoose: (item) => options.onChoose({ kind: 'map', mapId: item.id }),
         onBack,
       });

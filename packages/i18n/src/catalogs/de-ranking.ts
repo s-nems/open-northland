@@ -1,19 +1,17 @@
 export const deRanking = {
   title: 'Rangliste',
-  table: 'Tabelle',
-  matches: 'Partien',
+  tabs: {
+    players: 'Spieler',
+    matches: 'Partien',
+  },
   season: 'Saison',
   since: 'seit {date}',
   seasonStates: {
     running: 'läuft',
     closing: 'letzte Ergebnisse offen',
   },
-  wholeWorld: 'Ganze Welt',
   search: 'Spieler suchen',
-  inTable: 'In der Tabelle',
   ownProfile: 'Mein Profil',
-  recent: 'Letzte Partien',
-  yours: 'Deine Partien',
   players: {
     one: '{count} Spieler',
     few: '{count} Spieler',
@@ -30,15 +28,14 @@ export const deRanking = {
     points: 'Punkte',
     record: 'Bilanz',
     last: 'Letztes Spiel',
-    played: 'Gespielt',
+    when: 'Wann',
     map: 'Karte',
-    opponent: 'Gegner',
-    result: 'Ergebnis',
+    winner: 'Sieger',
+    loser: 'Verlierer',
     ending: 'Ende',
     length: 'Echtzeit',
   },
   you: 'Du',
-  verified: 'Ein Kontoname: Niemand sonst kann ihn benutzen.',
   banned: 'Gesperrt',
   bannedHint: 'Für neue Ranglistenspiele gesperrt. Bereits gespielte Partien zählen weiter.',
   deleted: 'Gelöschter Spieler',
@@ -46,11 +43,9 @@ export const deRanking = {
   empty: {
     noSeason: 'Es gibt noch keine Saison',
     seasonStarts: '{season} beginnt am {date}.',
-    nobody: 'Noch hat niemand gespielt',
-    nobodyHere: 'Aus dieser Region hat in dieser Saison niemand gespielt.',
+    season: 'Die Saison wartet auf die erste Partie',
     notFound: 'Kein Spieler mit „{text}“ im Namen',
     clear: 'Suche löschen',
-    noMatches: 'Noch keine Partien',
     unrated: 'Keine beendeten Partien in dieser Saison',
   },
   failures: {
@@ -62,16 +57,20 @@ export const deRanking = {
     retry: 'Erneut versuchen',
   },
   profile: {
-    best: 'Höchststand',
+    title: 'Profil',
+    points: 'Punkte der Saison',
+    best: 'Bestwert {points}',
     against: 'Du gegen diesen Spieler',
-    chart: 'Punkte nach jedem Spiel',
     chartGame: 'Spiel {game}',
     chartStart: 'Beginn der Saison',
-    seasons: 'Andere Saisons',
+    recent: 'Letzte Partien',
+    seasons: 'Frühere Saisons',
+    result: 'Platz {place} · {points} Pkt.',
   },
-  results: {
-    won: 'Sieg',
-    lost: 'Niederlage',
+  facts: {
+    from: 'Seit',
+    start: 'Zu Beginn',
+    pool: 'Karten im Pool',
   },
   endings: {
     map: 'Kartenziel',
@@ -91,7 +90,7 @@ export const deRanking = {
     voided: 'Annulliert',
   },
   match: {
-    title: 'Partie',
+    won: 'Sieg',
     said: {
       won: '{winner} hat gewonnen.',
       map: '{winner} hat das Ziel der Karte erreicht.',
@@ -112,7 +111,6 @@ export const deRanking = {
     weight:
       'Die beiden haben innerhalb einer Woche oft gegeneinander gespielt, daher zählte die Partie nur {percent} der Punkte.',
     bonus: 'Bonus {points}',
-    winner: 'Sieger',
     clock: 'Spielzeit',
   },
   replay: {

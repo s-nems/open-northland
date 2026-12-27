@@ -62,7 +62,7 @@ export function lobbyScreen(
   const lobby = copy.lobby;
   const { rosters } = memory;
 
-  const section = node('section', 'main-menu__screen main-menu__lobby new-game');
+  const section = node('section', 'main-menu__screen main-menu__lobby wide-screen');
   const head = namedHead(item.title, open, 'newGame');
   const body = node('div', 'main-menu__lobby-body');
 

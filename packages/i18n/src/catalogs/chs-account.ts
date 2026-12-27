@@ -1,5 +1,4 @@
 export const chsAccount = {
-  title: '你的账号',
   signIn: '登录',
   signOut: '退出登录',
   close: '关闭',
@@ -19,7 +18,6 @@ export const chsAccount = {
   mailedCode: '邮件中的验证码',
   passwordHint: '至少 {min} 个字符。',
   emailHint: '我们会向它发送验证码。',
-  why: '在官方服务器上游戏需要账号。',
   signInWith: '用 {service} 登录',
   continueWith: '用 {service} 继续',
   or: '或',
@@ -62,7 +60,7 @@ export const chsAccount = {
   },
   manage: {
     since: '账号创建于 {date}',
-    changeName: '更改名字',
+    changeName: '更改名称和旗帜',
     nameRule: '每 30 天可以更改一次名字。旧名字在 30 天内不会被别人使用。',
     waysIn: '登录方式',
     passwordSet: '已设置',
@@ -147,4 +145,5 @@ export const chsAccount = {
     loginExists: '{service} 已经关联。',
     lastLogin: '这是你唯一的登录方式，请先添加另一种。',
   },
+  title: '你的账号',
 } as const;

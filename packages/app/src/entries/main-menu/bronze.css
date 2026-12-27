@@ -4,7 +4,7 @@
    scale of their own, and the head, buttons and panels at it. Loaded between menu.css, which it overrides, and
    the screens' sheets, which override it. */
 
-:is(.network-menu, .catalogue-screen, .new-game, .account-window) {
+:is(.network-menu, .catalogue-screen, .wide-screen, .account-window) {
   --u-unscaled: clamp(1px, 100vh / 1440, 1.3px);
   /* The most a taller interface scale may raise the unit to. */
   --u-dense-cap: var(--u-dense-width-cap);
@@ -17,37 +17,37 @@
   font: calc(var(--u) * 17) / 1.4 var(--font-body);
 }
 
-:is(.network-menu, .catalogue-screen, .new-game, .account-window) *,
-:is(.network-menu, .catalogue-screen, .new-game, .account-window) *::before,
-:is(.network-menu, .catalogue-screen, .new-game, .account-window) *::after {
+:is(.network-menu, .catalogue-screen, .wide-screen, .account-window) *,
+:is(.network-menu, .catalogue-screen, .wide-screen, .account-window) *::before,
+:is(.network-menu, .catalogue-screen, .wide-screen, .account-window) *::after {
   box-sizing: border-box;
 }
 
-.main-menu__screen:is(.network-menu, .catalogue-screen, .new-game) {
+.main-menu__screen:is(.network-menu, .catalogue-screen, .wide-screen) {
   margin-inline: auto;
   padding: calc(var(--u) * 32);
   gap: calc(var(--u) * 20);
 }
 
-:is(.network-menu, .catalogue-screen, .new-game) .main-menu__screen-head {
+:is(.network-menu, .catalogue-screen, .wide-screen) .main-menu__screen-head {
   flex-wrap: wrap;
   margin: 0;
   gap: calc(var(--u) * 24);
 }
 
-:is(.network-menu, .catalogue-screen, .new-game) .main-menu__screen-title {
+:is(.network-menu, .catalogue-screen, .wide-screen) .main-menu__screen-title {
   font-size: calc(var(--u) * 30);
   line-height: 1.2;
 }
 
-:is(.network-menu, .catalogue-screen, .new-game) .main-menu__back {
+:is(.network-menu, .catalogue-screen, .wide-screen) .main-menu__back {
   font: inherit;
   color: var(--muted);
   padding-block: calc(var(--u) * 10);
 }
 
-:is(.network-menu, .catalogue-screen, .new-game, .account-window)
-  :is(.main-menu__primary, .main-menu__ghost, .network-room__button) {
+:is(.network-menu, .catalogue-screen, .wide-screen, .account-window)
+  :is(.main-menu__primary, .main-menu__ghost) {
   display: inline-flex;
   justify-content: center;
   align-items: center;
@@ -63,8 +63,7 @@
   text-align: center;
 }
 
-:is(.network-menu, .catalogue-screen, .new-game, .account-window)
-  :is(.main-menu__primary, .network-room__button--primary) {
+:is(.network-menu, .catalogue-screen, .wide-screen, .account-window) .main-menu__primary {
   color: var(--ink);
   border-color: var(--bronze-hi);
   background: linear-gradient(var(--bronze-hi), var(--bronze));
@@ -79,65 +78,65 @@
   filter: brightness(1.1);
 }
 
-:is(.network-menu, .catalogue-screen, .new-game, .account-window) button:where(:not(.on-hud *)):disabled {
+:is(.network-menu, .catalogue-screen, .wide-screen, .account-window) button:where(:not(.on-hud *)):disabled {
   opacity: 0.45;
   cursor: var(--cursor-default, default);
 }
 
-/* ---- New Game and its lobby ---- */
+/* ---- New Game, its lobby and multiplayer ---- */
 
 /* Drawn on a 1280x900 frame, which is 1080 lines of the menu's own: a taller window enlarges it, a wider one
-   gives the maps more columns. */
-.new-game {
+   gives the lists more columns. */
+.wide-screen {
   --u-unscaled: min(var(--u-frame) * 1.2, 100vw / 1280);
   --u-dense-cap: calc(100vw / 1280);
 }
 
-.main-menu__screen.new-game {
+.main-menu__screen.wide-screen {
   width: min(100%, calc(var(--u) * 2200));
   padding: calc(var(--u) * 26) calc(var(--u) * 44) calc(var(--u) * 30);
 }
 
-.new-game .main-menu__screen-head {
+.wide-screen .main-menu__screen-head {
   flex: none;
   align-items: center;
   min-height: calc(var(--u) * 44);
 }
 
-.new-game .main-menu__screen-title {
+.wide-screen .main-menu__screen-title {
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.new-game .main-menu__back:is(:hover, :focus-visible) {
+.wide-screen .main-menu__back:is(:hover, :focus-visible) {
   color: var(--accent-bright);
 }
 
-.new-game .main-menu__primary {
+.wide-screen .main-menu__primary {
   min-height: calc(var(--u) * 52);
   font-size: calc(var(--u) * 20);
 }
 
-.new-game :is(.main-menu__primary, .main-menu__ghost):is(:hover, :focus-visible):not(:disabled) {
+.wide-screen :is(.main-menu__primary, .main-menu__ghost):is(:hover, :focus-visible):not(:disabled) {
   border-color: var(--bronze-hi);
   filter: brightness(1.1);
 }
 
-.new-game :is(.main-menu__primary, .main-menu__ghost, .main-menu__seg-btn):focus-visible {
+.wide-screen :is(.main-menu__primary, .main-menu__ghost, .main-menu__seg-btn):focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
-.new-game .main-menu__seg-btn {
+.wide-screen .main-menu__seg-btn {
   padding: calc(var(--u) * 6) calc(var(--u) * 12);
   font-size: calc(var(--u) * 15);
   line-height: 1.25;
   text-align: center;
 }
 
-.new-game .main-menu__dropdown-btn {
+.wide-screen .main-menu__dropdown-btn {
   min-width: 0;
   min-height: calc(var(--u) * 36);
   padding: calc(var(--u) * 6) calc(var(--u) * 32) calc(var(--u) * 6) calc(var(--u) * 12);
@@ -145,35 +144,35 @@
   line-height: 1.2;
 }
 
-.new-game .main-menu__dropdown-btn::after {
+.wide-screen .main-menu__dropdown-btn::after {
   right: calc(var(--u) * 13);
   width: calc(var(--u) * 7);
   height: calc(var(--u) * 7);
 }
 
-.new-game .main-menu__dropdown-option {
+.wide-screen .main-menu__dropdown-option {
   padding: calc(var(--u) * 7) calc(var(--u) * 10);
   font-size: calc(var(--u) * 16);
   line-height: 1.2;
 }
 
-.new-game .main-menu__toggle {
+.wide-screen .main-menu__toggle {
   width: calc(var(--u) * 46);
   height: calc(var(--u) * 24);
 }
 
-.new-game .main-menu__toggle::after {
+.wide-screen .main-menu__toggle::after {
   left: calc(var(--u) * 3);
   top: calc(var(--u) * 3);
   width: calc(var(--u) * 18);
   height: calc(var(--u) * 18);
 }
 
-.new-game .main-menu__toggle.is-on::after {
+.wide-screen .main-menu__toggle.is-on::after {
   left: calc(var(--u) * 25);
 }
 
-.new-game .main-menu__tip-host[data-tip]::after {
+.wide-screen .main-menu__tip-host[data-tip]::after {
   padding: calc(var(--u) * 8) calc(var(--u) * 12);
   font-size: calc(var(--u) * 15);
 }
@@ -222,10 +221,7 @@
 /* A panel: deep green, a bronze line and an inset rule. */
 .main-menu__settings .main-menu__settings-page,
 .main-menu__about-panel,
-.network-menu__connection,
-.network-menu__create,
-.network-menu__room-list,
-.network-hall__card,
+.menu-panel,
 .catalogue-detail,
 .catalogue-installed,
 .main-menu__map-card,

@@ -23,19 +23,13 @@ export type Tiles =
     }
   | { readonly kind: 'draw' };
 
-/** The most maps beside each other; a larger pool takes a second row. */
-const ROW = 6;
-/** Up to so many keep to one row on every screen. */
-const FEW = 3;
 /** How long the light of the draw takes over the whole pool, again and again. A design value. */
 const DRAW_PASS_MS = 1700;
 
 /** The pool of maps, on the same tiles from the room's opening to the start. */
 export function mapTiles(maps: PoolMaps, onClick: (mapId: string) => void) {
   const root = node('div', 'network-pool');
-  const grid = node('div', 'network-pool__grid');
-  grid.setAttribute('role', 'group');
-  root.append(grid);
+  root.setAttribute('role', 'group');
   let laid = '';
   let tiles: ReadonlyMap<string, HTMLButtonElement> = new Map();
 
@@ -44,11 +38,7 @@ export function mapTiles(maps: PoolMaps, onClick: (mapId: string) => void) {
     const key = JSON.stringify(pool.map((mapId) => [mapId, maps.title(mapId), maps.item(mapId) !== null]));
     if (key === laid) return;
     laid = key;
-    const columns = pool.length > ROW ? Math.ceil(pool.length / 2) : pool.length;
-    grid.classList.toggle('is-long', pool.length > ROW);
-    grid.classList.toggle('is-few', pool.length <= FEW);
-    grid.style.setProperty('--columns', String(columns));
-    grid.style.setProperty('--pass-cycle', `${DRAW_PASS_MS}ms`);
+    root.style.setProperty('--pass-cycle', `${DRAW_PASS_MS}ms`);
     const held = [...tiles].find(([, tile]) => tile === document.activeElement)?.[0];
     tiles = new Map(
       pool.map((mapId, place) => {
@@ -61,14 +51,14 @@ export function mapTiles(maps: PoolMaps, onClick: (mapId: string) => void) {
         return [mapId, tile];
       }),
     );
-    grid.replaceChildren(...tiles.values());
+    root.replaceChildren(...tiles.values());
     if (held !== undefined) tiles.get(held)?.focus();
   }
   return {
     root,
     /** `label` is what the maps are shown for. */
     update(pool: readonly string[], view: Tiles, label: string): void {
-      grid.setAttribute('aria-label', label);
+      root.setAttribute('aria-label', label);
       // A match may still be on a map that has left the pool.
       lay('mapId' in view && !pool.includes(view.mapId) ? [...pool, view.mapId] : pool);
       for (const [mapId, tile] of tiles) {

@@ -76,9 +76,9 @@ describe('hall', () => {
       { nick: 'Celina', room: 'a' },
     ];
     expect(onlineRows(online, [room('a', 'Duel', 'running')], [], ANIA).map(({ where }) => where)).toEqual([
-      { kind: 'hall' },
-      { kind: 'lobby', room: 'Evening' },
-      { kind: 'playing', room: 'Duel' },
+      'hall',
+      'lobby',
+      'playing',
     ]);
   });
 
@@ -88,12 +88,12 @@ describe('hall', () => {
       { nick: 'Ania', relay: 'na', room: 'a' },
       { nick: 'Quinn', relay: 'na', room: null },
     ];
-    const remote = [{ relay: 'na', url: 'wss://na.test', room: room('a', 'Over there') }];
+    const remote = [{ relay: 'na', url: 'wss://na.test', room: room('a', 'Over there', 'running') }];
     const rows = onlineRows(online, [room('a', 'Here')], remote, ANIA);
-    expect(rows.map(({ self, relay, where }) => [self, relay, where])).toEqual([
-      [true, null, { kind: 'lobby', room: 'Here' }],
-      [false, 'na', { kind: 'hall' }],
-      [false, 'na', { kind: 'lobby', room: 'Over there' }],
+    expect(rows.map(({ nick, self, where }) => [nick, self, where])).toEqual([
+      ['Ania', true, 'lobby'],
+      ['Quinn', false, 'hall'],
+      ['Ania', false, 'playing'],
     ]);
   });
 

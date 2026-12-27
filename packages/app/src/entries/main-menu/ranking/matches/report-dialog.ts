@@ -53,12 +53,12 @@ function choices<Value extends string>(
   return { field, chosen: (): Value | undefined => inputs.find(({ input }) => input.checked)?.value };
 }
 
-/** The report of one of `players` of a match, over a finished game or the match's page. What was written in
+/** The report of `player` in a match, over a finished game or the match's page. What was written in
  *  it stays while it is put away. `sent` runs once the server took it and the dialog is gone. */
 export function reportDialog(
   api: Pick<RankedApi, 'report'>,
   match: string,
-  players: readonly Pick<RankedPlayer, 'id' | 'name'>[],
+  player: Pick<RankedPlayer, 'id' | 'name'>,
   sent: () => void,
 ): ReportDialog {
   const copy = messages().ranking.report;
@@ -69,17 +69,12 @@ export function reportDialog(
   const dialog = node('dialog', 'account-window');
   const title = node('h2', 'account-window__title', copy.title);
   title.id = 'ranking-report-title';
-  const [only] = players.length === 1 ? players : [];
-  if (only !== undefined) title.append(': ', node('bdi', '', nameOf(only)));
+  title.append(': ', node('bdi', '', nameOf(player)));
   dialog.setAttribute('aria-labelledby', title.id);
   const head = node('header', 'account-window__head');
   head.append(title);
 
   const form = node('form', 'account-window__body');
-  const who = choices(
-    messages().ranking.columns.player,
-    players.map((player) => ({ value: player.id, label: nameOf(player) })),
-  );
   const why = choices<RankedReportReason>(
     copy.reason,
     RANKED_REPORT_REASONS.map((value) => ({ value, label: copy.reasons[value] })),
@@ -99,7 +94,7 @@ export function reportDialog(
     send,
     textButton('main-menu__ghost', copy.cancel, () => close()),
   );
-  form.append(...(only === undefined ? [who.field] : []), why.field, noteField, status, actions);
+  form.append(why.field, noteField, status, actions);
   dialog.append(head, form);
   host.append(dialog);
 
@@ -109,13 +104,12 @@ export function reportDialog(
   };
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    const player = who.chosen();
     const reason = why.chosen();
-    if (player === undefined || reason === undefined || send.disabled) return;
+    if (reason === undefined || send.disabled) return;
     send.disabled = true;
     send.textContent = copy.sending;
     status.textContent = '';
-    void api.report(match, { player, reason, note: note.value.trim() }).then((answer) => {
+    void api.report(match, { player: player.id, reason, note: note.value.trim() }).then((answer) => {
       if (answer.ok) {
         close();
         sent();

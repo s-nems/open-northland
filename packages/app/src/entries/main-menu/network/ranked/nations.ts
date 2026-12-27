@@ -42,13 +42,13 @@ const RADIO_GROUP = 'ranked-nation';
  *  sends the relay the nations it may draw from, one for a player who chose it. */
 export function nationCard(change: (nations: readonly number[]) => void) {
   const copy = messages().networkRanked.nations;
-  const root = node('section', 'network-room__card network-nations');
+  const root = node('section', 'network-nations');
   const list = node('div', 'network-nations__list');
   list.setAttribute('aria-label', copy.title);
   const several = switchRow(copy.draw, () => keep({ rankedNationDraw: !drawing }));
   several.label.addEventListener('click', () => several.pill.click());
   const head = node('header', 'network-nations__head');
-  head.append(node('h3', '', copy.title), several.row);
+  head.append(node('h3', 'network-caption', copy.title), several.row);
   root.append(head, list);
   const inputs = new Map<number, HTMLInputElement>();
   const own = ownChoice(nationsKey);

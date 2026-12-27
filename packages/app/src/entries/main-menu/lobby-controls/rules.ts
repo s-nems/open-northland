@@ -203,20 +203,12 @@ export function gameRuleControls(options: GameRuleControlOptions) {
   })();
   const peaceElements = peace?.elements ?? [];
 
-  const progression = booleanRule(
-    options.progression,
-    true,
-    (value) => options.onChange({ progression: value }),
-    'advanced',
+  const progression = booleanRule(options.progression, true, (value) =>
+    options.onChange({ progression: value }),
   );
-  const needs = booleanRule(options.needs, true, (value) => options.onChange({ needs: value }), 'advanced');
+  const needs = booleanRule(options.needs, true, (value) => options.onChange({ needs: value }));
   // No world sets a paper rule of its own, so the window offers no "map's own" choice.
-  const papers = booleanRule(
-    options.papers,
-    false,
-    (value) => options.onChange({ papers: value }),
-    'advanced',
-  );
+  const papers = booleanRule(options.papers, false, (value) => options.onChange({ papers: value }));
   const storage = factorRule(options.storage, STORAGE_CAPACITY_FACTORS, (storageCapacity) =>
     options.onChange({ storageCapacity }),
   );
@@ -252,11 +244,8 @@ export function gameRuleControls(options: GameRuleControlOptions) {
       };
     })();
     const lootSwitch = (rule: 'aiLoot' | 'playerLoot'): CustomControl<typeof rule> => {
-      const control = booleanRule(
-        text[rule],
-        false,
-        (value) => options.onChange({ [rule]: value === false ? false : null }),
-        'advanced',
+      const control = booleanRule(text[rule], false, (value) =>
+        options.onChange({ [rule]: value === false ? false : null }),
       );
       return {
         elements: control.elements,
@@ -310,22 +299,14 @@ export function gameRuleControls(options: GameRuleControlOptions) {
     value: mode,
     ...weatherModes[mode],
   }));
-  const weather = select(
-    options.weather.label,
-    weatherChoices,
-    (weather) => options.onChange({ weather }),
-    'advanced',
-  );
+  const weather = select(options.weather.label, weatherChoices, (weather) => options.onChange({ weather }));
   const dayNightModes = options.dayNight.modes;
   const dayNightChoices: Choice<DayNightMode>[] = DAY_NIGHT_MODES.map((mode) => ({
     value: mode,
     ...dayNightModes[mode],
   }));
-  const dayNight = select(
-    options.dayNight.label,
-    dayNightChoices,
-    (dayNight) => options.onChange({ dayNight }),
-    'advanced',
+  const dayNight = select(options.dayNight.label, dayNightChoices, (dayNight) =>
+    options.onChange({ dayNight }),
   );
 
   const inWindow = options.everyRuleInWindow === true;

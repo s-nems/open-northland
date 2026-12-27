@@ -81,6 +81,9 @@ export function backTarget(screen: MenuScreen): MenuScreen | null {
   return 'main';
 }
 
+/** The `?menu=` of the ranking, a tab of the multiplayer screen. */
+export const RANKING_LINK = 'ranking';
+
 /** The first screen a `?menu=` deep link asks for: `campaign` is New Game on its Campaign tab, where
  *  a finished campaign mission returns. */
 export function deepLinkScreen(menu: string | null): {
@@ -88,8 +91,7 @@ export function deepLinkScreen(menu: string | null): {
   readonly content: MapContentTab | null;
 } {
   if (menu === 'campaign') return { screen: 'newGame', content: 'campaign' };
-  // The ranking opens over the multiplayer screen, where it belongs.
-  if (menu === 'multiplayer' || menu === 'ranking') return { screen: 'multiplayer', content: null };
+  if (menu === 'multiplayer' || menu === RANKING_LINK) return { screen: 'multiplayer', content: null };
   if (menu === 'knowledge') return { screen: 'knowledge', content: null };
   return { screen: 'main', content: null };
 }

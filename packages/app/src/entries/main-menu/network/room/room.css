@@ -1,557 +1,234 @@
-/* The room sits inside the multiplayer screen, which already owns the sub-screen frame and scale. */
-.network-room {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--u) * 16);
-
-  min-height: 0;
-  color: var(--text);
-  font: calc(var(--u) * 16) / 1.4 var(--font-body);
-}
-.network-room h1,
-.network-room h3,
-.network-room p {
-  margin: 0;
-}
-.network-room__heading,
-.network-room__actions {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 12);
-  flex-wrap: wrap;
-}
-.network-room__heading > div,
-.network-room__actions > .network-room__guidance {
-  flex: 1;
-}
-.network-room__actions {
-  justify-content: flex-end;
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
-  padding: calc(var(--u) * 10) calc(var(--u) * 12);
-  border: 1px solid var(--bronze-lo);
-  border-radius: calc(var(--u) * 6);
-  background: var(--deep);
-}
+/* The rooms: the players' part, the chat over the upper half of its column, and the panel with what is played.
+   The seats look as those of the single-player lobby do (lobby/lobby.css). */
 .network-room__body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) calc(var(--u) * 320);
-  gap: calc(var(--u) * 16);
-  align-items: stretch;
+  flex: 1;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns:
+    minmax(0, 1fr)
+    clamp(calc(var(--u) * 290), 23%, calc(var(--u) * 380))
+    clamp(calc(var(--u) * 340), 25%, calc(var(--u) * 380));
+  gap: calc(var(--u) * 22);
+  min-height: 0;
 }
-.network-room__roster,
-.network-room__seats {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--u) * 10);
-  min-width: 0;
+.network-room__chat {
+  align-self: start;
+  height: 50%;
+  min-height: calc(var(--u) * 280);
 }
-.network-room__seats {
-  --seat-columns: minmax(0, 1fr) calc(var(--u) * 42) calc(var(--u) * 150) calc(var(--u) * 42);
-  max-height: min(56vh, calc(var(--u) * 680));
-  overflow-y: auto;
-  padding: 0;
-}
-.network-room__card,
-.network-room__seat {
-  background: linear-gradient(135deg, #273832f5, #182521fa);
-  border: 1px solid var(--wood-hi);
-  border-radius: 3px;
-}
-.network-room__card {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--u) * 10);
-  padding: calc(var(--u) * 14);
-}
-.network-room__seat,
-.network-room__seat-head {
+.network-room__lock {
   display: grid;
-  grid-template-columns: var(--seat-columns);
-  gap: calc(var(--u) * 8);
-  align-items: end;
-  padding: calc(var(--u) * 10) calc(var(--u) * 12);
-}
-.network-room__seat > div:first-child {
-  align-self: center;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: calc(var(--u) * 12);
-  overflow-wrap: anywhere;
-}
-.network-room__seat.is-yours {
-  border-color: var(--bronze);
-  box-shadow: inset 3px 0 var(--bronze);
-}
-.network-room__seat-name {
-  font-weight: bold;
-}
-.network-room__claim {
-  align-self: center;
   flex: none;
-  margin: 0;
-  padding: calc(var(--u) * 5) calc(var(--u) * 9);
-}
-.network-room__field {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--u) * 4);
-  min-width: 0;
-}
-/* A field the seat does not use keeps its cell, so every row's columns line up. */
-.network-room__field[data-tip]::after {
-  max-width: 100%;
+  color: var(--bronze-hi);
 }
 
-.network-room__field.is-unused {
-  visibility: hidden;
+/* ---- The seats ---- */
+
+.network-room__roster {
+  flex: 1;
+  min-height: 0;
+  /* The outlines of the first seat would be cut by the scrolling box. */
+  margin: -3px;
+  padding: 3px;
+  overflow-y: auto;
+  scrollbar-color: var(--wood-hi) transparent;
+  scrollbar-width: thin;
 }
-/* The civilization button matches the room's select height. */
-.network-room__seat .lobby-tribe__button {
-  align-self: start;
-  padding: calc(var(--u) * 2);
+.network-room .main-menu__lobby-row {
+  grid-template-columns:
+    calc(var(--u) * 36)
+    minmax(0, 1fr)
+    calc(var(--u) * 46)
+    calc(var(--u) * 200)
+    calc(var(--u) * 122);
+  gap: calc(var(--u) * 11);
+  padding-inline: calc(var(--u) * 11);
 }
-.network-room__seat .lobby-tribe__button .lobby-tribe__emblem {
-  width: calc(var(--u) * 34);
-  height: calc(var(--u) * 34);
+.network-room .main-menu__lobby-name {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 8);
+}
+.network-room__nick {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* What a press changes looks like something to press. */
+.network-room .main-menu__lobby-chip:not(:disabled),
+.main-menu__lobby .main-menu__lobby-chip:not(:disabled) {
+  position: relative;
+  box-shadow:
+    0 0 0 1px #0f1815,
+    0 0 0 2px var(--bronze);
+}
+/* What nobody here may change still tells who plays which. */
+.network-room :is(.main-menu__lobby-chip, .lobby-tribe__button):disabled {
+  opacity: 1;
+}
+.network-room .lobby-tribe__button:not(:disabled) {
+  border-color: var(--bronze);
+}
+.network-room .lobby-tribe__button:disabled {
+  border-color: transparent;
+  background: none;
 }
 .network-room__palette {
   grid-column: 1 / -1;
 }
-.network-room__palette > .main-menu__lobby-picker {
-  padding: 0;
+.network-room__palette .main-menu__lobby-picker {
+  padding: calc(var(--u) * 4) 0 calc(var(--u) * 6);
 }
-.network-room__muted {
-  font-size: 0.9em;
-  color: var(--muted);
-}
-.network-room__notice {
-  color: var(--warning);
-}
-.network-room__checks {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: calc(var(--u) * 5) calc(var(--u) * 14);
-}
-.network-room__checks > h3 {
-  grid-column: 1;
-}
-.network-room__issues {
-  grid-column: 1;
-  max-height: calc(var(--u) * 100);
-  overflow-y: auto;
-  overflow-wrap: anywhere;
-}
-.network-room__checks > button {
-  grid-column: 2;
-  grid-row: 1 / 3;
-  align-self: center;
-}
-.network-room__setup {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: calc(var(--u) * 16);
-}
-.network-room__setup.has-preview {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-}
-.network-room__settings {
-  display: flex;
-  flex-direction: column;
-}
-.network-room__settings .network-room__field > span {
-  min-height: 1.4em;
-}
-.network-room__chat-log {
-  flex: 1;
-  height: 0;
-  min-height: calc(var(--u) * 160);
-  overflow-y: auto;
-  overflow-wrap: anywhere;
-}
-.network-room__chat-form {
-  display: flex;
-  gap: calc(var(--u) * 10);
-}
-.network-room__chat-form > input {
-  flex: 1;
-}
-.network-room [hidden] {
-  display: none;
-}
-@media (max-width: 1000px) {
-  .network-room__body {
-    grid-template-columns: 1fr;
-  }
-}
-
-.network-room__side {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--u) * 16);
+.network-room__who {
   min-width: 0;
 }
-.network-room__map-row {
+.network-room__state {
   display: flex;
   align-items: center;
-  gap: calc(var(--u) * 12);
+  gap: calc(var(--u) * 5);
+  overflow: hidden;
+  font-size: calc(var(--u) * 16);
+  text-overflow: ellipsis;
 }
-.network-room__map-row .main-menu__map-thumb {
-  flex: none;
-  width: calc(var(--u) * 64);
-  height: calc(var(--u) * 64);
+.network-room .main-menu__lobby-action {
+  display: flex;
+  justify-content: flex-end;
 }
-.network-room__map-text {
-  min-width: 0;
-  overflow-wrap: anywhere;
+.network-member-menu .main-menu__dropdown-btn {
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 34);
+  min-height: calc(var(--u) * 34);
+  padding: 0;
+  border-color: transparent;
+  background: none;
+  color: var(--muted);
 }
-.network-room__chat {
-  flex: 1;
-  min-width: 0;
-  min-height: calc(var(--u) * 280);
+.network-member-menu .main-menu__dropdown-btn::after {
+  display: none;
 }
-.network-room__chat-log p {
-  padding: calc(var(--u) * 8) 0;
-  border-bottom: 1px solid #7a5f4038;
-}
-.network-room__chat-log strong {
+.network-member-menu .main-menu__dropdown-btn:is(:hover, [aria-expanded="true"]) {
+  border-color: var(--wood-hi);
   color: var(--bronze-hi);
 }
-.network-room__chat-time {
-  margin-right: calc(var(--u) * 8);
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-.network-room__heading h1,
-.network-room__heading p {
-  overflow-wrap: anywhere;
-}
-@media (max-width: 1000px) {
-  .network-room__chat {
-    position: static;
-    min-height: 240px;
-    max-height: 360px;
-  }
-}
-@media (max-width: 700px) {
-  .network-room__seat {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .network-room__seat > div:first-child {
-    grid-column: 1 / -1;
-  }
-  .network-room__seat .is-unused {
-    display: none;
-  }
-  .network-room__setup.has-preview {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.network-room__settings-panel {
-  min-width: 0;
-  padding: calc(var(--u) * 20);
-  gap: calc(var(--u) * 16);
-  font-size: calc(var(--u) * 18);
-}
-
-@media (max-width: 560px) {
-  .network-room__seat {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .network-room__seat > div:first-child {
-    grid-column: 1 / -1;
-  }
-  .network-room__seats {
-    max-height: 55vh;
-    padding-right: 0;
-  }
-  .network-room__checks {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .network-room__checks > button {
-    grid-column: 1;
-    grid-row: auto;
-    justify-self: start;
-  }
-  .network-room__actions > .network-room__guidance {
-    flex-basis: 100%;
-  }
-}
-
-.network-room__heading h1 {
-  font: 700 calc(var(--u) * 24) / 1.3 var(--font-title);
-  color: var(--text-hi);
-}
-
-.network-room__seat-name-line {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: calc(var(--u) * 6);
-}
-.network-room__seat-name {
-  font-size: calc(var(--u) * 18);
-}
-.network-room__badge {
-  padding: calc(var(--u) * 2) calc(var(--u) * 6);
-  border: 1px solid var(--wood-hi);
-  border-radius: 3px;
-  color: var(--muted);
-  font-size: calc(var(--u) * 12);
-  line-height: 1.3;
-}
-.network-room__badge--you {
-  color: var(--ink);
-  background: var(--bronze-hi);
-  border-color: var(--bronze-hi);
-  font-weight: 700;
-}
-.network-room__seat.is-yours {
-  background: linear-gradient(110deg, #43513b, var(--deep));
-}
-.network-room__readiness {
-  color: var(--muted);
-  font-size: calc(var(--u) * 14);
-}
-.network-room__readiness.is-ready {
-  color: var(--ok);
-}
-.network-room__human {
-  display: flex;
-  flex-direction: column;
-  align-self: center;
-  color: var(--muted);
-}
-/* Not on a hidden row: a rule's switch and its map-default dropdown take turns. */
-.network-room .main-menu__lobby-option-row:not([hidden]) {
-  display: flex;
-}
-/* The rules window lays out its own rows and choices. */
-.network-room .main-menu__lobby-option-row:where(:not(.main-menu__advanced *)) {
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: calc(var(--u) * 10);
-  padding: 0;
-  margin: 0;
-  font: inherit;
-}
-.network-room .main-menu__lobby-option-row:where(:not(.main-menu__advanced *)) > span:first-child {
-  flex: 1;
-  min-width: 0;
-  font: inherit;
-  color: var(--text);
-}
-.network-room .main-menu__lobby-map-field {
-  align-items: center;
-  flex-direction: row;
-  flex-wrap: nowrap;
-}
-.network-room .main-menu__seg-btn:where(:not(.main-menu__advanced *)) {
-  flex: none;
-  text-align: center;
-  padding: calc(var(--u) * 5) calc(var(--u) * 10);
-  font: inherit;
-  font-size: calc(var(--u) * 14);
-}
-.network-room .main-menu__toggle {
-  order: 2;
-  flex: none;
-  width: calc(var(--u) * 50);
-  height: calc(var(--u) * 28);
-}
-.network-room .main-menu__toggle::after {
-  left: calc(var(--u) * 3);
-  top: calc(var(--u) * 3);
-  width: calc(var(--u) * 22);
-  height: calc(var(--u) * 22);
-}
-.network-room .main-menu__toggle.is-on::after {
-  left: calc(var(--u) * 25);
-}
-.network-room .main-menu__rule-note {
-  color: var(--muted);
-  font-size: calc(var(--u) * 14);
-}
-.network-room__settings .network-room__field {
-  flex-direction: row;
-  justify-content: space-between;
-  align-items: center;
-  gap: calc(var(--u) * 16);
-}
-.network-room__settings .network-room__field > span {
-  color: var(--text);
-  font: inherit;
-}
-.network-room__settings .main-menu__dropdown {
-  width: calc(var(--u) * 150);
-}
-
-.network-room .network-room__map-card {
-  flex: none;
-  margin: 0;
-  border: 1px solid var(--wood-hi);
-  border-radius: 3px;
-  background: var(--deep);
-  box-shadow: none;
-}
-.network-room__map-card .main-menu__map-details {
-  padding: calc(var(--u) * 10) calc(var(--u) * 12);
-  gap: calc(var(--u) * 4);
-}
-.network-room__map-card .main-menu__map-name {
-  font: 700 calc(var(--u) * 16) / 1.3 var(--font-body);
-}
-.network-room__map-card :is(.main-menu__map-meta, .main-menu__map-credit) {
-  margin-top: 0;
-  font: calc(var(--u) * 13) / 1.3 var(--font-body);
-}
-.network-room__map-card .main-menu__map-tribes,
-.network-room__map-card .main-menu__map-desc {
-  display: none;
-}
-.network-room__settings .main-menu__seg {
-  flex: none;
-}
-.network-room__settings .main-menu__dropdown-btn {
-  min-height: calc(var(--u) * 40);
-  padding-block: calc(var(--u) * 8);
-  font-size: calc(var(--u) * 17);
-}
-.network-room__title-line {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: calc(var(--u) * 10) calc(var(--u) * 20);
-}
-.network-room__compatible {
-  color: var(--ok);
-  font-size: calc(var(--u) * 15);
-}
-.network-room__compatible::before {
-  content: "✓";
-  margin-right: calc(var(--u) * 6);
-}
-.network-room__faction {
-  margin-block: calc(var(--u) * 2);
-  color: var(--text);
-  font-size: calc(var(--u) * 17);
-  line-height: 1.3;
-}
-.network-room__settings > .main-menu__lobby-option-row,
-.network-room__settings > .network-room__field {
-  min-height: calc(var(--u) * 60);
-  padding-block: calc(var(--u) * 10);
-  border-bottom: 1px solid #7a5f4050;
-}
-.network-room__settings > :last-child {
-  border-bottom: 0;
-}
-.network-room__settings .main-menu__seg-btn {
-  min-height: calc(var(--u) * 38);
-  padding: calc(var(--u) * 8) calc(var(--u) * 12);
-  font-size: calc(var(--u) * 17);
-}
-@media (max-width: 700px) {
-  .network-room__settings-panel {
-    padding: calc(var(--u) * 14);
-  }
-}
-
-.network-room__seat-head {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  align-items: center;
-  background: var(--deep);
-  border: 1px solid transparent;
-  color: var(--muted);
-  font-size: calc(var(--u) * 14);
-}
-@media (min-width: 701px) {
-  .network-room__seat .network-room__field > span:first-child {
-    display: none;
-  }
-  .network-room__seat {
-    align-items: center;
-    padding-block: calc(var(--u) * 8);
-  }
-}
-@media (max-width: 700px) {
-  .network-room__seat-head {
-    display: none;
-  }
-}
-
-.network-room__seat-description {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  flex: 1;
-}
-
-.network-room__seats.has-difficulty {
-  --seat-columns: minmax(0, 1fr) calc(var(--u) * 42) calc(var(--u) * 140) calc(var(--u) * 110)
-    calc(var(--u) * 42);
-}
-.network-room__seats:not(.has-difficulty) .network-room__difficulty {
-  display: none;
-}
-
 .network-room__observers {
-  margin-top: 16px;
-  border-top: 1px solid var(--bronze-lo);
-  padding-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--u) * 6) calc(var(--u) * 12);
+  min-height: calc(var(--u) * 48);
+  margin-top: calc(var(--u) * 12);
+  padding: calc(var(--u) * 5) calc(var(--u) * 14);
+  border: 1px solid #7a5f4080;
+  border-radius: 4px;
+  background: #182521b3;
+}
+.network-room__observers > .on-glyph {
+  color: var(--bronze);
+}
+.network-room__observer-list {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 4) calc(var(--u) * 14);
+  min-width: 0;
 }
 .network-room__observer {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 0;
+  gap: calc(var(--u) * 4);
+  min-width: 0;
 }
-.network-room__observer > button {
-  margin-left: auto;
-}
-.network-room__observer p {
-  margin: 4px 0 0;
-}
-.network-room__move {
-  align-self: center;
-  flex: none;
-  margin-left: auto;
-}
-.network-room__observer > .network-room__move {
-  margin-left: 0;
-}
-/* Scoped under .network-menu to outrank the shared button look. */
-.network-menu .network-room__ban {
-  align-self: center;
-  flex: none;
-  padding: calc(var(--u) * 5) calc(var(--u) * 9);
-  color: var(--danger);
-}
-.network-menu .network-room__ban.is-armed {
-  border-color: var(--danger);
-  font-weight: 700;
-}
-.network-room__seat-flag:empty {
-  display: none;
-}
-.network-room__seat-flag > .network-flag {
-  margin-inline-end: 0;
+.network-room__observer.is-away {
+  opacity: 0.6;
 }
 
-/* The lineup titles in the room's own scale and bronze. */
-.network-room__group {
-  font-size: calc(var(--u) * 15);
-  color: var(--bronze-hi);
+/* ---- The panel ---- */
+
+.network-room__picture {
+  position: relative;
+  flex: none;
+  height: calc(var(--u) * 190);
+  border-bottom: 1px solid var(--bronze-lo);
 }
-.network-room__relations:empty {
+.network-room__picture > .main-menu__map-thumb {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+.network-room__picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.network-menu .network-room__picture > .main-menu__ghost {
+  position: absolute;
+  right: calc(var(--u) * 12);
+  bottom: calc(var(--u) * 12);
+  background: #10181ae6;
+}
+.network-room__rules,
+.network-match-rules {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 16);
+}
+.network-room .main-menu__lobby-card {
+  padding: 0;
+}
+.network-room .main-menu__map-options {
+  margin: 0;
+}
+/* A guest reads each choice as text. */
+.network-room__settings.is-readonly .main-menu__lobby-map .main-menu__seg,
+.network-room__settings.is-readonly .main-menu__toggle {
   display: none;
 }
-.network-room__relations {
-  margin-top: calc(var(--u) * 4);
+.network-room__say,
+.network-bar__words {
+  text-align: center;
+  text-wrap: balance;
+  white-space: pre-line;
+}
+.network-room__say.network-ok::before {
+  content: "✓ ";
+}
+.network-bar__words {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 3);
+}
+.network-bar__words:focus-visible {
+  outline: none;
+}
+.network-bar__title {
+  font-weight: 500;
+}
+.network-bar__words > :empty {
+  display: none;
+}
+.network-bar__words:not(:has(> :not(:empty))) {
+  display: none;
+}
+
+/* A window about as high as it is wide has no room for a seat on one line. */
+@media (max-aspect-ratio: 3 / 2) {
+  .network-room .main-menu__lobby-row {
+    grid-template-columns: calc(var(--u) * 36) minmax(0, 1fr) calc(var(--u) * 46) auto;
+  }
+  .network-room__who {
+    grid-row: 2;
+    grid-column: 2 / 4;
+  }
+}
+@media (max-width: 900px) {
+  .network-room__body {
+    grid-template-rows: none;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: max-content;
+    overflow-y: auto;
+  }
+  .network-room__chat {
+    height: calc(var(--u) * 320);
+  }
 }

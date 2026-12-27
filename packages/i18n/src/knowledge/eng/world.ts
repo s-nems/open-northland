@@ -934,14 +934,14 @@ export const WORLD: ArticleGroup = {
         },
         { h: 'Seasons' },
         {
-          p: 'The operator starts a new season. Everyone then goes back to {{ranked.startPoints}} points. Old tables and matches stay in the "Ranking" window, and the first three keep their medals.',
+          p: 'The operator starts a new season. Everyone then goes back to {{ranked.startPoints}} points. Old tables and matches stay in the "Ranking" tab, and the first three keep their medals.',
         },
         { h: 'Recordings and reports' },
         {
           list: [
             'Everyone can see your account name, points and matches. Nobody sees the maps you strike out.',
             'The server records every match with its chat. Only the operator can open a recording, to check for cheating.',
-            '"Report player" is on the screen after a match and on the page of the match in the ranking. For cheating the operator can cancel a match and take back its points.',
+            '"Report player" is on the screen after a match and beside the match in the ranking. For cheating the operator can cancel a match and take back its points.',
             "If the two players' games drift apart, or a returning player needs a copy of the opponent's game, the server checks the result from the recording and adds the points later.",
             'Your own replay is under "Replays" in the main menu. It runs only on the same version of the game.',
             'If you delete your account, your matches stay under the name "Deleted player", and what you wrote is later taken out of the recordings.',

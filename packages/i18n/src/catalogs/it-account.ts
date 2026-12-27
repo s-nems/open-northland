@@ -1,5 +1,4 @@
 export const itAccount = {
-  title: 'Il tuo account',
   signIn: 'Accedi',
   signOut: 'Esci',
   close: 'Chiudi',
@@ -19,7 +18,6 @@ export const itAccount = {
   mailedCode: 'Codice ricevuto per e-mail',
   passwordHint: 'Almeno {min} caratteri.',
   emailHint: 'Ti invieremo un codice.',
-  why: 'Per giocare sui server ufficiali serve un account.',
   signInWith: 'Accedi con {service}',
   continueWith: 'Continua con {service}',
   or: 'oppure',
@@ -63,7 +61,7 @@ export const itAccount = {
   },
   manage: {
     since: 'Account creato il {date}',
-    changeName: 'Cambia nome',
+    changeName: 'Cambia nome e bandiera',
     nameRule:
       'Puoi cambiare nome una volta ogni 30 giorni. Per 30 giorni nessun altro può prendere quello vecchio.',
     waysIn: 'Modi per accedere',
@@ -151,4 +149,5 @@ export const itAccount = {
     loginExists: '{service} è già collegato.',
     lastLogin: 'È il tuo unico modo per accedere. Prima aggiungine un altro.',
   },
+  title: 'Il tuo account',
 } as const;

@@ -1,165 +1,97 @@
 import type { PlayerAccount } from '@open-northland/client-shell/api/account';
-import { formatMessage, messages } from '@open-northland/i18n';
+import { formatMessage, formatNumber, messages } from '@open-northland/i18n';
 import { MAX_NICK_LENGTH } from '@open-northland/net-protocol';
-import { rememberFlag, rememberNick } from '../../../../net/identity.js';
 import { linkButton } from '../../account/form.js';
-import { openAccount } from '../../account/manage.js';
 import { accountPanel } from '../../account/panel.js';
 import { signInSteps } from '../../account/sign-in.js';
 import { node } from '../../dom.js';
-import { relayAddress, validNetworkNick } from '../model.js';
-import type { OwnRanking } from '../ranked/play.js';
-import { type ComesAs, entryForm } from './form.js';
+import { watchOnlinePlayers } from '../../home/online.js';
+import { nickField } from './nick-field.js';
 
-/** What the way onto a server asks for: a sign-in, or the button that leads there by the account or by a nick. */
-type EntryView = 'signIn' | ComesAs;
-
-interface EntrySituation {
-  readonly official: boolean;
-  /** Whether the accounts server has accounts, as it said last; undefined until it did. */
-  readonly accounts: boolean | undefined;
-  readonly signedIn: boolean;
-}
-
-function entryView({ official, accounts, signedIn }: EntrySituation): EntryView {
-  if (!official || accounts === false) return 'nick';
-  return signedIn ? 'account' : 'signIn';
-}
+/** What the way into the lobby asks a player for: a sign-in, or a nick where the server has no accounts. */
+type EntryView = 'signIn' | 'nick';
 
 interface NetworkEntryDeps {
-  readonly initialAddress: string | null;
   readonly player: PlayerAccount;
-  /** Whether an official relay is known at the address. Nobody waits to learn of another one, which would shut a
-   *  player's own server while the accounts server is out of reach. */
-  readonly isOfficial: (address: string) => boolean;
-  readonly ranking: () => OwnRanking | null | undefined;
   readonly tell: (text: string) => void;
+  /** Into the lobby by the nick typed here. */
   readonly enter: () => void;
-  readonly giveUp: () => void;
+  /** Asks for the address of a server of the player's own. */
+  readonly nameServer: () => void;
+  /** The server told whether it has accounts, or the sign-in is over. */
+  readonly changed: () => void;
 }
 
-/** Where the player goes from the entry, and whom as. */
-interface Departure {
-  /** The relay they named; null for the official lobby. */
-  readonly url: string | null;
-  readonly byAccount: boolean;
-}
+/** What multiplayer shows a player it cannot take into the lobby yet. */
+export function networkEntry({ player, tell, enter, nameServer, changed }: NetworkEntryDeps) {
+  const copy = messages().network;
+  const element = node('div', 'network-entry');
+  element.tabIndex = -1;
+  /** Holds what the player has to know. */
+  const news = node('div', 'network-entry__news');
+  const online = node('p', 'network-entry__online network-muted');
+  const foot = node('footer', 'menu-panel__foot network-entry__foot');
+  foot.append(linkButton(copy.entry.ownAddress, nameServer));
+  const signIn = accountPanel({ lead: online, notice: news, foot, closed: changed });
 
-/** The first screen of multiplayer. */
-export function networkEntry(deps: NetworkEntryDeps) {
-  const { player, isOfficial } = deps;
-  const copy = messages();
-  const element = node('div');
-  const form = entryForm({
-    ...deps,
-    openAccount: () => openAccount(element, player),
-    serverChanged: () => update(),
-  });
-  const foot = node('p', 'account-window__foot', `${copy.network.entry.ownAddress} `);
-  foot.append(linkButton(copy.network.entry.withoutAccount, () => form.nameServer()));
-  const panelNotice = node('div', 'network-entry__notice');
-  const panel = accountPanel({ notice: panelNotice, foot, closed: () => update() });
-
-  let on = false;
   let view: EntryView | null = null;
-  /** How the player goes to the server a connection is being made to. */
-  let going: ComesAs | null = null;
-  let told: HTMLElement | null = null;
-  const learnAccounts = async (): Promise<void> => {
-    if ((await player.features()).ok) update();
-  };
-  const showNotice = (): void => {
-    const slot = view === 'signIn' ? panelNotice : form.notice;
-    if (told !== null && told.parentElement !== slot) slot.append(told);
-  };
+  let counting = new AbortController();
+  let who: ReturnType<typeof nickField> | null = null;
 
-  /** Null is the official lobby. */
-  const isOfficialServer = (address: string | null): boolean => address === null || isOfficial(address);
-  function update(): void {
-    const accounts = player.offered;
-    if (accounts === undefined) void learnAccounts();
-    form.showStanding(deps.ranking());
-    const official = isOfficialServer(form.server());
-    const next = on ? (going ?? entryView({ official, accounts, signedIn: player.name !== null })) : null;
-    if (next === view) return;
-    const before = view;
-    view = next;
-    if (before === 'signIn') panel.dispose();
-    switch (next) {
-      case null:
-        element.replaceChildren();
-        return;
-      case 'signIn':
-        showNotice();
-        element.replaceChildren(panel.element);
-        signInSteps(panel, player, { title: copy.network.welcome, why: copy.network.entry.why });
-        return;
-      default:
-        showNotice();
-        form.come(next);
-        element.replaceChildren(form.element);
-        if (before !== null) form.focus();
-        // The way in by an account, which the player had before them, is now one by a nick.
-        if (next === 'nick' && official && (before === 'signIn' || before === 'account'))
-          deps.tell(copy.network.entry.accountsOff);
-    }
+  function nickForm(): HTMLElement {
+    const mine = nickField(player);
+    who = mine;
+    const form = node('form', 'account-window is-panel menu-panel');
+    const go = node('button', 'main-menu__primary', copy.entry.enter);
+    const body = node('div', 'account-window__body');
+    body.append(node('p', 'network-muted', copy.entry.accountsOff), mine.element, news, go);
+    const title = node('header', 'account-window__head');
+    title.append(node('h2', 'account-window__title', copy.entry.title));
+    form.append(title, body, foot);
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (mine.take()) enter();
+      else tell(formatMessage(copy.invalidNick, { max: MAX_NICK_LENGTH }));
+    });
+    return form;
   }
-  const stop = player.subscribe(update);
-
+  function show(next: EntryView | null): void {
+    if (next === view) return;
+    counting.abort();
+    if (view === 'signIn') signIn.dispose();
+    view = next;
+    who = null;
+    if (next === 'nick') element.replaceChildren(nickForm());
+    if (next !== 'signIn') return;
+    counting = new AbortController();
+    online.textContent = '';
+    watchOnlinePlayers((players) => {
+      online.textContent =
+        players === null ? '' : formatMessage(messages().mainMenu.online, { count: formatNumber(players) });
+    }, counting.signal);
+    signIn.element.insertBefore(news, signIn.element.lastElementChild);
+    signIn.element.append(foot);
+    element.replaceChildren(signIn.element);
+    signInSteps(signIn, player, copy.entry.title);
+  }
   return {
     element,
-    form,
-    update,
-    /** The entry is what the player sees, or it is not. */
-    show(shown: boolean): void {
-      on = shown;
-      if (!shown) told = null;
-      update();
+    news,
+    /** What the player is asked for before they can go to the lobby; null for one who can by their account. */
+    asks(): EntryView | null {
+      if (player.offered === undefined)
+        void player.features().then((asked) => {
+          if (asked.ok) changed();
+        });
+      if (player.offered === false) return 'nick';
+      return player.name === null ? 'signIn' : null;
     },
-    /** A connection is being made, by a player who comes as `as`; null for none. */
-    hold(as: ComesAs | null): void {
-      going = as;
-      form.lock(as !== null);
-      update();
-    },
-    /** Holds what is to be told as long as the entry is shown. */
-    placeNotice(notice: HTMLElement): void {
-      told = notice;
-      showNotice();
-    },
-    /** Where the player wants to go, kept for their next time here. Null after they were told what is wrong with
-     *  what they typed. */
-    departure(): Departure | null {
-      const { address, nick, flag } = form;
-      const server = form.server();
-      const url = server === null ? null : relayAddress(server);
-      if (server !== null && url === null) {
-        address.focus();
-        deps.tell(copy.network.invalidServer);
-        return null;
-      }
-      const typed = nick.value.trim();
-      const byAccount = isOfficialServer(url) && player.offered !== false;
-      if (!byAccount && !validNetworkNick(typed)) {
-        nick.focus();
-        deps.tell(formatMessage(copy.network.invalidNick, { max: MAX_NICK_LENGTH }));
-        return null;
-      }
-      form.rememberServer();
-      rememberFlag(flag.value());
-      if (!byAccount) rememberNick(typed);
-      return { url, byAccount };
-    },
-    stepBack: (): boolean => view === 'signIn' && panel.stepBack(),
+    show,
+    stepBack: (): boolean => view === 'signIn' && signIn.stepBack(),
     focus(): void {
-      if (view === 'signIn') panel.focus();
-      else if (view === 'account' || view === 'nick') form.focus();
+      if (view === 'signIn') signIn.focus();
+      else if (view === 'nick') who?.focus();
     },
-    dispose(): void {
-      stop();
-      on = false;
-      panel.dispose();
-      form.dispose();
-    },
+    dispose: (): void => show(null),
   };
 }

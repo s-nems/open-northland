@@ -3,40 +3,58 @@ import { ForeignServerError } from '@open-northland/client-shell/api/client';
 import type { OutsideDoor } from '@open-northland/client-shell/api/outside';
 import { currentLocale, formatMessage, messages } from '@open-northland/i18n';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { accountButton, requireAccount } from '../../../../src/entries/main-menu/account/index.js';
+import { accountPanel } from '../../../../src/entries/main-menu/account/panel.js';
+import { signInSteps } from '../../../../src/entries/main-menu/account/sign-in.js';
+import { node } from '../../../../src/entries/main-menu/dom.js';
 import { CODE, OGAR, ok, playerOver, refuse, screen } from './support.js';
 
 const copy = messages().account;
 const PASSWORD = 'three brown bears';
+const TITLE = 'Play with others';
 const signedIn = () => ok({ account: OGAR });
 
 afterEach(() => document.body.replaceChildren());
 
-/** An action that needs an account, with the window it opened. */
-async function action(...player: Parameters<typeof playerOver>) {
-  const over = playerOver(...player);
-  const result = requireAccount(document.body, over.account);
-  await vi.waitFor(() => expect(screen.dialog()?.querySelector('form')).toBeTruthy());
-  return { ...over, result };
+/** The way into multiplayer of a player nobody knows, on the page. */
+function wayIn({ account }: Pick<ReturnType<typeof playerOver>, 'account'>) {
+  const closed = vi.fn();
+  const [lead, notice, foot] = [node('p'), node('div'), node('footer')];
+  const panel = accountPanel({ lead, notice, foot, closed });
+  document.body.append(panel.element);
+  signInSteps(panel, account, TITLE);
+  return {
+    panel,
+    foot,
+    /** The player as the steps left them, once they are over. */
+    over: async () => {
+      await vi.waitFor(() => expect(closed).toHaveBeenCalledOnce());
+      return account.current;
+    },
+  };
 }
 
-describe('an action that needs an account', () => {
-  it('goes on at once for a player signed in, also when only the server knew', async () => {
-    const { account } = playerOver({ '/v1/auth/me': signedIn });
-    await expect(requireAccount(document.body, account)).resolves.toEqual(OGAR);
-    await expect(requireAccount(document.body, account)).resolves.toEqual(OGAR);
-    expect(screen.dialog()).toBeNull();
+/** The same with its first step ready. */
+async function action(...player: Parameters<typeof playerOver>) {
+  const over = playerOver(...player);
+  const way = wayIn(over);
+  await vi.waitFor(() => expect(screen.dialog()?.querySelector('form')).toBeTruthy());
+  return { ...over, ...way };
+}
+
+describe('the sign-in on the way into multiplayer', () => {
+  it('is over at once for a player only the server knew', async () => {
+    const { over } = wayIn(playerOver({ '/v1/auth/me': signedIn }));
+    await expect(over()).resolves.toEqual(OGAR);
   });
 
-  it('waits for the sign-in, over a wrong password too', async () => {
-    const { result, sent } = await action({
+  it('is over with the right password, after a wrong one too', async () => {
+    const { over, sent } = await action({
       '/v1/auth/login': ({ password }) => (password === PASSWORD ? signedIn() : refuse('wrongCredentials')),
     });
     screen.send('Ogar', 'a guess');
     await vi.waitFor(() => expect(screen.text()).toContain(copy.errors.wrongCredentials));
     screen.send('Ogar', PASSWORD);
-    await expect(result).resolves.toEqual(OGAR);
-    expect(screen.dialog()).toBeNull();
+    await expect(over()).resolves.toEqual(OGAR);
     expect(sent('/v1/auth/login')).toHaveLength(2);
   });
 
@@ -45,25 +63,15 @@ describe('an action that needs an account', () => {
     await action({ '/v1/auth/features': () => ok(features) });
     expect(screen.text()).toContain(copy.noSignUp);
     for (const link of [copy.create, copy.forgotten]) expect(() => screen.button(link)).toThrow('no button');
-    screen.escape();
   });
 
-  it('is called off when the player closes the window, a step at a time', async () => {
-    const { result } = await action({});
+  it('goes back a step at a time, and shows what stands under the first one there alone', async () => {
+    const { panel, foot } = await action({});
     screen.button(copy.create).click();
-    expect(screen.title()).toBe(copy.create);
-    screen.escape();
-    expect(screen.title()).toBe(copy.signIn);
-    screen.escape();
-    await expect(result).resolves.toBeNull();
-  });
-
-  it('shares one window among actions', async () => {
-    const { account, result } = await action({ '/v1/auth/login': signedIn });
-    const second = requireAccount(document.body, account);
-    expect(document.querySelectorAll('dialog')).toHaveLength(1);
-    screen.send('Ogar', PASSWORD);
-    await expect(Promise.all([result, second])).resolves.toEqual([OGAR, OGAR]);
+    expect([screen.title(), foot.hidden]).toEqual([copy.create, true]);
+    expect(panel.stepBack()).toBe(true);
+    expect([screen.title(), foot.hidden]).toEqual([TITLE, false]);
+    expect(panel.stepBack()).toBe(false);
   });
 
   it('offers another try when the server does not answer', async () => {
@@ -74,12 +82,11 @@ describe('an action that needs an account', () => {
         return refuse('signedOut');
       },
     });
-    void requireAccount(document.body, account);
+    wayIn({ account });
     await vi.waitFor(() => expect(screen.text()).toContain(copy.errors.unreachable));
     down = false;
     screen.button(copy.retry).click();
     await vi.waitFor(() => screen.button(copy.create));
-    screen.escape();
   });
 });
 
@@ -90,14 +97,13 @@ it("says why nobody can sign in on the server of a link, and leads back to the g
       throw new ForeignServerError('https://evil.example/this-is-the-game');
     },
   });
-  void requireAccount(document.body, account);
+  wayIn({ account });
   const text = formatMessage(copy.errors.foreignServer, { server: 'evil.example' });
   await vi.waitFor(() => expect(screen.text()).toContain(text));
   expect(screen.dialog()?.querySelector('input')).toBeNull();
   const link = screen.dialog()?.querySelector('a');
   expect(link?.textContent).toBe(copy.ownServer);
   expect(link?.search).toBe('?menu=multiplayer');
-  screen.escape();
   window.history.replaceState(null, '', '/');
 });
 
@@ -106,7 +112,7 @@ describe('a new account', () => {
   const registered = () => ok({ registration: 'registration-1' });
 
   it('is checked before the server is asked, and made once the mailed code comes back', async () => {
-    const { result, sent } = await action({
+    const { over, sent } = await action({
       '/v1/auth/register': registered,
       '/v1/auth/register/confirm': ({ code }) => (code === CODE ? signedIn() : refuse('wrongCode')),
     });
@@ -132,7 +138,7 @@ describe('a new account', () => {
     screen.send('654321');
     await vi.waitFor(() => expect(sent('/v1/auth/register/confirm')).toHaveLength(1));
     screen.send(CODE);
-    await expect(result).resolves.toEqual(OGAR);
+    await expect(over()).resolves.toEqual(OGAR);
     expect(sent('/v1/auth/register/confirm')).toEqual([
       { registration: 'registration-1', code: '654321' },
       { registration: 'registration-1', code: CODE },
@@ -141,7 +147,7 @@ describe('a new account', () => {
 
   it('lets the player have another code sent, and correct the address without typing the rest', async () => {
     let count = 0;
-    const { result, sent } = await action({
+    const { over, panel, sent } = await action({
       '/v1/auth/register': () => ok({ registration: `registration-${++count}` }),
       '/v1/auth/register/confirm': signedIn,
     });
@@ -154,41 +160,42 @@ describe('a new account', () => {
     // The code on its way still counts: the player may turn back to it.
     screen.button(copy.code.have).click();
     expect(screen.text()).toContain('ogra@mail.example');
-    screen.escape();
+    panel.stepBack();
     screen.send('Ogar', ADDRESS);
     await vi.waitFor(() => expect(screen.text()).toContain(ADDRESS));
     screen.send(CODE);
-    await result;
+    await over();
     expect(sent('/v1/auth/register')).toMatchObject(
       ['ogra@mail.example', 'ogra@mail.example', ADDRESS].map((email) => ({ email, password: PASSWORD })),
     );
     expect(sent('/v1/auth/register/confirm')).toEqual([{ registration: 'registration-3', code: CODE }]);
   });
 
-  it('waits for the code of a window closed meanwhile, but forgets the password', async () => {
-    const { account, result, sent } = await action({
+  it('waits for the code of a player who left meanwhile, but forgets the password', async () => {
+    const { account, panel, sent } = await action({
       '/v1/auth/register': registered,
       '/v1/auth/register/confirm': signedIn,
     });
     screen.button(copy.create).click();
     screen.send('Ogar', ADDRESS, PASSWORD);
     await vi.waitFor(() => expect(screen.title()).toBe(copy.code.title));
-    screen.button(copy.close).click();
-    await expect(result).resolves.toBeNull();
+    const leave = (left: typeof panel): void => {
+      left.dispose();
+      left.element.remove();
+    };
+    leave(panel);
 
-    const again = requireAccount(document.body, account);
+    const again = wayIn({ account });
     await vi.waitFor(() => expect(screen.title()).toBe(copy.code.title));
     expect(screen.text()).toContain(ADDRESS);
     screen.button(copy.code.again).click();
     const values = [...(screen.dialog()?.querySelectorAll('input') ?? [])].map(({ value }) => value);
     expect(values).toEqual(['Ogar', ADDRESS, '']);
-    screen.escape();
-    screen.escape();
-    await again;
-    const last = requireAccount(document.body, account);
+    leave(again.panel);
+    const { over } = wayIn({ account });
     await vi.waitFor(() => expect(screen.title()).toBe(copy.code.title));
     screen.send(CODE);
-    await expect(last).resolves.toEqual(OGAR);
+    await expect(over()).resolves.toEqual(OGAR);
     expect(sent('/v1/auth/register')).toHaveLength(1);
     expect(account.mailedCode).toBeNull();
   });
@@ -204,12 +211,11 @@ describe('a new account', () => {
     screen.send(CODE);
     await vi.waitFor(() => expect(screen.title()).toBe(copy.create));
     expect(screen.text()).toContain(copy.errors.nameTaken);
-    screen.button(copy.close).click();
   });
 
   it('signs in by the password still in the form when the answer to the right code was lost', async () => {
     let made = false;
-    const { result, sent } = await action({
+    const { over, sent } = await action({
       '/v1/auth/register': registered,
       '/v1/auth/register/confirm': () => {
         if (made) return refuse('codeEnded');
@@ -224,7 +230,7 @@ describe('a new account', () => {
     screen.send(CODE);
     await vi.waitFor(() => expect(screen.text()).toContain(copy.errors.unreachable));
     screen.send(CODE);
-    await expect(result).resolves.toEqual(OGAR);
+    await expect(over()).resolves.toEqual(OGAR);
     expect(sent('/v1/auth/login')).toMatchObject([{ login: 'Ogar', password: PASSWORD }]);
   });
 
@@ -240,7 +246,6 @@ describe('a new account', () => {
     screen.send(CODE);
     await vi.waitFor(() => expect(screen.text()).toContain(copy.errors.codeEnded));
     expect(screen.text()).not.toContain(copy.errors.wrongCredentials);
-    screen.button(copy.close).click();
   });
 
   it('is sent again under the terms that came into force meanwhile', async () => {
@@ -256,7 +261,6 @@ describe('a new account', () => {
     screen.send();
     await vi.waitFor(() => expect(screen.title()).toBe(copy.code.title));
     expect(sent('/v1/auth/register')).toMatchObject([{ terms: 1 }, { terms: 2 }]);
-    screen.button(copy.close).click();
   });
 });
 
@@ -267,12 +271,10 @@ describe('a forgotten password', () => {
     screen.send('nobody@mail.example');
     await vi.waitFor(() => expect(screen.text()).toContain(copy.errors.emailUnknown));
     expect(() => screen.button(copy.code.have)).toThrow('no button');
-    screen.escape();
-    screen.escape();
   });
 
   it('is replaced by the code sent to the address typed as the login', async () => {
-    const { result, sent } = await action({
+    const { over, panel, sent } = await action({
       '/v1/auth/login': () => refuse('wrongCredentials'),
       '/v1/auth/email/reset': () => ok({ reset: 'reset-1' }),
       '/v1/auth/email/reset/confirm': signedIn,
@@ -283,11 +285,11 @@ describe('a forgotten password', () => {
     expect(() => screen.button(copy.code.have)).toThrow('no button');
     screen.send();
     await vi.waitFor(() => expect(screen.text()).toContain(copy.lost.others));
-    screen.escape();
+    panel.stepBack();
     screen.button(copy.code.have).click();
     expect(sent('/v1/auth/email/reset')).toEqual([{ email: 'ogar@mail.example', language: currentLocale() }]);
     screen.send(CODE, PASSWORD);
-    await expect(result).resolves.toEqual(OGAR);
+    await expect(over()).resolves.toEqual(OGAR);
     expect(sent('/v1/auth/email/reset/confirm')).toMatchObject([
       { reset: 'reset-1', code: CODE, password: PASSWORD },
     ]);
@@ -305,15 +307,14 @@ describe('another service', () => {
       complete,
       cancel: () => undefined,
     });
-    const { result } = await action({ '/v1/auth/features': features }, door);
+    const { over } = await action({ '/v1/auth/features': features }, door);
     screen.button(GOOGLE).click();
     await vi.waitFor(() => expect(screen.title()).toBe(copy.outside.chooseName));
     expect(screen.dialog()?.querySelector('input')?.value).toBe('Olaf');
     screen.send('Ogar');
     await vi.waitFor(() => expect(complete).toHaveBeenCalledWith('Ogar', 1));
     // The door of this test makes no account the page would know of.
-    await vi.waitFor(() => expect(screen.dialog()).toBeNull());
-    await result;
+    await over();
   });
 
   it('is waited for until the player cancels, and a late return changes nothing', async () => {
@@ -332,56 +333,6 @@ describe('another service', () => {
     expect(cancel).toHaveBeenCalledOnce();
     comeBack();
     await Promise.resolve();
-    expect(screen.title()).toBe(copy.signIn);
-    screen.escape();
-  });
-});
-
-describe('the account button', () => {
-  it('offers the sign-in, and asks nothing about a player who never had an account', async () => {
-    const { account, asked } = playerOver({});
-    const { element } = accountButton(account);
-    await vi.waitFor(() => expect(element.hidden).toBe(false));
-    expect(element.textContent).toBe(copy.signIn);
-    expect(asked.map(({ path }) => path)).toEqual(['/v1/auth/features']);
-  });
-
-  it.each([null, OGAR])('is not there on a server without accounts (last account: %o)', async (last) => {
-    const features = { accounts: false, google: false, discord: false, email: false, terms: 1 };
-    const refused = () => refuse('notOffered');
-    const answers = { '/v1/auth/features': () => ok(features), '/v1/auth/me': refused };
-    const { account } = playerOver(answers, null, last);
-    const { element } = accountButton(account);
-    await account.features();
-    await vi.waitFor(() => expect(element.hidden).toBe(true));
-  });
-
-  it('goes and comes back with the accounts of the server', async () => {
-    let accounts = true;
-    const features = () => ok({ accounts, google: false, discord: false, email: true, terms: 1 });
-    const { account } = playerOver({ '/v1/auth/features': features });
-    const { element } = accountButton(account);
-    await vi.waitFor(() => expect(element.hidden).toBe(false));
-    for (accounts of [false, true]) {
-      await account.features(true);
-      expect(element.hidden).toBe(!accounts);
-    }
-  });
-
-  it('stays when the server does not answer, and its window says so', async () => {
-    const { account } = playerOver({
-      '/v1/auth/features': () => {
-        throw new Error('down');
-      },
-    });
-    const { element } = accountButton(account);
-    await vi.waitFor(() => expect(element.hidden).toBe(false));
-  });
-
-  it('shows the last name at once, and the sign-in when that session has ended', async () => {
-    const { account } = playerOver({}, null, OGAR);
-    const { element } = accountButton(account);
-    expect(element.textContent).toBe('Ogar');
-    await vi.waitFor(() => expect(element.textContent).toBe(copy.signIn));
+    expect(screen.title()).toBe(TITLE);
   });
 });

@@ -1,5 +1,4 @@
 export const ruAccount = {
-  title: 'Ваш аккаунт',
   signIn: 'Войти',
   signOut: 'Выйти',
   close: 'Закрыть',
@@ -19,7 +18,6 @@ export const ruAccount = {
   mailedCode: 'Код из письма',
   passwordHint: 'Не меньше {min} символов.',
   emailHint: 'Мы отправим на неё код.',
-  why: 'Чтобы играть на официальных серверах, нужен аккаунт.',
   signInWith: 'Войти через {service}',
   continueWith: 'Продолжить через {service}',
   or: 'или',
@@ -63,7 +61,7 @@ export const ruAccount = {
   },
   manage: {
     since: 'Аккаунт создан {date}',
-    changeName: 'Изменить имя',
+    changeName: 'Сменить имя и флаг',
     nameRule: 'Имя можно менять раз в 30 дней. Старое ещё 30 дней никто другой не займёт.',
     waysIn: 'Способы входа',
     passwordSet: 'Задан',
@@ -149,4 +147,5 @@ export const ruAccount = {
     loginExists: '{service} уже подключён.',
     lastLogin: 'Это ваш единственный способ входа. Сначала добавьте другой.',
   },
+  title: 'Ваш аккаунт',
 } as const;

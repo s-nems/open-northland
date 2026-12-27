@@ -9,9 +9,9 @@ let groups = 0;
 /** The region a new room is played over: the one with the lowest ping, until the player chooses. */
 export function regionChoice(pings: RegionPings) {
   const group = `network-region-${++groups}`;
-  const element = node('div', 'network-region-choice');
+  const element = node('div', 'network-region-choice network-field');
   element.setAttribute('role', 'radiogroup');
-  const label = node('span', 'network-region-choice__label', messages().network.region);
+  const label = node('span', '', messages().network.region);
   label.id = `${group}-label`;
   element.setAttribute('aria-labelledby', label.id);
   const row = node('div', 'network-region-choice__row');

@@ -1,8 +1,8 @@
 import type { MapSelectItem } from '@open-northland/content/map-source/listing';
-import { formatMessage, messages } from '@open-northland/i18n';
+import { messages } from '@open-northland/i18n';
 import type { RoomView } from '@open-northland/net-protocol';
 import { node } from '../dom.js';
-import { openProfile, type RankingWindow } from '../ranking/index.js';
+import { openProfile } from '../ranking/index.js';
 import { regionName } from '../region-name.js';
 import { hostMap } from './host-map.js';
 import { leaveQuestion } from './leave-question.js';
@@ -10,16 +10,19 @@ import type { ScreenNotice } from './notice.js';
 import type { OwnMaps } from './own-maps.js';
 import type { RankedPlay } from './ranked/play.js';
 import { mountRankedRoom } from './ranked/room/index.js';
+import type { RoomRegion } from './room/frame.js';
 import { mountNetworkRoom } from './room/index.js';
 import type { HostedRoom, RoomScreen } from './room/types.js';
+import type { RegionPings } from './server/region-pings.js';
 import type { RelayVisit } from './visit.js';
 
 interface ShownRoomDeps {
-  /** The multiplayer screen, and the parts of it a room takes the place of. */
+  /** The multiplayer screen, and the part of it a room takes the place of. */
   readonly screen: HTMLElement;
-  readonly covered: readonly HTMLElement[];
+  readonly covered: HTMLElement;
   readonly maps: OwnMaps;
-  readonly play: Pick<RankedPlay, 'peaceMinutes' | 'news'>;
+  readonly play: Pick<RankedPlay, 'peaceMinutes' | 'news' | 'desk'>;
+  readonly pings: RegionPings;
   readonly notice: ScreenNotice;
   readonly params: URLSearchParams;
   /** Calls a player who may be elsewhere, waiting for the game. */
@@ -47,6 +50,7 @@ export function shownRoom({
   covered,
   maps,
   play,
+  pings,
   notice,
   params,
   ring,
@@ -54,10 +58,10 @@ export function shownRoom({
   rejoin,
 }: ShownRoomDeps) {
   const copy = messages().network;
-  const element = node('div');
+  const element = node('div', 'network-view');
+  element.hidden = true;
   let shown: Shown | null = null;
-  /** The profile last opened, from the room or the lobby. */
-  let profile: RankingWindow | null = null;
+  let profile: ReturnType<typeof openProfile> | null = null;
   /** What the next `left` says instead of `copy.left`: the relay explains a removal just before it. */
   let whyLeft: string | null = null;
 
@@ -85,11 +89,12 @@ export function shownRoom({
   }
   function showProfile(account: string): void {
     closeProfile();
-    profile = openProfile(account);
+    // A match opened from here would lead out of the room.
+    profile = openProfile({ account }, screen, null);
   }
 
-  const regionLine = ({ region }: RelayVisit): string =>
-    region === null ? '' : formatMessage(copy.regionLine, { region: regionName(region.id) });
+  const regionOf = ({ region }: RelayVisit): RoomRegion | null =>
+    region === null ? null : { name: regionName(region.id), ping: pings.of(region.url) };
   /** The card of a map: from this player's own lists, else from the copy the room delivered. */
   const mapItem = ({ assets }: RelayVisit, mapId: string): MapSelectItem | null =>
     maps.card(mapId) ?? (assets.verifiedMap()?.mapId === mapId ? assets.mapListing() : null);
@@ -97,11 +102,12 @@ export function shownRoom({
   function rankedRoom(visit: RelayVisit, startedBefore: boolean): RoomScreen {
     return mountRankedRoom({
       client: visit.client,
-      regionLine: () => regionLine(visit),
+      region: () => regionOf(visit),
       mapItem: (mapId) => mapItem(visit, mapId),
       mapTitle: (mapId) => maps.title({ kind: 'map', mapId }),
       peaceMinutes: play.peaceMinutes,
       news: play.news,
+      desk: play.desk,
       openProfile: showProfile,
       onLeave: () => void question.ask(false),
       onReturn: startedBefore ? rejoin : null,
@@ -118,8 +124,8 @@ export function shownRoom({
       mapSlots: assets.mapSlots,
       mapRelations: assets.mapRelations,
       mapPreview: (world) => (world.kind === 'map' ? mapItem(visit, world.mapId) : null),
-      regionLine: () => regionLine(visit),
-      onLeave: leave,
+      region: () => regionOf(visit),
+      onLeave: () => void question.ask(false),
       onChangeMap: mapPick.pick,
       rejoin: startedBefore ? rejoin : null,
       onRetryCompatibility: assets.retry,
@@ -136,9 +142,10 @@ export function shownRoom({
     const room = hosted ?? rankedRoom(visit, startedBefore);
     shown = { visit, screen: room, hosted, startedBefore, view };
     element.replaceChildren(room.element);
+    element.hidden = false;
     room.element.tabIndex = -1;
     room.element.focus();
-    for (const part of covered) part.hidden = true;
+    covered.hidden = true;
     notice.element.textContent = '';
     // The files first, so no seat reads the roster of the map before; then the room, so the replayed
     // lines take their speakers' seat colours.
@@ -146,7 +153,6 @@ export function shownRoom({
     room.update(view, visit.connection.connected);
     room.showChat(visit.client.chat);
     visit.showSetup();
-    screen.scrollTop = 0;
   }
   function close(): void {
     question.drop();
@@ -157,7 +163,8 @@ export function shownRoom({
     shown?.visit.dropSetup();
     shown = null;
     element.replaceChildren();
-    for (const part of covered) part.hidden = false;
+    element.hidden = true;
+    covered.hidden = false;
   }
 
   return {
@@ -221,7 +228,6 @@ export function shownRoom({
     /** A change of the map that is still under way comes to nothing. */
     dropMapChange: (): void => mapPick.observe(null),
     dropQuestion: question.drop,
-    showProfile,
     closeProfile,
     /** One step back in what the room shows, at last the question whether to leave it. False while no room is
      *  shown. */

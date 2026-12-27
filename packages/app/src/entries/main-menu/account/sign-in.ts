@@ -1,6 +1,6 @@
 import type { MailedCode, PlayerAccount } from '@open-northland/client-shell/api/account';
 import type { OutsideDoor, OutsideSignIn } from '@open-northland/client-shell/api/outside';
-import type { Account, AuthFeatures, OutsideLogin } from '@open-northland/data';
+import type { AuthFeatures, OutsideLogin } from '@open-northland/data';
 import { currentLocale, messages } from '@open-northland/i18n';
 import { node, textButton } from '../dom.js';
 import {
@@ -16,7 +16,7 @@ import { showMailedCode } from './mailed-code.js';
 import { offeredServices, SERVICE_NAMES, visitOutside, waysOutside } from './outside.js';
 import { type Problem, problemOf } from './problems.js';
 import { acceptedTerms } from './terms.js';
-import { type AccountWindow, accountWindow } from './window.js';
+import type { AccountWindow } from './window.js';
 
 /** Waits for what a window needs to know from the server; a failed start can be tried again there. */
 export function whenReady<T>(
@@ -67,26 +67,12 @@ interface Offer {
   readonly door: OutsideDoor | null;
 }
 
-/** What stands over the first step. */
-interface SignInHead {
-  readonly title: string;
-  readonly why: string;
-}
-
-/** The window that signs a player in. Settles with the account, or null when the player closed it without one. */
-export function openSignIn(anchor: HTMLElement, account: PlayerAccount): Promise<Account | null> {
-  const { signIn: title, why } = messages().account;
-  return new Promise((resolve) => {
-    const win = accountWindow(anchor, false, () => resolve(account.current ?? null));
-    signInSteps(win, account, { title, why });
-  });
-}
-
 /**
  * Signs a player in within `win`: through another service, by name or address and password, with a new account
- * or by a new password for one. Closes it once somebody is signed in, and on a server without accounts.
+ * or by a new password for one. `title` stands over the first step. Closes it once somebody is signed in, and on a
+ * server without accounts.
  */
-export function signInSteps(win: AccountWindow, account: PlayerAccount, { title, why }: SignInHead): void {
+export function signInSteps(win: AccountWindow, account: PlayerAccount, title: string): void {
   const copy = messages().account;
 
   const start = ({ features, door }: Offer): void => {
@@ -125,12 +111,7 @@ export function signInSteps(win: AccountWindow, account: PlayerAccount, { title,
       } else if (services.length === 0) more.push(node('p', 'account-window__muted', copy.noSignUp));
       win.show({
         title,
-        body: [
-          node('p', 'account-window__why', why),
-          ...waysOutside(services, goOutside),
-          form.element,
-          ...more,
-        ],
+        body: [...waysOutside(services, goOutside), form.element, ...more],
         focus: login.input.value === '' ? login.input : own.input,
         leave: 'close',
       });

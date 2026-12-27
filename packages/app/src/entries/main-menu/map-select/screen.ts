@@ -30,7 +30,7 @@ export function mapSelectScreen(options: MapSelectOptions): MountedScreen {
   const { open, memory, lobbies, openLobby, launch, silenceMusic, back } = options;
   const copy = messages().mainMenu;
   const select = copy.mapSelect;
-  const section = node('section', 'main-menu__screen main-menu__map-select new-game');
+  const section = node('section', 'main-menu__screen main-menu__map-select wide-screen');
   const head = screenHead('newGame', open);
   const tools = node('div', 'main-menu__head-tools');
   const picker = mapPicker({

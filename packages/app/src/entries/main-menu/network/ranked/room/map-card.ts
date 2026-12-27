@@ -29,10 +29,10 @@ interface MapCardView {
  *  opening to the start. */
 export function mapCard({ maps, onChoice, onStrike }: MapCardDeps) {
   const copy = messages().networkRanked;
-  const root = node('section', 'network-room__card network-map');
-  const title = node('h3');
+  const root = node('section', 'menu-panel network-map');
+  const title = node('h2');
   title.tabIndex = -1;
-  const hint = node('p', 'network-room__muted network-map__hint');
+  const hint = node('p', 'network-muted');
   const own = ownChoice(choiceKey);
   const strikes = ownChoice((struck: readonly string[]) => JSON.stringify([...struck].sort()));
   let last: MapCardView | null = null;
@@ -58,7 +58,8 @@ export function mapCard({ maps, onChoice, onStrike }: MapCardDeps) {
     },
     copy.room.mapSource,
   );
-  const head = node('header', 'network-map__head');
+  choice.root.classList.add('is-end');
+  const head = node('header', 'network-bar-line');
   head.append(title, hint, choice.root);
   const tiles = mapTiles(maps, (mapId) => {
     if (ranked?.choice.kind === 'veto') strike(mapId);
@@ -109,7 +110,7 @@ export function mapCard({ maps, onChoice, onStrike }: MapCardDeps) {
     const open = told.phase === 'open';
     const now = own.over(told.choice);
     ranked = open ? { ...told, choice: now, mapId: now.kind === 'map' ? now.mapId : null } : told;
-    const { phase, mapId, mapPool, vetoes } = ranked;
+    const { mapId, mapPool, vetoes } = ranked;
     struck = strikes
       .over(last.struck)
       .filter((each) => mapPool.includes(each))
@@ -129,8 +130,7 @@ export function mapCard({ maps, onChoice, onStrike }: MapCardDeps) {
         : vetoes > 0
           ? { kind: 'strike', struck, full: struck.length >= vetoes, connected }
           : { kind: 'pool' };
-    // Of a match that is over the maps nobody played are no news.
-    tiles.update(phase === 'decided' ? [] : mapPool, shown, said.hint === '' ? said.title : said.hint);
+    tiles.update(mapPool, shown, said.hint === '' ? said.title : said.hint);
   }
 
   function headline(
@@ -154,8 +154,6 @@ export function mapCard({ maps, onChoice, onStrike }: MapCardDeps) {
           title: plain,
           hint: host === null ? room.pickOne : formatMessage(room.rulesByHost, { nick: isolated(host) }),
         };
-      case 'decided':
-        return { title: plain, hint: '' };
       default:
         return {
           title: drawing ? draw.drawing : formatMessage(draw.drawn, { map: maps.title(mapId ?? '') }),

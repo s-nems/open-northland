@@ -1,5 +1,4 @@
 export const chtAccount = {
-  title: '你的帳號',
   signIn: '登入',
   signOut: '登出',
   close: '關閉',
@@ -19,7 +18,6 @@ export const chtAccount = {
   mailedCode: '郵件中的驗證碼',
   passwordHint: '至少 {min} 個字元。',
   emailHint: '我們會寄驗證碼到這個地址。',
-  why: '在官方伺服器上遊戲需要帳號。',
   signInWith: '以 {service} 登入',
   continueWith: '以 {service} 繼續',
   or: '或',
@@ -62,7 +60,7 @@ export const chtAccount = {
   },
   manage: {
     since: '帳號建立於 {date}',
-    changeName: '變更名字',
+    changeName: '更改名稱和旗幟',
     nameRule: '每 30 天可以變更一次名字。舊名字在 30 天內不會被別人使用。',
     waysIn: '登入方式',
     passwordSet: '已設定',
@@ -147,4 +145,5 @@ export const chtAccount = {
     loginExists: '{service} 已經連結。',
     lastLogin: '這是你唯一的登入方式，請先加入另一種。',
   },
+  title: '你的帳號',
 } as const;

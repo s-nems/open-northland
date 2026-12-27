@@ -52,8 +52,6 @@ function readout(row: HTMLElement): (text: string, changed: boolean) => void {
 export interface RuleRowLook {
   /** What a rule kept at the world's own reads as; absent offers no such choice. */
   readonly inheritedLabel?: string;
-  /** A dropdown rule's field on the card; absent stands it in the lobby's label-and-control row. */
-  readonly fieldClassName?: string;
 }
 
 /** The rows a screen's {@link RuleRowLook} shapes: a dropdown rule and an on/off rule. */
@@ -64,7 +62,6 @@ export function ruleRows(look: RuleRowLook) {
     label: string,
     choices: readonly Choice<T>[],
     change: (value: T) => void,
-    placement: 'card' | 'advanced' = 'card',
   ) {
     const state = ruleChoiceState(
       choices.map((choice) => choice.value),
@@ -77,7 +74,7 @@ export function ruleRows(look: RuleRowLook) {
         const choice = choices.find((choice) => String(choice.value ?? '') === id);
         if (choice !== undefined) state.request(choice.value);
       },
-      placement === 'advanced' ? OPTION_ROW_CLASS : (look.fieldClassName ?? OPTION_ROW_CLASS),
+      OPTION_ROW_CLASS,
     );
     const show = readout(control.root);
     return {
@@ -92,12 +89,7 @@ export function ruleRows(look: RuleRowLook) {
       },
     };
   }
-  function booleanRule(
-    text: BooleanRuleText,
-    inheritable: boolean,
-    change: (value: boolean | null) => void,
-    placement: 'card' | 'advanced' = 'card',
-  ) {
+  function booleanRule(text: BooleanRuleText, inheritable: boolean, change: (value: boolean | null) => void) {
     const { detail } = text;
     const choices: Choice<boolean | null>[] = [
       { value: true, label: text.on, ...(detail === undefined ? {} : { detail }) },
@@ -112,7 +104,7 @@ export function ruleRows(look: RuleRowLook) {
     const { row, paint, pill } = switchRow(text.label, () => state.request(!state.value()));
     describeRow(row, detail);
     // Any rule can arrive as the world's own; the room shows it in a dropdown naming the map default.
-    const fallback = inherited !== undefined ? select(text.label, choices, change, placement) : null;
+    const fallback = inherited !== undefined ? select(text.label, choices, change) : null;
     const show = readout(row);
     return {
       elements: [row, ...(fallback?.elements ?? [])],

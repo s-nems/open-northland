@@ -68,7 +68,8 @@ function mount(more: Partial<RankedRoomDeps> = {}) {
   };
   const deps = {
     client,
-    regionLine: () => 'Region: Europe',
+    region: () => null,
+    desk: { match: async () => null, report: () => ({ open: () => undefined, close: () => undefined }) },
     mapItem: () => null,
     mapTitle: (mapId: string) => mapId.toUpperCase(),
     peaceMinutes: () => 60,
@@ -166,7 +167,7 @@ function button(root: ParentNode, label: string): HTMLButtonElement {
   return found;
 }
 const shown = (root: ParentNode): string =>
-  visible(root, 'p, h1, h3, strong, span, b, bdi, li')
+  visible(root, 'p, h1, h2, h3, strong, span, b, bdi, li, dt, dd')
     .filter((each) => each.childElementCount === 0)
     .map((each) => each.textContent)
     .join('\n');
@@ -196,13 +197,13 @@ describe('an open ranked room', () => {
     const { element, show, deps } = mount();
     show({}, [ASTRID]);
     expect(shown(element)).toContain(copy.room.waiting);
-    expect(button(element, ordinary.becomeReady).disabled).toBe(true);
+    expect(button(element, ordinary.ready).disabled).toBe(true);
     show({});
-    expect(button(element, ordinary.becomeReady).disabled).toBe(false);
+    expect(button(element, ordinary.ready).disabled).toBe(false);
     show({}, [ASTRID]);
-    const log = element.querySelector('.network-room__chat-log')?.textContent ?? '';
-    expect(log).toContain(messages().networkRanked.room.joins.replace('{nick}', '\u2068Bjorn\u2069'));
-    expect(log).toContain(messages().networkRanked.room.leaves.replace('{nick}', '\u2068Bjorn\u2069'));
+    const log = element.querySelector('.network-chat__log')?.textContent ?? '';
+    expect(log).toContain(ordinary.joins.replace('{nick}', '\u2068Bjorn\u2069'));
+    expect(log).toContain(ordinary.leaves.replace('{nick}', '\u2068Bjorn\u2069'));
     expect(deps.onAttention).toHaveBeenCalledTimes(2);
   });
 
@@ -217,7 +218,7 @@ describe('an open ranked room', () => {
     show({ choice: { kind: 'map', mapId: 'island' }, mapId: 'island' }, [{ ...ASTRID, ready: true }, BJORN]);
     expect(bar(element)).toBe(said(copy.room.waitingReady, 'Bjorn'));
     show({}, [ASTRID]);
-    expect(bar(element)).toBe(said(copy.room.leaves, 'Bjorn'));
+    expect(bar(element)).toBe(said(ordinary.leaves, 'Bjorn'));
   });
 
   it('tells of the opponent the points, the place and the record, and no nation', () => {
@@ -232,7 +233,10 @@ describe('an open ranked room', () => {
       expect(facts).toContain(fact);
     for (const nation of [1, 2, 3]) expect(card.textContent).not.toContain(tribeName(nation));
     // The stake is the reader's own, and a win that rounds to nothing is no "+0".
-    expect(element.querySelector('.network-duel__amounts')?.textContent).toBe('<1 / \u22129');
+    const amounts = [...element.querySelectorAll('.network-stake strong')].map(
+      ({ textContent }) => textContent,
+    );
+    expect(amounts).toEqual(['<1', '\u22129']);
     card.querySelector('button')?.click();
     expect(deps.openProfile).toHaveBeenCalledExactlyOnceWith('bjorn');
   });
@@ -366,13 +370,13 @@ describe('an open ranked room', () => {
   it('names the rules a readiness is for, and says what changed when they moved on before it arrived', () => {
     const { element, show, client, deps } = mount();
     show({ rulesRevision: 4 }, [BJORN, ASTRID]);
-    button(element, ordinary.becomeReady).click();
+    button(element, ordinary.ready).click();
     expect(client.setReady).toHaveBeenLastCalledWith(true, 4);
     show({ rulesRevision: 5 }, [BJORN, ASTRID], {}, 2);
     expect(bar(element)).toBe(said(copy.room.speedChanged, 'Bjorn'));
     expect(shown(element)).toContain(copy.room.readyAgain);
     expect(deps.onAttention).toHaveBeenCalledOnce();
-    button(element, ordinary.becomeReady).click();
+    button(element, ordinary.ready).click();
     expect(client.setReady).toHaveBeenLastCalledWith(true, 5);
     show({ rulesRevision: 5 }, [BJORN, { ...ASTRID, ready: true }], {}, 2);
     expect(bar(element)).toBe(said(copy.room.waitingReady, 'Bjorn'));
@@ -385,8 +389,8 @@ describe('an open ranked room', () => {
     const readyClicks = (label: string, detail: number) =>
       button(element, label).dispatchEvent(new MouseEvent('click', { bubbles: true, detail }));
     show({});
-    readyClicks(ordinary.becomeReady, 1);
-    readyClicks(ordinary.becomeReady, 1);
+    readyClicks(ordinary.ready, 1);
+    readyClicks(ordinary.ready, 1);
     expect(client.setReady).toHaveBeenCalledTimes(1);
     // The relay is faster than the second click of a double one.
     show({}, [{ ...ASTRID, ready: true }, BJORN]);
@@ -394,11 +398,11 @@ describe('an open ranked room', () => {
     expect(client.setReady).toHaveBeenCalledTimes(1);
     show({}, [ASTRID, BJORN]);
     for (const undone of [() => screen.rejected('setReady'), offline]) {
-      readyClicks(ordinary.becomeReady, 1);
+      readyClicks(ordinary.ready, 1);
       const asked = client.setReady.mock.calls.length;
       undone();
       show({});
-      readyClicks(ordinary.becomeReady, 1);
+      readyClicks(ordinary.ready, 1);
       expect(client.setReady).toHaveBeenCalledTimes(asked + 1);
       show({}, [{ ...ASTRID, ready: true }, BJORN]);
       show({}, [ASTRID, BJORN]);
@@ -482,7 +486,7 @@ describe('an open ranked room', () => {
     expect(shown(element)).toContain(formatMessage(copy.room.noMapOther, { nick: '\u2068Bjorn\u2069' }));
     expect(shown(element)).toContain(copy.room.gamesDiffer);
     expect(shown(element)).not.toContain(ordinary.checkFiles);
-    expect(button(element, ordinary.becomeReady).disabled).toBe(true);
+    expect(button(element, ordinary.ready).disabled).toBe(true);
   });
 
   it('says that a new season began, and why the stake is small', () => {

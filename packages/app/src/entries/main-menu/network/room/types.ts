@@ -5,6 +5,7 @@ import type { SavedSessionMetadata, SessionRules, SessionWorld } from '@open-nor
 import type { RelayClientView } from '@open-northland/net-client';
 import type { ChatLine, RoomView } from '@open-northland/net-protocol';
 import type { MenuConfirmCopy } from '../../confirm.js';
+import type { RoomRegion } from './frame.js';
 
 export type NetworkRoomCopy = { readonly [Key in keyof typeof enNetworkRoom]: string };
 export type RoomClient = Pick<
@@ -47,8 +48,8 @@ export interface NetworkRoomDeps {
   /** The verified map's start relations, beside `mapSlots`. */
   readonly mapRelations?: () => readonly MapSeatRelation[] | null;
   readonly savedRoster?: () => SavedSessionMetadata | null;
-  /** Over which region the room is played, in the player's words; empty on a server of one's own. */
-  readonly regionLine: () => string;
+  /** Null on a server of one's own. */
+  readonly region: () => RoomRegion | null;
   readonly onLeave: () => void;
   /** The host asks to pick another map or save for the room. */
   readonly onChangeMap: () => void;

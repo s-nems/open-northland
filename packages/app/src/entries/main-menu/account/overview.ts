@@ -3,6 +3,8 @@ import type { Account, AccountSession, AuthFeatures, OutsideLogin } from '@open-
 import { bcp47Tag, formatMessage, messages } from '@open-northland/i18n';
 import { formatAgo } from '../age.js';
 import { node, textButton } from '../dom.js';
+import { nickWithFlag } from '../network/flags/catalog.js';
+import { ownFlag } from '../network/flags/own.js';
 import { offeredServices, SERVICE_NAMES } from './outside.js';
 import { longDate, problemOf } from './problems.js';
 
@@ -54,7 +56,7 @@ export function accountOverview(
   const { manage } = copy;
 
   const who = node('div', 'account-who');
-  const name = node('bdi', 'account-who__name', account.name);
+  const name = nickWithFlag('bdi', 'account-who__name', account.name, ownFlag());
   const since = formatMessage(manage.since, { date: longDate(account.createdAt) });
   const names = node('div', 'account-row__text is-stacked');
   names.append(name, node('span', 'account-row__value', since));

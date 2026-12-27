@@ -1,7 +1,6 @@
 export const deNetworkRanked = {
-  badge: 'Rangliste',
+  badge: '1 gegen 1',
   mapVeto: 'Karten-Veto',
-  speed: 'Tempo ×{speed}',
   points: '{points} Pkt.',
   full: 'Voll',
   status: {
@@ -10,11 +9,10 @@ export const deNetworkRanked = {
     notHere: 'Auf diesem Server gibt es keine Ranglistenspiele. Du findest sie auf den offiziellen Servern.',
   },
   own: {
-    title: 'Deine Wertung',
-    signedOut: 'Melde dich an, um Ranglistenspiele zu spielen.',
     place: 'Platz {place}',
-    record: 'Bilanz {record}',
-    fresh: 'Nach deiner ersten Partie stehst du in der Tabelle.',
+    fresh: 'Dein erstes Spiel bringt dich in die Tabelle',
+    play: 'Ranglistenspiel starten',
+    waits: '{nick} wartet',
   },
   nations: {
     title: 'Deine Nation',
@@ -25,8 +23,10 @@ export const deNetworkRanked = {
     ordinary: 'Normal',
     ranked: 'Rangliste',
     defaultName: 'Ranglistenspiel',
-    hint: 'Karte, Tempo und deine Nation wählst du im Raum.',
-    submit: 'Ranglistenraum erstellen',
+    about: {
+      ordinary: 'Beliebige Karte und Regeln',
+      ranked: '1 gegen 1, um Punkte',
+    },
   },
   entering: {
     account: 'Konto wird geprüft…',
@@ -35,16 +35,11 @@ export const deNetworkRanked = {
     backToMatch: 'Zurück zur Partie',
   },
   room: {
-    title: 'Ranglistenraum',
     waiting: 'Warten auf einen Gegner',
     waitingHint: 'Spieler aus allen Regionen sehen diesen Raum.',
     waitingLocked: 'Gib das Passwort der Person, gegen die du spielen möchtest.',
-    joins: '{nick} betritt den Raum.',
-    leaves: '{nick} verlässt den Raum.',
     newcomer: 'Erste Partie der Saison',
     profileOf: 'Profil: {nick}',
-    notReady: 'Nicht bereit',
-    stake: 'dein Einsatz',
     stakes: 'Sieg {win}, Niederlage {loss}',
     lessThanOne: 'weniger als 1',
     repeated:
@@ -59,9 +54,6 @@ export const deNetworkRanked = {
     noVetoes: 'Die Karte wird aus allen ausgelost.',
     pickOne: 'Klicke auf die Karte, auf der ihr spielt.',
     speed: 'Tempo',
-    peace: '{minutes} Minuten Frieden zu Beginn',
-    pauses: 'Je {pauses} Pausen',
-    leaving: 'Verlassen zählt als Niederlage',
     setUp: 'Wähle Karte, Tempo und Nation',
     readyHint: 'Melde dich bereit, wenn dir alles passt',
     awaited: '{nick} wartet auf dich',
@@ -87,13 +79,18 @@ export const deNetworkRanked = {
     running: 'Deine Partie läuft',
     hurry: 'Das Spiel wartet auf dich, aber nicht lange. Danach kann dein Gegner den Sieg nehmen.',
     talk: 'Ihr könnt euch hier noch unterhalten',
-    closes: 'Der Raum schließt sich nach einigen Minuten von selbst.',
     toHall: 'Zurück zu den Spielen',
   },
   reloaded: 'Durch das Neuladen der Seite bist du nicht mehr im Raum.',
-  chat: {
-    title: 'Chat',
-    hint: 'Alle sehen die Nachrichten, zwei Wochen lang.',
-    placeholder: 'Schreib an alle…',
+  rules: {
+    title: 'Spielregeln',
+    win: 'Sieg',
+    loss: 'Niederlage',
+    peace: 'Friedenszeit',
+    minutes: '{minutes} Min.',
+    pauses: 'Pausen',
+    pausesEach: '{pauses} pro Spieler',
+    leaving: 'Spiel verlassen',
+    leavingLoses: 'Niederlage',
   },
 } as const;

@@ -308,13 +308,52 @@
 .account-window__end > .account-link {
   align-self: center;
 }
-/* In the head of the multiplayer screen, at its far end. */
-.account-button {
-  margin-left: auto;
-  max-width: calc(var(--u) * 320);
+/* A new name with the flag beside it, which the list shows by name. */
+.account-field > .network-menu__flag {
+  align-self: flex-start;
 }
-.account-button > bdi {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+
+/* ---- The way into multiplayer: the steps of the sign-in as a panel of the page ---- */
+
+.account-window.is-panel {
+  display: flex;
+  width: 100%;
+  max-height: 100%;
+  margin: 0;
+  box-shadow: 0 calc(var(--u) * 12) calc(var(--u) * 36) #0005;
+}
+.account-window.is-panel > .account-window__head {
+  padding-block: calc(var(--u) * 26) calc(var(--u) * 6);
+}
+.account-window.is-panel .account-window__title {
+  font-size: calc(var(--u) * 28);
+  text-align: center;
+}
+/* The arrow back leaves the title in the middle. */
+.account-window.is-panel .account-window__head-button:not([hidden]) + .account-window__title {
+  margin-inline-end: calc(var(--u) * 44);
+}
+.network-entry {
+  grid-template-columns: min(100%, calc(var(--u) * 460));
+  justify-content: center;
+}
+.network-entry:focus {
+  outline: none;
+}
+.network-entry__online {
+  text-align: center;
+}
+.network-entry__online:empty,
+.network-entry__news:not(:has(.network-notice:not(:empty))) {
+  display: none;
+}
+.network-entry__news {
+  padding: calc(var(--u) * 6) calc(var(--u) * 28);
+  text-align: center;
+}
+.account-window__body > .network-entry__news {
+  padding: 0;
+}
+.network-entry__foot > .account-link {
+  align-self: center;
 }

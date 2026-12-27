@@ -1,486 +1,159 @@
-/* The ranking (window.ts): a screen over the menu or a room, made of the multiplayer screen's own head, columns
-   and cards (network.css, hall.css, ranked.css). Here is only what it adds: the full height, the tables, the
-   chart and the medals. */
-.ranking-window {
-  width: 100vw;
-  max-width: none;
-  height: 100vh;
-  max-height: none;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  animation: main-menu-fade 220ms ease-out;
-}
-.ranking-window::backdrop {
-  background: none;
-}
-/* What it was opened from gives way to it whole; the menu's own backdrop goes on behind both. */
-.main-menu:has(> .ranking-window) > :not(.menu-backdrop, .ranking-window) {
-  visibility: hidden;
-}
+/* The ranking (view.ts) and the profile (profile/): a season's players and matches in a list, and the selected
+   one beside it or in a dialog. Built from the panels of network.css. */
+
 .ranking {
   font-variant-numeric: lining-nums;
-}
-:where(.ranking) :where(dl, dd, ul) {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ranking :is(button, input, [tabindex="0"]):focus-visible {
-  outline: 2px solid var(--bronze-hi);
-  outline-offset: 2px;
-}
-
-/* ---- The page ---- */
-
-.ranking .main-menu__screen-head {
-  flex: none;
-  flex-wrap: nowrap;
-  min-height: calc(var(--u) * 40);
-}
-.ranking .main-menu__back {
-  overflow: hidden;
-  flex: 0 1 auto;
-  max-width: 34%;
-  text-overflow: ellipsis;
-}
-.ranking .main-menu__screen-title {
-  overflow: hidden;
-  flex: 0 1 auto;
-  min-width: 0;
-  outline: none;
-  text-overflow: ellipsis;
-}
-.ranking-heading {
-  display: flex;
-  align-items: baseline;
-  gap: calc(var(--u) * 16);
-}
-.ranking-heading > .network-menu__muted {
-  font-family: var(--font-body);
-  font-weight: 400;
-}
-.ranking-page {
-  flex: 1 1 0;
-  grid-template-columns: minmax(0, 2fr) minmax(calc(var(--u) * 320), 1fr);
-  grid-template-rows: minmax(0, 1fr);
-  min-height: 0;
-}
-.ranking-page:has(> .network-menu__side[hidden]) {
-  grid-template-columns: minmax(0, 1fr);
-}
-.ranking-page > div {
-  min-height: 0;
-}
-/* A list as tall as the page leaves it, which scrolls under its title. */
-.ranking-list {
-  flex: 1 1 0;
-  min-height: 0;
-  padding-block: calc(var(--u) * 18) calc(var(--u) * 5);
-}
-.ranking-list > .network-own__head {
-  flex: none;
-  align-items: center;
-}
-.ranking-scroll {
-  /* Holds what is only read aloud, which would scroll the page else. */
-  position: relative;
-  flex: 1 1 0;
-  overflow-y: auto;
-  container-type: inline-size;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  margin-inline: calc(var(--u) * -14);
-  scrollbar-color: var(--wood-hi) transparent;
-  scrollbar-width: thin;
-}
-/* Answers on their way: what is shown stays, dimmed, so nothing jumps. */
-.ranking [aria-busy="true"] :is(.ranking-table, .ranking-chart, .ranking-figures) {
-  opacity: 0.55;
-  transition: opacity 150ms 120ms;
-}
-.ranking-filters {
-  display: flex;
-  gap: calc(var(--u) * 10);
-  min-width: 0;
-}
-.ranking-filters > .main-menu__dropdown {
-  flex: none;
-  width: calc(var(--u) * 150);
-}
-.ranking-filters > input {
-  width: calc(var(--u) * 280);
-}
-/* The heads of the first page are as tall as the controls in them, with or without any. */
-.ranking-page:has(.ranking-filters) .ranking-list > header,
-.ranking-season > header {
-  align-items: center;
-  min-height: calc(var(--u) * 42);
-}
-
-/* ---- Cards ---- */
-
-.ranking .network-own {
-  flex: none;
-}
-.ranking .network-own .main-menu__dropdown-btn {
-  max-width: calc(var(--u) * 230);
 }
 .ranking .main-menu__dropdown-option-detail {
   margin-inline-start: auto;
   opacity: 0.75;
-  font-size: calc(var(--u) * 14);
 }
-.ranking-figures {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: calc(var(--u) * 14) calc(var(--u) * 12);
+.ranking .network-input {
+  width: calc(var(--u) * 240);
+  min-height: calc(var(--u) * 40);
+  padding-block: calc(var(--u) * 6);
 }
-.ranking-figures > div {
-  display: flex;
-  flex-direction: column-reverse;
-  justify-content: flex-end;
-}
-.ranking-figures dt {
-  color: var(--muted);
-  font-size: calc(var(--u) * 14);
-}
-.ranking-figures dd {
+.ranking-season {
   color: var(--text-hi);
-  font: 700 calc(var(--u) * 24) / 1.25 var(--font-body);
-  font-variant-numeric: lining-nums;
 }
-.ranking-figures > :nth-child(2) > dd {
-  color: var(--bronze-hi);
+.ranking .network-count {
+  overflow: hidden;
+  font-variant-numeric: lining-nums tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.ranking-actions {
-  display: flex;
-  gap: calc(var(--u) * 10);
-  margin-top: calc(var(--u) * 4);
+.ranking .network-column > .menu-panel {
+  flex: 1;
 }
-.ranking-actions > button {
-  flex: 1 1 0;
+/* A notice that fills the view, with nothing to tell beside it. */
+.ranking.is-alone .network-split {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ranking.is-alone aside {
+  display: none;
+}
+/* An ending may take two lines. */
+.ranking .network-facts > div {
+  padding-block: calc(var(--u) * 5);
+}
+/* An answer on its way: what is shown stays, dimmed, so nothing jumps. */
+:is(.ranking-scroll, .menu-panel__scroll)[aria-busy="true"] > * {
+  opacity: 0.55;
+  transition: opacity 150ms 120ms;
 }
 
-/* The last matches: names, points and age stand in their columns whatever the names are, and no line is cut
-   where the card ends. */
-.ranking .ranking-recent {
-  --line: calc(var(--u) * 35);
-  flex: 0 1 auto;
-  min-height: calc(var(--u) * 100);
-  padding-block-end: calc(var(--u) * 5);
-}
-.ranking-recent > div {
-  overflow: hidden;
+/* ---- The lists ---- */
+
+.ranking-scroll {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   min-height: 0;
-  margin-inline: calc(var(--u) * -10);
-}
-.ranking-recent__list {
-  position: relative;
   overflow-y: auto;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-content: start;
-  max-height: round(down, 100%, var(--line));
   scrollbar-color: var(--wood-hi) transparent;
   scrollbar-width: thin;
 }
-.ranking-recent__list > li {
+.ranking-table,
+.ranking-table > * {
+  display: block;
+}
+.ranking-table.is-players {
+  --columns: calc(var(--u) * 46) minmax(0, 1fr) calc(var(--u) * 90) calc(var(--u) * 200) calc(var(--u) * 130);
+  --row: calc(var(--u) * 53);
+}
+.ranking-table.is-matches {
+  --columns: calc(var(--u) * 80) minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1fr) calc(var(--u) * 120);
+  --row: calc(var(--u) * 60);
+}
+.ranking-table tr {
   display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-  border-bottom: 1px solid #7a5f4030;
+  grid-template-columns: var(--columns);
+  align-items: center;
+  gap: calc(var(--u) * 16);
+  height: var(--row);
+  padding-inline: calc(var(--u) * 22);
+  border-bottom: 1px solid #7a5f4038;
 }
-.ranking-recent__list > li:last-child {
-  border-color: transparent;
-}
-.ranking-recent .ranking-open {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-  column-gap: calc(var(--u) * 10);
-  align-items: baseline;
-  height: calc(var(--line) - 1px);
-  padding: calc(var(--u) * 6) calc(var(--u) * 10);
-  font-size: calc(var(--u) * 16);
-}
-.ranking-recent .ranking-open:hover {
-  background: #efd28f0f;
-}
-.ranking-recent__names {
-  display: flex;
-  gap: calc(var(--u) * 5);
-  min-width: 0;
-}
-.ranking-recent__names > bdi {
+.ranking-table :is(th, td) {
   overflow: hidden;
+  padding: 0;
+  text-align: start;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* A short name stays whole beside a long one. */
-.ranking-recent__names > bdi:first-child:not(:only-child) {
-  flex: none;
-  max-width: 60%;
+.ranking-table > thead {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  background: #192521;
 }
-.ranking-recent__names > .is-winner {
-  color: var(--text-hi);
-  font-weight: 700;
-}
-.ranking-recent__names > .ranking-recent__dash {
-  flex: none;
-  color: var(--muted);
-}
-.ranking-recent__when {
-  color: var(--muted);
-  font-size: calc(var(--u) * 14);
-  text-align: end;
-  white-space: nowrap;
-}
-
-/* ---- Tables ---- */
-
-.ranking-table {
-  --row: calc(var(--u) * 48);
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  table-layout: fixed;
+.ranking-table > thead > tr {
+  height: calc(var(--u) * 36);
 }
 .ranking-table th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  height: calc(var(--u) * 32);
-  padding: 0 calc(var(--u) * 10);
-  border-block: 1px solid #7a5f4080;
-  background: #1c2925;
-  color: var(--muted);
-  font: 600 calc(var(--u) * 13) / 1.1 var(--font-body);
-  letter-spacing: 0.06em;
-  text-align: start;
-  text-transform: uppercase;
-  white-space: nowrap;
+  color: var(--bronze);
+  font: 700 calc(var(--u) * 15) / 1.2 var(--font-caps);
+  letter-spacing: 0.04em;
 }
-.ranking-table td {
-  overflow: hidden;
-  height: var(--row);
-  padding: 0 calc(var(--u) * 10);
-  border-bottom: 1px solid #7a5f4030;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ranking-table tr > :first-child {
-  padding-inline-start: calc(var(--u) * 14);
-}
-.ranking-table tr > :last-child {
-  padding-inline-end: calc(var(--u) * 14);
-}
-.ranking-table :is(.is-place, .is-points, .is-record, .is-last, .is-ending) {
+.ranking-table :is(.is-points, .is-last) {
   text-align: end;
-  font-variant-numeric: lining-nums tabular-nums;
 }
-.ranking-table :is(td.is-last, td.is-ending) {
-  color: var(--muted);
-  font-size: calc(var(--u) * 15);
+.ranking-table > tbody > tr:where(:not(.ranking-gap)) {
+  cursor: var(--cursor-pointer, pointer);
+}
+.ranking-table > tbody > tr:where(:not(.ranking-gap)):hover {
+  background: #ffffff0a;
+}
+.ranking-table > tbody > tr.is-chosen {
+  background: #c9a26224;
+  box-shadow: inset calc(var(--u) * 4) 0 var(--bronze-hi);
 }
 .ranking-table td.is-points {
   color: var(--bronze-hi);
-  font-size: calc(var(--u) * 20);
+  font-size: calc(var(--u) * 19);
   font-weight: 700;
 }
-.ranking-table tr.is-openable {
-  cursor: var(--cursor-pointer, pointer);
+.ranking-table td:is(.is-points, .is-record) {
+  font-variant-numeric: lining-nums tabular-nums;
 }
-.ranking-table tr.is-openable:hover > td {
-  background: #efd28f0f;
-}
-/* The first three stand in the light of their medals. */
-.ranking-table--standings tr:has([data-medal]):not(.is-own) {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--tint) 20%, transparent), transparent 55%);
-}
-.ranking-table--standings tr:has([data-medal="gold"]) {
-  --tint: #e2bb57;
-}
-.ranking-table--standings tr:has([data-medal="silver"]) {
-  --tint: #b9c2c4;
-}
-.ranking-table--standings tr:has([data-medal="bronze"]) {
-  --tint: #b98055;
-}
-.ranking-table tr.is-own {
-  background: linear-gradient(90deg, #efd28f3d, #efd28f17);
-}
-.ranking-table tr.is-own > :first-child {
-  box-shadow: inset 3px 0 var(--bronze-hi);
-}
-/* The row the way to one's own place ends on. */
-.ranking-table tr.is-found > td {
-  animation: ranking-found 1.4s ease-out;
-}
-@keyframes ranking-found {
-  from {
-    background: #efd28f66;
-  }
-}
-
-.ranking-table--standings {
-  .is-place {
-    width: calc(var(--u) * 84);
-    text-align: center;
-  }
-  .is-points {
-    width: calc(var(--u) * 92);
-  }
-  .is-record {
-    width: calc(var(--u) * 156);
-  }
-  .is-last {
-    width: calc(var(--u) * 132);
-  }
-  td.is-player {
-    font-size: calc(var(--u) * 18);
-  }
-}
-.ranking-place {
-  color: var(--text);
-  font-size: calc(var(--u) * 20);
-  font-weight: 700;
-}
-/* A medal is a coin: its metal lit from above, a rim, the number struck into it. */
-.ranking-place[data-medal] {
-  --lit: #f7e2a4;
-  --metal: #cf9d3c;
-  --rim: #7d5717;
-  display: inline-grid;
-  place-items: center;
-  width: calc(var(--u) * 32);
-  height: calc(var(--u) * 32);
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 25%, var(--lit), var(--metal) 72%);
-  box-shadow:
-    inset 0 0 0 1.5px var(--rim),
-    inset 0 0 0 3px var(--lit),
-    0 1px 3px #0009;
-  color: #2b2317;
-  font-size: calc(var(--u) * 17);
-  line-height: 1;
-}
-.ranking-place[data-medal="silver"] {
-  --lit: #f4f7f8;
-  --metal: #a3adb1;
-  --rim: #59646a;
-}
-.ranking-place[data-medal="bronze"] {
-  --lit: #f0c39a;
-  --metal: #b2713f;
-  --rim: #63381a;
-}
-.ranking-bar {
-  display: inline-block;
-  width: calc(var(--u) * 70);
-  height: calc(var(--u) * 4);
-  margin-inline-end: calc(var(--u) * 12);
-  border-radius: 2px;
-  background: linear-gradient(90deg, #93b076 var(--won), #8c5447 var(--won));
-  vertical-align: middle;
-}
-.ranking-record {
-  display: inline-block;
-  min-width: calc(var(--u) * 44);
-}
-
-.ranking-table--matches {
-  --row: calc(var(--u) * 60);
-  .is-map {
-    width: 38%;
-  }
-  .is-ending {
-    width: calc(var(--u) * 122);
-  }
-  td.is-ending {
-    line-height: 1.25;
-    white-space: normal;
-  }
-  .is-side:not(.is-winner) .ranking-player__name {
-    color: var(--text);
-    font-weight: 400;
-  }
-}
-.ranking-match-of {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 14);
-}
-.ranking-match-of > .main-menu__map-thumb {
-  width: calc(var(--u) * 64);
-  height: calc(var(--u) * 42);
-  border-radius: 3px;
-  box-shadow: 0 0 0 1px #0007;
-}
-.ranking-match-of > :last-child {
-  min-width: 0;
-}
-.ranking-match-of__map {
-  overflow: hidden;
-  display: block;
-  text-overflow: ellipsis;
-}
-.ranking-under {
+.ranking-table td:is(.is-last, .is-ending) {
   color: var(--muted);
-  font-size: calc(var(--u) * 14.5);
-  font-variant-numeric: lining-nums;
 }
-.is-unsettled > .is-ending {
-  font-style: italic;
+.ranking-table .is-side:not(.is-winner) > .ranking-player:not(.is-deleted) > .ranking-player__name {
+  color: var(--text);
+  font-weight: 400;
 }
-
-.ranking .ranking-seasons {
-  flex: 0 1 auto;
-  min-height: calc(var(--u) * 130);
-  padding-block-end: calc(var(--u) * 5);
+/* The button the keyboard holds a row by; the whole row takes the press. */
+.ranking-open {
+  display: block;
+  overflow: hidden;
+  max-width: 100%;
+  padding: calc(var(--u) * 4) 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: inherit;
 }
-.ranking-seasons > .ranking-scroll {
-  flex: 0 1 auto;
+.is-map > .ranking-open {
+  padding: 0;
 }
-.ranking-seasons .ranking-table {
-  --row: calc(var(--u) * 42);
-  :is(th, td):not(:first-child, :last-child) {
-    padding-inline: calc(var(--u) * 6);
-  }
-  .is-place {
-    width: calc(var(--u) * 70);
-    text-align: center;
-  }
-  .is-points {
-    width: calc(var(--u) * 70);
-  }
-  .is-record {
-    width: calc(var(--u) * 72);
-  }
-  td.is-points {
-    font-size: calc(var(--u) * 17);
-  }
-  .ranking-place {
-    font-size: calc(var(--u) * 17);
-  }
-  .ranking-place[data-medal] {
-    width: calc(var(--u) * 27);
-    height: calc(var(--u) * 27);
-    font-size: calc(var(--u) * 15);
-  }
+.network-menu .ranking-table .ranking-open:focus-visible {
+  outline: none;
 }
-
+.ranking-table tr:has(> td > .ranking-open:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
 /* The rows of a page not loaded yet, as tall as they will be. */
-.ranking-table .ranking-gap td {
+.ranking-table > tbody > .ranking-gap {
+  display: block;
   height: calc(var(--row) * var(--rows));
-  vertical-align: top;
+}
+.ranking-gap > td {
+  display: block;
 }
 .ranking-gap__failed {
-  position: sticky;
-  top: calc(var(--u) * 60);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -489,33 +162,52 @@
   color: var(--warning);
 }
 
-/* The button a row is held by for the keyboard; the whole row takes the press. */
-.ranking-open {
+.ranking-place {
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 32);
+  height: calc(var(--u) * 32);
+  font-weight: 700;
+}
+.ranking-place[data-medal] {
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--lit), var(--metal));
+  color: var(--ink);
+}
+.ranking-place[data-medal="gold"] {
+  --lit: #ffe9a8;
+  --metal: #c9982f;
+}
+.ranking-place[data-medal="silver"] {
+  --lit: #fafafa;
+  --metal: #8f9aa0;
+}
+.ranking-place[data-medal="bronze"] {
+  --lit: #ffd0a3;
+  --metal: #a5622d;
+}
+.ranking-bar {
+  display: inline-block;
+  width: calc(var(--u) * 100);
+  height: calc(var(--u) * 5);
+  margin-inline-end: calc(var(--u) * 12);
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--ok) var(--won), #8a4a3f var(--won));
+  vertical-align: middle;
+}
+.ranking-thumb {
   display: block;
-  overflow: hidden;
-  max-width: 100%;
-  padding: calc(var(--u) * 3) calc(var(--u) * 7);
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: start;
-  text-overflow: ellipsis;
-  cursor: inherit;
-}
-.ranking-table .ranking-open {
-  margin-inline: calc(var(--u) * -7);
-}
-.ranking .ranking-open:focus-visible {
-  outline-offset: calc(var(--u) * -2);
+  width: calc(var(--u) * 80);
+  height: calc(var(--u) * 46);
+  border-radius: 2px;
 }
 
-/* ---- A player's name ---- */
+/* ---- Names and points ---- */
 
 .ranking-player {
   display: flex;
   align-items: center;
-  gap: calc(var(--u) * 7);
+  gap: calc(var(--u) * 8);
   min-width: 0;
 }
 .ranking-player__name {
@@ -531,53 +223,13 @@
   font-style: italic;
   font-weight: 400;
 }
-.ranking-mark {
-  flex: none;
-  display: inline-flex;
-}
-.ranking-mark > svg {
-  width: calc(var(--u) * 15);
-  height: calc(var(--u) * 15);
-  fill: var(--bronze);
-}
-.ranking-mark path {
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 2.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.ranking-tag {
-  flex: none;
-  padding: 0 calc(var(--u) * 7);
-  border: 1px solid var(--bronze);
-  border-radius: 999px;
-  color: var(--bronze-hi);
-  font: 500 calc(var(--u) * 13) / 1.5 var(--font-body);
-}
-.ranking-tag.is-banned {
-  border-color: #eda08d80;
+.network-badge.ranking-banned {
+  border-color: var(--danger);
   color: var(--danger);
 }
 .ranking-change {
-  color: var(--muted);
+  flex: none;
   font-variant-numeric: lining-nums tabular-nums;
-  text-align: end;
-}
-.ranking-change.is-gain {
-  color: var(--ok);
-}
-.ranking-change.is-loss {
-  color: var(--danger);
-}
-/* Read aloud only. */
-.ranking-aside {
-  position: absolute;
-  overflow: hidden;
-  width: 1px;
-  height: 1px;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 /* ---- Nothing to show ---- */
@@ -588,25 +240,15 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: calc(var(--u) * 10);
-  padding: calc(var(--u) * 20) calc(var(--u) * 14) calc(var(--u) * 60);
+  gap: calc(var(--u) * 14);
+  padding: calc(var(--u) * 24);
   text-align: center;
-}
-.ranking-notice__title {
   overflow-wrap: anywhere;
-  color: var(--text-hi);
-  font: 700 calc(var(--u) * 20) / 1.3 var(--font-title);
 }
-.ranking-notice.has-shield::before {
-  content: "";
-  width: clamp(calc(var(--u) * 150), 22vh, calc(var(--u) * 250));
-  aspect-ratio: 1;
-  margin-bottom: calc(var(--u) * 10);
-  background: url("/icon-512.png") center / contain no-repeat;
-  filter: drop-shadow(0 calc(var(--u) * 10) calc(var(--u) * 24) #0009);
-}
-.ranking-notice > button {
-  margin-top: calc(var(--u) * 8);
+.network-menu .ranking-notice > .on-glyph {
+  width: calc(var(--u) * 70);
+  height: calc(var(--u) * 70);
+  color: var(--bronze);
 }
 .ranking-spinner {
   width: calc(var(--u) * 26);
@@ -617,7 +259,7 @@
   animation: ranking-waiting 900ms linear infinite;
 }
 /* A quick answer never shows the spinner. */
-.ranking-notice--waiting {
+.ranking-notice.is-waiting {
   animation: main-menu-fade 200ms 250ms backwards;
 }
 @keyframes ranking-waiting {
@@ -626,59 +268,58 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ranking-window {
-    animation: none;
-  }
   .ranking-spinner {
     animation-duration: 4s;
   }
 }
 
-/* ---- Profile ---- */
+/* ---- A profile ---- */
 
-.ranking-against {
+.network-menu .ranking-name {
+  font-size: calc(var(--u) * 26);
+}
+/* A name of any length stands whole, with what there is to say of the account at the end of its line. */
+.ranking-name .ranking-player__name {
+  flex: 1;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.ranking-figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(var(--u) * 10);
+}
+.ranking-figures > div {
   display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+.ranking-figures dd {
+  color: var(--text-hi);
+  font-size: calc(var(--u) * 26);
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1.1;
+}
+.ranking-figures > :nth-child(2) > dd {
+  color: var(--bronze-hi);
+}
+.ranking-part {
+  display: flex;
+  align-items: baseline;
   justify-content: space-between;
   gap: calc(var(--u) * 12);
-  padding-top: calc(var(--u) * 10);
-  border-top: 1px solid #7a5f4050;
-  color: var(--muted);
-  font-size: calc(var(--u) * 15);
 }
-.ranking-against > strong {
-  color: var(--text-hi);
+.ranking-part > span {
+  font-variant-numeric: lining-nums tabular-nums;
+  text-align: end;
 }
-.ranking-points {
-  flex: 0.8 1 0;
-  min-height: calc(var(--u) * 200);
-  padding-block: calc(var(--u) * 18);
-}
-.ranking-best {
-  color: var(--muted);
-  font-size: calc(var(--u) * 15);
-}
-.ranking-best > strong {
-  margin-inline-start: calc(var(--u) * 6);
-  color: var(--text-hi);
-}
-/* The chart draws in shares of its plot; the levels' numbers stand in the margin on its left. */
-.ranking-chart {
-  --margin: calc(var(--u) * 48);
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  min-height: calc(var(--u) * 120);
-}
+/* The chart draws in shares of its plot. */
 .ranking-chart__plot {
   position: relative;
-  flex: 1;
-  margin-inline: var(--margin) calc(var(--u) * 6);
-  margin-top: calc(var(--u) * 10);
+  aspect-ratio: 360 / 100;
+  margin: calc(var(--u) * 16) calc(var(--u) * 5) calc(var(--u) * 8);
   touch-action: pan-y;
-  cursor: var(--cursor-default, default);
-}
-.ranking .ranking-chart__plot:focus-visible {
-  outline-offset: calc(var(--u) * 4);
 }
 .ranking-chart__plot > svg {
   position: absolute;
@@ -690,26 +331,16 @@
 .ranking-chart__line {
   fill: none;
   stroke: var(--bronze-hi);
-  stroke-width: 2.5px;
-  stroke-linecap: round;
+  stroke-width: calc(var(--u) * 2.4);
   stroke-linejoin: round;
 }
 .ranking-chart__area {
-  fill: var(--bronze);
-  opacity: 0.13;
+  fill: #c9a26222;
 }
 .ranking-chart__level {
   position: absolute;
   inset-inline: 0;
-  border-top: 1px solid #ffffff14;
-}
-.ranking-chart__level > span {
-  position: absolute;
-  left: calc(var(--margin) * -1);
-  transform: translateY(-50%);
-  color: var(--muted);
-  font-size: calc(var(--u) * 14);
-  font-variant-numeric: lining-nums tabular-nums;
+  border-top: 1px solid #7a5f4050;
 }
 .ranking-chart__cursor {
   position: absolute;
@@ -718,188 +349,111 @@
   background: var(--muted);
   opacity: 0;
 }
-.ranking-chart__dot {
-  position: absolute;
-  width: calc(var(--u) * 10);
-  height: calc(var(--u) * 10);
-  border: 2px solid var(--deep);
-  border-radius: 50%;
-  background: var(--bronze-hi);
-  box-sizing: content-box;
-  transform: translate(-50%, -50%);
-}
-.ranking-chart__readout {
-  position: absolute;
-  bottom: calc(100% + var(--u) * 4);
-  display: flex;
-  align-items: baseline;
-  gap: calc(var(--u) * 10);
-  padding: calc(var(--u) * 5) calc(var(--u) * 10);
-  border: 1px solid var(--bronze-lo);
-  border-radius: 3px;
-  background: var(--deep);
-  color: var(--muted);
-  font-size: calc(var(--u) * 14);
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-}
-.ranking-chart__readout.is-turned {
-  transform: translateX(-100%);
-}
-.ranking-chart__readout > strong {
-  color: var(--text-hi);
-  font-size: calc(var(--u) * 16);
-}
-.ranking-chart__change {
-  margin-inline-start: calc(var(--u) * 6);
-  color: var(--text);
-  font-weight: 400;
-}
-.is-reading > .ranking-chart__plot > .ranking-chart__readout {
-  opacity: 1;
-}
-.is-reading > .ranking-chart__plot > .ranking-chart__cursor {
+.is-reading .ranking-chart__cursor {
   opacity: 0.6;
 }
-.ranking-chart__ends {
-  display: flex;
-  justify-content: space-between;
-  margin: calc(var(--u) * 6) calc(var(--u) * 6) 0 var(--margin);
-  color: var(--muted);
-  font-size: calc(var(--u) * 14);
+.ranking-chart__dot {
+  position: absolute;
+  width: calc(var(--u) * 9);
+  height: calc(var(--u) * 9);
+  border-radius: 50%;
+  background: var(--bronze-hi);
+  translate: -50% -50%;
 }
-
-/* ---- Match ---- */
-
-.ranking .network-duel {
-  grid-template-columns: minmax(0, 1fr) calc(var(--u) * 92) minmax(0, 1fr);
+.ranking-lately > li {
+  border-bottom: 1px solid #7a5f4038;
 }
-.ranking .network-duel__note {
-  color: var(--text);
-  font-size: calc(var(--u) * 16);
-  text-align: center;
-}
-.ranking .network-duel__status small {
-  color: var(--muted);
-  font-size: calc(var(--u) * 14.5);
-  font-weight: 400;
-}
-/* The change stands under the points, on whichever side they are. */
-.ranking .network-duel__side:first-child small {
-  order: -1;
-}
-/* The whole map, over its own blurred picture where the panel has another shape. */
-.ranking-map {
-  position: relative;
-  flex: 1 1 0;
+.ranking-lately > li > * {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 50) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(var(--u) * 12);
   width: 100%;
-  min-height: 0;
-  border: 1px solid var(--bronze-lo);
-  box-shadow: 0 12px 36px #0005;
+  min-height: calc(var(--u) * 44);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
 }
-.ranking-map::before {
-  content: "";
-  position: absolute;
-  inset: calc(var(--u) * -30);
-  background: var(--map) center / cover;
-  filter: blur(calc(var(--u) * 18)) brightness(0.45) saturate(0.8);
+.ranking-lately > li > button {
+  cursor: var(--cursor-pointer, pointer);
 }
-.ranking .ranking-map > img {
-  position: absolute;
-  inset: 0;
+.ranking-lately > li > button:is(:hover, :focus-visible) > .ranking-player__name {
+  color: var(--bronze-hi);
+}
+.ranking-lately .ranking-thumb {
+  width: calc(var(--u) * 50);
+  height: calc(var(--u) * 34);
+}
+.ranking-lately .ranking-change {
+  font-weight: 700;
+}
+.ranking-seasons > li > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: calc(var(--u) * 12);
+  min-height: calc(var(--u) * 40);
+}
+
+/* ---- A match ---- */
+
+.ranking-picture {
+  display: block;
+  height: calc(var(--u) * 220);
+  border-bottom: 1px solid var(--bronze-lo);
+}
+.ranking-side {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 18);
+  padding: calc(var(--u) * 12) calc(var(--u) * 14);
+  border: 1px solid #7a5f4090;
+  border-radius: 3px;
+  background: #0f181580;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: var(--cursor-pointer, pointer);
+}
+.ranking-side__emblem {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(var(--u) * 44);
+  height: calc(var(--u) * 44);
+  color: var(--muted);
+}
+.ranking-side__emblem > img {
+  width: 100%;
+  height: 100%;
   object-fit: contain;
 }
-.ranking-facts {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: calc(var(--u) * 6) calc(var(--u) * 18);
+.ranking-side__words {
+  flex: 1;
+  min-width: 0;
 }
-.ranking-facts > dt {
-  color: var(--muted);
-}
-.ranking-facts > dd {
+.ranking-side > .ranking-change {
+  font-size: calc(var(--u) * 22);
+  font-weight: 700;
+  line-height: 1.1;
   text-align: end;
 }
-.ranking-sent {
-  color: var(--ok);
-}
-.ranking-sent:empty {
-  display: none;
+.ranking-side small {
+  display: block;
+  font-size: calc(var(--u) * 15);
+  font-weight: 400;
 }
 
-/* ---- Narrow windows ---- */
-
-/* A column goes by losing its width, not its display: the cell that stands for rows not loaded yet spans all
-   of them. */
-@container (max-width: 38em) {
-  .ranking-table--standings .is-last {
-    width: 0;
-    padding: 0;
-    visibility: hidden;
-  }
-}
-@container (max-width: 30em) {
-  .ranking-table--matches .is-ending {
-    width: 0;
-    padding: 0;
-    visibility: hidden;
-    white-space: nowrap;
-  }
-}
-@container (max-width: 27em) {
-  .ranking-table--standings {
-    :is(th, td) {
-      padding-inline: calc(var(--u) * 6);
-    }
-    :is(.is-place, .is-points, .is-record) {
-      width: calc(var(--u) * 64);
-    }
-  }
-  .ranking-bar,
-  .ranking-match-of > .main-menu__map-thumb {
-    display: none;
-  }
-}
 @media (max-width: 900px) {
-  .ranking .main-menu__screen-head {
+  .ranking .network-bar-line {
     flex-wrap: wrap;
   }
-  /* The cards go under the list, which keeps most of the window and scrolls in itself. */
-  .ranking-page {
+  .ranking .network-column > .menu-panel {
     flex: none;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: none;
-  }
-  .ranking-list {
-    height: calc(100vh - var(--u) * 190);
-    min-height: calc(var(--u) * 360);
-  }
-  .ranking .ranking-map {
-    height: auto;
-    aspect-ratio: 16 / 9;
-  }
-}
-@media (max-width: 600px) {
-  .ranking-heading {
-    flex-wrap: wrap;
-  }
-  .ranking-heading .ranking-player__name {
-    white-space: normal;
-  }
-  .ranking .network-hall__card {
-    padding-inline: 20px;
-  }
-  .ranking-filters {
-    flex-basis: 100%;
-  }
-  .ranking .network-duel__side {
-    align-content: start;
-  }
-  .ranking .network-duel__about {
-    white-space: normal;
-  }
-  .ranking .network-duel__side:first-child small {
-    order: 0;
+    height: 70vh;
   }
 }

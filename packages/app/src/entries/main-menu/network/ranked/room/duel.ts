@@ -1,16 +1,17 @@
-import { RANKED_BONUS_GAMES } from '@open-northland/data';
 import { formatMessage, messages, tribeName } from '@open-northland/i18n';
-import type { RankedPhase, RankedPlayerView, RankedStake } from '@open-northland/net-protocol';
-import { bonusOfNext } from '../../../../../hud/ranked/exit.js';
+import type { PlayerFlag, RankedPhase, RankedPlayerView } from '@open-northland/net-protocol';
+import { tribeEmblem } from '@open-northland/world-view/art/tribe-emblems';
 import type { RankedResultRow } from '../../../../../hud/ranked/result.js';
-import { isolated, signedPoints } from '../../../../../hud/ranked/words.js';
 import { node, textButton } from '../../../dom.js';
-import { formatChange, formatPoints, formatRecord, formatShare } from '../../../ranking/format.js';
-import { isLongName, playerLabel, verifiedMark } from '../../../ranking/player.js';
-import { stakeTexts } from './model.js';
+import { formatChange, formatPoints, formatRecord } from '../../../ranking/format.js';
+import { playerLabel } from '../../../ranking/player.js';
+import { flagBadge } from '../../flags/catalog.js';
+import { withIcon } from '../../icons.js';
 
 export interface DuelSide {
   readonly player: RankedPlayerView;
+  readonly flag: PlayerFlag | undefined;
+  readonly host: boolean;
   /** In the season's table; null while there is none or it is not known. */
   readonly place: number | null;
   /** The nation drawn for the match, once the start revealed it. */
@@ -24,105 +25,69 @@ interface DuelView {
   readonly self: DuelSide;
   readonly opponent: DuelSide | null;
   readonly locked: boolean;
-  /** What the match is worth to the reader. */
-  readonly stake: RankedStake | null;
-  /** What the stake is of a full match's points. */
-  readonly share: number;
-  /** The name of a season that began while the room waited. */
-  readonly season: string | null;
 }
 
-/** Who plays whom, for how much, and which of them is ready. */
+/** Who plays whom, and which of them is ready. */
 export function duelCard(openProfile: (account: string) => void) {
   const copy = messages().networkRanked;
-  const root = node('section', 'network-room__card network-duel');
+  const root = node('section', 'menu-panel network-duel');
   const own = side(true, openProfile);
   const other = side(false, openProfile);
   const empty = node('div', 'network-duel__side network-duel__free');
-  const waiting = node('h3', '', copy.room.waiting);
+  const waiting = node('strong', '', copy.room.waiting);
   waiting.setAttribute('role', 'status');
-  const invite = node('p', 'network-room__muted');
+  const invite = node('p', 'network-muted');
   empty.append(waiting, invite);
-
   const versus = node('span', 'network-duel__versus', 'VS');
   versus.setAttribute('aria-hidden', 'true');
-  const win = node('b', 'is-gain');
-  const loss = node('b', 'is-loss');
-  const amounts = node('span', 'network-duel__amounts');
-  amounts.append(win, ' / ', loss);
-  const stake = node('p', 'network-duel__stake');
-  stake.append(amounts, node('span', 'network-room__muted', copy.room.stake));
-  stake.setAttribute('role', 'img');
-  const middle = node('div', 'network-duel__middle');
-  middle.append(versus, stake);
-  const note = node('p', 'network-duel__note');
-  note.setAttribute('role', 'status');
-  root.append(own.root, middle, other.root, empty, note);
+  root.append(own.root, versus, other.root, empty);
 
   return {
     root,
-    update(view: DuelView): void {
-      const { phase, opponent } = view;
-      own.update(view.self, phase);
+    update({ phase, self, opponent, locked }: DuelView): void {
+      own.update(self, phase);
       other.root.hidden = opponent === null;
       empty.hidden = opponent !== null;
-      root.classList.toggle('is-waiting', opponent === null);
-      invite.textContent = view.locked ? copy.room.waitingLocked : copy.room.waitingHint;
+      invite.textContent = locked ? copy.room.waitingLocked : copy.room.waitingHint;
       if (opponent !== null) other.update(opponent, phase);
-      stake.hidden = view.stake === null || phase === 'decided';
-      if (view.stake !== null) {
-        const texts = stakeTexts(view.stake);
-        win.textContent = texts.win;
-        loss.textContent = texts.loss;
-        stake.setAttribute('aria-label', texts.sentence);
-        stake.title = texts.sentence;
-      }
-      const { newSeason, repeated, bonus } = copy.room;
-      const { player } = view.self;
-      const extra = phase === 'decided' ? 0 : bonusOfNext(player);
-      const notes = [
-        ...(view.season === null ? [] : [formatMessage(newSeason, { season: isolated(view.season) })]),
-        ...(stake.hidden || view.share === 1
-          ? []
-          : [formatMessage(repeated, { percent: formatShare(view.share) })]),
-        ...(extra === 0
-          ? []
-          : [
-              formatMessage(bonus, {
-                points: signedPoints(extra),
-                game: player.games + 1,
-                games: RANKED_BONUS_GAMES,
-              }),
-            ]),
-      ].join(' ');
-      if (note.textContent !== notes) note.textContent = notes;
-      note.hidden = notes === '';
     },
   };
 }
 
 function side(own: boolean, openProfile: (account: string) => void) {
   const copy = messages().networkRanked;
+  const ordinary = messages().networkRoom;
   const root = node('div', `network-duel__side${own ? ' is-own' : ''}`);
   const heading = node('h3', 'network-duel__name');
-  let shown = { account: '', name: '' };
+  /** Each part is made anew only for other words, for the room is shown again for whatever changes in it. */
+  let shown = { account: '', name: '', state: '' };
   const profile = textButton('network-link', '', () => openProfile(shown.account));
   heading.append(profile);
   const points = node('strong', 'network-duel__points');
-  const about = node('p', 'network-room__muted network-duel__about');
+  const about = node('span', 'network-muted');
+  const change = node('strong', 'network-duel__change');
+  const line = node('p', 'network-duel__line');
+  line.append(points, about, change);
   const status = node('p', 'network-duel__status');
   status.setAttribute('role', 'status');
-  root.append(heading, points, about, status);
+  root.append(heading, line, status);
 
+  function showState(parts: readonly HTMLElement[], key: string): void {
+    if (key === shown.state) return;
+    shown = { ...shown, state: key };
+    status.replaceChildren(...parts);
+  }
   return {
     root,
-    update({ player, place, nation, result }: DuelSide, phase: RankedPhase): void {
+    update({ player, flag, host, place, nation, result }: DuelSide, phase: RankedPhase): void {
       const { account, name } = player;
       if (shown.account !== account || shown.name !== name) {
-        shown = { account, name };
-        profile.classList.toggle('is-long', isLongName(name));
-        const viewer = own ? account : null;
-        profile.replaceChildren(playerLabel({ id: account, name, banned: false }, viewer, verifiedMark()));
+        shown = { ...shown, account, name };
+        const badge = flagBadge(flag);
+        profile.replaceChildren(
+          ...(badge === null ? [] : [badge]),
+          playerLabel({ id: account, name, banned: false }, null),
+        );
         const label = formatMessage(copy.room.profileOf, { nick: name });
         profile.title = label;
         profile.setAttribute('aria-label', label);
@@ -133,39 +98,29 @@ function side(own: boolean, openProfile: (account: string) => void) {
       points.setAttribute('aria-label', formatMessage(copy.points, { points: rating }));
       const at = after?.place ?? place;
       about.textContent = [
-        ...(nation === null ? [] : [tribeName(nation)]),
         ...(at === null ? [] : [formatMessage(copy.own.place, { place: at })]),
         ...(phase === 'decided'
           ? []
-          : [
-              player.games === 0
-                ? copy.room.newcomer
-                : formatMessage(copy.own.record, { record: formatRecord(player.won, player.lost) }),
-            ]),
+          : [player.games === 0 ? copy.room.newcomer : formatRecord(player.won, player.lost)]),
       ].join(' · ');
-      const word = wordOf(player, phase);
-      const change =
-        result === null || after === null ? null : { from: result.before.points, to: after.points };
-      const text = change === null ? (word?.text ?? '') : formatChange(change.from, change.to);
-      if (status.textContent !== text) status.textContent = text;
-      status.hidden = text === '';
-      status.classList.toggle('is-ready', change === null && word?.done === true);
-      status.classList.toggle('is-gain', change !== null && change.to > change.from);
-      status.classList.toggle('is-loss', change !== null && change.to < change.from);
+      const moved = result === null || after === null ? 0 : after.points - result.before.points;
+      change.hidden = result === null || after === null;
+      if (result !== null && after !== null)
+        change.textContent = formatChange(result.before.points, after.points);
+      change.classList.toggle('is-gain', moved > 0);
+      change.classList.toggle('is-loss', moved < 0);
+      if (nation !== null) {
+        const plays = node('span', 'network-duel__nation');
+        plays.append(tribeEmblem(nation, 'network-duel__emblem'), tribeName(nation));
+        showState([plays], `nation ${nation}`);
+      } else if (phase === 'open' || phase === 'setup') {
+        const ready = player.ready
+          ? withIcon(node('span', 'network-ok', ordinary.ready), 'check')
+          : node('span', 'network-muted', ordinary.notReady);
+        const roles = [...(own ? [ordinary.you] : []), ...(host ? [ordinary.host] : [])];
+        const who = roles.length === 0 ? [] : [node('span', 'network-muted', `${roles.join(' · ')} ·`)];
+        showState([...who, ready], `${host} ${player.ready}`);
+      } else showState([], '');
     },
   };
-}
-
-/** How far the player is with what the room waits for. */
-function wordOf(player: RankedPlayerView, phase: RankedPhase): { text: string; done: boolean } | null {
-  switch (phase) {
-    case 'open':
-    case 'setup':
-      return {
-        text: player.ready ? messages().networkRoom.ready : messages().networkRanked.room.notReady,
-        done: player.ready,
-      };
-    default:
-      return null;
-  }
 }

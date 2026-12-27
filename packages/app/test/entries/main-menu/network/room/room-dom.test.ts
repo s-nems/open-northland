@@ -5,9 +5,8 @@ import { MAP_TYPE } from '@open-northland/data';
 import { formatClockTime, formatMessage, formatNumber, messages } from '@open-northland/i18n';
 import { NO_RULE_OVERRIDES } from '@open-northland/lockstep';
 import { PROTOCOL_VERSION, type RoomView } from '@open-northland/net-protocol';
-import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TINY_FINGERPRINT } from '../../../../../../content/test/support/catalog-maps.js';
-import { BAN_CONFIRM_MS } from '../../../../../src/entries/main-menu/network/room/ban-member.js';
 import {
   mountNetworkRoom,
   type NetworkRoomDeps,
@@ -18,6 +17,8 @@ afterEach(() => {
   for (const room of mounted.splice(0)) room.dispose();
   document.body.replaceChildren();
 });
+
+const SIT = messages().mainMenu.lobby.sit;
 
 function lobby(): RoomView {
   return {
@@ -87,7 +88,7 @@ function mount(
     mapPreview,
     ...(mapSlots === undefined ? {} : { mapSlots }),
     copy: messages().networkRoom,
-    regionLine: () => 'Region: Europe',
+    region: () => null,
     onLeave: vi.fn(),
     onChangeMap,
     rejoin: null,
@@ -131,13 +132,13 @@ describe('multiplayer entry', () => {
     expect(room.element.querySelectorAll('.network-room__seat')).toHaveLength(1);
     expect(room.element.querySelector('.lobby-tribe')).not.toBeNull();
     expect(modes()).not.toEqual(before);
-    expect(room.element.querySelector('.network-room__chat-log')?.textContent).toContain(
-      messages().networkRoom.mapChanged,
+    expect(room.element.querySelector('.network-chat__log')?.textContent).toContain(
+      formatMessage(messages().networkRoom.mapChanged, { nick: 'Astrid', map: 'Test map' }),
     );
     expect(room.element.textContent).not.toContain('about the map before');
   });
 
-  it('lets the host change the map, once at a time and never while starting, and tells a guest who may', () => {
+  it('lets the host alone change the map, once at a time and never while starting', () => {
     const { room, client, button, onChangeMap } = mount();
     const copy = messages().networkRoom;
     const view = lobby();
@@ -147,12 +148,12 @@ describe('multiplayer entry', () => {
     expect(onChangeMap).toHaveBeenCalledOnce();
     room.showMapChange(true);
     expect(change.disabled).toBe(true);
-    expect(change.textContent).toBe(copy.changingMap);
+    expect(room.element.querySelector('.network-room__say')?.textContent).toBe(copy.changingMap);
     // The host observes alone and passes every check, so only the change holds the start.
     button(copy.start).click();
     expect(client.start).not.toHaveBeenCalled();
     // The seats go with the map, so nobody is moved about on them.
-    const take = button(copy.takeSeat);
+    const take = button(SIT);
     expect(take.disabled).toBe(true);
     room.showMapChange(false);
     expect(take.disabled).toBe(false);
@@ -163,7 +164,6 @@ describe('multiplayer entry', () => {
     expect(change.hidden).toBe(true);
     room.update({ ...view, creator: 'Bjorn' }, true);
     expect(change.hidden).toBe(true);
-    expect(room.element.textContent).toContain(formatMessage(copy.hostPicksMap, { nick: 'Bjorn' }));
   });
 
   it('hides claims for scenario seats while allowing a claimable computer seat', () => {
@@ -173,7 +173,7 @@ describe('multiplayer entry', () => {
       { ...view, seats: view.seats.map((seat) => ({ ...seat, mode: 'computer', claimable: false })) },
       true,
     );
-    const take = button(messages().networkRoom.takeSeat);
+    const take = button(SIT);
     expect(take.hidden).toBe(true);
     expect(take.disabled).toBe(true);
     take.click();
@@ -185,74 +185,59 @@ describe('multiplayer entry', () => {
     expect(client.claimSeat).toHaveBeenCalledWith(0);
   });
 
-  it('offers the creator a move for every member, seated or observing', () => {
-    const { room, client } = mount();
-    const view = lobby();
-    const [host] = view.members;
-    const [open] = view.seats;
-    if (host === undefined || open === undefined) throw new Error('lobby fixture lost its member or seat');
-    const seated: RoomView = {
-      ...view,
-      seats: [
-        { ...open, nick: 'Bjorn', ready: true },
-        { ...open, player: 1, color: 1 },
-      ],
-      members: [host, { ...host, nick: 'Bjorn', seat: 0 }],
-    };
-    room.update(seated, true);
-    const moves = [...room.element.querySelectorAll<HTMLElement>('.network-room__move')];
-    const visible = moves.filter((move) => !move.hidden);
-    expect(visible).toHaveLength(2);
-    const pick = (move: HTMLElement | undefined, label: string): void => {
-      move?.querySelector('button')?.click();
-      const found = [...(move?.querySelectorAll('button') ?? [])].find((button) =>
-        button.textContent?.startsWith(label),
-      );
+  describe('the menu of a member', () => {
+    /** Astrid hosts and watches; Bjorn is on the first of two seats. */
+    function guestSeated(): RoomView {
+      const view = lobby();
+      const [host] = view.members;
+      const [open] = view.seats;
+      if (host === undefined || open === undefined) throw new Error('lobby fixture lost its member or seat');
+      return {
+        ...view,
+        seats: [
+          { ...open, nick: 'Bjorn', ready: true },
+          { ...open, player: 1, color: 1 },
+        ],
+        members: [host, { ...host, nick: 'Bjorn', seat: 0 }],
+      };
+    }
+    const pick = (menu: ParentNode, label: string): void => {
+      menu.querySelector('button')?.click();
+      const found = [...menu.querySelectorAll('button')].find((one) => one.textContent?.startsWith(label));
       if (found === undefined) throw new Error(`Missing option: ${label}`);
       found.click();
     };
-    const seatTwo = `${messages().networkRoom.seat} 2`;
-    pick(visible[0], seatTwo);
-    expect(client.moveMember).toHaveBeenCalledWith('Bjorn', 1);
-    pick(visible[1], seatTwo);
-    expect(client.moveMember).toHaveBeenCalledWith('Astrid', 1);
-    room.update({ ...seated, creator: 'Bjorn' }, true);
-    expect(moves.filter((move) => !move.hidden)).toHaveLength(0);
-  });
+    const menus = (room: ReturnType<typeof mountNetworkRoom>): HTMLElement[] =>
+      [...room.element.querySelectorAll<HTMLElement>('.network-member-menu')].filter(({ hidden }) => !hidden);
 
-  it('bans another member only on a second press inside the confirm window, and only for the creator', () => {
-    vi.useFakeTimers();
-    onTestFinished(() => {
-      vi.useRealTimers();
+    it('lets the creator alone move anybody else to another seat', () => {
+      const { room, client } = mount();
+      room.update(guestSeated(), true);
+      const [guest, ...others] = menus(room);
+      if (guest === undefined) throw new Error('no menu of the guest');
+      expect(others).toHaveLength(0);
+      pick(guest, `${messages().networkRoom.seat} 2`);
+      expect(client.moveMember).toHaveBeenCalledExactlyOnceWith('Bjorn', 1);
+      room.update({ ...guestSeated(), creator: 'Bjorn' }, true);
+      expect(menus(room)).toHaveLength(0);
     });
-    const { room, client } = mount();
-    const view = lobby();
-    const [host] = view.members;
-    const [open] = view.seats;
-    if (host === undefined || open === undefined) throw new Error('lobby fixture lost its member or seat');
-    const seated: RoomView = {
-      ...view,
-      seats: [{ ...open, nick: 'Bjorn', ready: true }],
-      members: [host, { ...host, nick: 'Bjorn', seat: 0 }],
-    };
-    room.update(seated, true);
-    const copy = messages().networkRoom;
-    const kicks = (): HTMLButtonElement[] => [
-      ...room.element.querySelectorAll<HTMLButtonElement>('.network-room__ban:not([hidden])'),
-    ];
-    const [kick, ...others] = kicks();
-    if (kick === undefined) throw new Error('no kick for the seated guest');
-    expect(others).toHaveLength(0);
-    kick.click();
-    expect(kick.textContent).toBe(copy.banConfirm);
-    vi.advanceTimersByTime(BAN_CONFIRM_MS);
-    expect(kick.textContent).toBe(copy.banMember);
-    kick.click();
-    expect(client.banMember).not.toHaveBeenCalled();
-    kick.click();
-    expect(client.banMember).toHaveBeenCalledExactlyOnceWith('Bjorn');
-    room.update({ ...seated, creator: 'Bjorn' }, true);
-    expect(kicks()).toHaveLength(0);
+
+    it('puts a member out of the room for good only once the creator is sure', async () => {
+      const { room, client } = mount();
+      room.update(guestSeated(), true);
+      const answer = async (which: 'first' | 'last'): Promise<void> => {
+        const [guest] = menus(room);
+        if (guest === undefined) throw new Error('no menu of the guest');
+        pick(guest, messages().networkRoom.banMember);
+        const buttons = [...document.querySelectorAll<HTMLButtonElement>('.main-menu__dialog button')];
+        (which === 'first' ? buttons[0] : buttons.at(-1))?.click();
+        await Promise.resolve();
+      };
+      await answer('first');
+      expect(client.banMember).not.toHaveBeenCalled();
+      await answer('last');
+      expect(client.banMember).toHaveBeenCalledExactlyOnceWith('Bjorn');
+    });
   });
 });
 
@@ -296,19 +281,12 @@ describe('room guidance and chat', () => {
     expect(rows.map((row) => row.hidden)).toEqual([false, false, true]);
     const reserved = rows[1];
     if (reserved === undefined) throw new Error('Missing visible map AI seat');
-    const claim = [...reserved.querySelectorAll('button')].find(
-      (button) => button.textContent === messages().networkRoom.takeSeat,
-    );
+    const claim = [...reserved.querySelectorAll('button')].find((button) => button.textContent === SIT);
     expect(claim?.hidden).toBe(true);
     expect(claim?.disabled).toBe(true);
-    const modes = [
-      ...reserved.querySelectorAll<HTMLButtonElement>(
-        `[role="listbox"][aria-label="${messages().networkRoom.seatMode}"] [role="option"]`,
-      ),
-    ]
-      .filter((option) => !option.disabled)
-      .map((option) => option.textContent);
-    expect(modes).toEqual([messages().networkRoom['map-ai']]);
+    expect(reserved.querySelector('.network-room__state')?.textContent).toBe(
+      messages().networkRoom['map-ai'],
+    );
     expect(view.seats).toHaveLength(3);
     expect(client.setSeat).not.toHaveBeenCalled();
   });
@@ -493,32 +471,63 @@ describe('room guidance and chat', () => {
     expect(client.setSettings).toHaveBeenCalledWith(expect.objectContaining({ kickedSeatMode: 'idle' }));
   });
 
-  it('guides the host from seat selection through readiness, then handles a lost link', () => {
+  it('starts the game for the host, who never reports ready, and only once the others have', () => {
     const { room, client, button } = mount();
     const copy = messages().networkRoom;
     const view = lobby();
-    const hint = (): string | null | undefined =>
-      room.element.querySelector('.network-room__actions p')?.textContent;
-    room.update(view, true);
-    expect(hint()).toBe(messages().mainMenu.lobby.observerDetail);
-    expect(button(copy.becomeReady).disabled).toBe(true);
-    button(copy.takeSeat).click();
-    expect(client.claimSeat).toHaveBeenCalledWith(0);
-    const seated: RoomView = {
+    const says = (): string | null | undefined =>
+      room.element.querySelector('.network-room__say')?.textContent;
+    const [host] = view.members;
+    const [open] = view.seats;
+    if (host === undefined || open === undefined) throw new Error('lobby fixture lost its member or seat');
+    const both = (ready: boolean): RoomView => ({
       ...view,
-      seats: view.seats.map((seat) => ({ ...seat, mode: 'human', nick: 'Astrid' })),
-      members: view.members.map((member) => ({ ...member, seat: 0 })),
-    };
-    room.update(seated, true);
-    expect(hint()).toBe(copy.readyHint);
-    button(copy.becomeReady).click();
-    expect(client.setReady).toHaveBeenCalledWith(true);
-    room.update({ ...seated, seats: seated.seats.map((seat) => ({ ...seat, ready: true })) }, true);
-    expect(hint()).toBe(copy.hostHint);
-    expect(button(copy.start).disabled).toBe(false);
-    room.update(seated, false);
-    expect(hint()).toBe(copy.reconnecting);
+      seats: [
+        { ...open, mode: 'human', nick: 'Astrid' },
+        { ...open, player: 1, color: 1, mode: 'human', nick: 'Bjorn', ready },
+      ],
+      members: [
+        { ...host, seat: 0 },
+        { ...host, nick: 'Bjorn', seat: 1 },
+      ],
+    });
+    room.update(both(false), true);
+    expect(button(copy.ready).hidden).toBe(true);
     expect(button(copy.start).disabled).toBe(true);
+    expect(says()).toContain('Bjorn');
+    room.update(both(true), true);
+    button(copy.start).click();
+    expect(client.setReady).toHaveBeenCalledExactlyOnceWith(true);
+    expect(client.start).toHaveBeenCalledOnce();
+    room.update(both(true), false);
+    expect(says()).toBe(copy.reconnecting);
+    expect(button(copy.start).disabled).toBe(true);
+  });
+
+  it('asks a guest to be ready, and says why they have to be again after a change of the map', () => {
+    const { room, client, button } = mount();
+    const copy = messages().networkRoom;
+    const view = lobby();
+    const guest = (ready: boolean, mapRevision: number): RoomView => ({
+      ...view,
+      creator: 'Bjorn',
+      mapRevision,
+      seats: view.seats.map((seat) => ({ ...seat, mode: 'human', nick: 'Astrid', ready })),
+      members: view.members.map((member) => ({ ...member, seat: 0 })),
+    });
+    const says = (): string | null | undefined =>
+      room.element.querySelector('.network-room__say')?.textContent;
+    room.update(guest(false, 0), true);
+    button(copy.ready).click();
+    expect(client.setReady).toHaveBeenCalledExactlyOnceWith(true);
+    room.update(guest(true, 0), true);
+    expect(says()).toBe(formatMessage(copy.guestHint, { nick: 'Bjorn' }));
+    const changed = formatMessage(copy.mapChanged, { nick: 'Bjorn', map: 'Test map' });
+    room.update(guest(false, 1), true);
+    expect(says()).toBe(changed);
+    room.update(guest(true, 1), true);
+    room.update(guest(false, 1), true);
+    expect(says()).not.toBe(changed);
   });
 
   it('sends a trimmed message and preserves the reader position on incoming chat', () => {

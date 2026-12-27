@@ -12,11 +12,15 @@ const PASSWORD = 'three brown bears';
 const GOOGLE_ONLY: Account = { ...OGAR, email: null, logins: ['google'] };
 const NEW_ADDRESS = 'new@mail.example';
 
-afterEach(() => document.body.replaceChildren());
+const renamed = vi.fn();
+afterEach(() => {
+  document.body.replaceChildren();
+  renamed.mockClear();
+});
 
 async function opened(account: Account, answers: Parameters<typeof playerOver>[0], door?: OutsideDoor) {
   const over = playerOver({ '/v1/auth/me': () => ok({ account }), ...answers }, door ?? null);
-  openAccount(document.body, over.account);
+  openAccount(document.body, over.account, renamed);
   await vi.waitFor(() => screen.button(copy.signOut));
   return over;
 }
@@ -83,7 +87,7 @@ it('changes the address once the code sent to the new one comes back, also after
   expect(sent('/v1/auth/email')).toMatchObject([{ password: PASSWORD }, { password: PASSWORD }]);
   screen.button(copy.close).click();
   expect(screen.dialog()).toBeNull();
-  openAccount(document.body, player);
+  openAccount(document.body, player, renamed);
   await vi.waitFor(() => expect(screen.text()).toContain(copy.manage.nextEmail));
   screen.button(copy.manage.enterCode).click();
   screen.send(CODE);
@@ -123,6 +127,20 @@ it('does not offer to take the last way in away', async () => {
   screen.escape();
   await opened({ ...OGAR, logins: ['password', 'google'] }, {});
   screen.button(google(copy.manage.disconnectTitle));
+  screen.escape();
+});
+
+it('keeps another flag without another name, which costs none of the changes a player has', async () => {
+  const { sent } = await opened(OGAR, { '/v1/auth/name': () => ok({ account: { ...OGAR, name: 'Olaf' } }) });
+  screen.button(copy.manage.changeName).click();
+  screen.send('Ogar');
+  await vi.waitFor(() => screen.button(copy.signOut));
+  expect(renamed).toHaveBeenCalledOnce();
+  expect(sent('/v1/auth/name')).toEqual([]);
+  screen.button(copy.manage.changeName).click();
+  screen.send('Olaf');
+  await vi.waitFor(() => expect(renamed).toHaveBeenCalledTimes(2));
+  expect(sent('/v1/auth/name')).toHaveLength(1);
   screen.escape();
 });
 

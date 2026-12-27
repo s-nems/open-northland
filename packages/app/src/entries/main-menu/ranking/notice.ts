@@ -1,26 +1,25 @@
 import type { ApiResult } from '@open-northland/client-shell/api/client';
 import { messages } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
 import { node, textButton } from '../dom.js';
 
-interface NoticeAction {
-  readonly label: string;
-  readonly run: () => void;
+interface Notice {
+  readonly title: string;
+  readonly hint?: string;
+  /** Below the words: a way on. */
+  readonly action?: HTMLButtonElement;
+  /** Under the mark of ranked games, where a whole list is empty. */
+  readonly marked?: boolean;
 }
 
-/** What stands in place of a list or a page that has nothing to show. */
-export function notice(title: string, hint = '', action?: NoticeAction): HTMLElement {
+/** What stands in place of a list or a panel that has nothing to show. */
+export function notice({ title, hint = '', action, marked = false }: Notice): HTMLElement {
   const box = node('div', 'ranking-notice');
   box.setAttribute('role', 'status');
-  box.append(node('p', 'ranking-notice__title', title));
-  if (hint !== '') box.append(node('p', 'network-menu__muted', hint));
-  if (action !== undefined) box.append(textButton('main-menu__ghost', action.label, action.run));
-  return box;
-}
-
-/** {@link notice} under the game's shield, where a whole panel is empty. */
-export function emptyPanel(title: string, hint = ''): HTMLElement {
-  const box = notice(title, hint);
-  box.classList.add('has-shield');
+  if (marked) box.innerHTML = GLYPH.swords;
+  box.append(node('h2', '', title));
+  if (hint !== '') box.append(node('p', 'network-muted', hint));
+  if (action !== undefined) box.append(action);
   return box;
 }
 
@@ -29,13 +28,15 @@ export type Failure = Extract<ApiResult<unknown>, { readonly ok: false }>['error
 /** `missing` words an address that leads nowhere, which no retry changes. */
 export function failureNotice(error: Failure, retry: () => void, missing?: string): HTMLElement {
   const copy = messages().ranking.failures;
-  if (error.error === 'notFound' && missing !== undefined) return notice(missing);
-  const again = { label: copy.retry, run: retry };
-  return notice(error.error === 'unreachable' ? copy.unreachable : copy.failed, '', again);
+  if (error.error === 'notFound' && missing !== undefined) return notice({ title: missing });
+  return notice({
+    title: error.error === 'unreachable' ? copy.unreachable : copy.failed,
+    action: textButton('main-menu__ghost', copy.retry, retry),
+  });
 }
 
 export function waiting(): HTMLElement {
-  const box = node('div', 'ranking-notice ranking-notice--waiting');
+  const box = node('div', 'ranking-notice is-waiting');
   box.setAttribute('role', 'status');
   box.setAttribute('aria-label', messages().saveList.loading);
   box.append(node('span', 'ranking-spinner'));

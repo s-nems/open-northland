@@ -1,27 +1,18 @@
 import { messages } from '@open-northland/i18n';
 import type { PlayerFlag } from '@open-northland/net-protocol';
 import { type DropdownChoice, dropdownControl } from '@open-northland/ui/parts/dropdown';
-import { storedFlag } from '../../../../net/identity.js';
-import { flagCodes, flagName, flagUrl, hasFlag } from './catalog.js';
-import { guessFlag } from './guess.js';
+import { flagCodes, flagName, flagUrl } from './catalog.js';
+import { ownFlag } from './own.js';
 
 /** The dropdown's id for no flag; flag codes are two capital letters. */
 const NONE = 'none';
 /** What the narrow button shows for no flag, where a flag would be. */
 const NO_FLAG_FACE = '-';
 
-/** The flag field of the connection form: the stored choice, or a guess from the browser's languages
- *  until the player makes one. */
+/** The field that chooses the player's flag. */
 export function flagPicker() {
   const copy = messages().network;
-  const stored = storedFlag();
-  // A stored choice of none stays none; an unmade choice, or a flag this build cannot draw, is guessed.
-  let value: PlayerFlag | undefined =
-    stored === null
-      ? undefined
-      : stored !== undefined && hasFlag(stored)
-        ? stored
-        : guessFlag(navigator.languages, hasFlag);
+  let value = ownFlag();
   const choices: DropdownChoice<string>[] = [
     { id: NONE, label: copy.noFlag, short: NO_FLAG_FACE },
     ...flagCodes().flatMap((code) => {

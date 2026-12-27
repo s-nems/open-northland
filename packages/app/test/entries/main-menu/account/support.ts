@@ -51,9 +51,9 @@ export function playerOver(
   return { account, client, asked, sent };
 }
 
-/** The account window on the page, by what a player sees of it. */
+/** The steps of the account on the page, in a window or in a panel, by what a player sees of them. */
 export const screen = {
-  dialog: () => document.querySelector<HTMLDialogElement>('dialog.account-window'),
+  dialog: () => document.querySelector<HTMLElement>('.account-window'),
   title: () => screen.dialog()?.querySelector('h2')?.textContent,
   text: () => screen.dialog()?.textContent ?? '',
   button(label: string): HTMLButtonElement {

@@ -2,13 +2,13 @@ import { RANKED_REGIONS } from '@open-northland/data';
 import { formatMessage, messages } from '@open-northland/i18n';
 import type { NetworkConnection } from '../../../net/connection.js';
 import { goBy } from '../../../net/identity.js';
+import { textButton } from '../dom.js';
 import { initialLobbyOptions, lobbyRules } from '../lobby/model.js';
 import { regionName } from '../region-name.js';
-import type { NewRoom } from './create-card.js';
 import type { HallRoom } from './hall/model.js';
+import type { NewRoom } from './new-room.js';
 import type { ScreenNotice } from './notice.js';
 import { prepareOpeningGame } from './opening-game.js';
-import { button } from './parts.js';
 import type { RankedTicketResult, ticketFor } from './ranked/ticket.js';
 import type { CredentialsResult } from './server/journey.js';
 import { ownSeat, type Seat } from './server/own-seat.js';
@@ -29,8 +29,8 @@ interface RoomAsksDeps {
   readonly wait: PlayerWait;
   readonly onWait: () => void;
   readonly notice: ScreenNotice;
-  /** The lobby's list of rooms. */
-  readonly rooms: HTMLElement;
+  /** Takes the keyboard back where nothing came of what the player asked for. */
+  readonly lobby: HTMLElement;
   readonly ticket: typeof ticketFor;
   /** Nobody gets a ticket now. */
   readonly onShut: (why: Shut) => void;
@@ -47,19 +47,21 @@ interface Away {
 /** Gets the player from the lobby into a room, a new one, one of the list or that of their started game: on this
  *  relay, or on the one of another region, to which they go first. */
 export function roomAsks(deps: RoomAsksDeps) {
-  const { params, visit, regions, travels, wait, onWait, notice, rooms, arrive } = deps;
+  const { params, visit, regions, travels, wait, onWait, notice, lobby, arrive } = deps;
   const copy = messages().network;
   const byAccount = (): boolean => visit()?.byAccount === true;
 
   /** Holds the lobby for what the player asked for, on this relay or on the way to the one of `away`. */
   function hold(away: Away | null): number {
-    const turn = wait.begin(
-      away === null ? null : formatMessage(copy.entry.moving, { region: regionName(away.region.id) }),
-    );
+    const moving =
+      away === null ? null : formatMessage(copy.entry.moving, { region: regionName(away.region.id) });
+    const turn = wait.begin(moving);
+    if (moving !== null) notice.tell(moving);
     onWait();
     return turn;
   }
   function letGo(): void {
+    if (wait.moving !== null) notice.untell(wait.moving);
     wait.end();
     onWait();
   }
@@ -98,7 +100,7 @@ export function roomAsks(deps: RoomAsksDeps) {
       deps.onShut(asked.shut);
       return null;
     }
-    notice.show(asked.text);
+    notice.tell(asked.text);
     if (asked.matchOn !== undefined) void offerMatch(asked.text, asked.matchOn);
     return null;
   }
@@ -120,16 +122,18 @@ export function roomAsks(deps: RoomAsksDeps) {
   ): Promise<boolean> {
     const { region, credentials } = away;
     hold(away);
-    notice.tell('');
     const arrival = await travels.go(wayTo({ url: region.url, known: false, credentials }), byAccount());
     if (arrival === null) return false;
-    if (arrival.connection !== null) return arrive(arrival.connection, ask);
+    if (arrival.connection !== null) {
+      notice.tell('');
+      return arrive(arrival.connection, ask);
+    }
     letGo();
     const { why } = arrival;
-    if (why === null) notice.show(silentRegionText(region.id), again);
-    else notice.show(why.ofRelay ? `${regionName(region.id)}: ${why.text}` : why.text, again);
+    if (why === null) notice.tell(silentRegionText(region.id), again);
+    else notice.tell(why.ofRelay ? `${regionName(region.id)}: ${why.text}` : why.text, again);
     // The button that was pressed was off meanwhile, which takes the keyboard from it.
-    if (document.activeElement === document.body) rooms.focus();
+    if (document.activeElement === document.body) lobby.focus();
     return false;
   }
 
@@ -149,7 +153,7 @@ export function roomAsks(deps: RoomAsksDeps) {
       const inLobby = await moveTo(awayTo(seat.region), null, wayBack(seat, label));
       if (inLobby) notice.tell(messages().net.roomGoneWhileAway);
     };
-    return button(label, () => void go());
+    return textButton('main-menu__ghost', label, () => void go());
   }
 
   return {

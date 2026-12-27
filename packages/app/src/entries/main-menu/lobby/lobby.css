@@ -119,31 +119,31 @@
   font-weight: 700;
 }
 
-.new-game .main-menu__lobby-sit {
+.wide-screen .main-menu__lobby-sit {
   width: 100%;
   min-height: calc(var(--u) * 36);
   padding: calc(var(--u) * 5) calc(var(--u) * 8);
   font-size: calc(var(--u) * 15);
 }
 
-.new-game .main-menu__lobby-chip {
+.wide-screen .main-menu__lobby-chip {
   width: calc(var(--u) * 34);
   height: calc(var(--u) * 34);
   border-radius: 4px;
   font-size: calc(var(--u) * 17);
 }
 
-.new-game .main-menu__lobby-chip:focus-visible,
-.new-game .main-menu__lobby-swatch:focus-visible {
+.wide-screen .main-menu__lobby-chip:focus-visible,
+.wide-screen .main-menu__lobby-swatch:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
-.new-game .main-menu__lobby-picker {
+.wide-screen .main-menu__lobby-picker {
   padding: calc(var(--u) * 2) calc(var(--u) * 14) calc(var(--u) * 6);
 }
 
-.new-game .main-menu__lobby-swatch {
+.wide-screen .main-menu__lobby-swatch {
   width: calc(var(--u) * 28);
   height: calc(var(--u) * 28);
   border-radius: 4px;
@@ -153,12 +153,12 @@
   display: none;
 }
 
-.new-game .lobby-tribe__button .lobby-tribe__emblem {
+.wide-screen .lobby-tribe__button .lobby-tribe__emblem {
   width: calc(var(--u) * 38);
   height: calc(var(--u) * 38);
 }
 
-.new-game .lineup-title {
+.wide-screen .lineup-title {
   margin-block: calc(var(--u) * 10) 0;
   color: var(--bronze);
   font: 700 calc(var(--u) * 16) / 1.2 var(--font-caps);
@@ -166,7 +166,7 @@
   text-transform: none;
 }
 
-.new-game .lineup-title:first-child {
+.wide-screen .lineup-title:first-child {
   margin-top: 0;
 }
 
@@ -190,7 +190,7 @@
   margin-top: calc(var(--u) * 6);
 }
 
-.new-game .main-menu__lobby-observer {
+.wide-screen .main-menu__lobby-observer {
   margin-top: calc(var(--u) * 12);
   padding: calc(var(--u) * 10) calc(var(--u) * 14);
   border: 1px solid var(--wood-hi);
@@ -474,7 +474,7 @@
 }
 
 /* The game type leads the card as a band of its own, its caption beside the dropdown. */
-.new-game .main-menu__mode-panel {
+.wide-screen .main-menu__mode-panel {
   padding: calc(var(--u) * 10) calc(var(--u) * 14);
   border: 1px solid var(--bronze-lo);
   border-radius: 3px;
@@ -482,7 +482,7 @@
   box-shadow: none;
 }
 
-.new-game .main-menu__mode-panel-title {
+.wide-screen .main-menu__mode-panel-title {
   color: var(--bronze-hi);
   font: 700 calc(var(--u) * 16) / 1.2 var(--font-body);
   letter-spacing: normal;
@@ -495,7 +495,7 @@
   justify-content: space-between;
 }
 
-.new-game .main-menu__mode-panel .main-menu__dropdown-btn {
+.wide-screen .main-menu__mode-panel .main-menu__dropdown-btn {
   width: auto;
   min-width: calc(var(--u) * 150);
   border-color: var(--bronze-lo);
@@ -506,7 +506,7 @@
   margin: calc(var(--u) * 12) calc(var(--u) * 20) 0;
 }
 
-.new-game .main-menu__map-options-row {
+.wide-screen .main-menu__map-options-row {
   font-size: calc(var(--u) * 16);
 }
 

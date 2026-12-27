@@ -951,14 +951,14 @@ export const WORLD: ArticleGroup = {
         },
         { h: 'Saisons' },
         {
-          p: 'Eine neue Saison beginnt der Betreiber. Dann haben alle wieder {{ranked.startPoints}} Punkte. Alte Tabellen und Partien bleiben im Fenster „Rangliste“, und die ersten drei behalten ihre Medaillen.',
+          p: 'Eine neue Saison beginnt der Betreiber. Dann haben alle wieder {{ranked.startPoints}} Punkte. Alte Tabellen und Partien bleiben im Reiter „Rangliste“, und die ersten drei behalten ihre Medaillen.',
         },
         { h: 'Aufzeichnungen und Meldungen' },
         {
           list: [
             'Kontonamen, Punkte und Partien sehen alle. Die gestrichenen Karten sieht niemand.',
             'Der Server zeichnet jede Partie samt Chat auf. Nur der Betreiber kann eine Aufzeichnung öffnen, um Betrug zu prüfen.',
-            '„Spieler melden“ steht auf dem Bildschirm nach der Partie und auf ihrer Seite in der Rangliste. Bei Betrug kann der Betreiber eine Partie annullieren und die Punkte zurücknehmen.',
+            '„Spieler melden“ steht auf dem Bildschirm nach der Partie und bei ihr in der Rangliste. Bei Betrug kann der Betreiber eine Partie annullieren und die Punkte zurücknehmen.',
             'Laufen die Spiele der beiden Spieler auseinander oder braucht ein Rückkehrer eine Kopie des gegnerischen Spiels, prüft der Server das Ergebnis anhand der Aufzeichnung und rechnet die Punkte später an.',
             'Dein eigenes Replay findest du im Hauptmenü unter „Replays“. Es läuft nur in derselben Spielversion.',
             'Löschst du dein Konto, bleiben deine Partien unter dem Namen „Gelöschter Spieler“ stehen, und was du geschrieben hast, wird später aus den Aufzeichnungen entfernt.',

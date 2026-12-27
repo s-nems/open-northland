@@ -100,9 +100,14 @@ export function authoredSeatSetup(slot: MapPlayerSlot): RoomSeatSetup {
   };
 }
 
+/** How many people can play a map. */
+export function claimableSeats(players: readonly MapPlayerSlot[]): number {
+  return players.filter((p) => p.claimable && !p.hidden).length;
+}
+
 /** False for an all-AI roster, where the menu must not gate Start on a seat that cannot exist. */
 export function hasClaimableSeat(players: readonly MapPlayerSlot[]): boolean {
-  return players.some((p) => p.claimable && !p.hidden);
+  return claimableSeats(players) > 0;
 }
 
 /** The person's choices over one map's roster. */

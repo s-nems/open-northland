@@ -12,10 +12,10 @@ import type {
 } from '@open-northland/data';
 import type { ApiRequest } from '@open-northland/platform/api-request';
 import { vi } from 'vitest';
-import type { RankingPlace } from '../../../../src/entries/main-menu/ranking/context.js';
-import { openRankingWindow } from '../../../../src/entries/main-menu/ranking/window.js';
+import type { RankingContext } from '../../../../src/entries/main-menu/ranking/context.js';
+import { seasonRanking } from '../../../../src/entries/main-menu/ranking/view.js';
 
-/** A ranking window over a server the test plays. */
+/** The ranking over a server the test plays. */
 
 export const accountId = (n: number): string => String(n).padStart(16, '0');
 export const OGAR = accountId(1);
@@ -114,11 +114,14 @@ export const PROFILE: RankedProfileAnswer = {
  *  an id nobody has. */
 export type Says = (path: string, query: URLSearchParams, request: ApiRequest) => unknown;
 
-export interface Setting {
+interface Setting {
   readonly viewer?: string | null;
+  /** The way into a ranked game; none by default. */
+  readonly play?: () => (() => void) | null;
 }
 
-export function openWindow(place: RankingPlace, says: Says, { viewer = null }: Setting = {}) {
+/** What the parts of the ranking work with, and what they asked the server for. */
+export function served(says: Says, { viewer = null }: Setting = {}) {
   const asked: string[] = [];
   const send = vi.fn(async (request: ApiRequest) => {
     const { pathname, searchParams } = new URL(request.path, 'http://server');
@@ -130,30 +133,39 @@ export function openWindow(place: RankingPlace, says: Says, { viewer = null }: S
     if (answer === 204) return { status: 204 };
     return { status: 200, body: JSON.parse(JSON.stringify(answer)) as unknown };
   });
-  const api = new RankedApi(new ApiClient({ send, read: send, transport: async () => 'token' }));
-  const opened = openRankingWindow(document.body, place, {
-    api,
+  const context: RankingContext = {
+    api: new RankedApi(new ApiClient({ send, read: send, transport: async () => 'token' })),
     viewer: Promise.resolve(viewer),
     maps: Promise.resolve(new Map()),
-  });
-  const root = document.querySelector<HTMLElement>('.ranking');
-  if (root === null) throw new Error('the window did not open');
+    closed: new AbortController().signal,
+  };
+  return { context, asked };
+}
+
+/** Reads and works what of `root` is on the screen. */
+export function on(root: HTMLElement) {
+  const all = <E extends HTMLElement = HTMLElement>(selector: string): E[] =>
+    [...root.querySelectorAll<E>(selector)].filter((each) => each.closest('[hidden]') === null);
   return {
-    ...opened,
     root,
-    asked,
-    text: (selector: string): string[] =>
-      [...root.querySelectorAll<HTMLElement>(selector)].map(({ textContent }) => textContent ?? ''),
+    all,
+    text: (selector: string): string[] => all(selector).map(({ textContent }) => textContent ?? ''),
     /** The button whose words are `text`. */
     button(text: string): HTMLButtonElement {
-      const found = [...root.querySelectorAll('button')].find((each) => each.textContent === text);
+      const found = all<HTMLButtonElement>('button').find((each) => each.textContent === text);
       if (found === undefined) throw new Error(`no button "${text}"`);
       return found;
     },
-    press(key: string, on: Element = document.activeElement ?? root): KeyboardEvent {
-      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
-      on.dispatchEvent(event);
-      return event;
+    press(key: string, target: Element = document.activeElement ?? root): void {
+      target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
     },
   };
+}
+
+/** The whole view, on the page. */
+export function openView(says: Says, { play = () => null, ...setting }: Setting = {}) {
+  const { context, asked } = served(says, setting);
+  const view = seasonRanking(context, play);
+  document.body.append(view.element);
+  return { view, asked, ...on(view.element) };
 }

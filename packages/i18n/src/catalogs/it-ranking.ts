@@ -1,19 +1,17 @@
 export const itRanking = {
   title: 'Classifica',
-  table: 'Tabella',
-  matches: 'Partite',
+  tabs: {
+    players: 'Giocatori',
+    matches: 'Partite',
+  },
   season: 'Stagione',
   since: 'dal {date}',
   seasonStates: {
     running: 'in corso',
     closing: 'in attesa degli ultimi risultati',
   },
-  wholeWorld: 'Tutto il mondo',
   search: 'Cerca un giocatore',
-  inTable: 'Mostra in tabella',
   ownProfile: 'Il mio profilo',
-  recent: 'Ultime partite',
-  yours: 'Le tue partite',
   players: {
     one: '{count} giocatore',
     few: '{count} giocatori',
@@ -30,15 +28,14 @@ export const itRanking = {
     points: 'Punti',
     record: 'Vinte-perse',
     last: 'Ultima partita',
-    played: 'Giocata',
+    when: 'Quando',
     map: 'Mappa',
-    opponent: 'Avversario',
-    result: 'Risultato',
+    winner: 'Vincitore',
+    loser: 'Perdente',
     ending: 'Fine',
     length: 'Tempo reale',
   },
   you: 'Tu',
-  verified: 'Un nome di account: nessun altro può usarlo.',
   banned: 'Bloccato',
   bannedHint: 'Escluso dalle nuove partite classificate. Quelle già giocate contano ancora.',
   deleted: 'Giocatore eliminato',
@@ -46,11 +43,9 @@ export const itRanking = {
   empty: {
     noSeason: "Non c'è ancora nessuna stagione",
     seasonStarts: '{season} inizia il {date}.',
-    nobody: 'Nessuno ha ancora giocato',
-    nobodyHere: 'Nessuno di questa regione ha giocato in questa stagione.',
+    season: 'La stagione aspetta la prima partita',
     notFound: 'Nessun giocatore con «{text}» nel nome',
     clear: 'Cancella la ricerca',
-    noMatches: 'Ancora nessuna partita',
     unrated: 'Nessuna partita conclusa in questa stagione',
   },
   failures: {
@@ -62,16 +57,20 @@ export const itRanking = {
     retry: 'Riprova',
   },
   profile: {
-    best: 'Massimo',
+    title: 'Profilo',
+    points: 'Punti nella stagione',
+    best: 'massimo {points}',
     against: 'Tu contro questo giocatore',
-    chart: 'Punti dopo ogni partita',
     chartGame: 'Partita {game}',
     chartStart: 'Inizio della stagione',
-    seasons: 'Altre stagioni',
+    recent: 'Ultime partite',
+    seasons: 'Stagioni precedenti',
+    result: '{place}° posto · {points} pt',
   },
-  results: {
-    won: 'Vinta',
-    lost: 'Persa',
+  facts: {
+    from: 'Dal',
+    start: "All'inizio",
+    pool: 'Mappe nel pool',
   },
   endings: {
     map: 'Obiettivo della mappa',
@@ -91,7 +90,7 @@ export const itRanking = {
     voided: 'Annullata',
   },
   match: {
-    title: 'Partita',
+    won: 'vittoria',
     said: {
       won: 'Ha vinto {winner}.',
       map: "{winner} ha raggiunto l'obiettivo della mappa.",
@@ -112,7 +111,6 @@ export const itRanking = {
     weight:
       'I due si sono affrontati spesso in una settimana, quindi la partita è valsa il {percent} dei punti.',
     bonus: 'Bonus {points}',
-    winner: 'Vincitore',
     clock: 'Tempo di gioco',
   },
   replay: {

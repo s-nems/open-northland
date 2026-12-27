@@ -11,6 +11,8 @@ interface AccountPanel extends AccountWindow {
 }
 
 interface AccountPanelParts {
+  /** Stands under the title of the first step. */
+  readonly lead: HTMLElement;
   /** Stands between the title and the step. */
   readonly notice: HTMLElement;
   /** Stands under every first step. */
@@ -20,11 +22,11 @@ interface AccountPanelParts {
 }
 
 /** The steps of an account window as a part of the page, for a place where nothing goes on without an account. */
-export function accountPanel({ notice, foot, closed }: AccountPanelParts): AccountPanel {
-  const element = node('section', 'account-window is-panel');
+export function accountPanel({ lead, notice, foot, closed }: AccountPanelParts): AccountPanel {
+  const element = node('section', 'account-window is-panel menu-panel');
   const steps = stepFrame(element, 'account-panel-title');
   const { back, body } = steps;
-  element.append(steps.head, notice, body, foot);
+  element.append(steps.head, lead, notice, body, foot);
   return {
     element,
     stepBack: steps.stepBack,
@@ -34,7 +36,7 @@ export function accountPanel({ notice, foot, closed }: AccountPanelParts): Accou
       const { activeElement } = document;
       const follows = body.childElementCount === 0 || body.contains(activeElement) || activeElement === back;
       steps.show(step);
-      foot.hidden = !back.hidden;
+      for (const part of [lead, foot]) part.hidden = !back.hidden;
       if (follows || document.activeElement === document.body) steps.focus();
     },
     close() {

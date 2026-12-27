@@ -58,6 +58,7 @@ export function hostMap({ screen, covered, connection, room, notice, params, sen
         memory,
         mapId: world.kind === 'map' ? world.mapId : null,
         fromSave: initialSave !== undefined,
+        seated: view.members.length === 1 ? 0 : view.members.filter(({ seat }) => seat !== null).length,
         onChoose(game) {
           close();
           notice.tell('');
@@ -68,7 +69,6 @@ export function hostMap({ screen, covered, connection, room, notice, params, sen
       covered.hidden = true;
       screen.append(picker.element);
       picker.open();
-      screen.scrollTop = 0;
     },
     /** One step back in the list; false when it is not open. */
     stepBack(): boolean {

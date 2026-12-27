@@ -1,8 +1,7 @@
 /** Ranked games on the multiplayer screen: in the hall, and in the ranked room up to its start. */
 export const enNetworkRanked = {
-  badge: 'Ranked',
+  badge: '1 vs 1',
   mapVeto: 'Map veto',
-  speed: 'Speed ×{speed}',
   points: '{points} pts',
   full: 'Full',
   status: {
@@ -11,11 +10,10 @@ export const enNetworkRanked = {
     notHere: 'There are no ranked games on this server. The official servers have them.',
   },
   own: {
-    title: 'Your ranking',
-    signedOut: 'Sign in to play ranked.',
     place: 'Place {place}',
-    record: 'Won-lost {record}',
-    fresh: 'Your first match gives you a place in the table.',
+    fresh: 'Your first match gives you a place in the table',
+    play: 'Play ranked',
+    waits: '{nick} is waiting',
   },
   nations: {
     title: 'Your nation',
@@ -26,8 +24,10 @@ export const enNetworkRanked = {
     ordinary: 'Regular',
     ranked: 'Ranked',
     defaultName: 'Ranked game',
-    hint: 'You choose the map, the speed and your nation inside the room.',
-    submit: 'Create a ranked room',
+    about: {
+      ordinary: 'Any map and rules',
+      ranked: '1 vs 1, for points',
+    },
   },
   entering: {
     account: 'Checking your account…',
@@ -36,16 +36,11 @@ export const enNetworkRanked = {
     backToMatch: 'Back to the match',
   },
   room: {
-    title: 'Ranked room',
     waiting: 'Waiting for an opponent',
     waitingHint: 'Players in every region can see this room.',
     waitingLocked: 'Give the password to the person you want to play.',
-    joins: '{nick} joins the room.',
-    leaves: '{nick} leaves the room.',
     newcomer: 'First match of the season',
     profileOf: 'Profile: {nick}',
-    notReady: 'Not ready',
-    stake: 'your stake',
     stakes: 'Win {win}, loss {loss}',
     lessThanOne: 'less than 1',
     repeated: 'You two have met often within a week, so this match counts for {percent} of the points.',
@@ -59,9 +54,6 @@ export const enNetworkRanked = {
     noVetoes: 'The map is picked at random from all of these.',
     pickOne: 'Click the map you will both play.',
     speed: 'Speed',
-    peace: '{minutes} minutes of peace at the start',
-    pauses: '{pauses} pauses each',
-    leaving: 'Leaving the game is a loss',
     setUp: 'Set the map, the speed and your nation',
     readyHint: 'Get ready when it all looks good to you',
     awaited: '{nick} is waiting for you',
@@ -87,13 +79,18 @@ export const enNetworkRanked = {
     running: 'Your match is being played',
     hurry: 'The game waits for you, but not for long. After that your opponent can take the win.',
     talk: 'You can still talk here',
-    closes: 'The room closes by itself after a few minutes.',
     toHall: 'Back to the games',
   },
   reloaded: 'Reloading the page took you out of the room.',
-  chat: {
-    title: 'Chat',
-    hint: 'Everyone sees the messages, for two weeks.',
-    placeholder: 'Write to everyone…',
+  rules: {
+    title: 'Match rules',
+    win: 'Win',
+    loss: 'Loss',
+    peace: 'Peace time',
+    minutes: '{minutes} min',
+    pauses: 'Pauses',
+    pausesEach: '{pauses} per player',
+    leaving: 'Leaving the game',
+    leavingLoses: 'a loss',
   },
 } as const;

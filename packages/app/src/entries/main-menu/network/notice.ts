@@ -10,20 +10,24 @@ import { formatMessage, messages } from '@open-northland/i18n';
 import { relayFailureText } from '../../../net/relay-reason.js';
 import { node } from '../dom.js';
 
-/** The line that tells the player what became of what they do. `inRoom` says it in the room, where one is on the
- *  screen instead of the line. */
+/** What tells the player what became of what they do. It stands where the player looks: over the lobby, in the way
+ *  in, or where no server is there. `inRoom` says it in the room, where one is on the screen instead. */
 export function screenNotice(inRoom: (text: string) => boolean) {
   const copy = messages().network;
-  const element = node('div', 'network-menu__notice');
+  const element = node('div', 'network-notice');
   element.setAttribute('role', 'status');
+  let said = '';
+  let asksForMore = false;
   const tell = (text: string, action: HTMLElement | null = null): void => {
-    element.textContent = text;
-    if (action !== null) element.append(' ', action);
+    said = text;
+    asksForMore = action !== null;
+    element.replaceChildren(...(text === '' ? [] : [node('span', '', text)]));
+    if (action !== null) element.append(action);
     element.hidden = inRoom(text);
   };
   /** Takes `text` away, if it is what stands there. */
   const untell = (text: string): void => {
-    if (element.textContent === text) tell('');
+    if (said === text) tell('');
   };
   const verifying: MapVerifyNotice = {
     async show() {
@@ -36,10 +40,13 @@ export function screenNotice(inRoom: (text: string) => boolean) {
     element,
     tell,
     untell,
-    /** Tells it where the player sees it, wherever in the lobby they are. */
-    show(text: string, action: HTMLElement | null = null): void {
-      tell(text, action);
-      element.scrollIntoView?.({ block: 'nearest' });
+    /** Takes away what asks nothing of the player. */
+    settle(): void {
+      if (!asksForMore) tell('');
+    },
+    /** Puts it in `slot`, unless it is there: a button in it would lose the keyboard. */
+    place(slot: HTMLElement): void {
+      if (element.parentElement !== slot) slot.prepend(element);
     },
     failure: (error: unknown): void => tell(failureText(error)),
     verifying,

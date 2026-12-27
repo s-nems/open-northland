@@ -7,6 +7,8 @@ import {
   rankedRelayAt,
 } from '@open-northland/data';
 import type { RelayClientView } from '@open-northland/net-client';
+import { reportDialog } from '../../ranking/matches/report-dialog.js';
+import type { MatchDesk } from './room/match.js';
 import { type RoomNews, roomNews } from './room/news.js';
 
 /** How often the accounts server is asked again while it is out of reach or ranked games are closed. */
@@ -55,7 +57,7 @@ export function rankedStatus(
 }
 
 export interface RankedPlayDeps {
-  readonly api: Pick<RankedApi, 'config' | 'profile' | 'matches'>;
+  readonly api: Pick<RankedApi, 'config' | 'profile' | 'matches' | 'match' | 'report'>;
   readonly account: Pick<PlayerAccount, 'id' | 'name' | 'signedIn' | 'subscribe'>;
   readonly relay: () => Relay | null;
   /** The status, the settings or the player's own standing moved. */
@@ -76,8 +78,11 @@ export function rankedPlay({ api, account, relay, onChanged }: RankedPlayDeps) {
   let asked = '';
   let shown = false;
   let answered = false;
+  let disposed = false;
   let offered: boolean | null = null;
   let later: ReturnType<typeof setTimeout> | undefined;
+  /** Where others stand in the season, by their account; null while that is asked, and without a match in it. */
+  const places = new Map<string, number | null>();
   const status = (): RankedStatus => rankedStatus(relay(), heard, config?.relays ?? null);
 
   /** Asks for the config, for the hall or a room, and keeps the answer unless it was asked for again meanwhile.
@@ -96,6 +101,13 @@ export function rankedPlay({ api, account, relay, onChanged }: RankedPlayDeps) {
     // Told to ask less often, the page goes on with what it knew.
     onChanged();
     return told;
+  }
+  async function askPlace(of: string): Promise<void> {
+    places.set(of, null);
+    const answer = await api.profile(of, {});
+    if (disposed || !answer.ok) return;
+    places.set(of, answer.value.standing?.place ?? null);
+    onChanged();
   }
   const whoseOwn = (): string => `${account.id} ${account.name}`;
   async function askOwn(): Promise<void> {
@@ -161,13 +173,28 @@ export function rankedPlay({ api, account, relay, onChanged }: RankedPlayDeps) {
     get own(): OwnRanking | null | undefined {
       return own;
     },
+    /** Where the player of `account` stands in the season, asked for once; null while that is not known, and for one
+     *  without a match in it. */
+    placeOf(account: string): number | null {
+      if (!places.has(account)) void askPlace(account);
+      return places.get(account) ?? null;
+    },
     peaceMinutes,
+    /** Asks about a match of this player's that is over. */
+    desk: {
+      async match(id) {
+        const asked = await api.match(id);
+        return asked.ok ? asked.value.match : null;
+      },
+      report: (id, player, sent) => reportDialog(api, id, player, sent),
+    } satisfies MatchDesk as MatchDesk,
     /** What to follow beside a room this player waits in. */
     news: (onNews: () => void): RoomNews => roomNews({ api, askConfig, onChanged: onNews }),
     /** The hall is on the screen, with the points as they are after whatever was played, or it is not. */
     show(on: boolean): void {
       if (on && !shown) {
         shown = true;
+        places.clear();
         void ask();
       }
       shown = on;
@@ -197,6 +224,7 @@ export function rankedPlay({ api, account, relay, onChanged }: RankedPlayDeps) {
       onChanged();
     },
     dispose(): void {
+      disposed = true;
       turn++;
       ownTurn++;
       shown = false;

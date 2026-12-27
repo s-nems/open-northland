@@ -39,9 +39,13 @@ const BY_PING = { good: 0, unknown: 0, fair: 1, poor: 2, silent: 3 } as const sa
   number
 >;
 
-/** The rooms a player can still join, and those whose game runs, of every official relay: the ranked ones
- *  first, among them the nearer, then by the name they show. The id only breaks a tie between alike names.
- *  An ended room, or one nobody is connected to, is left out. */
+/** A ranked room whose player waits for whoever comes. */
+export const waitsForRival = ({ room }: HallRoom): boolean =>
+  room.ranked !== undefined && !room.locked && room.state === 'lobby' && room.members.length < room.seats;
+
+/** The rooms a player can still join, and those whose game runs, of every official relay: a player who waits for
+ *  a ranked game first, then the nearer, then by the name they show. The id only breaks a tie between alike
+ *  names. An ended room, or one nobody is connected to, is left out. */
 export function hallRooms(
   rooms: readonly RoomSummary[],
   remote: readonly RemoteRoom[] = [],
@@ -51,7 +55,7 @@ export function hallRooms(
   readonly running: readonly HallRoom[];
 } {
   const compare = compareLabels();
-  const rank = ({ room }: HallRoom): number => (room.ranked === undefined ? 1 : 0);
+  const rank = (entry: HallRoom): number => (waitsForRival(entry) ? 0 : 1);
   const distance = (entry: HallRoom): number => BY_PING[qualityOf(entry)];
   const sorted = [
     ...rooms.map((room): HallRoom => ({ room, on: null })),
@@ -84,16 +88,18 @@ export function isOwnLine({ from }: Pick<HallChatLine, 'from'>, { nick, account 
   return from !== null && (from === nick || from === account);
 }
 
-/** Where an online player is, as the players list words it. */
-type PlayerWhereabouts =
-  { readonly kind: 'hall' } | { readonly kind: 'lobby' | 'playing'; readonly room: string };
+/** Where an online player is: in the lobby, in a room that waits, or in a game. */
+type PlayerWhereabouts = 'hall' | 'lobby' | 'playing';
+
+/** What stands between a name and the number of another connection under it. */
+const NUMBER_MARK = '#';
 
 export interface OnlineRow {
   readonly nick: string;
+  /** The nick without the number of another connection. */
+  readonly name: string;
   readonly flag?: PlayerFlag;
   readonly self: boolean;
-  /** The other official relay they are on, null for this one. */
-  readonly relay: string | null;
   readonly where: PlayerWhereabouts;
 }
 
@@ -113,24 +119,24 @@ export function onlineRows(
   const compare = compareLabels();
   const whereabouts = (player: OnlinePlayer): PlayerWhereabouts => {
     // A decided match is over, so its room is one to wait in, as a lobby is.
-    if (player.roomName !== undefined) return { kind: 'lobby', room: player.roomName };
+    if (player.roomName !== undefined) return 'lobby';
     const room = player.room === null ? undefined : byKey.get(roomKey(player.relay, player.room));
-    if (room === undefined) return { kind: 'hall' };
-    return { kind: room.state === 'lobby' ? 'lobby' : 'playing', room: room.name };
+    if (room === undefined) return 'hall';
+    return room.state === 'lobby' ? 'lobby' : 'playing';
   };
   const rows = online.map(
     (player): OnlineRow => ({
       nick: player.nick,
+      name: player.nick.split(NUMBER_MARK)[0] ?? player.nick,
       ...withFlag(player.flag),
       self:
         account === null
           ? player.relay === undefined && player.nick === nick
           : player.nick === account || player.nick === nick,
-      relay: player.relay ?? null,
       where: whereabouts(player),
     }),
   );
-  const rank = (row: OnlineRow): number => (row.self ? 0 : row.where.kind === 'hall' ? 1 : 2);
+  const rank = (row: OnlineRow): number => (row.self ? 0 : row.where === 'hall' ? 1 : 2);
   return rows.sort((a, b) => rank(a) - rank(b) || compare(a.nick, b.nick));
 }
 
@@ -144,21 +150,14 @@ export function formatPlayed(ms: number): string {
   return hours > 0 ? `${hours}:${pad(minutes)}:${pad(seconds)}` : `${minutes}:${pad(seconds)}`;
 }
 
-const stampFormats = new Map<string, Intl.DateTimeFormat>();
+const MS_PER_DAY = 24 * MINUTES_PER_HOUR * SECONDS_PER_MINUTE * MS_PER_SECOND;
 
-/** A chat line's time: the clock alone for today's, the day and the clock for an older one. */
-export function formatChatStamp(at: number, now: number, tag: string): string {
-  const sameDay = new Date(at).toDateString() === new Date(now).toDateString();
-  const key = `${tag}:${sameDay}`;
-  let format = stampFormats.get(key);
-  if (format === undefined) {
-    format = new Intl.DateTimeFormat(
-      tag,
-      sameDay
-        ? { hour: '2-digit', minute: '2-digit' }
-        : { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' },
-    );
-    stampFormats.set(key, format);
-  }
-  return format.format(at);
+/** The day a chat line was said on, as its divider reads: today and yesterday in words, an older one by its date. */
+export function chatDay(at: number, now: number, tag: string): string {
+  const midnight = (moment: number): number => new Date(moment).setHours(0, 0, 0, 0);
+  // Rounded, for a day of a clock change is an hour longer or shorter.
+  const ago = Math.round((midnight(now) - midnight(at)) / MS_PER_DAY);
+  if (ago > 1) return new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'long' }).format(at);
+  const word = new Intl.RelativeTimeFormat(tag, { numeric: 'auto' }).format(-ago, 'day');
+  return `${word.slice(0, 1).toLocaleUpperCase(tag)}${word.slice(1)}`;
 }

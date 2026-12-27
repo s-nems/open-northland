@@ -1,19 +1,17 @@
 export const enRanking = {
   title: 'Ranking',
-  table: 'Table',
-  matches: 'Matches',
+  tabs: {
+    players: 'Players',
+    matches: 'Matches',
+  },
   season: 'Season',
   since: 'since {date}',
   seasonStates: {
     running: 'in progress',
     closing: 'last results pending',
   },
-  wholeWorld: 'Whole world',
   search: 'Search for a player',
-  inTable: 'Show in the table',
   ownProfile: 'My profile',
-  recent: 'Latest matches',
-  yours: 'Your matches',
   players: {
     one: '{count} player',
     few: '{count} players',
@@ -30,15 +28,14 @@ export const enRanking = {
     points: 'Points',
     record: 'Won-lost',
     last: 'Last game',
-    played: 'Played',
+    when: 'When',
     map: 'Map',
-    opponent: 'Opponent',
-    result: 'Result',
+    winner: 'Winner',
+    loser: 'Loser',
     ending: 'Ending',
     length: 'Real time',
   },
   you: 'You',
-  verified: 'An account name: nobody else can use it.',
   banned: 'Banned',
   bannedHint: 'Banned from new ranked games. Matches already played still count.',
   deleted: 'Deleted player',
@@ -46,11 +43,9 @@ export const enRanking = {
   empty: {
     noSeason: 'There is no season yet',
     seasonStarts: '{season} starts on {date}.',
-    nobody: 'Nobody has played yet',
-    nobodyHere: 'Nobody from this region has played in this season.',
+    season: 'The season awaits its first match',
     notFound: 'No player has “{text}” in their name',
     clear: 'Clear the search',
-    noMatches: 'No matches yet',
     unrated: 'No finished matches in this season',
   },
   failures: {
@@ -62,16 +57,22 @@ export const enRanking = {
     retry: 'Try again',
   },
   profile: {
-    best: 'Best',
+    title: 'Profile',
+    points: 'Points this season',
+    best: 'best {points}',
     against: 'You against this player',
-    chart: 'Points after each game',
     chartGame: 'Game {game}',
     chartStart: 'Start of the season',
-    seasons: 'Other seasons',
+    recent: 'Latest matches',
+    seasons: 'Previous seasons',
+    /** Of a season before. */
+    result: 'place {place} · {points} pts',
   },
-  results: {
-    won: 'Won',
-    lost: 'Lost',
+  /** What a season begins with. */
+  facts: {
+    from: 'Since',
+    start: 'At the start',
+    pool: 'Maps in the pool',
   },
   endings: {
     map: 'Map goal',
@@ -91,7 +92,7 @@ export const enRanking = {
     voided: 'Cancelled',
   },
   match: {
-    title: 'Match',
+    won: 'won',
     said: {
       won: '{winner} won.',
       map: '{winner} reached the goal of the map.',
@@ -111,7 +112,6 @@ export const enRanking = {
     },
     weight: 'These two have met often within a week, so the match counted for {percent} of the points.',
     bonus: 'Bonus {points}',
-    winner: 'Winner',
     clock: 'Game time',
   },
   replay: {

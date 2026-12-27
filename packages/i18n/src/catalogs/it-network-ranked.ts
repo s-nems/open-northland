@@ -1,7 +1,6 @@
 export const itNetworkRanked = {
-  badge: 'Classificata',
+  badge: '1 contro 1',
   mapVeto: 'Veto delle mappe',
-  speed: 'Velocità ×{speed}',
   points: '{points} pt',
   full: 'Completa',
   status: {
@@ -10,11 +9,10 @@ export const itNetworkRanked = {
     notHere: 'Su questo server non ci sono partite classificate. Le trovi sui server ufficiali.',
   },
   own: {
-    title: 'Il tuo punteggio',
-    signedOut: 'Accedi per giocare partite classificate.',
     place: 'Posto {place}',
-    record: 'Vinte-perse {record}',
-    fresh: 'Dopo la prima partita avrai un posto in classifica.',
+    fresh: 'La prima partita ti dà un posto in classifica',
+    play: 'Gioca una classificata',
+    waits: '{nick} aspetta',
   },
   nations: {
     title: 'Il tuo popolo',
@@ -25,8 +23,10 @@ export const itNetworkRanked = {
     ordinary: 'Normale',
     ranked: 'Classificata',
     defaultName: 'Partita classificata',
-    hint: 'Mappa, velocità e il tuo popolo si scelgono nella stanza.',
-    submit: 'Crea una stanza classificata',
+    about: {
+      ordinary: 'Qualsiasi mappa e regole',
+      ranked: '1 contro 1, per i punti',
+    },
   },
   entering: {
     account: "Verifica dell'account…",
@@ -36,16 +36,11 @@ export const itNetworkRanked = {
     backToMatch: 'Torna alla partita',
   },
   room: {
-    title: 'Stanza classificata',
     waiting: 'In attesa di un avversario',
     waitingHint: 'Questa stanza è visibile ai giocatori di tutte le regioni.',
     waitingLocked: 'Dai la password alla persona con cui vuoi giocare.',
-    joins: '{nick} entra nella stanza.',
-    leaves: '{nick} esce dalla stanza.',
     newcomer: 'Prima partita della stagione',
     profileOf: 'Profilo: {nick}',
-    notReady: 'Non pronto',
-    stake: 'la tua posta',
     stakes: 'Vittoria {win}, sconfitta {loss}',
     lessThanOne: 'meno di 1',
     repeated:
@@ -60,9 +55,6 @@ export const itNetworkRanked = {
     noVetoes: 'La mappa viene estratta tra tutte queste.',
     pickOne: 'Clicca sulla mappa su cui giocherete.',
     speed: 'Velocità',
-    peace: '{minutes} minuti di pace iniziale',
-    pauses: '{pauses} pause a testa',
-    leaving: 'Chi esce dalla partita perde',
     setUp: 'Scegli mappa, velocità e popolo',
     readyHint: 'Segnala che sei pronto quando ti va bene tutto',
     awaited: '{nick} ti aspetta',
@@ -88,13 +80,18 @@ export const itNetworkRanked = {
     running: 'La tua partita è in corso',
     hurry: "La partita ti aspetta, ma non a lungo. Poi l'avversario potrà prendersi la vittoria.",
     talk: 'Potete ancora parlare qui',
-    closes: 'La stanza si chiuderà da sola dopo qualche minuto.',
     toHall: 'Torna alle partite',
   },
   reloaded: 'Ricaricando la pagina sei uscito dalla stanza.',
-  chat: {
-    title: 'Chat',
-    hint: 'I messaggi li vedono tutti, per due settimane.',
-    placeholder: 'Scrivi a tutti…',
+  rules: {
+    title: 'Regole della partita',
+    win: 'Vittoria',
+    loss: 'Sconfitta',
+    peace: 'Tempo di pace',
+    minutes: '{minutes} min',
+    pauses: 'Pause',
+    pausesEach: '{pauses} a giocatore',
+    leaving: 'Uscita dalla partita',
+    leavingLoses: 'sconfitta',
   },
 } as const;

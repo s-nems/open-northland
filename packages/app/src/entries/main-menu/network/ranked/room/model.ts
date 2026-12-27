@@ -131,7 +131,7 @@ export function roomBar(at: RoomMoment): RoomBar {
           opponent === null || opponent.inside
             ? copy.match.talk
             : formatMessage(messages().rankedGame.result.gone, { nick: isolated(opponent.name) }),
-        detail: copy.match.closes,
+        detail: '',
         warns: false,
         offers: [offer('hall', copy.match.toHall, { primary: true })],
       };
@@ -155,7 +155,7 @@ function openBar(at: RoomMoment, ranked: RankedRoomView, isReady: boolean): Room
   const issues = rankedIssues(at.room);
   // A report still on its way is no fault yet, only something to wait for.
   const faults = issues.filter((issue) => issue.kind !== 'report');
-  const ready = offer('ready', isReady ? ordinary.withdrawReady : ordinary.becomeReady, {
+  const ready = offer('ready', isReady ? ordinary.withdrawReady : ordinary.ready, {
     primary: !isReady,
     disabled: !isReady && (opponent === null || issues.length > 0),
   });
@@ -176,7 +176,7 @@ function openBar(at: RoomMoment, ranked: RankedRoomView, isReady: boolean): Room
   const setback = setbackText(ranked);
   if (setback !== '') return say(setback, next, true);
   if (opponent === null)
-    return say(at.gone === null ? copy.setUp : formatMessage(copy.leaves, { nick: isolated(at.gone) }));
+    return say(at.gone === null ? copy.setUp : formatMessage(ordinary.leaves, { nick: isolated(at.gone) }));
   const nick = isolated(opponent.name);
   if (at.changed?.own === true && !opponent.ready) return say(copy.bothAgain);
   if (at.changed?.own === false && (at.changed.lost || !opponent.ready)) {

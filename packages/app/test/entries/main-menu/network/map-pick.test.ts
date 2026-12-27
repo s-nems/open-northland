@@ -4,6 +4,7 @@ import type { MapSource } from '@open-northland/content/map-source/index';
 import * as mapSources from '@open-northland/content/map-source/index';
 import { mapItem } from '@open-northland/content/map-source/listing';
 import type { MapsIndexEntry, MapsIndexPlayerSlot } from '@open-northland/data';
+import { formatMessage, messages } from '@open-northland/i18n';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { TINY_FINGERPRINT } from '../../../../../content/test/support/catalog-maps.js';
 import { initialMapSelectMemory } from '../../../../src/entries/main-menu/map-select/model.js';
@@ -77,6 +78,7 @@ it("opens on the room's own map and mode, and chooses the mode picked on a map",
     memory: initialMapSelectMemory('all'),
     sources: document.createElement('div'),
     current: 'fortress_ragnarok',
+    seated: 0,
     onChoose,
     onBack: vi.fn(),
   });
@@ -104,4 +106,29 @@ it("opens on the room's own map and mode, and chooses the mode picked on a map",
   modes()[0]?.click();
   expect(chosen()).toBe('fortress');
   pick.dispose();
+});
+
+it('tells what a change means for the people in the room: getting ready again, or no seat for some', async () => {
+  const copy = messages().network;
+  const seats = entry('arena').players?.filter((slot) => slot.claimable && !slot.hidden).length ?? 0;
+  const hintFor = async (seated: number): Promise<string | null | undefined> => {
+    const pick = roomMapPick({
+      memory: initialMapSelectMemory('all'),
+      sources: document.createElement('div'),
+      current: 'arena',
+      seated,
+      onChoose: vi.fn(),
+      onBack: vi.fn(),
+    });
+    document.body.replaceChildren(pick.element);
+    await vi.waitFor(() =>
+      expect(pick.element.querySelector('.main-menu__map-row.is-selected')).not.toBeNull(),
+    );
+    const hint = pick.element.querySelector('.main-menu__map-choices .network-menu__hint')?.textContent;
+    pick.dispose();
+    return hint;
+  };
+  expect(await hintFor(0)).toBeUndefined();
+  expect(await hintFor(seats)).toBe(copy.readyAgain);
+  expect(await hintFor(seats + 1)).toBe(formatMessage(copy.tooFewSeats.one, { count: 1 }));
 });

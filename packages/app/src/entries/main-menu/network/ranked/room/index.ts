@@ -2,23 +2,23 @@ import type { MapSelectItem } from '@open-northland/content/map-source/listing';
 import { formatMessage, messages } from '@open-northland/i18n';
 import type { RelayClientView } from '@open-northland/net-client';
 import type { RankedPhase, RankedPlayerView, RankedRoomView, RoomView } from '@open-northland/net-protocol';
-import { exitQuestion, rankedExit } from '../../../../../hud/ranked/exit.js';
+import { bonusOfNext, exitQuestion, rankedExit } from '../../../../../hud/ranked/exit.js';
 import { rankedResult } from '../../../../../hud/ranked/result.js';
 import { isolated } from '../../../../../hud/ranked/words.js';
 import type { MenuConfirmCopy } from '../../../confirm.js';
-import { node } from '../../../dom.js';
 import { roomChat } from '../../room/chat.js';
-import { button } from '../../room/controls.js';
+import { type RoomRegion, roomFrame } from '../../room/frame.js';
 import type { RoomScreen } from '../../room/types.js';
 import { nationCard } from '../nations.js';
 import { actionBar } from './bar.js';
 import { type DuelSide, duelCard } from './duel.js';
 import { mapCard } from './map-card.js';
-import { matchCard } from './match.js';
+import { type MatchDesk, matchCard, verdictText } from './match.js';
 import { changedRule, type RulesChange, roomBar } from './model.js';
 import type { RoomNewsSource } from './news.js';
-import { speedCard } from './speed-card.js';
+import { rulesCard } from './rules.js';
 import { rememberedStrikes, rememberStrikes } from './strikes.js';
+import '../ranked.css';
 
 export type RankedRoomClient = Pick<
   RelayClientView,
@@ -27,13 +27,14 @@ export type RankedRoomClient = Pick<
 
 export interface RankedRoomDeps {
   readonly client: RankedRoomClient;
-  /** Over which region the room is played, in the player's words; empty on a server of one's own. */
-  readonly regionLine: () => string;
+  /** Null on a server of one's own. */
+  readonly region: () => RoomRegion | null;
   readonly mapItem: (mapId: string) => MapSelectItem | null;
   readonly mapTitle: (mapId: string) => string;
   /** How long the peace on a map lasts, null for one still to be drawn; undefined while not known. */
   readonly peaceMinutes: (mapId: string | null) => number | undefined;
   readonly news: RoomNewsSource;
+  readonly desk: MatchDesk;
   readonly openProfile: (account: string) => void;
   readonly onLeave: () => void;
   /** Back into the match, for a player who found it running; null while the screen starts it by itself. */
@@ -43,8 +44,8 @@ export interface RankedRoomDeps {
   readonly onAttention: () => void;
 }
 
-/** The room of a ranked match. Its cards keep their places from the opening to the start: who plays whom, the
- *  maps, the player's nations and the speed, the chat, and under them the bar that says what is next. */
+/** The room of a ranked match. Its parts keep their places from the opening to the start: who plays whom over the
+ *  maps, the chat, and the panel with the player's nations, the rules and what is next. */
 export function mountRankedRoom(deps: RankedRoomDeps): RoomScreen {
   const { client } = deps;
   const copy = messages().networkRanked;
@@ -59,15 +60,13 @@ export function mountRankedRoom(deps: RankedRoomDeps): RoomScreen {
   let readyFor: number | null = null;
   let notice = '';
 
-  const element = node('section', 'network-room network-ranked');
-  const name = node('bdi', 'network-ranked__name');
-  const region = node('span');
-  const locked = node('span', 'network-room__badge', messages().network.lockedRoom);
-  const identity = node('p', 'network-room__muted network-ranked__identity');
-  identity.append(name, region, locked);
-  const heading = node('header', 'network-room__heading');
-  heading.append(node('h1', '', copy.room.title), identity, button(ordinary.leave, deps.onLeave));
-
+  const chat = roomChat({ client, copy: ordinary, room: () => current });
+  const frame = roomFrame({
+    className: 'is-ranked',
+    region: deps.region,
+    chat: chat.root,
+    leave: deps.onLeave,
+  });
   const duel = duelCard(deps.openProfile);
   const map = mapCard({
     maps: { item: deps.mapItem, title: deps.mapTitle },
@@ -78,26 +77,20 @@ export function mountRankedRoom(deps: RankedRoomDeps): RoomScreen {
     },
   });
   const nations = nationCard((next) => client.setNations(next));
-  const speed = speedCard((next) => client.setRankedRules({ speed: next }));
-  const terms = node('div', 'network-ranked__terms');
-  terms.append(nations.root, speed.root);
-  const match = matchCard();
-  const main = node('div', 'network-ranked__main');
-  main.append(duel.root, map.root, terms, match.root);
-  const chat = roomChat({ client, copy: ordinary, room: () => current });
-  const body = node('div', 'network-room__body');
-  body.append(main, chat.root);
+  const rules = rulesCard((next) => client.setRankedRules({ speed: next }));
+  const match = matchCard(deps.desk);
+  frame.main.append(duel.root, map.root, match.played);
+  frame.scroll.append(nations.root, rules.root, match.facts);
   const act = (action: () => void) => (): void => {
     showNotice('');
     action();
   };
-  const bar = actionBar({
+  const bar = actionBar(frame.foot, {
     retry: act(deps.onRetryCompatibility),
     ready: act(sayReady),
     return: act(() => deps.onReturn?.()),
     hall: act(deps.onLeave),
   });
-  element.append(heading, body, bar.root);
 
   const news = deps.news(resync);
 
@@ -120,7 +113,7 @@ export function mountRankedRoom(deps: RankedRoomDeps): RoomScreen {
   }
   function noteOpponent(next: RankedPlayerView | null): void {
     if (opponent?.account !== next?.account) {
-      const { joins, leaves } = copy.room;
+      const { joins, leaves } = ordinary;
       if (opponent !== null) chat.note(formatMessage(leaves, { nick: isolated(opponent.name) }));
       if (next !== null) chat.note(formatMessage(joins, { nick: isolated(next.name) }));
       gone = next === null ? (opponent?.name ?? null) : null;
@@ -138,7 +131,7 @@ export function mountRankedRoom(deps: RankedRoomDeps): RoomScreen {
     const isReady = client.ranked.self?.ready === true;
     if (isReady) readyFor = null;
     if (!own && what === 'map') flash(map.root);
-    else if (!own && what === 'speed') flash(speed.root);
+    else if (!own && what === 'speed') flash(rules.speed);
     if (after.ranked?.phase !== 'open' || isReady) changed = null;
     else if (what !== null) {
       const lost =
@@ -156,13 +149,15 @@ export function mountRankedRoom(deps: RankedRoomDeps): RoomScreen {
     phase = next;
     const { activeElement } = document;
     // A control that was disabled under the keyboard has already dropped it to the body.
-    const lost = activeElement === document.body || main.contains(activeElement) || bar.holds(activeElement);
+    const lost =
+      activeElement === document.body ||
+      frame.main.contains(activeElement) ||
+      frame.side.contains(activeElement);
     if (last === 'open' && next === 'setup') deps.onAttention();
     sync();
     if (!lost || last === null) return;
-    if (next === 'open' || next === 'playing') bar.focus();
-    else if (next === 'decided') match.focus();
-    else map.focus();
+    if (next === 'setup') map.focus();
+    else bar.focus();
   }
   function resync(): void {
     if (current !== null) sync();
@@ -174,10 +169,6 @@ export function mountRankedRoom(deps: RankedRoomDeps): RoomScreen {
     const { self } = session;
     if (room === null || ranked === undefined || self === null) return;
     const open = ranked.phase === 'open';
-    name.textContent = room.settings.name;
-    name.title = room.settings.name;
-    region.textContent = deps.regionLine();
-    locked.hidden = !room.locked;
     news.follow(open ? { self: self.account, opponent: session.opponent?.account ?? null } : null);
 
     const over = ranked.phase === 'decided';
@@ -188,6 +179,8 @@ export function mountRankedRoom(deps: RankedRoomDeps): RoomScreen {
       revealed?.players.find(({ nick }) => nick === player.nick)?.nation ?? null;
     const sideOf = (player: RankedPlayerView): DuelSide => ({
       player,
+      flag: room.members.find(({ nick }) => nick === player.nick)?.flag,
+      host: player.nick === room.creator,
       place: news.placeOf(player.account),
       nation: nationOf(player),
       result: result?.rows.find(({ nick }) => nick === player.nick) ?? null,
@@ -197,10 +190,8 @@ export function mountRankedRoom(deps: RankedRoomDeps): RoomScreen {
       self: sideOf(self),
       opponent: session.opponent === null ? null : sideOf(session.opponent),
       locked: room.locked,
-      stake: ranked.stakes?.[self.account] ?? null,
-      share: news.share,
-      season: open ? news.season : null,
     });
+    frame.update(result === null ? copy.create.defaultName : verdictText(result.verdict), room.locked);
     const host = room.creator === client.nick;
     // The clients know the drawn map before the start, to load it. The players learn it with the start: one who
     // did not like it could leave for nothing until then.
@@ -220,16 +211,33 @@ export function mountRankedRoom(deps: RankedRoomDeps): RoomScreen {
       drawn: nationOf(self),
       connected,
     });
-    speed.update({
+    rules.update({
       speeds: ranked.speeds,
       speed: room.settings.speed,
       peaceMinutes: deps.peaceMinutes(told.mapId) ?? null,
       pick: open && host ? { disabled: !connected } : null,
+      stake: ranked.stakes?.[self.account] ?? null,
+      share: news.share,
+      bonus: { points: bonusOfNext(self), game: self.games + 1 },
+      season: open ? news.season : null,
     });
-    main.classList.toggle('is-over', over);
-    terms.hidden = over;
-    match.root.hidden = !over;
-    match.update(result);
+    map.root.hidden = over;
+    nations.root.hidden = over;
+    rules.root.hidden = over;
+    match.played.hidden = !over;
+    match.facts.hidden = !over;
+    const { opponent: rival } = session;
+    const mapId = ranked.mapId ?? '';
+    match.update(
+      result === null
+        ? null
+        : {
+            result,
+            speed: room.settings.speed,
+            map: { title: deps.mapTitle(mapId), item: deps.mapItem(mapId) },
+            opponent: rival === null ? null : { id: rival.account, name: rival.name },
+          },
+    );
     showBar();
     chat.enable(connected);
   }
@@ -255,7 +263,7 @@ export function mountRankedRoom(deps: RankedRoomDeps): RoomScreen {
   }
 
   return {
-    element,
+    element: frame.element,
     update(room, online): void {
       const before = current;
       const linked = online && !connected;
@@ -289,8 +297,9 @@ export function mountRankedRoom(deps: RankedRoomDeps): RoomScreen {
     notice: showNotice,
     dispose(): void {
       news.dispose();
+      match.dispose();
       current = null;
-      element.remove();
+      frame.element.remove();
     },
   };
 }

@@ -919,14 +919,14 @@ export const WORLD: ArticleGroup = {
         },
         { h: 'Sezony' },
         {
-          p: 'Nowy sezon zaczyna administrator. Wszyscy wracają wtedy do {{ranked.startPoints}} punktów. Stare tabele i mecze zostają w oknie "Ranking", a pierwsza trójka zachowuje medale.',
+          p: 'Nowy sezon zaczyna administrator. Wszyscy wracają wtedy do {{ranked.startPoints}} punktów. Stare tabele i mecze zostają w zakładce "Ranking", a pierwsza trójka zachowuje medale.',
         },
         { h: 'Nagrania i zgłoszenia' },
         {
           list: [
             'Nazwę konta, punkty i mecze widzą wszyscy. Skreślonych map nie widzi nikt.',
             'Serwer nagrywa każdy mecz razem z czatem. Nagranie może otworzyć tylko administrator, żeby sprawdzić oszustwo.',
-            '"Zgłoś gracza" znajdziesz na ekranie po meczu i na stronie meczu w rankingu. Za oszustwo administrator może unieważnić mecz i cofnąć punkty.',
+            '"Zgłoś gracza" znajdziesz na ekranie po meczu i przy meczu w rankingu. Za oszustwo administrator może unieważnić mecz i cofnąć punkty.',
             'Gdy gry obu graczy się rozejdą albo wracający dostanie kopię gry przeciwnika, serwer sprawdza wynik na nagraniu i dolicza punkty później.',
             'Twoją powtórkę znajdziesz w "Powtórkach" w menu głównym. Działa tylko w tej samej wersji gry.',
             'Po usunięciu konta twoje mecze zostają pod nazwą "Usunięty gracz", a twoje wypowiedzi znikają później z nagrań.',

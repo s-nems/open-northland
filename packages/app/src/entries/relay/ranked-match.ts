@@ -45,7 +45,7 @@ export function rankedResultActions(connection: NetworkConnection): RankedResult
         ({ reportDialog }) => {
           if (closed) return;
           if (reporting?.match !== match)
-            reporting = { match, dialog: reportDialog(api(), match, [player], sent) };
+            reporting = { match, dialog: reportDialog(api(), match, player, sent) };
           reporting.dialog.open();
         },
         (error: unknown) => diag.warn('net', 'the report did not open', { error: String(error) }),

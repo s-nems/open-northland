@@ -972,14 +972,14 @@ export const WORLD: ArticleGroup = {
         },
         { h: 'Stagioni' },
         {
-          p: 'Una nuova stagione la inizia il gestore. Allora tutti tornano a {{ranked.startPoints}} punti. Le vecchie tabelle e partite restano nella finestra «Classifica», e i primi tre conservano le medaglie.',
+          p: 'Una nuova stagione la inizia il gestore. Allora tutti tornano a {{ranked.startPoints}} punti. Le vecchie tabelle e partite restano nella scheda «Classifica», e i primi tre conservano le medaglie.',
         },
         { h: 'Registrazioni e segnalazioni' },
         {
           list: [
             "Tutti vedono il nome dell'account, i punti e le partite. Nessuno vede le mappe che scarti.",
             'Il server registra ogni partita con la chat. Solo il gestore può aprire una registrazione, per verificare un imbroglio.',
-            '«Segnala giocatore» si trova nella schermata dopo la partita e nella pagina della partita in classifica. Per un imbroglio il gestore può annullare la partita e ritirare i punti.',
+            '«Segnala giocatore» si trova nella schermata dopo la partita e accanto alla partita in classifica. Per un imbroglio il gestore può annullare la partita e ritirare i punti.',
             'Se le partite dei due giocatori non coincidono più, o chi torna riceve una copia della partita avversaria, il server verifica il risultato con la registrazione e assegna i punti dopo.',
             'Il tuo replay è in «Replay» nel menu principale. Funziona solo nella stessa versione del gioco.',
             "Se elimini l'account, le tue partite restano sotto il nome «Giocatore eliminato», e ciò che hai scritto viene poi tolto dalle registrazioni.",

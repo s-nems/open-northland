@@ -14,7 +14,7 @@ import {
   connectedScreen,
   connecting,
   EU,
-  enter,
+  enterByNick,
   type FakeConnection,
   fakeConnection,
   freshPage,
@@ -33,22 +33,35 @@ const { account, network, networkRanked, networkRelay } = messages();
 const americaSilent = formatMessage(network.entry.regionSilent, { region: network.regions.na });
 freshPage();
 
+/** The dialog of a new room, opened from the lobby. */
+function newRoom(within: ParentNode) {
+  button(within, network.newRoom).click();
+  const dialog = document.querySelector<HTMLElement>('.network-new-room');
+  if (dialog === null) throw new Error('no dialog of a new room');
+  return { dialog, submit: button(dialog, network.create) };
+}
+/** The field of the password a locked room asks for. */
+function passwordField(): HTMLInputElement {
+  const input = document.querySelector<HTMLInputElement>('.network-dialog input[type="password"]');
+  if (input === null) throw new Error('no password field');
+  return input;
+}
+
 it('asks the relay for one room however often Create is pressed, and for another after a refusal', async () => {
   offerForest();
   const fake = fakeConnection();
   const screen = await connectedScreen(fake, vi.fn());
-  const submit = screen.element.querySelector<HTMLButtonElement>('.network-menu__create [type="submit"]');
-  await vi.waitFor(() => expect(submit?.disabled).toBe(false));
+  const { submit } = newRoom(screen.element);
+  await vi.waitFor(() => expect(submit.disabled).toBe(false));
 
-  submit?.click();
+  submit.click();
   await vi.waitFor(() => expect(fake.client.createRoom).toHaveBeenCalledOnce());
-  await vi.waitFor(() =>
-    expect(screen.element.querySelector('.network-menu__create [role="status"]')?.textContent).toBe(''),
-  );
-  expect(submit?.disabled).toBe(true);
+  await settle();
+  expect(submit.disabled).toBe(true);
 
   fake.relay({ kind: 'rejected', of: 'createRoom', reason: { code: 'retryTooSoon' } });
-  expect(submit?.disabled).toBe(false);
+  expect(submit.disabled).toBe(false);
+  expect(submit.isConnected).toBe(true);
   screen.dispose();
 });
 
@@ -59,14 +72,14 @@ it('makes a ranked room with the ticket of this relay, and says a refused one wi
     .mockResolvedValueOnce({ ok: false, text: networkRanked.entering.banned })
     .mockResolvedValueOnce({ ok: true, ticket: 'a.b' });
   const screen = await connectedScreen(fake, vi.fn(), { ticket, ranked: offering(POOL) });
-  const card = screen.element.querySelector<HTMLFormElement>('.network-menu__create');
-  if (card === null) throw new Error('no create card');
-  button(card, networkRanked.create.ranked).click();
-  card.requestSubmit();
+  // Nobody waits for an opponent, so the way into a ranked game is a room of one's own.
+  button(screen.element, networkRanked.own.play).click();
+  const submit = button(document, network.create);
+  submit.click();
   await vi.waitFor(() => expect(screen.element.textContent).toContain(networkRanked.entering.banned));
   expect(fake.client.createRankedRoom).not.toHaveBeenCalled();
-  await vi.waitFor(() => expect(button(card, networkRanked.create.submit).disabled).toBe(false));
-  card.requestSubmit();
+  await vi.waitFor(() => expect(submit.disabled).toBe(false));
+  submit.click();
   await vi.waitFor(() =>
     expect(fake.client.createRankedRoom).toHaveBeenCalledExactlyOnceWith({
       name: networkRanked.create.defaultName,
@@ -86,19 +99,17 @@ it('goes to the relay a ranked room is on with a ticket for it, and joins there 
   here.relay({ kind: 'welcome', nick: NICK, relay: 'eu' } as ServerMessage);
   const remote = roomIn('na', rankedSummary('r9', { locked: true }));
   here.relay({ kind: 'rooms', rooms: [rankedSummary('r1', { members: ['A', 'B'] })], remote: [remote] });
-  const list = screen.element.querySelector('.network-hall__games');
-  if (list === null) throw new Error('no room list');
+  const list = screen.element.querySelector('.network-cards');
+  if (list === null) throw new Error('no games');
   expect(list.textContent).toContain(network.regions.na);
-  expect(list.textContent).toContain(networkRanked.speed.replace('{speed}', '2'));
   // The full room beside it is not to be joined.
-  expect(list.textContent).toContain(networkRanked.full);
-  button(list, network.join).click();
-  const input = list.querySelector<HTMLInputElement>('.network-hall__password input');
-  if (input === null) throw new Error('no password field');
+  expect(button(list, networkRanked.full).disabled).toBe(true);
+  button(list, network.play).click();
+  const input = passwordField();
   input.value = 'secret';
   input.form?.requestSubmit();
   await reached(there);
-  expect(connect.mock.calls.map(([url]) => url)).toEqual([`${EU}/`, NA]);
+  expect(connect.mock.calls.map(([url]) => url)).toEqual([EU, NA]);
   expect(ticket).toHaveBeenCalledExactlyOnceWith(NA, undefined);
   await there.letIn({ relay: 'na', rooms: [remote.room] });
   expect(here.dispose).toHaveBeenCalledOnce();
@@ -106,7 +117,7 @@ it('goes to the relay a ranked room is on with a ticket for it, and joins there 
   // The room is this relay's own now, and its refusal still finds the field.
   there.relay({ kind: 'rejected', of: 'joinRoom', reason: { code: 'wrongPassword' } });
   expect(input.isConnected).toBe(true);
-  expect(input.closest('form')?.textContent).toContain(networkRelay.reasons.wrongPassword);
+  expect(input.closest('form')?.textContent).toContain(account.errors.wrongPassword);
   screen.dispose();
 });
 
@@ -120,7 +131,8 @@ it('leaves the room of a finished match the other relay still kept for the playe
   });
   const remote = roomIn('na', rankedSummary('r9'));
   here.relay({ kind: 'rooms', rooms: [], remote: [remote] });
-  button(screen.element, network.join).click();
+  // Somebody waits, so the player joins them.
+  button(screen.element, networkRanked.own.play).click();
   await reached(there);
   const over = { ...duel('decided'), id: 'old' };
   await there.letIn({ kept: over });
@@ -145,11 +157,10 @@ it('says that the sign-in ended where a ranked room is asked for', async () => {
     account: () => player,
     ticket: (address, region) => ticketFor(address, region, api),
   });
-  await enter(screen);
   await reached(america);
   await america.letIn({ relay: 'na', rooms: [rankedSummary('r9')] });
-  button(screen.element, network.join).click();
-  await vi.waitFor(() => expect(text()).toContain(network.entry.why));
+  button(screen.element, network.play).click();
+  await vi.waitFor(() => expect(text()).toContain(account.create));
   expect(text()).toContain(account.errors.signedOut);
   screen.dispose();
 });
@@ -163,7 +174,7 @@ describe('from the lobby of one region', () => {
   ) {
     const europe = fakeConnection(EU);
     const made = lobby([europe, ...fakes], { ping: NEAR_EUROPE, ...services });
-    await enter(made.screen);
+    if (services.account !== undefined) await enterByNick(made.screen);
     await reached(europe);
     await europe.letIn({ remote: [roomIn('na', one)] });
     made.entryTicket.mockClear();
@@ -176,8 +187,7 @@ describe('from the lobby of one region', () => {
       america,
     ]);
     button(screen.element, network.join).click();
-    const input = screen.element.querySelector<HTMLInputElement>('.network-hall__password input');
-    if (input === null) throw new Error('no password field');
+    const input = passwordField();
     input.value = 'secret';
     input.form?.requestSubmit();
     await reached(america);
@@ -189,10 +199,10 @@ describe('from the lobby of one region', () => {
     expect(europe.dispose).toHaveBeenCalledOnce();
     expect(america.client.joinRoom).toHaveBeenCalledExactlyOnceWith('r9', 'secret');
     america.relay({ kind: 'room', room: room('lobby') });
-    expect(text()).toContain(formatMessage(network.regionLine, { region: network.regions.na }));
+    expect(screen.element.querySelector('.network-room')?.textContent).toContain(network.regions.na);
     america.relay({ kind: 'left' });
     expect(urls()).toEqual([EU, NA]);
-    expect(button(screen.element, network.create).disabled).toBe(false);
+    expect(button(screen.element, network.newRoom).disabled).toBe(false);
     screen.dispose();
   });
 
@@ -205,7 +215,7 @@ describe('from the lobby of one region', () => {
     await settle();
     expect(urls()).toEqual([EU, NA]);
     expect(entryTicket).toHaveBeenCalledExactlyOnceWith(NA);
-    expect(screen.element.querySelector('.network-entry')).toBeNull();
+    expect(screen.element.querySelector('.network-hall')?.closest('[hidden]')).toBeNull();
     expect(text()).toContain(americaSilent);
     expect(america.client.joinRoom).not.toHaveBeenCalled();
     expect(europe.client.joinRoom).not.toHaveBeenCalled();
@@ -288,7 +298,7 @@ describe('from the lobby of one region', () => {
         giveTicket = (one) => resolve({ ok: true, ticket: one });
       });
     const { screen, entryTicket } = await inEurope(rankedSummary('r9'), [america], { ticket });
-    button(screen.element, network.join).click();
+    button(screen.element, network.play).click();
     // The first is still under way.
     expect(entryTicket).toHaveBeenCalledExactlyOnceWith(NA);
     giveTicket('a.b');
@@ -299,32 +309,32 @@ describe('from the lobby of one region', () => {
   });
 
   describe('a new room', () => {
-    /** The create card, filled in for a room in America. */
+    /** The dialog of a new room, filled in for one in America. */
     async function filledIn(fakes: readonly FakeConnection[], services: Partial<NetworkScreenServices> = {}) {
       offerForest();
       const made = await inEurope(roomSummary('r9'), fakes, services);
-      const card = made.screen.element.querySelector<HTMLFormElement>('.network-menu__create');
-      const [name, password] = card?.querySelectorAll<HTMLInputElement>('input:not([type="radio"])') ?? [];
-      const america = card?.querySelector<HTMLInputElement>('input[type="radio"][value="na"]');
-      if (card === null || name === undefined || password === undefined || america == null)
-        throw new Error('no create card');
+      const { dialog, submit } = newRoom(made.screen.element);
+      const [name, password] = dialog.querySelectorAll<HTMLInputElement>('.network-input');
+      const america = dialog.querySelector<HTMLInputElement>('input[value="na"]');
+      if (name === undefined || password === undefined || america === null) throw new Error('no fields');
       name.value = 'Raid';
+      dialog.querySelector<HTMLButtonElement>('[role="switch"]')?.click();
       password.value = 'secret';
       await vi.waitFor(() => expect(america.disabled).toBe(false));
       america.click();
-      return { ...made, card, name, password };
+      return { ...made, submit, name, password };
     }
 
     it('is made in the region chosen for it, its map given to the connection there', async () => {
       const america = fakeConnection(NA);
       const prepared: unknown[] = [];
-      const { screen, europe, card, text } = await filledIn([america], {
+      const { screen, europe, submit, text } = await filledIn([america], {
         assets: ((client: unknown) =>
           assetsWith({ prepare: vi.fn(() => prepared.push(client)) })(
             ...([] as unknown as Parameters<NetworkScreenServices['assets']>),
           )) as NetworkScreenServices['assets'],
       });
-      card.requestSubmit();
+      submit.click();
       await reached(america);
       expect(prepared).toEqual([]);
       await america.letIn({ relay: 'na' });
@@ -336,17 +346,17 @@ describe('from the lobby of one region', () => {
       screen.dispose();
     });
 
-    it('leaves the player where they were, and the card as they filled it in, when the region is silent', async () => {
+    it('leaves the player where they were, and the dialog as they filled it in, when the region is silent', async () => {
       const america = fakeConnection(NA);
-      const { screen, europe, card, name, password, text } = await filledIn([america]);
-      card.requestSubmit();
+      const { screen, europe, submit, name, password, text } = await filledIn([america]);
+      submit.click();
       await reached(america);
       america.link({ state: 'closed' });
       await settle();
       expect(text()).toContain(networkRelay.closedPlain);
       expect(europe.client.createRoom).not.toHaveBeenCalled();
       expect([name.value, password.value]).toEqual(['Raid', 'secret']);
-      await vi.waitFor(() => expect(button(card, network.create).disabled).toBe(false));
+      await vi.waitFor(() => expect([submit.isConnected, submit.disabled]).toEqual([true, false]));
       screen.dispose();
     });
   });

@@ -62,7 +62,7 @@ export function flagBadge(flag: PlayerFlag | undefined): HTMLImageElement | null
 }
 
 /** A nick led by its flag, when it has one this build draws. */
-export function nickWithFlag<K extends 'span' | 'strong'>(
+export function nickWithFlag<K extends 'span' | 'strong' | 'bdi'>(
   tag: K,
   className: string,
   nick: string,
