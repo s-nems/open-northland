@@ -53,6 +53,11 @@ describe('placement authority in map assembly and restore', () => {
     }
   });
 
+  it('has a computer seat build the nation of its people when none are of its roster nation', () => {
+    const { sim } = buildMapWorld({ ...options(), machineSeats: [0] });
+    expect(components.playerPlacementTribes(sim.world, 0)).toEqual([PRIMARY_TRIBE, OTHER_TRIBE]);
+  });
+
   it('does not append duplicate setup when restoring before the roster commands have applied', () => {
     const opts = options();
     const { sim } = buildMapWorld(opts);

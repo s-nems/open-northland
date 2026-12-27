@@ -89,7 +89,7 @@ export function tribeUnlockedFor(world: World, owner: number | undefined, tribe:
 }
 
 /**
- * The tribes whose houses `player` may place: its declared tribes in roster order, then the tribes its
+ * The tribes whose houses `player` may place: its declared tribes in their order, then the tribes its
  * settlers unlocked, then those a script enabled a house of, each later group ascending and without the
  * tribes already listed. Whether a single house of one is enabled stays the `buildingEnabled` gate's
  * call. A seat without declared rules places nothing, as the command authority fails closed for it.

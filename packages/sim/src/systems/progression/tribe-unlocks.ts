@@ -40,18 +40,46 @@ function buildsHouses(content: ContentSet, tribe: number): boolean {
   return houses === undefined || houses.length > 0;
 }
 
-/** Whether `e` is an ordinary settler of a seat with declared rules whose tribe that seat still lacks.
- *  A hero never unlocks his nation: an owner ruling, since maps often hand a player a foreign hero;
+/** The tribe of an ordinary settler of a folk that builds houses, or null for anyone else.
+ *  A hero never counts for his nation: an owner ruling, since maps often hand a player a foreign hero;
  *  the original's own rule for heroes is unconfirmed. */
-function unlocksTribe(world: World, content: ContentSet, e: Entity): { owner: number; tribe: number } | null {
+function ordinaryTribe(world: World, content: ContentSet, e: Entity): number | null {
   if (!world.has(e, Person)) return null;
   const settler = world.tryGet(e, Settler);
+  if (settler === undefined || isHero(world, e) || !buildsHouses(content, settler.tribe)) return null;
+  return settler.tribe;
+}
+
+/** The owner and tribe `e` unlocks: an ordinary settler of a seat with declared rules that lacks his. */
+function unlocksTribe(world: World, content: ContentSet, e: Entity): { owner: number; tribe: number } | null {
+  const tribe = ordinaryTribe(world, content, e);
   const owner = ownerOf(world, e);
-  if (settler === undefined || owner === undefined || isHero(world, e)) return null;
-  if (playerPlacementTribes(world, owner) === null || tribeUnlockedFor(world, owner, settler.tribe))
-    return null;
-  if (!buildsHouses(content, settler.tribe)) return null;
-  return { owner, tribe: settler.tribe };
+  if (tribe === null || owner === undefined) return null;
+  if (playerPlacementTribes(world, owner) === null || tribeUnlockedFor(world, owner, tribe)) return null;
+  return { owner, tribe };
+}
+
+/** The nation most of `player`'s ordinary settlers are of, the lowest id on a tie, or null when it has
+ *  none or one of them is of `nation`. */
+export function foreignPeopleNation(
+  world: World,
+  content: ContentSet,
+  player: number,
+  nation: number,
+): number | null {
+  const counts = new Map<number, number>();
+  for (const e of world.query(Person, Settler, Owner)) {
+    if (ownerOf(world, e) !== player) continue;
+    const tribe = ordinaryTribe(world, content, e);
+    if (tribe === nation) return null;
+    if (tribe !== null) counts.set(tribe, (counts.get(tribe) ?? 0) + 1);
+  }
+  let best: number | null = null;
+  for (const [tribe, count] of counts) {
+    const most = best === null ? 0 : (counts.get(best) ?? 0);
+    if (count > most || (count === most && best !== null && tribe < best)) best = tribe;
+  }
+  return best;
 }
 
 function memoOf(world: World, content: ContentSet): UnlockMemo {
