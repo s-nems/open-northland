@@ -85,6 +85,34 @@ it('keeps what a refused ticket told when the relay stops taking ranked rooms af
   play.dispose();
 });
 
+it('asks only whether ranked games are open while they are closed, not where the player stands again', async () => {
+  const ROUND_MS = 15_000;
+  vi.useFakeTimers();
+  const config = vi.fn(async () => ({ ok: true, value: { open: false, settings: null, relays: RELAYS } }));
+  const profile = vi.fn(async () => ({ ok: true, value: { standing: null } }));
+  const play = rankedPlay({
+    api: { config, profile } as unknown as RankedPlayDeps['api'],
+    account: {
+      id: OGAR.id,
+      name: OGAR.name,
+      signedIn: async () => ({ ok: true, value: OGAR }),
+      subscribe: () => () => undefined,
+    },
+    relay: () => official(false),
+    onChanged: () => undefined,
+  });
+  play.show(true);
+  await vi.advanceTimersByTimeAsync(3 * ROUND_MS);
+  expect([config.mock.calls.length, profile.mock.calls.length]).toEqual([4, 1]);
+  // Back from a game, the points may be others.
+  play.show(false);
+  play.show(true);
+  expect(config).toHaveBeenCalledTimes(5);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(profile).toHaveBeenCalledTimes(2);
+  play.dispose();
+});
+
 it("asks for the player's own standing until it is there, a slow answer once", async () => {
   const ROUND_MS = 15_000;
   vi.useFakeTimers();

@@ -118,9 +118,10 @@ export function rankedPlay({ api, account, relay, onChanged }: RankedPlayDeps) {
     const settings = config?.settings;
     return settings?.pool.find(({ map }) => map === mapId)?.peaceMinutes ?? settings?.peaceMinutes;
   }
-  async function ask(): Promise<void> {
+  /** Asks for the config, and for where the player stands, which is left as it is known unless `afresh`. */
+  async function ask(afresh = true): Promise<void> {
     asking++;
-    await Promise.all([askConfig(++turn), askOwn()]);
+    await Promise.all([askConfig(++turn), afresh || own === undefined ? askOwn() : null]);
     asking--;
   }
   /** Where the player stands is missing, or whether there are games; at the entry the list of the official relays
@@ -132,7 +133,7 @@ export function rankedPlay({ api, account, relay, onChanged }: RankedPlayDeps) {
   }
   const timer = setInterval(() => {
     // An answer may take longer than this, and another question would make it the answer to an old one.
-    if (shown && asking === 0 && waits()) void ask();
+    if (shown && asking === 0 && waits()) void ask(false);
   }, ASK_AGAIN_MS);
   // The account also tells its listeners when the server confirmed whom this page took the player for.
   const unsubscribe = account.subscribe(() => {
