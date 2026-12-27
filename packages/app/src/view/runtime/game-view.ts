@@ -1351,7 +1351,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       mapText,
       ...(deps.playerColourOf !== undefined ? { playerColourOf: deps.playerColourOf } : {}),
       enqueue: orders.player,
-      readOnly,
+      ordersRefusal: localSeat.ordersRefusal,
       ...(host.missions !== undefined ? { missions: host.missions } : {}),
       centerOn: jumps.toWorld,
       drawnItems: () => renderer.drawnItems(),

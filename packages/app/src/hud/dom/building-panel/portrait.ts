@@ -49,7 +49,7 @@ export interface BuildingOrderView {
  * barracks adds its rally tile there. Another seat's building offers Knowledge alone.
  */
 export function orderViews(
-  model: Pick<BuildingPanelModel, 'orders' | 'name' | 'construction' | 'templeFire'>,
+  model: Pick<BuildingPanelModel, 'orders' | 'name' | 'construction' | 'templeFire' | 'ordersRefused'>,
 ): BuildingOrderView[] {
   const copy = messages().hud.buildingPanel;
   const knowledge: BuildingOrderView = {
@@ -67,6 +67,9 @@ export function orderViews(
   const upgrading = site !== null && orders.cancelUpgrade;
   const tier = site === null || upgrading ? tierView(orders) : null;
   const fire = site === null ? model.templeFire : null;
+  /** Knowledge and the residents window stay open to a seat whose orders are refused. */
+  const order = (view: BuildingOrderView): BuildingOrderView =>
+    model.ordersRefused === undefined ? view : { ...view, enabled: false, tooltip: model.ordersRefused };
   return [
     {
       order: 'workers',
@@ -77,40 +80,40 @@ export function orderViews(
       danger: false,
     },
     ...(upgrading ? [] : [knowledge]),
-    {
+    order({
       order: 'demolish',
       glyph: GLYPH.demolish,
       label: copy.orders.demolish,
       tooltip: copy.orders.demolish,
       enabled: true,
       danger: true,
-    },
+    }),
     ...(fire === null
       ? []
       : [
-          {
-            order: 'templeFire' as const,
+          order({
+            order: 'templeFire',
             glyph: GLYPH.flame,
             label: fire.doused ? copy.templeFireLight : copy.templeFireDouse,
             tooltip: copy.templeFireDouseTooltip,
             enabled: true,
             danger: false,
-          },
+          }),
         ]),
     ...(site === null
       ? []
       : [
-          {
-            order: 'prioritize' as const,
+          order({
+            order: 'prioritize',
             glyph: GLYPH.star,
             label: copy.orders.prioritize,
             tooltip: copy.buildPriorityTooltip,
             enabled: true,
             danger: false,
             pressed: site.prioritized,
-          },
+          }),
         ]),
-    ...(tier === null ? [] : [tier]),
+    ...(tier === null ? [] : [order(tier)]),
   ];
 }
 
@@ -272,7 +275,9 @@ export function createPortraitSection(
       write(label, view.label);
       setTip(
         node,
-        view.order === 'prioritize' ? `${view.tooltip} · ${deps.keyLabel('prioritizeSite')}` : view.tooltip,
+        view.order === 'prioritize' && view.enabled
+          ? `${view.tooltip} · ${deps.keyLabel('prioritizeSite')}`
+          : view.tooltip,
       );
       setDisabled(node, !view.enabled);
       const pressed = view.order === 'prioritize' ? (shownMark(model) ?? undefined) : view.pressed;

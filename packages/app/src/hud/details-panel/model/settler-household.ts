@@ -46,6 +46,11 @@ export function settlerRole(
  *  the faded button carries in its tooltip. */
 export type SeatControl = true | string;
 
+/** Set on a panel whose seat gives no orders: why the session refuses every one (`refuseOrders`). */
+export interface RefusableOrders {
+  readonly ordersRefused?: string;
+}
+
 /** A Workplace or Home row: what it names and the two round buttons after it. */
 export interface SettlerSeatRow {
   /** Null reads "none". */

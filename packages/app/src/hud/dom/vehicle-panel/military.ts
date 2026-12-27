@@ -4,6 +4,7 @@ import { element, setHidden, write } from '@open-northland/ui/parts/dom';
 import { createSection } from '@open-northland/ui/parts/section';
 import { createSegmented } from '@open-northland/ui/parts/segmented';
 import type { VehiclePanelModel, VehicleStance } from '../../details-panel/model/index.js';
+import { orderOption } from '../refused-orders.js';
 import type { VehiclePanelDeps } from './actions.js';
 
 /** Military: a siege engine's stance, the soldier's Stance strip with the vehicle's three stances. */
@@ -43,9 +44,9 @@ export function createMilitarySection(
       const tips = copy.vehiclePanel.stanceTooltips;
       stance.update(
         {
-          attack: { label: names.attack, tooltip: tips.attack },
-          defence: { label: names.defence, tooltip: tips.defence },
-          hold: { label: names.hold, tooltip: tips.hold },
+          attack: orderOption({ label: names.attack, tooltip: tips.attack }, model.ordersRefused),
+          defence: orderOption({ label: names.defence, tooltip: tips.defence }, model.ordersRefused),
+          hold: orderOption({ label: names.hold, tooltip: tips.hold }, model.ordersRefused),
         },
         model.stance,
         copy.settlerPanel.stance,

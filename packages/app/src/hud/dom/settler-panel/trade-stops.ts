@@ -22,6 +22,7 @@ import {
 import { type CardLink, createCardLink } from '../hover-card.js';
 import { stopBadge } from '../trade-window/route.js';
 import type { SettlerPanelDeps } from './actions.js';
+import { seatButton } from './work.js';
 
 interface SlotRow {
   readonly item: HTMLLIElement;
@@ -93,7 +94,7 @@ export function createTradeStops(deps: SettlerPanelDeps, current: () => TraderSu
     link.addEventListener('click', () => {
       const state = liveSlot(slot);
       if (state?.kind === 'stop') actions.show(state.stop.house);
-      else if (state?.kind === 'attach') actions.attachTradeHouse(id());
+      else if (state?.kind === 'attach' && !isDisabled(link)) actions.attachTradeHouse(id());
     });
     const card = createCardLink(deps.hoverCard, deps.buildingHover);
     const hover = (event: MouseEvent): void => {
@@ -114,6 +115,7 @@ export function createTradeStops(deps: SettlerPanelDeps, current: () => TraderSu
     update(trade): void {
       const copy = messages().hud;
       const panel = copy.settlerPanel;
+      const refused = trade.ordersRefused;
       rows.forEach((row, slot) => {
         const state = slotState(trade, slot);
         row.card.update(state.kind === 'stop' ? state.stop.house : null);
@@ -121,6 +123,7 @@ export function createTradeStops(deps: SettlerPanelDeps, current: () => TraderSu
         setClass(row.item, 'on-stop--foreign', state.kind === 'stop' && state.stop.foreign);
         setClass(row.item, 'on-stop--heading', state.kind === 'stop' && state.stop.heading);
         setClass(row.link, 'on-ledger--missing', state.kind === 'attach');
+        setDisabled(row.link, state.kind === 'attach' && refused !== undefined);
         setTip(row.heading, panel.tradeHeading);
         const toggle = state.kind === 'stop' ? settlementToggle(state.stop) : null;
         setHidden(row.settlement, toggle?.shown !== true);
@@ -128,16 +131,18 @@ export function createTradeStops(deps: SettlerPanelDeps, current: () => TraderSu
           write(row.settlement, panel.tradeSettlement);
           setAttribute(row.settlement, 'aria-pressed', toggle.pressed);
           setClass(row.settlement, 'on-stop__settlement--held', toggle.pressed === 'mixed');
-          setDisabled(row.settlement, !toggle.enabled);
+          setDisabled(row.settlement, !toggle.enabled || refused !== undefined);
           setTip(
             row.settlement,
-            !toggle.enabled
-              ? panel.tradeSettlementShared
-              : state.stop.settlementSuspended
-                ? panel.tradeSettlementSuspended
-                : state.stop.settlement
-                  ? panel.tradeSettlementOn
-                  : panel.tradeSettlementOff,
+            refused !== undefined
+              ? refused
+              : !toggle.enabled
+                ? panel.tradeSettlementShared
+                : state.stop.settlementSuspended
+                  ? panel.tradeSettlementSuspended
+                  : state.stop.settlement
+                    ? panel.tradeSettlementOn
+                    : panel.tradeSettlementOff,
           );
         }
         switch (state.kind) {
@@ -145,15 +150,13 @@ export function createTradeStops(deps: SettlerPanelDeps, current: () => TraderSu
             write(row.link, state.stop.label);
             // The hover card is the house's reference; a tooltip would only cover it.
             setTip(row.link, '');
-            row.detach.update({
-              face: { glyph: GLYPH.close },
-              label: copy.tradeDetachHouse,
-              tooltip: copy.tradeDetachHouse,
-            });
+            row.detach.update(
+              seatButton(refused ?? true, GLYPH.close, copy.tradeDetachHouse, copy.tradeDetachHouse),
+            );
             return;
           case 'attach':
             write(row.link, panel.tradeAddStop);
-            setTip(row.link, copy.tradeAttachHouseHint);
+            setTip(row.link, refused ?? copy.tradeAttachHouseHint);
             row.detach.update(null);
             return;
         }

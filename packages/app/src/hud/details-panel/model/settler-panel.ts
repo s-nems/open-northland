@@ -41,6 +41,7 @@ import { type EquipRow, equipmentRows } from './settler-equipment.js';
 import {
   familyModel,
   homeRow,
+  type RefusableOrders,
   type SeatControl,
   type SettlerFamilyModel,
   type SettlerRole,
@@ -93,7 +94,7 @@ export interface SettlerMilitaryModel {
 }
 
 /** The selected person's panel. A null section is not shown. */
-export interface SettlerPanelModel {
+export interface SettlerPanelModel extends RefusableOrders {
   readonly kind: 'settler';
   readonly entityId: number;
   readonly name: string;

@@ -19,6 +19,7 @@ import { healthBar, pct } from './bars.js';
 import { type BuildingPanelModel, buildingPanelModel } from './building.js';
 import { goodLabel, type UnitPanelModelContext } from './context.js';
 import { type GroupPanelModel, groupPanelModel } from './group.js';
+import type { RefusableOrders } from './settler-household.js';
 import { type SettlerPanelModel, settlerPanelModel } from './settler-panel.js';
 import { type VehiclePanelModel, vehiclePanelModel } from './vehicle.js';
 
@@ -144,7 +145,7 @@ export interface EmptyPanelModel {
   readonly kind: 'empty';
 }
 
-export interface PalisadePanelModel {
+export interface PalisadePanelModel extends RefusableOrders {
   readonly kind: 'palisade';
   readonly entityId: number;
   readonly health: ReturnType<typeof healthBar>;

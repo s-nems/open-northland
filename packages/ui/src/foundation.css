@@ -3614,6 +3614,11 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
   visibility: hidden;
   pointer-events: none;
 }
+.on-hud .on-medallion[aria-disabled="true"] {
+  opacity: 0.38;
+  filter: saturate(0.4);
+  cursor: var(--cursor-not-allowed, not-allowed);
+}
 /* The one control a new player needs first: gold, so it reads as the way in, not as chrome. */
 .on-hud .on-medallion--gold {
   border-color: var(--bronze);
@@ -4038,8 +4043,11 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
   position: relative;
 }
 .on-hud .on-socket[aria-disabled="true"] {
-  opacity: 0.4;
   cursor: var(--cursor-default, default);
+}
+/* What a person carries stays readable where the player may not change it. */
+.on-hud .on-socket--empty[aria-disabled="true"] {
+  opacity: 0.4;
 }
 .on-hud button.on-socket[aria-disabled="true"]:hover {
   border-color: var(--wood-lo);
@@ -4693,6 +4701,8 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
   cursor: var(--cursor-default, default);
 }
 .on-hud .on-counter__step[aria-disabled="true"],
+.on-hud .on-ledger__link[aria-disabled="true"],
+.on-hud .on-offer[aria-disabled="true"],
 .on-hud .on-more[aria-disabled="true"] {
   opacity: 0.4;
   cursor: var(--cursor-default, default);

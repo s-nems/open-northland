@@ -98,7 +98,7 @@ export async function createUnitControls(opts: UnitControlsOptions): Promise<Uni
   const enqueue = opts.enqueue;
   opts = { ...opts, enqueue: (command) => pendingGroundOrders.submit(command, enqueue) };
   const { canvas } = opts;
-  const readOnly = (): boolean => opts.readOnly?.() === true;
+  const readOnly = (): boolean => opts.ordersRefusal() !== null;
   // The GUI click: a press that takes a selection or commands someone confirms, one that calls an armed
   // pick off fails. Original behavior: the confirming right click and a single selecting click play
   // `click_confirm`, a cancel plays `click_fail`, and a drag select or a click on empty ground plays

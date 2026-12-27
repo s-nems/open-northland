@@ -42,8 +42,15 @@ export function settlerHead(
         ? null
         : { tooltip: copy.rename, maxLength: SETTLER_NAME_MAX_CHARS, current: model.rename.given },
     meta: model.meta,
-    orders: model.foreign ? null : { tooltip: formatMessage(copy.ordersTooltip, { key: keys.orders }) },
-    profession: retrade ? { tooltip: formatMessage(copy.professionTooltip, { key: keys.profession }) } : null,
+    orders: model.foreign
+      ? null
+      : { tooltip: formatMessage(copy.ordersTooltip, { key: keys.orders }), refused: model.ordersRefused },
+    profession: retrade
+      ? {
+          tooltip: formatMessage(copy.professionTooltip, { key: keys.profession }),
+          refused: model.ordersRefused,
+        }
+      : null,
     labels: { close: copy.close, prev: copy.prev, next: copy.next },
   };
 }

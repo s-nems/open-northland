@@ -99,7 +99,7 @@ export function createPortraitSection(deps: SettlerPanelDeps, entity: () => numb
       (live) => live.ref.group === spec.ref.group && live.ref.slot === spec.ref.slot && !live.model.inert,
     );
   const updateSockets = (model: SettlerPanelModel): void => {
-    const rows = equipmentSockets(model.equipmentRows, model.role === 'hero');
+    const rows = equipmentSockets(model.equipmentRows, model.role === 'hero', model.ordersRefused);
     const key = socketsKey(rows);
     if (key !== shownSockets) {
       shownSockets = key;

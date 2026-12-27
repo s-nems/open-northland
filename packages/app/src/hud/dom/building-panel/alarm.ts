@@ -5,6 +5,7 @@ import {
   element,
   setAttribute,
   setClass,
+  setDisabled,
   setHidden,
   setTip,
   write,
@@ -40,7 +41,7 @@ export function createAlarmSection(
   const press = (all: boolean): boolean => {
     const shown = current();
     const alarm = shown?.orders?.alarm;
-    if (shown === null || alarm == null) return false;
+    if (shown === null || alarm == null || shown.ordersRefused !== undefined) return false;
     if (all) deps.building.setAlarmEverywhere(shown.entityId, !alarm.on);
     else deps.building.setAlarm(shown.entityId, !alarm.on);
     return true;
@@ -60,7 +61,10 @@ export function createAlarmSection(
       const label = alarm.on ? copy.orders.alarmOff : copy.orders.alarmOn;
       write(hereLabel, label);
       const words = alarm.on ? copy.alarmOffTooltip : copy.alarmOnTooltip;
-      setTip(here, `${words} · ${deps.keyLabel('buildingAlarm')}`);
+      const refused = model.ordersRefused;
+      setDisabled(here, refused !== undefined);
+      setDisabled(everywhere, refused !== undefined);
+      setTip(here, refused ?? `${words} · ${deps.keyLabel('buildingAlarm')}`);
       setAttribute(here, 'aria-label', label);
       setAttribute(here, 'aria-pressed', String(alarm.on));
       setClass(here, 'on-alarm--on', alarm.on);
@@ -68,7 +72,7 @@ export function createAlarmSection(
         key: deps.keyLabel(alarm.on ? 'defenceOff' : 'defenceOn'),
       });
       write(everywhereLabel, copy.orders.alarmEverywhere);
-      setTip(everywhere, tip);
+      setTip(everywhere, refused ?? tip);
       setAttribute(everywhere, 'aria-label', tip);
     },
   };

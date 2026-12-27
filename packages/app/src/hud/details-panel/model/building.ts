@@ -58,7 +58,7 @@ import {
   type StoreSharingPartner,
   type UnitPanelModelContext,
 } from './context.js';
-import type { SeatControl } from './settler-household.js';
+import type { RefusableOrders, SeatControl } from './settler-household.js';
 import { type TempleFireModel, templeBlessing, templeFireModel } from './temple-fire.js';
 import { offerSide, type TradeOfferSide } from './trade.js';
 import { workStatusDetail } from './work-status.js';
@@ -167,7 +167,7 @@ export interface BuildingOfferModel {
 
 /** The selected building's panel. A null or empty section is not shown; another seat's house shows its name,
  *  owner, health, state and agreements only. */
-export interface BuildingPanelModel {
+export interface BuildingPanelModel extends RefusableOrders {
   readonly kind: 'building';
   readonly entityId: number;
   readonly typeId: number;

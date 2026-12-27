@@ -165,8 +165,9 @@ export function createStaffSection(
       shown = garrison === null ? null : { building: model.entityId, garrison };
       setHidden(release, garrison === null);
       write(release, copy.releaseGarrison);
-      setDisabled(release, garrison === null || garrison.length === 0);
-      setTip(release, copy.releaseGarrisonTooltip);
+      const refused = model.ordersRefused;
+      setDisabled(release, garrison === null || garrison.length === 0 || refused !== undefined);
+      setTip(release, refused ?? copy.releaseGarrisonTooltip);
       title.update(staff.title);
       setHidden(count, staff.count === null);
       if (staff.count !== null) {
