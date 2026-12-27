@@ -26,17 +26,7 @@ export class RecordingWriter {
     private readonly write: (line: string) => void,
     start: RecordingStart,
   ) {
-    // The descriptor at hand may be one member's, whose own seat a recording of the room leaves out.
-    const { localSeat: _localSeat, ...session } = start.session as RecordingStart['session'] & {
-      readonly localSeat?: unknown;
-    };
-    this.line({
-      kind: 'header',
-      format: RECORDING_FORMAT,
-      version: RECORDING_VERSION,
-      ...start,
-      session,
-    });
+    this.line({ kind: 'header', format: RECORDING_FORMAT, version: RECORDING_VERSION, ...start });
   }
 
   /** Take every frame the clock emits; one without commands needs no line. */

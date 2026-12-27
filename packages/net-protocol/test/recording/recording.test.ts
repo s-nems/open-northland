@@ -1,5 +1,5 @@
 import { constants, gunzipSync, gzipSync } from 'node:zlib';
-import { type GameSession, NO_RULE_OVERRIDES, parseGameSession } from '@open-northland/lockstep';
+import { NO_RULE_OVERRIDES, parseGameSession } from '@open-northland/lockstep';
 import { describe, expect, it } from 'vitest';
 import {
   MAX_PACKED_ROWS,
@@ -21,7 +21,7 @@ import {
 
 /** What a relay writes of a game reads back as it was, whole or cut short; anything else is refused. */
 
-const SESSION: GameSession = {
+const SESSION: RecordedSession = {
   world: { kind: 'map', mapId: 'magical-forest' },
   seed: 5,
   seats: [
@@ -29,7 +29,6 @@ const SESSION: GameSession = {
     { player: 1, mode: 'human', color: 4 },
     { player: 2, mode: 'computer', color: 5 },
   ],
-  localSeat: 1,
   rules: NO_RULE_OVERRIDES,
   speed: 3,
 };
@@ -82,9 +81,7 @@ function recordedLines(): string[] {
 describe('a recording', () => {
   it('reads back what the relay wrote, from the start of the game to its end', () => {
     const recording = read(recordedLines().join(''));
-    const { localSeat: _localSeat, ...shared } = SESSION;
-    expect(recording.header).toMatchObject({ ...START, session: shared });
-    expect(recording.header.session).not.toHaveProperty('localSeat');
+    expect(recording.header).toMatchObject(START);
     expect(recording.entries).toEqual([
       { kind: 'chat', from: 'Ania', flag: 'PL', text: 'glhf', at: 100, tick: null },
       { kind: 'frame', tick: 3, commands: [{ envelope: order(0, 'moveUnits'), sequence: 0 }] },
