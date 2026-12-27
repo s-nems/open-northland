@@ -24,8 +24,12 @@ export interface AuthServer {
   readonly url: string;
   readonly database: Database;
   readonly auth: Auth;
-  /** What went out, unless the test brought a mailer of its own. */
+  /** What went out. */
   readonly mails: readonly Mail[];
+  /** Why no mail goes out for now; null when they do. */
+  mailFault: string | null;
+  /** The lines of the log, as JSON. */
+  readonly logged: readonly string[];
   /** Moves every clock of the server, back too. */
   pass(ms: number): void;
   call(method: string, path: string, body?: unknown, headers?: Record<string, string>): Promise<Answer>;
@@ -41,8 +45,10 @@ export async function startAuthServer(options: Partial<AuthOptions> = {}): Promi
   let steady = 0;
   const { database } = openDatabase(MEMORY_DATABASE);
   const mails: Mail[] = [];
+  const logged: string[] = [];
   const keeping: Mailer = {
     send: async (mail) => {
+      if (fixture.mailFault !== null) throw new Error(fixture.mailFault);
       mails.push(mail);
     },
   };
@@ -56,6 +62,7 @@ export async function startAuthServer(options: Partial<AuthOptions> = {}): Promi
     now: () => now,
     steadyNow: () => steady,
     hasher: new PasswordHasher({ cost: CHEAP_COST }),
+    log: (event, fields) => logged.push(JSON.stringify([event, fields])),
     ...options,
     mailer: watched,
   });
@@ -91,11 +98,13 @@ export async function startAuthServer(options: Partial<AuthOptions> = {}): Promi
       headers: response.headers,
     };
   };
-  return {
+  const fixture: AuthServer = {
     url,
     database,
     auth,
     mails,
+    mailFault: null,
+    logged,
     pass: (ms) => {
       now += ms;
       steady += Math.max(0, ms);
@@ -115,6 +124,7 @@ export async function startAuthServer(options: Partial<AuthOptions> = {}): Promi
       database.close();
     },
   };
+  return fixture;
 }
 
 export const bearer = (token: string): Record<string, string> => ({ authorization: `Bearer ${token}` });

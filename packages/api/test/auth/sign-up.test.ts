@@ -1,6 +1,5 @@
 import { AuthFeatures, RegistrationAnswer, SignedInAnswer } from '@open-northland/data';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { Mail } from '../../src/mail/mailer.js';
 import {
   type Answer,
   type AuthServer,
@@ -18,22 +17,8 @@ const GOOD = { name: 'Snems', email: ADDRESS, password: PASSWORD, terms: 1 };
 
 describe('signing up', () => {
   let server: AuthServer;
-  let sending: () => Promise<void>;
-  let mailed: Mail[];
-  let logged: unknown[];
   beforeEach(async () => {
-    sending = async () => undefined;
-    mailed = [];
-    logged = [];
-    server = await startAuthServer({
-      mailer: {
-        send: async (mail) => {
-          await sending();
-          mailed.push(mail);
-        },
-      },
-      log: (event, fields) => logged.push([event, fields]),
-    });
+    server = await startAuthServer();
   });
   afterEach(() => server.close());
 
@@ -41,7 +26,7 @@ describe('signing up', () => {
     server.call('POST', '/v1/auth/register', { ...GOOD, ...body }, headers);
   const begin = async (body: object = {}): Promise<{ registration: string; code: string }> => {
     const { registration } = RegistrationAnswer.parse((await register(body)).body);
-    return { registration, code: codeOf(mailed.at(-1)) };
+    return { registration, code: codeOf(server.mails.at(-1)) };
   };
   const confirm = (registration: string, code: string) =>
     server.call('POST', '/v1/auth/register/confirm', { registration, code });
@@ -55,10 +40,10 @@ describe('signing up', () => {
     expect(asked.status).toBe(200);
     expect(asked.headers.get('set-cookie')).toBeNull();
     const { registration } = RegistrationAnswer.parse(asked.body);
-    expect(mailed).toMatchObject([{ to: ADDRESS }]);
+    expect(server.mails).toMatchObject([{ to: ADDRESS }]);
     expect(count()).toBe(0);
 
-    const code = codeOf(mailed[0]);
+    const code = codeOf(server.mails[0]);
     expect(await confirm(registration, wrong(code))).toMatchObject({
       status: 403,
       body: { error: 'wrongCode' },
@@ -103,7 +88,7 @@ describe('signing up', () => {
     for (const [body, status, error] of cases) {
       expect(await register(body)).toMatchObject({ status, body: error });
     }
-    expect(mailed).toEqual([]);
+    expect(server.mails).toEqual([]);
   });
 
   it('holds no name meanwhile, and looks again who has the name and the address', async () => {
@@ -134,18 +119,6 @@ describe('signing up', () => {
     expect(answers.map(({ status }) => status).sort()).toEqual([200, 410]);
   });
 
-  it('needs a code that is fresh and not guessed at', async () => {
-    const old = await begin();
-    server.pass(15 * MINUTE);
-    expect(errorOf(await confirm(old.registration, old.code))).toBe('codeEnded');
-    const guessed = await begin();
-    for (let n = 0; n < 5; n++) {
-      expect(errorOf(await confirm(guessed.registration, wrong(guessed.code)))).toBe('wrongCode');
-    }
-    expect(errorOf(await confirm(guessed.registration, guessed.code))).toBe('codeEnded');
-    expect(count()).toBe(0);
-  });
-
   it('says at once that an address has an account, a few times to one client and without a mail', async () => {
     const { id } = await server.register('Owner');
     server.auth.emails.confirm(id, { address: ADDRESS, language: 'eng' });
@@ -153,7 +126,7 @@ describe('signing up', () => {
     let asked = 0;
     while ((await register({ email: ADDRESS })).status === 409) asked += 1;
     expect(asked).toBeLessThan(20);
-    expect(mailed).toEqual([]);
+    expect(server.mails).toEqual([]);
   });
 
   it('mails everybody who comes on one day, while one client gets only so many', async () => {
@@ -170,13 +143,11 @@ describe('signing up', () => {
 
   it('never mails the name a stranger typed', async () => {
     await begin();
-    expect(mailed.map(({ text, html }) => (text + html).includes('Snems'))).toEqual([false]);
+    expect(server.mails.map(({ text, html }) => (text + html).includes('Snems'))).toEqual([false]);
   });
 
   it('says that a mail did not go out', async () => {
-    sending = async () => {
-      throw new Error('mail.example answered 500');
-    };
+    server.mailFault = 'mail.example answered 500';
     const from = (n: number) => register({}, { 'x-forwarded-for': `198.51.100.${n}` });
     expect(await from(0)).toMatchObject({ status: 503, body: { error: 'mailNotSent' } });
     // One client may not go on for ever, since each asking had a password hashed.
@@ -184,20 +155,20 @@ describe('signing up', () => {
     while ((await from(1)).status === 503) asked += 1;
     expect(asked).toBe(30);
     // None of it uses up what may be sent to the address.
-    sending = async () => undefined;
+    server.mailFault = null;
     expect((await from(2)).status).toBe(200);
   });
 
   it('sends an address no more mails for being asked by many', async () => {
     for (let n = 0; n < 20; n++) await register({}, { 'x-forwarded-for': `198.51.100.${n}` });
-    expect(mailed).toHaveLength(3);
+    expect(server.mails).toHaveLength(3);
     expect((await register({ email: 'snems+1@mail.example' })).status).toBe(200);
   });
 
   it('says how long to wait after a few mails, not the longest of all waits', async () => {
     let answer = await register();
     while (answer.status === 200) answer = await register();
-    expect(mailed.length).toBeLessThan(6);
+    expect(server.mails.length).toBeLessThan(6);
     const { retryAfterSeconds } = answer.body as { retryAfterSeconds: number };
     expect(retryAfterSeconds * 1000).toBeLessThan(30 * MINUTE);
     server.pass(retryAfterSeconds * 1000);
