@@ -27,8 +27,8 @@ describe('excludeNestedCopies', () => {
     expect(excludeNestedCopies([map, stray])).toEqual([map]);
   });
   it('drops a stale map.dat in a Minimap/ subfolder of another candidate folder (case-folded)', () => {
-    const map = { rel: 'maps/community/VS09-Chihuahua/map.dat', path: '/m' };
-    const stray = { rel: 'maps/community/VS09-Chihuahua/Minimap/map.dat', path: '/s' };
+    const map = { rel: 'maps/community/Sample-Map/map.dat', path: '/m' };
+    const stray = { rel: 'maps/community/Sample-Map/Minimap/map.dat', path: '/s' };
     expect(excludeNestedCopies([map, stray])).toEqual([map]);
   });
 });
