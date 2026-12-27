@@ -1,5 +1,13 @@
-import type { ActionLine, ConditionLine } from '@open-northland/map-format';
+import {
+  type ActionLine,
+  type ConditionLine,
+  GOAL_FIELDS,
+  RESULT_FIELDS,
+  storedIn,
+} from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
+import type { ActionKind, ConditionKind } from '../../../src/rules/catalogue.js';
+import { goalRow, type RowView, resultRow } from '../../../src/rules/rows.js';
 import { blankGoal, blankResult } from '../../../src/rules/script/blank.js';
 import {
   addEntry,
@@ -11,8 +19,10 @@ import {
 } from '../../../src/rules/script/lines.js';
 import { setRequire } from '../../../src/rules/script/repeat.js';
 import { ruleOf, withRule } from '../../../src/rules/script/rules.js';
+import { fieldsOf, readInWords, type SlotLine } from '../../../src/rules/slots.js';
 import { rulesScript } from '../../fixtures/rules.js';
 import { canonicalScript } from '../../support/canonical-script.js';
+import { testNames } from '../../support/rule-vocabulary.js';
 
 const time = (seconds: number): ConditionLine => ({ kind: 'timePassed', seconds });
 const seen: ConditionLine = { kind: 'seatMet', seer: 0, seen: 2 };
@@ -38,6 +48,29 @@ describe('rule lines', () => {
     expect(blankResult('tintArea')).toMatchObject({ landOnly: false });
     expect(blankResult('placeObject')).toMatchObject({ size: 1 });
     expect(blankGoal('personCount')).toMatchObject({ into: 'keep' });
+  });
+
+  it('starts every field the sentence reads in its words, at the value it reads unfilled', () => {
+    const slots: readonly (SlotLine & { readonly row: RowView })[] = [
+      ...(Object.keys(GOAL_FIELDS) as ConditionKind[]).map(
+        (kind) => ({ list: 'conditions', line: blankGoal(kind), row: goalRow(kind) }) as const,
+      ),
+      ...(Object.keys(RESULT_FIELDS) as ActionKind[]).map(
+        (kind) => ({ list: 'actions', line: blankResult(kind), row: resultRow(kind) }) as const,
+      ),
+    ];
+    const names = testNames();
+    const wrong = slots.flatMap((slot) => {
+      const { line, row } = slot;
+      const inWords = fieldsOf(slot).filter((field) => readInWords(field) && field.name in line);
+      const unfilled = { ...line, ...Object.fromEntries(inWords.map(({ name }) => [name, null])) };
+      const started = inWords.every((field) => storedIn(line, field) !== null);
+      const reads = row.readings?.pick(line, names) === row.readings?.pick(unfilled as typeof line, names);
+      return started && reads ? [] : [line.kind];
+    });
+    expect(wrong).toEqual([]);
+    expect(blankResult('showPage')).toMatchObject({ current: true });
+    expect(blankResult('placeObject')).toMatchObject({ force: false });
   });
 
   it('adds a line last, before the pause of a repeating rule', () => {

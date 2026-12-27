@@ -96,7 +96,8 @@ interface Row<Line> {
   readonly figures?: { readonly [name: string]: (line: Line) => Figure };
   /** Fields shown counted from one, as the game names them. */
   readonly fromOne?: readonly FieldOf<Line>[];
-  /** What a new line's fields hold beside its optional ones at rest, so it reads as written. */
+  /** What a new line's fields hold beside its optional ones at rest. A flag starts on and a closed choice
+   *  at its first value without a word here, so a row names a flag its sentence reads off unfilled. */
   readonly starts?: { readonly [F in FieldOf<Line>]?: Line[F] };
   /** The line's seat is a computer player it addresses, which a new line never takes from the one
    *  seat a person plays. */
@@ -411,7 +412,6 @@ export const GOAL_ROWS = {
       LINE_CHOICES.counterComparison,
       (line: GoalOf<'counterIs'>) => line.comparison ?? 'atLeast',
     ),
-    starts: { comparison: 'atLeast' },
     aliases: ['counter', 'variable', 'compare', 'score'],
   },
   chance: { category: 'flow', aliases: ['random', 'chance', 'probability', 'percent'] },
@@ -470,7 +470,6 @@ export const GOAL_ROWS = {
       (line: GoalOf<'casualtyCount'>) =>
         CASUALTY_SINCE_READINGS[line.since ?? 'start'][line.tally ?? 'peopleLost'],
     ),
-    starts: { tally: 'peopleLost' },
     aliases: ['died', 'losses', 'killed', 'kill'],
   },
   animalCount: {
@@ -673,7 +672,6 @@ export const RESULT_ROWS = {
       (line: ResultOf<'damagePeopleInArea'>) =>
         SEAT_UNIT_READINGS[line.seat === 'every' ? 'every' : 'seat'][line.unit ?? IN_POINTS],
     ),
-    starts: { unit: IN_POINTS },
     aliases: ['damage', 'hurt', 'wound', 'hp', 'health', 'plague', 'poison'],
   },
   healPeopleInAreaBy: {
@@ -688,14 +686,13 @@ export const RESULT_ROWS = {
           line.beyondFull === true ? 'beyond' : 'full'
         ][line.unit ?? IN_POINTS],
     ),
-    starts: { unit: IN_POINTS, beyondFull: false },
+    starts: { beyondFull: false },
     aliases: ['heal', 'health', 'hp', 'cure', 'blessing'],
   },
   damagePeople: {
     category: 'people',
     counted: 'amount',
     readings: BY_UNIT,
-    starts: { unit: IN_POINTS },
     aliases: ['damage', 'hurt', 'wound', 'hp', 'health', 'plague', 'poison'],
   },
   killPeople: {
@@ -711,7 +708,7 @@ export const RESULT_ROWS = {
     category: 'people',
     counted: 'amount',
     readings: HEAL_READINGS,
-    starts: { unit: IN_POINTS, beyondFull: false },
+    starts: { beyondFull: false },
     aliases: ['heal', 'health', 'hp', 'cure', 'blessing'],
   },
   setPeopleBehaviorInArea: {
@@ -722,7 +719,6 @@ export const RESULT_ROWS = {
       (line: ResultOf<'setPeopleBehaviorInArea'>) =>
         SEAT_FLAG_READINGS[line.seat === 'every' ? 'every' : 'seat'][line.active === false ? 'off' : 'on'],
     ),
-    starts: { active: true },
     aliases: ['behaviour', 'flags', 'slow', 'invulnerable', 'passive', 'timed'],
   },
   applyEffectInArea: {
@@ -839,7 +835,6 @@ export const RESULT_ROWS = {
     category: 'vehicles',
     counted: 'value',
     readings: BY_UNIT,
-    starts: { unit: IN_POINTS },
     aliases: ['vehicle', 'ship', 'hitpoints', 'hp', 'health', 'damage', 'repair'],
   },
   embarkPeople: { category: 'vehicles', aliases: ['vehicle', 'ship', 'board', 'embark'] },
@@ -882,14 +877,12 @@ export const RESULT_ROWS = {
     category: 'buildings',
     counted: 'amount',
     readings: BY_UNIT,
-    starts: { unit: IN_POINTS },
     aliases: ['house', 'repair', 'mend', 'hp', 'health'],
   },
   setBuildingHitpoints: {
     category: 'buildings',
     counted: 'value',
     readings: BY_UNIT,
-    starts: { unit: IN_POINTS },
     aliases: ['house', 'hitpoints', 'hp', 'health', 'damage', 'repair'],
   },
   setBuildingLevel: {
@@ -958,6 +951,7 @@ export const RESULT_ROWS = {
     readings: reads(['place', 'force'], (line: ResultOf<'placeChest'>) =>
       line.force === true ? 'force' : 'place',
     ),
+    starts: { force: false },
     aliases: ['chest', 'treasure', 'reward'],
   },
 
@@ -967,6 +961,7 @@ export const RESULT_ROWS = {
       line.size === CLEARING_SIZE ? 'clear' : line.force === true ? 'force' : 'place',
     ),
     optional: { size: SINGLE_SIZE },
+    starts: { force: false },
     aliases: ['object', 'object', 'plate'],
   },
   removeObject: { category: 'map', aliases: ['landscape', 'object', 'remove', 'path'] },
@@ -982,7 +977,6 @@ export const RESULT_ROWS = {
       LINE_CHOICES.removalObjects,
       (line: ResultOf<'removeObjectsInArea'>) => line.objects ?? 'all',
     ),
-    starts: { objects: 'all' },
     aliases: [
       'landscape',
       'object',
@@ -1086,7 +1080,6 @@ export const RESULT_ROWS = {
       },
     ),
     optional: { step: EVERY_MARKER },
-    starts: { style: 'plain' },
     aliases: ['marker', 'circle', 'ring', 'magic', 'fire', 'flame'],
   },
   setStorySign: {

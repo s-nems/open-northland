@@ -96,6 +96,9 @@ const COUNTED_UNITS =
 /** Where a field of a march along a route counts: a line sending to a point does not read it. */
 const ROUTE_ONLY = 'read only where destination names a route, left out with a point:';
 
+/** What laying an object or a chest by force does. */
+const FORCED = 'true: lays it even on taken ground; false: only where the ground is free.';
+
 /** What a field means in a kind where its name alone does not say it. */
 const FIELD_NOTES: { readonly [K in ConditionKind | ActionKind]?: Readonly<Record<string, string>> } = {
   spawnPeople: { seat: OWNER },
@@ -103,6 +106,8 @@ const FIELD_NOTES: { readonly [K in ConditionKind | ActionKind]?: Readonly<Recor
   spawnBuilding: { seat: OWNER },
   spawnAnimal: { seat: 'the owner of the animal; "wild" for a wild one.' },
   transferGroup: { to: RECEIVER },
+  placeObject: { force: FORCED },
+  placeChest: { force: FORCED },
   sendGroup: {
     fromEnd: `${ROUTE_ONLY} true marches the route from its last node to its first.`,
     atEnd: `${ROUTE_ONLY} what each member does at the node his march ends on.`,

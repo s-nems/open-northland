@@ -550,7 +550,7 @@ describe('a slot of the opened rule', () => {
       point: 'p1',
       vehicleType: null,
       into: 'none',
-      withCaptain: null,
+      withCaptain: true,
     });
     expect(history.nextUndo?.name.key).toBe('rules.steps.changeAction');
     expect(document.activeElement).toBe(control('actions:3:options'));

@@ -1,6 +1,7 @@
 import type { ActionLine, ConditionLine } from '@open-northland/map-format';
 import { describe, expect, it } from 'vitest';
 import { TRAIT_PRESETS } from '../../../src/rules/catalogue.js';
+import { blankResult } from '../../../src/rules/script/blank.js';
 import { goalSentence, resultSentence } from '../../../src/rules/sentences/line.js';
 import { type Sentence, sentenceText } from '../../../src/rules/sentences/sentence.js';
 import { testContext } from '../../support/rule-vocabulary.js';
@@ -8,6 +9,9 @@ import { testContext } from '../../support/rule-vocabulary.js';
 const context = testContext();
 const goal = (line: ConditionLine) => sentenceText(goalSentence(line, context));
 const result = (line: ActionLine) => sentenceText(resultSentence(line, context));
+
+const gaps = (sentence: Sentence) =>
+  sentence.flatMap((part) => (part.kind === 'slot' && part.text === null ? [part.field] : []));
 
 const spawn = {
   kind: 'spawnPeople',
@@ -48,6 +52,26 @@ describe('line sentences', () => {
     expect(sentenceText(changed)).toBe(
       'spawnPeople seat=2 (red) figure=job:smith of tribe:frank point="Beach" into="Wave" behavior=walksslowly count=8',
     );
+  });
+
+  it('shows a gap for an unfilled field the reading leaves out, until it is filled', () => {
+    const { vocabulary } = context;
+    const read = { on: 'goods of {seat} in {area}', off: 'goods on the ground in {area}' };
+    const own = {
+      ...context,
+      vocabulary: { ...vocabulary, results: { ...vocabulary.results, addGoodsInArea: read } },
+    };
+    const goods = (seat: number | null) =>
+      ({
+        ...blankResult('addGoodsInArea'),
+        seat,
+        area: 'a1',
+        amount: 2,
+        good: 'wood',
+        housesFirst: false,
+      }) as ActionLine;
+    expect(gaps(resultSentence(goods(null), own))).toEqual(['seat']);
+    expect(gaps(resultSentence(goods(0), own))).toEqual([]);
   });
 
   it('names who a line makes by his job, another people beside it, and a monster by its people and form', () => {

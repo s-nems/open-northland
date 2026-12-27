@@ -26,6 +26,7 @@ import { goalRow, type RowView, resultRow } from '../rows.js';
 import { blankGoal, blankResult } from '../script/blank.js';
 import { negatedCondition } from '../script/lines.js';
 import { entryWrites } from '../script/shortcuts.js';
+import { isBuildingPart, readInWords } from '../slots.js';
 import { compose, type Sentence, type SentencePart } from './sentence.js';
 import { parseTemplate, type Token, withoutAsides } from './template.js';
 import {
@@ -181,7 +182,20 @@ function partsOf(token: Token, rendering: Rendering): readonly SentencePart[] {
 function render(template: string, rendering: Rendering): Sentence {
   const tokens = parseTemplate(template);
   const read = rendering.context.brief === true ? withoutAsides(tokens) : tokens;
-  return read.flatMap((token) => partsOf(token, rendering));
+  return [...read.flatMap((token) => partsOf(token, rendering)), ...hiddenGaps(tokens, rendering)];
+}
+
+/** A gap for each unfilled field the line's reading leaves out, as the seat of goods laid on the ground:
+ *  the game refuses the line until it is filled. */
+function hiddenGaps(tokens: readonly Token[], { line, fields }: Rendering): readonly SentencePart[] {
+  const named = new Set(tokens.flatMap((token) => (token.kind === 'text' ? [] : [token.name])));
+  return fields
+    .filter((field) => !named.has(field.name) && !readInWords(field) && !isBuildingPart(field))
+    .filter((field) => storedIn(line, field) === null)
+    .flatMap((field): SentencePart[] => [
+      { kind: 'text', text: ' ' },
+      { kind: 'slot', field: field.name, text: null },
+    ]);
 }
 
 function goalRendering(line: ConditionLine, context: SentenceContext): Rendering {
