@@ -80,6 +80,8 @@ export const Campaign = z
     title: LocalizedText,
     /** Who made it, for a campaign no original game ships. */
     author: z.string().min(1).optional(),
+    /** The tribe its missions are made for, for a campaign no original game ships ({@link personTribe}). */
+    tribe: z.number().int().positive().optional(),
     languages: z.array(Language).min(1),
     maps: z.array(z.strictObject({ id: Id, missionId: Slot.optional() })).min(1),
     stages: z

@@ -59,7 +59,7 @@ format ([DATA-PACK.md](DATA-PACK.md#campaigns-in-the-campaign-format)). The pipe
 | Field | Meaning |
 | --- | --- |
 | `id`, `campaignId`, `order` | campaign identity, the numeric id its scripts use in `AllowMap`, and its place on the campaign screen. Without a `campaignId`, winning a stage opens the next |
-| `author` | who made it, for a campaign no original game ships |
+| `author`, `tribe` | who made it and the tribe its first mission seats the person as, for a campaign no original game ships |
 | `languages` | the text languages every map of the campaign carries; the app plays the UI language, else English, else the first listed, and texts, artwork and films fall back the same way |
 | `title`, `logo` | per-language title text and optional title artwork |
 | `maps[]` | the campaign's maps with the numeric mission id their scripts unlock, where the campaign has a `campaignId`; a sub-mission map joined into the map that starts it is a sub-map of that map and is not listed |

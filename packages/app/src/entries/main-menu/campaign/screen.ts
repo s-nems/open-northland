@@ -15,11 +15,7 @@ import { initialMapOptions } from '@open-northland/world/game/match/map-options'
 import { CAMPAIGN_ORE_YIELD } from '@open-northland/world/game/match/session-rules';
 import { type ListedCampaign, loadCampaigns } from '../../../campaign/catalog.js';
 import { campaignFilm } from '../../../campaign/film.js';
-import {
-  CAMPAIGN_PARAM,
-  campaignMissionQuery,
-  RECOMMENDED_CAMPAIGN_TRIBE,
-} from '../../../campaign/launch.js';
+import { CAMPAIGN_PARAM, campaignMissionQuery, recommendedTribe } from '../../../campaign/launch.js';
 import { campaignLanguage, campaignLogo, localizedText } from '../../../campaign/locale.js';
 import {
   type CampaignProgress,
@@ -193,7 +189,8 @@ export function campaignTabBody(launch: LaunchEntry, silenceMusic: MusicSilencer
   let campaigns: readonly ListedCampaign[] = [];
   let current: ListedCampaign | undefined;
   let selected: string | undefined;
-  let tribe: number = RECOMMENDED_CAMPAIGN_TRIBE;
+  /** The nation chosen for the shown campaign; null for the recommended one. */
+  let tribe: number | null = null;
   let busy = false;
   let asking = false;
   // One card for every campaign: the rules carry over from mission to mission.
@@ -243,6 +240,7 @@ export function campaignTabBody(launch: LaunchEntry, silenceMusic: MusicSilencer
           if (campaign === current) return;
           rememberChosenCampaign(storage, campaign.id);
           selected = undefined;
+          tribe = null;
           status.textContent = '';
           show(campaign);
           tabs.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
@@ -323,7 +321,8 @@ export function campaignTabBody(launch: LaunchEntry, silenceMusic: MusicSilencer
       return { mapId: stage.mapId, row };
     });
 
-    const tribeChoice = campaignTribeChoice(tribe, (next) => {
+    const recommended = recommendedTribe(campaign);
+    const tribeChoice = campaignTribeChoice(tribe ?? recommended, recommended, (next) => {
       tribe = next;
     });
 
@@ -333,7 +332,7 @@ export function campaignTabBody(launch: LaunchEntry, silenceMusic: MusicSilencer
     start.addEventListener('click', () => {
       const mapId = selected;
       if (mapId === undefined || busy || asking || missing(mapId)) return;
-      const chosen = launchTribe(tribe);
+      const chosen = launchTribe(campaign, tribe ?? recommended);
       const options = initialMapOptions(itemOf(mapId)?.options ?? [], picked.get(mapId));
       launch(
         missionTargetSearch(
@@ -354,7 +353,7 @@ export function campaignTabBody(launch: LaunchEntry, silenceMusic: MusicSilencer
         ? []
         : [
             node(
-              'p',
+              'span',
               'campaign-screen__author',
               formatMessage(messages().mainMenu.mapSelect.author, { author: campaign.author }),
             ),

@@ -1,10 +1,12 @@
-import { type MapTextLanguage, RECOMMENDED_CIVILIZATION_TRIBE } from '@open-northland/data';
+import { type Campaign, type MapTextLanguage, RECOMMENDED_CIVILIZATION_TRIBE } from '@open-northland/data';
 import type { MapOptionChoices, SessionRules } from '@open-northland/lockstep';
 import { HUMAN_TRIBE_PARAM } from '@open-northland/platform/url-params';
 import { writeMapOptionsParam } from '@open-northland/world/game/match/map-options';
 import { writeSessionRuleParams } from '@open-northland/world/game/match/session-url';
 
-export const RECOMMENDED_CAMPAIGN_TRIBE = RECOMMENDED_CIVILIZATION_TRIBE;
+/** The tribe `campaign` was designed for, which its maps seat the person as. */
+export const recommendedTribe = (campaign: Pick<Campaign, 'tribe'>): number =>
+  campaign.tribe ?? RECOMMENDED_CIVILIZATION_TRIBE;
 
 /** The launch parameter that names the campaign a mission is played for. */
 export const CAMPAIGN_PARAM = 'campaign';

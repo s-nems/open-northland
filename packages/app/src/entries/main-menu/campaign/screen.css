@@ -30,6 +30,11 @@
   flex-direction: column;
   gap: calc(var(--u) * 14);
   min-height: 0;
+  /* Many campaigns scroll; the room around them keeps the chosen one's tongue and focus ring whole. */
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: calc(var(--u) * 4) calc(var(--u) * 13) calc(var(--u) * 4) calc(var(--u) * 4);
+  margin: calc(var(--u) * -4) calc(var(--u) * -13) calc(var(--u) * -4) calc(var(--u) * -4);
 }
 
 /* The backgrounds, from the front: the passed share along the foot over its dark track, a shade under the
@@ -43,6 +48,7 @@
   flex: 0 1 calc(var(--u) * 132);
   min-height: calc(var(--u) * 84);
   display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   padding: calc(var(--u) * 12) calc(var(--u) * 16) calc(var(--u) * 16);
   border: 1px solid var(--wood-hi);
@@ -105,7 +111,7 @@
 .campaign-screen__campaign-logo {
   display: block;
   max-width: 100%;
-  max-height: calc(var(--u) * 92);
+  max-height: min(calc(var(--u) * 92), 100%);
   object-fit: contain;
   opacity: 0.8;
   filter: saturate(0.75) drop-shadow(0 2px 4px #000);
@@ -373,6 +379,13 @@
   color: var(--bronze);
   font: 700 calc(var(--u) * 16) / 1.2 var(--font-caps);
   letter-spacing: 0.05em;
+}
+
+.campaign-screen__author {
+  display: block;
+  margin: calc(var(--u) * -4) 0 calc(var(--u) * 8);
+  color: var(--muted);
+  font: 400 calc(var(--u) * 14) / 1.2 var(--font-body);
 }
 
 .campaign-screen__missions {

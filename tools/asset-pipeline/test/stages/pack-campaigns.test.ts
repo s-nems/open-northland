@@ -41,8 +41,15 @@ const campaign: CampaignDocument = {
 };
 const row = (id: string, name: MapsIndexEntry['name']): MapsIndexEntry =>
   ({ id, name, mapTypes: [2] }) as unknown as MapsIndexEntry;
+const SARACEN = 4;
 const ROWS = [
-  row('saracen_1', { pol: 'PDP : 01', eng: 'PDP : 01', ger: 'PDP : 01' }),
+  {
+    ...row('saracen_1', { pol: 'PDP : 01', eng: 'PDP : 01', ger: 'PDP : 01' }),
+    players: [
+      { hidden: true, claimable: true, tribeId: 1 },
+      { hidden: false, claimable: true, tribeId: SARACEN },
+    ] as MapsIndexEntry['players'],
+  },
   row('saracen_2', { pol: 'Oaza', eng: 'Oasis' }),
 ];
 
@@ -77,6 +84,7 @@ describe('campaigns the pack carries in the campaign format', () => {
       {
         id: 'back_to_the_past',
         order: 4,
+        tribe: SARACEN,
         title: campaign.title,
         author: 'Joz',
         languages: ['pol', 'eng'],

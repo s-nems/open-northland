@@ -5,6 +5,7 @@ import {
   MAP_TEXT_LANGUAGES,
   type MapsIndexEntry,
   type MapTextLanguage,
+  personTribe,
 } from '@open-northland/data';
 import {
   assetSuffix,
@@ -134,9 +135,11 @@ export async function writePackCampaigns(
         throw new Error(`campaign ${id}: mission ${mission.map} is no map of its own the pack ships`);
       return { mission, row };
     });
+    const tribe = personTribe(missions[0]?.row.players);
     entries.push({
       id,
       order: lastOrder + index + 1,
+      ...(tribe === undefined ? {} : { tribe }),
       title: titleIn(campaign.title),
       ...(campaign.author === undefined ? {} : { author: campaign.author.name }),
       languages: sharedLanguages(missions.map(({ row }) => row)),

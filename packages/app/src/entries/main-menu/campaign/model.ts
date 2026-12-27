@@ -1,7 +1,7 @@
 import type { Campaign, CampaignMovie, MapTextLanguage } from '@open-northland/data';
 import { formatMessage, type Messages } from '@open-northland/i18n';
 import type { SystemConfirmCopy } from '@open-northland/ui/confirm';
-import { RECOMMENDED_CAMPAIGN_TRIBE } from '../../../campaign/launch.js';
+import { recommendedTribe } from '../../../campaign/launch.js';
 import { campaignFinale, campaignMovies } from '../../../campaign/locale.js';
 import type { CampaignProgress } from '../../../campaign/progress.js';
 
@@ -55,8 +55,8 @@ export function initialCampaign(
 }
 
 /** The tribe a launch passes on: none for the recommended one, so the map keeps its own seat. */
-export function launchTribe(tribe: number): number | undefined {
-  return tribe === RECOMMENDED_CAMPAIGN_TRIBE ? undefined : tribe;
+export function launchTribe(campaign: Campaign, tribe: number): number | undefined {
+  return tribe === recommendedTribe(campaign) ? undefined : tribe;
 }
 
 /** The newest unlocked stage, when its route into it has not been drawn for this viewer yet. */

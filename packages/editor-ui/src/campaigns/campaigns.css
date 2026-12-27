@@ -78,6 +78,9 @@
   gap: 10px;
   min-width: 0;
 }
+.on-hud .editor-campaigns__fields > .on-res-field {
+  flex: none;
+}
 .on-hud .editor-campaigns__field {
   display: grid;
   gap: 4px;

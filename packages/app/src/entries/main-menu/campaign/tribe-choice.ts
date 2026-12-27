@@ -1,7 +1,6 @@
 import { CIVILIZATION_TRIBES } from '@open-northland/data';
 import { formatMessage, messages, tribeName } from '@open-northland/i18n';
 import { tribeEmblem } from '@open-northland/world-view/art/tribe-emblems';
-import { RECOMMENDED_CAMPAIGN_TRIBE } from '../../../campaign/launch.js';
 import { node } from '../dom.js';
 
 /** Keys that move the choice to the previous or next civilization, as in any radio group. */
@@ -14,9 +13,9 @@ const STEP_KEYS: Readonly<Record<string, number>> = {
 
 /**
  * The campaign's civilization as a secondary setting: one emblem per civilization in a radio group,
- * the recommended one starred, and the chosen one's name beside them.
+ * the `recommended` one starred, and the chosen one's name beside them.
  */
-export function campaignTribeChoice(initial: number, change: (tribe: number) => void) {
+export function campaignTribeChoice(initial: number, recommended: number, change: (tribe: number) => void) {
   const copy = messages().campaign;
   const root = node('div', 'campaign-tribe');
   const label = node('span', 'campaign-tribe__label', copy.nation);
@@ -36,9 +35,9 @@ export function campaignTribeChoice(initial: number, change: (tribe: number) => 
     const option = node('button', 'campaign-tribe__option');
     option.type = 'button';
     option.setAttribute('role', 'radio');
-    const recommended = tribe === RECOMMENDED_CAMPAIGN_TRIBE;
-    option.classList.toggle('is-recommended', recommended);
-    option.title = recommended ? `${tribeName(tribe)} (${copy.tribeNote})` : tribeName(tribe);
+    const starred = tribe === recommended;
+    option.classList.toggle('is-recommended', starred);
+    option.title = starred ? `${tribeName(tribe)} (${copy.tribeNote})` : tribeName(tribe);
     option.setAttribute('aria-label', option.title);
     option.append(tribeEmblem(tribe, 'campaign-tribe__emblem'));
     option.addEventListener('click', () => pick(tribe));
@@ -61,10 +60,10 @@ export function campaignTribeChoice(initial: number, change: (tribe: number) => 
     }
     name.textContent = tribeName(current);
     note.textContent =
-      current === RECOMMENDED_CAMPAIGN_TRIBE
+      current === recommended
         ? copy.tribeNote
-        : formatMessage(copy.tribeChoice, { tribe: tribeName(RECOMMENDED_CAMPAIGN_TRIBE) });
-    note.classList.toggle('is-recommended', current === RECOMMENDED_CAMPAIGN_TRIBE);
+        : formatMessage(copy.tribeChoice, { tribe: tribeName(recommended) });
+    note.classList.toggle('is-recommended', current === recommended);
   };
   group.addEventListener('keydown', (event) => {
     const at = options.findIndex(({ tribe }) => tribe === current);

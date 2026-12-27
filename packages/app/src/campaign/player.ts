@@ -1,7 +1,12 @@
 import type { ShippedCampaigns } from '@open-northland/content/campaign/shipped';
 import { campaignStore } from '@open-northland/content/campaign/store';
 import { loadMapSources, type MapSource } from '@open-northland/content/map-source/index';
-import { type LocalizedText, MAP_TEXT_LANGUAGES, type MapTextLanguage } from '@open-northland/data';
+import {
+  type LocalizedText,
+  MAP_TEXT_LANGUAGES,
+  type MapTextLanguage,
+  personTribe,
+} from '@open-northland/data';
 import { CAMPAIGN_PLACE_PARTS, type CampaignDocument } from '@open-northland/map-format';
 import { diag } from '@open-northland/platform/log';
 import type { ListedCampaign } from './catalog.js';
@@ -82,9 +87,11 @@ async function listedCampaign(
   const logo = Object.fromEntries(logos.flat());
   const title = (text: LocalizedText | undefined, mapId: string): LocalizedText =>
     text !== undefined && Object.keys(text).length > 0 ? text : { eng: mapId };
+  const tribe = personTribe(missions[0]?.source?.entry.players);
   return {
     id,
     order: 0,
+    ...(tribe === undefined ? {} : { tribe }),
     title: title(known(document.title), id),
     ...(document.author === undefined ? {} : { author: document.author.name }),
     languages: names.length > 0 && languages.length > 0 ? languages : [own ?? 'eng'],

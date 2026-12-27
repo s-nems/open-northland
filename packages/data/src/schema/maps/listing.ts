@@ -29,6 +29,10 @@ export const MapsIndexPlayerSlot = MapPlayerSlot.extend({
 });
 export type MapsIndexPlayerSlot = z.infer<typeof MapsIndexPlayerSlot>;
 
+/** The tribe of the seat a person plays when a map starts alone: the first one a person may take. */
+export const personTribe = (players: readonly MapsIndexPlayerSlot[] | undefined): number | undefined =>
+  players?.find((slot) => slot.claimable && !slot.hidden)?.tribeId;
+
 /** How two roster seats stand at the start, both directions read together: `ally` when each is
  *  `friend` toward the other, `enemy` when either is `enemy`. Any other pair is neutral. */
 export const MapSeatRelation = z.strictObject({
