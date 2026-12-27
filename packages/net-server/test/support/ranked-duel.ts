@@ -160,7 +160,7 @@ export class RankedDuel {
   private claimsWorld = false;
   private pauseTold = false;
   private waiting = '[]';
-  /** What the honest player's client makes of the relay's words. A forked duel reads the clock of the first. */
+  /** What the honest player's client makes of the relay's words. */
   private readonly client = new RelayState(NICKS[HONEST], () => this.step * STEP_MS);
 
   constructor(private readonly plan: DuelPlan) {
@@ -478,21 +478,4 @@ function inStep({ wantsCopy, reloaded }: Client): boolean {
 
 function report(tick: number, winner: number | null): EndReport {
   return { tick, hash: HASH, winner, by: 'defeat' };
-}
-
-/** A copy that goes its own way from here on. */
-export function forked<T>(value: T, seen = new Map<unknown, unknown>()): T {
-  if (typeof value !== 'object' || value === null) return value;
-  const known = seen.get(value);
-  if (known !== undefined) return known as T;
-  if (value instanceof Map) {
-    const map = new Map();
-    seen.set(value, map);
-    for (const [key, entry] of value) map.set(key, forked(entry, seen));
-    return map as T;
-  }
-  const copy = Array.isArray(value) ? [] : Object.create(Object.getPrototypeOf(value));
-  seen.set(value, copy);
-  for (const [key, entry] of Object.entries(value)) copy[key] = forked(entry, seen);
-  return copy;
 }

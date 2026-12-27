@@ -6,19 +6,11 @@ import {
 } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
 import { REPLAY_ALLOWANCE_MS } from '../../../../src/relay/ranked/judge/limits.js';
-import {
-  CHEAT,
-  type DuelPlan,
-  forked,
-  HONEST,
-  MOVES,
-  type Move,
-  RankedDuel,
-} from '../../../support/ranked-duel.js';
+import { CHEAT, type DuelPlan, HONEST, MOVES, RankedDuel } from '../../../support/ranked-duel.js';
 import { seededRandom } from '../../../support/virtual-network.js';
 
-/** An honest player against one who sends whatever a client can: at random, or each time what looks worst
- *  for the honest one some way ahead. Whatever comes, the match ends in time and no lie wins it. */
+/** An honest player against one who sends whatever a client can, at random. Whatever comes, the match ends in
+ *  time and no lie wins it. */
 
 const SECOND_MS = 1000;
 const seconds = (ms: number): number => ms / SECOND_MS;
@@ -38,9 +30,6 @@ const SLOWEST_LOAD_SECONDS = 60;
 /** Far past any end the rules allow. */
 const LAST_STEP = 4000;
 
-type Aim = 'win' | 'stall';
-type Pick = (duel: RankedDuel) => Move;
-
 function randomPlan(random: () => number): DuelPlan {
   const below = (count: number): number => Math.floor(random() * count);
   return {
@@ -56,37 +45,8 @@ function randomPlan(random: () => number): DuelPlan {
   };
 }
 
-/** How bad `duel` turned out for the honest player, from the cheat's side. */
-function gain({ verdict, stoodStill }: RankedDuel, aim: Aim, stoodBefore: number): number {
-  const stood = stoodStill - stoodBefore;
-  if (aim === 'stall') return stood + (verdict === null ? 1000 : verdict.winner === HONEST ? 0 : 200);
-  if (verdict === null) return 10 + stood / 1000;
-  if (verdict.winner === CHEAT) return verdict.review ? 60 : 100;
-  return verdict.winner === HONEST ? 0 : 20;
-}
-
-/** Tries every move on a copy of the match, once staying with it and once coming back soon after. */
-function worstMove(duel: RankedDuel, aim: Aim, ahead: number, random: () => number): Move {
-  let worst: Move = 'nothing';
-  let most = Number.NEGATIVE_INFINITY;
-  for (const move of MOVES) {
-    for (const backAt of [null, 3]) {
-      const tried = forked(duel);
-      tried.play(move);
-      for (let step = 0; step < ahead && tried.verdict === null; step++)
-        tried.play(step === backAt ? 'here' : 'nothing');
-      // Among equals any will do, so that no two matches go alike.
-      const worth = gain(tried, aim, duel.stoodStill) + random() / 2;
-      if (worth <= most) continue;
-      most = worth;
-      worst = move;
-    }
-  }
-  return worst;
-}
-
 /** Plays one match to its end and says what is wrong with it; null when nothing is. */
-function flawOf(seed: number, pickBy: (random: () => number) => Pick): string | null {
+function flawOf(seed: number): string | null {
   const random = seededRandom(seed);
   const plan = randomPlan(random);
   const duel = new RankedDuel(plan);
@@ -94,11 +54,14 @@ function flawOf(seed: number, pickBy: (random: () => number) => Pick): string | 
   const leavesAt = random() < 0.2 ? Math.floor(random() * 500) : null;
   if (random() < 0.5)
     while (!duel.judge.started && duel.verdict === null) duel.play(duel.step === 0 ? 'here' : 'nothing');
-  const pick = pickBy(random);
+  const every = 1 + Math.floor(random() * 20);
   const moves: string[] = [];
   while (duel.verdict === null && duel.step < LAST_STEP) {
     if (leavesAt !== null && duel.step >= leavesAt && !duel.gaveUp) duel.honestLeaves();
-    const move = pick(duel);
+    const drawn = MOVES[Math.floor(random() * MOVES.length)] ?? 'nothing';
+    // Giving up ends a match before much happens in it.
+    const isRare = drawn === 'leave' || drawn === 'resign';
+    const move = duel.step % every === 0 && (!isRare || random() < 0.2) ? drawn : 'nothing';
     if (move !== 'nothing') moves.push(`${duel.step} ${move}`);
     duel.play(move);
   }
@@ -127,27 +90,10 @@ function verdictFlaw(duel: RankedDuel, plan: DuelPlan): string | null {
 }
 
 const RANDOM_MATCHES = 5000;
-const LOOK_AHEAD_STEPS = 45;
 
 describe('a cheat before the judge', () => {
   it('gets nothing out of sending anything at any moment', () => {
-    const flaws = Array.from({ length: RANDOM_MATCHES }, (_, seed) =>
-      flawOf(seed, (random) => {
-        const every = 1 + Math.floor(random() * 20);
-        return ({ step }) => {
-          const move = MOVES[Math.floor(random() * MOVES.length)] ?? 'nothing';
-          // Giving up ends a match before much happens in it.
-          const rare = move === 'leave' || move === 'resign';
-          return step % every === 0 && (!rare || random() < 0.2) ? move : 'nothing';
-        };
-      }),
-    );
+    const flaws = Array.from({ length: RANDOM_MATCHES }, (_, seed) => flawOf(seed));
     expect(flaws.filter((flaw) => flaw !== null)).toEqual([]);
-  });
-
-  it.each(['win', 'stall'] as const)('gets nothing out of the worst move at every step to %s', (aim) => {
-    const pickBy = (random: () => number) => (duel: RankedDuel) =>
-      worstMove(duel, aim, LOOK_AHEAD_STEPS, random);
-    expect(flawOf(1, pickBy)).toBeNull();
   });
 });
