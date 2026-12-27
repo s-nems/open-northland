@@ -98,7 +98,9 @@ function build(sim: Simulation): void {
   sim.enqueue(playerCommand(HUMAN_PLAYER, { kind: 'attachToVehicle', entity: trader, vehicle: cart }));
   sim.enqueue(playerCommand(HUMAN_PLAYER, { kind: 'attachTradeHouse', entity: trader, house: home }));
   sim.enqueue(playerCommand(HUMAN_PLAYER, { kind: 'attachTradeHouse', entity: trader, house: post }));
-  sim.enqueue(playerCommand(HUMAN_PLAYER, { kind: 'setTradeAgreement', entity: trader, agreement: 0 }));
+  sim.enqueue(
+    playerCommand(HUMAN_PLAYER, { kind: 'setTradeOffer', entity: trader, offer: { source: 'map', id: 0 } }),
+  );
 }
 
 function warehouseOf(sim: Simulation, player: number): Entity | undefined {

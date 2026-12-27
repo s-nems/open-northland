@@ -7,7 +7,8 @@ import { palettedLutOf } from '../../../src/gpu/pixel-art/registry.js';
 import { type BindFrame, LayerBinder } from '../../../src/gpu/sprite-pool/bind-layers.js';
 import { type PoolFrame, SpritePool, settlerPalette } from '../../../src/gpu/sprite-pool/index.js';
 import { HumanPaletteRow } from '../../../src/gpu/sprite-pool/layers/human-palette-row.js';
-import type { ResolvedLayer } from '../../../src/gpu/sprite-pool/layers/resolved-layer.js';
+import { LayerBuffer, type ResolvedLayer } from '../../../src/gpu/sprite-pool/layers/resolved-layer.js';
+import { pushVehicleYardSiteLayers } from '../../../src/gpu/sprite-pool/layers/vehicle.js';
 import { createPooled } from '../../../src/gpu/sprite-pool/pooled-entity.js';
 import { HUMAN_HEAD_ROW_OFFSET } from '../../../src/gpu/textures/human-palette-lut.js';
 import { TextureCache } from '../../../src/gpu/textures/texture-cache.js';
@@ -434,7 +435,7 @@ describe('LayerBinder - a fog ghost casts no shadow', () => {
   });
 });
 
-describe('LayerBinder - a ship yard site rises as its indexed ship through the vehicle LUT', () => {
+describe('LayerBinder - a vehicle yard site rises as its vehicle, a ship through the vehicle LUT', () => {
   const SHIP_YARD = 44;
   const SHIP = 3;
   const TRIBE = 1;
@@ -489,6 +490,27 @@ describe('LayerBinder - a ship yard site rises as its indexed ship through the v
     const pe = binder.create('building', site(25));
     expect(pe.paletted && pe.palette).toBe(lut);
     expect(binder.create('building', { ...site(25), typeId: SHIP_YARD + 1 }).paletted).toBe(false);
+  });
+
+  it("binds a cart yard site's whole cart for its outline, and none for the paletted ship", () => {
+    const cartSheet: SpriteSheet = {
+      ...shipSheet,
+      bindings: {
+        ...shipSheet.bindings,
+        vehicle: {
+          byTribe: { [TRIBE]: { [SHIP]: { layer: hull.layer, idle: hull.idle } } },
+          fallbackTribe: TRIBE,
+          vehicleYards: { vehicleByHouse: { [SHIP_YARD]: SHIP }, facing: 0 },
+        },
+      },
+    };
+    const outlined = (on: SpriteSheet): boolean[] => {
+      const out = new LayerBuffer();
+      expect(pushVehicleYardSiteLayers(out, on, site(25))).toBe(true);
+      return out.finish().map((layer) => layer.outlineOnly === true);
+    };
+    expect(outlined(cartSheet)).toEqual([true, false, false]);
+    expect(outlined(shipSheet)).toEqual([false, false]);
   });
 
   it("draws a scene-built site on its owner's row", () => {

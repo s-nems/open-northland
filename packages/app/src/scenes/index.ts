@@ -94,6 +94,7 @@ import { tradeScene } from './economy/trade.js';
 import { tradeBreadScene } from './economy/trade-bread.js';
 import { tradeDomesticScene } from './economy/trade-domestic.js';
 import { tradeOnFootScene } from './economy/trade-on-foot.js';
+import { tradePlayerOffersScene } from './economy/trade-player-offers.js';
 import { tradeSeaScene } from './economy/trade-sea.js';
 import { tradeSeaAgreementScene } from './economy/trade-sea-agreement.js';
 import { tradeSeaCarriersScene } from './economy/trade-sea-carriers.js';
@@ -118,6 +119,7 @@ import { woodGatherersScene } from './gathering/wood-gatherers.js';
 import { audioMixScene } from './interface/audio-mix.js';
 import { groupPanelArmyScene, groupPanelScene, groupSelectionScene } from './interface/group-panel.js';
 import { netPanelScene } from './interface/net-panel.js';
+import { seeThroughScene } from './interface/see-through.js';
 import { alliedVisionScene } from './missions/allied-vision.js';
 import { buttonsScene } from './missions/buttons.js';
 import { cameraFixScene } from './missions/camera-fix.js';
@@ -307,6 +309,7 @@ export const SCENES: readonly SceneDefinition[] = [
   armyPassageScene,
   audioMixScene,
   netPanelScene,
+  seeThroughScene,
   amuletsScene,
   potionSipsScene,
   barracksScene,
@@ -327,6 +330,7 @@ export const SCENES: readonly SceneDefinition[] = [
   defeatScene,
   closingBriefingScene,
   tradeScene,
+  tradePlayerOffersScene,
   tradeDomesticScene,
   tradeBreadScene,
   tradeOnFootScene,

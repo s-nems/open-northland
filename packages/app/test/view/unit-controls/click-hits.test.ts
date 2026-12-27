@@ -186,6 +186,14 @@ describe('click hit priority', () => {
     expect(selected({ ...ALL, badges: [], flags: [] })).toBe(OWNED_UNIT);
     expect(selected({ ...ALL, badges: [], flags: [], owned: [] })).toBe(OWNED_VEHICLE);
   });
+
+  it('gives a faded house the click only once nothing stands behind it', () => {
+    const house: Pickable = { ...frontOf(OWNED_BUILDING, 'building'), faded: true };
+    expect(selected({ owned: [house], vehicles: VEHICLE_ARM, signposts: SIGNPOST_ARM })).toBe(OWNED_VEHICLE);
+    expect(selected({ owned: [house], signposts: SIGNPOST_ARM })).toBe(SIGNPOST);
+    expect(selected({ owned: [house, under(OWNED_WALL, 'palisade')] })).toBe(OWNED_WALL);
+    expect(selected({ owned: [house] })).toBe(OWNED_BUILDING);
+  });
 });
 
 describe('click hits on a door marker', () => {

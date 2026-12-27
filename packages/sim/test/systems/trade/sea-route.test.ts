@@ -381,7 +381,7 @@ describe('a pinned ship on a route between two islands', () => {
     const { trader, cart } = crossing(sim);
     attach(sim, trader, home);
     attach(sim, trader, post);
-    order(sim, { kind: 'setTradeAgreement', entity: trader, agreement: 0 });
+    order(sim, { kind: 'setTradeOffer', entity: trader, offer: { source: 'map', id: 0 } });
     if (cart === null) throw new Error('no cart');
 
     let peakGiven = 0;
@@ -418,7 +418,7 @@ describe('a pinned ship on a route between two islands', () => {
     const { trader, ship } = crossing(sim);
     attach(sim, trader, home);
     attach(sim, trader, post);
-    order(sim, { kind: 'setTradeAgreement', entity: trader, agreement: 0 });
+    order(sim, { kind: 'setTradeOffer', entity: trader, offer: { source: 'map', id: 0 } });
 
     let woodBack = 0;
     let woodAboard = 0;
@@ -870,5 +870,52 @@ describe('the read seam', () => {
     expect(sim.world.has(trader, Position)).toBe(true);
     expect(sim.world.get(cart, Vehicle).carrier).toBeNull();
     expect(sim.world.get(trader, HaulingCart).vehicle).toBe(cart);
+  });
+});
+
+describe("a player's offer over the sea", () => {
+  it('trades goods held in the pinned ship, with the trader on foot', () => {
+    const sim = newSim();
+    const home = houseAt(sim, WEST_HOUSE_CELL, HUMAN, [[PLANK, 5]]);
+    const postHouse = houseAt(sim, EAST_HOUSE_CELL, NEIGHBOUR, [[WOOD, 10]]);
+    const trader = traderAt(sim, WEST_HOUSE_CELL);
+    const ship = vehicleAt(sim, SHIP_SMALL, WEST_SHIP_X, SHIP_ROW);
+    befriend(sim);
+    sim.step();
+    sim.enqueue(
+      playerCommand(NEIGHBOUR, {
+        kind: 'postTradeOffer',
+        house: postHouse,
+        giveGood: WOOD,
+        giveAmount: 2,
+        takeGood: PLANK,
+        takeAmount: 1,
+        count: 1,
+      }),
+    );
+    sim.step();
+    pin(sim, trader, ship);
+    attach(sim, trader, home);
+    attach(sim, trader, postHouse);
+    order(sim, {
+      kind: 'setTradeOffer',
+      entity: trader,
+      offer: { source: 'player', id: 1 },
+    });
+    runUntil(
+      sim,
+      LONG_TICKS,
+      () =>
+        sim.tradeOffersAt(postHouse).length === 0 &&
+        stockOf(sim, home, PLANK) === 4 &&
+        stockOf(sim, home, WOOD) === 2,
+    );
+
+    expect(sim.tradeOffersAt(postHouse)).toEqual([]);
+    expect(stockOf(sim, postHouse, WOOD)).toBe(8);
+    expect(stockOf(sim, postHouse, PLANK)).toBe(1);
+    expect(stockOf(sim, home, PLANK)).toBe(4);
+    expect(stockOf(sim, home, WOOD)).toBe(2);
+    expect(goodsTradedWith(sim.world, HUMAN, NEIGHBOUR)).toBe(2);
   });
 });

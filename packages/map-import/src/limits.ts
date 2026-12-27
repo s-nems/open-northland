@@ -12,7 +12,8 @@ const DEFAULT_TOTAL_HYPERTEXT_CHARACTERS = 4 * DEFAULT_HYPERTEXT_CHARACTERS;
 export interface ImportLimits {
   /** Bytes of the archive file itself. */
   readonly archiveBytes: number;
-  /** Bytes of every kept entry together, nested archives included. */
+  /** Bytes of every kept entry together, nested archives included, and in a solid RAR of every other
+   *  entry too. */
   readonly unpackedBytes: number;
   /** Bytes of one entry, declared or actual. */
   readonly entryBytes: number;

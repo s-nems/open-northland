@@ -1,5 +1,5 @@
 import { crc32 } from '@open-northland/formats/crc32';
-import { errorMessage, MapImportError } from '../errors.js';
+import { ArchiveEntryRefused, errorMessage, MapImportError } from '../errors.js';
 import type { TreeBuilder } from '../tree.js';
 import type { ArchiveEntry, KeepEntry } from './entries.js';
 import { inflateBounded } from './inflate.js';
@@ -48,21 +48,6 @@ function isSymlink(view: DataView, at: number): boolean {
   if (view.getUint8(at + CENTRAL_MADE_BY_HOST) !== UNIX_HOST) return false;
   const mode = view.getUint32(at + CENTRAL_EXTERNAL_ATTRIBUTES, true) >>> UNIX_MODE_SHIFT;
   return (mode & UNIX_FILE_TYPE) === UNIX_SYMLINK;
-}
-
-/** Why a kept entry is not read: its body is encrypted, packed by a method this reader lacks, or a
- *  link to another path. */
-export type ZipEntryProblem = 'encrypted' | 'compression' | 'link';
-
-/** A kept entry this reader does not read, which makes the whole archive unsupported. */
-export class ZipEntryRefused extends MapImportError {
-  constructor(
-    readonly path: string,
-    readonly problem: ZipEntryProblem,
-  ) {
-    super('unsupported-archive', `zip: ${path} is not read (${problem})`);
-    this.name = 'ZipEntryRefused';
-  }
 }
 
 function rejectZip64(): never {
@@ -116,8 +101,8 @@ function readEntries(bytes: Uint8Array, builder: TreeBuilder, keep: KeepEntry): 
       (flags & FLAG_UTF8) !== 0 ? new TextDecoder().decode(nameBytes) : String.fromCharCode(...nameBytes);
     const size = view.getUint32(at + CENTRAL_UNCOMPRESSED_SIZE, true);
     if (!path.endsWith('/') && keep(path, size)) {
-      if ((flags & FLAG_ENCRYPTED) !== 0) throw new ZipEntryRefused(path, 'encrypted');
-      if (isSymlink(view, at)) throw new ZipEntryRefused(path, 'link');
+      if ((flags & FLAG_ENCRYPTED) !== 0) throw new ArchiveEntryRefused(`zip: ${path}`, 'encrypted');
+      if (isSymlink(view, at)) throw new ArchiveEntryRefused(`zip: ${path}`, 'link');
       if (names.has(path)) throw new Error(`duplicate entry ${path}`);
       names.add(path);
       builder.reserve(path, size);
@@ -129,7 +114,7 @@ function readEntries(bytes: Uint8Array, builder: TreeBuilder, keep: KeepEntry): 
       if (finish > bytes.length) throw new Error('truncated entry');
       const method = view.getUint16(at + CENTRAL_METHOD, true);
       if (method !== METHOD_STORED && method !== METHOD_DEFLATED)
-        throw new ZipEntryRefused(path, 'compression');
+        throw new ArchiveEntryRefused(`zip: ${path}`, 'compression');
       if (finish > start) spans.push({ start, end: finish });
       const crc = view.getUint32(at + CENTRAL_CRC, true);
       entries.push({ path, size, compressed: bytes.subarray(start, finish), method, crc });

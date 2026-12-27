@@ -388,6 +388,11 @@ export const deContent = {
       summary:
         'Ein roter Späher geht an blauen Baumeistern vorbei, die weiterbauen und ihn in Ruhe lassen, in ein Computerdorf ohne Soldaten. Zwei Dorfbewohner greifen als Jäger zum Bogen und schießen auf ihn, bis er flieht, dann kehren sie an ihre Arbeit zurück.',
     },
+    'see-through': {
+      title: 'Hinter den Häusern',
+      summary:
+        'Hohe fränkische Häuser verdecken einen Handkarren im Bau, einen Brunnen und einen fertigen Handkarren. Die Durchsicht (Tab) lässt dich anwählen, was dahinter steht, und einem Träger dort Befehle geben.',
+    },
     'cow-raid': {
       title: 'Viehraub',
       summary:
@@ -505,6 +510,11 @@ export const deContent = {
         '19': 'Mit einem Bogen',
         '20': 'Mit einem Speer',
       },
+    },
+    'trade-player-offers': {
+      title: 'Spielerhandelsangebote',
+      summary:
+        'Das Lagerhaus einer befreundeten Nation bietet als veröffentlichtes Spielerangebot zweimal vier Eisen für eine Münze. Dein Händler bringt Münzen mit dem Handkarren hin und holt das Eisen heim; das Angebot zählt herunter und verschwindet nach dem zweiten Tausch. Wähle das Lagerhaus für seine Angebote und öffne das Diplomatiefenster, um das Angebot neben seinem Haus zu sehen.',
     },
     tribute: {
       title: 'Tribute',

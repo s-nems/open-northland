@@ -111,7 +111,11 @@ function build(sim: Simulation): void {
   sim.enqueue(playerCommand(HUMAN_PLAYER, { kind: 'attachTradeHouse', entity: trader, house: home }));
   sim.enqueue(playerCommand(HUMAN_PLAYER, { kind: 'attachTradeHouse', entity: trader, house: post }));
   sim.enqueue(
-    playerCommand(HUMAN_PLAYER, { kind: 'setTradeAgreement', entity: trader, agreement: IRON_AGREEMENT }),
+    playerCommand(HUMAN_PLAYER, {
+      kind: 'setTradeOffer',
+      entity: trader,
+      offer: { source: 'map', id: IRON_AGREEMENT },
+    }),
   );
   sim.enqueue(playerCommand(HUMAN_PLAYER, { kind: 'setTradeShip', entity: trader, ship }));
 }
@@ -132,7 +136,8 @@ export const tradeSeaAgreementScene: SceneDefinition = {
         const view = trader === undefined ? undefined : sim.traderView(trader);
         return (
           view?.agreementHolds === true &&
-          view.agreement === IRON_AGREEMENT &&
+          view.offer?.source === 'map' &&
+          view.offer.id === IRON_AGREEMENT &&
           view.stops[FOREIGN_STOP_SLOT]?.offers.length === OFFERS_ON_THE_HOUSE &&
           view.shipState === 'ready' &&
           view.ship?.vehicleType === VEHICLE_SHIP_BIG &&

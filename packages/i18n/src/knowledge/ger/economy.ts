@@ -549,7 +549,7 @@ export const ECONOMY: ArticleGroup = {
           h: 'Mit Verbündeten teilen',
         },
         {
-          p: 'Im Fenster eines Lagers kannst du es für einen Spieler öffnen, mit dem ihr gegenseitig freundlich seid: [[article:diplomacy|Diplomatie]]. Seine Leute holen dann Waren daraus und bringen Waren hinein wie in ein eigenes Lager, und sein Händler kann es wie ein eigenes auf eine Route setzen. Die Waren bleiben deine, dein Minimum und die Kapazität des Lagers gelten weiter. Das Teilen endet, sobald einer von euch nicht mehr freundlich ist oder das Lager ausgebaut wird, und kehrt nicht von selbst zurück. Ein Computerspieler nimmt Waren daraus, bringt aber nie eigene hinein. Das Hauptquartier lässt sich nicht teilen.',
+          p: 'Im Fenster eines Lagers kannst du es für einen Spieler öffnen, mit dem ihr gegenseitig freundlich seid: [[article:diplomacy|Diplomatie]]. Seine Leute holen dann Waren daraus und bringen Waren hinein wie in ein eigenes Lager, und sein Händler kann es wie ein eigenes auf eine Route setzen. Die Waren bleiben deine, dein Minimum und die Kapazität des Lagers gelten weiter. Das Teilen endet, sobald einer von euch nicht mehr freundlich ist oder das Lager ausgebaut wird, und kehrt nicht von selbst zurück. Ein Computerspieler nimmt Waren daraus, bringt aber nie eigene hinein. Das Hauptquartier und ein Lager mit Handelsangeboten lassen sich nicht teilen.',
         },
         {
           h: 'Karren',
@@ -945,11 +945,23 @@ export const ECONOMY: ArticleGroup = {
         },
         {
           list: [
-            'Handeln kannst du nur mit einem fertigen Gebäude eines Computerspielers, das ein von der Karte festgelegtes Angebot hat.',
+            'Die Karte kann einem fertigen Gebäude eines Computerspielers ein Angebot geben.',
             'Um das Gebäude in die Route einzutragen, müssen beide Seiten einander freundlich gesinnt sein. Danach reicht es, wenn der Stamm des Händlers freundlich ist: [[article:diplomacy|Diplomatie]].',
             'Ein Angebot lautet N Stück einer Ware gegen M Stück einer anderen, die Zahlen legt die Karte fest. Eine Route bedient ein Angebot zur Zeit.',
             'Der Computer zahlt aus dem Angebot, nicht aus dem Lagerbestand des Gebäudes, daher wartet der Händler nie auf Ware.',
             '„behalten N“ lässt N Stück Verkaufsware in deinem Gebäude. Die Rückgrenze N beendet den Handel, sobald dein Gebäude N Stück Bezahlung hat.',
+          ],
+        },
+        {
+          h: 'Handelsangebote von Spielern',
+        },
+        {
+          list: [
+            'In jedem deiner fertigen Lagerhäuser kannst du bis zu {{trade.offerMaxOpen}} Angebote einstellen. Jedes Angebot gibt höchstens {{trade.offerMaxAmount}} Stück einer Ware für höchstens {{trade.offerMaxAmount}} Stück einer anderen; das Lagerhaus muss beide Waren lagern können und darf nicht mit Verbündeten geteilt sein.',
+            'Lege fest, wie viele Tauschvorgänge das Angebot annimmt, bis zu {{trade.offerMaxCount}}, oder wähle unbegrenzt. Deine Freunde sehen das Angebot im Diplomatiefenster und können es auf einer Handelsroute wählen; beim Einstellen erhalten sie eine Nachricht.',
+            'Ein Tausch geschieht auf einmal: Der Händler muss die ganze Menge beider Waren tragen, und das Lagerhaus muss die abgegebene Ware haben. Fehlt etwas, wartet der Händler; einen Teil-Tausch gibt es nicht.',
+            'Jeder abgeschlossene Tausch senkt eine begrenzte Zahl um eins und entfernt das Angebot bei null; ein unbegrenztes Angebot bleibt. Der Händler erhält Erfahrung und Handelsnachweis für die genommene Ware.',
+            'Du kannst ein Angebot jederzeit zurückziehen. Ware, die schon unterwegs zurück ist, kehrt ins Lagerhaus zurück. Ein Angebot endet, wenn das Lagerhaus zerstört wird, den Besitzer wechselt, die Lagerung verliert oder kein Lagerhaus mehr ist; ein Ausbau pausiert es bis zum Ende.',
           ],
         },
       ],

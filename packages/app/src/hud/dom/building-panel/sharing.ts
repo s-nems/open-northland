@@ -1,10 +1,11 @@
 import { formatMessage, messages } from '@open-northland/i18n';
 import { GLYPH } from '@open-northland/ui/icons';
-import { element, setClass, setHidden, setStyleVar, setTip, write } from '@open-northland/ui/parts/dom';
-import { createRoundButton } from '@open-northland/ui/parts/round-button';
+import { element, setStyleVar, setTip, write } from '@open-northland/ui/parts/dom';
 import { createSwitch, type Switch } from '@open-northland/ui/parts/switch';
 import type { BuildingPanelModel } from '../../details-panel/model/index.js';
 import type { BuildingPanelDeps } from './actions.js';
+import { ownOffers } from './offers.js';
+import { createTitleFold } from './title-fold.js';
 
 interface PartnerView {
   readonly item: HTMLLIElement;
@@ -13,9 +14,9 @@ interface PartnerView {
 }
 
 /**
- * Sharing with allies, a rarely used setting kept folded: a small chip on the Storage title, pressed
- * while its list is unfolded and dotted while the storehouse is open to anyone, unfolds the allies with
- * the switch that opens the store to each. The list scrolls in place past a few allies.
+ * Sharing with allies, a rarely used setting kept folded: the chip on the Storage title, dotted while the
+ * storehouse is open to anyone and refused while it carries trade offers, unfolds the allies with the
+ * switch that opens the store to each. The list scrolls in place past a few allies.
  */
 export interface SharingFold {
   /** The chip, for the Storage title's right end. */
@@ -32,35 +33,11 @@ export function createSharingFold(
   onFold: () => void,
 ): SharingFold {
   const list = element('ul', 'on-share-list');
-  let open = false;
   let shape = '';
   let views: PartnerView[] = [];
   let shown: BuildingPanelModel | null = null;
 
-  const paint = (): void => {
-    const sharing = shown?.sharing ?? null;
-    chip.update(
-      sharing === null
-        ? null
-        : {
-            face: { glyph: GLYPH.people },
-            label: messages().hud.buildingPanel.sharing,
-            tooltip: chipTip(sharing.partners),
-            pressed: open,
-          },
-    );
-    setClass(
-      chip.element,
-      'on-share-chip--shared',
-      sharing?.partners.some((partner) => partner.shared) === true,
-    );
-    setHidden(list, sharing === null || !open);
-  };
-  const chip = createRoundButton('ledger', () => {
-    open = !open;
-    paint();
-    onFold();
-  });
+  const fold = createTitleFold(list, onFold);
 
   const make = (index: number): PartnerView => {
     const item = element(
@@ -81,17 +58,26 @@ export function createSharingFold(
   };
 
   return {
-    control: chip.element,
+    control: fold.control,
     list,
     update(model, fresh): void {
-      const wasOpen = open && shown?.sharing !== null;
       shown = model;
-      if (fresh) open = false;
       const sharing = model.sharing;
-      paint();
-      if (wasOpen !== (open && sharing !== null)) onFold();
-      if (sharing === null) return;
       const copy = messages().hud.buildingPanel;
+      const refused = ownOffers(model).length > 0;
+      fold.update(
+        sharing === null
+          ? null
+          : {
+              glyph: GLYPH.people,
+              label: copy.sharing,
+              tooltip: refused ? `${copy.sharing}\n${copy.sharingRefused}` : chipTip(sharing.partners),
+              marked: sharing.partners.some((partner) => partner.shared),
+              refused,
+            },
+        fresh,
+      );
+      if (sharing === null) return;
       const next = sharing.partners.map((partner) => partner.player).join();
       if (next !== shape) {
         shape = next;

@@ -11,6 +11,7 @@ import {
   drawnInFront,
   isHitTarget,
   screenToWorld,
+  takenOf,
 } from '@open-northland/world-view/picking';
 import type { HoverCard } from '../hud/dom/hover-card.js';
 import type {
@@ -50,6 +51,9 @@ export interface WorldHoverOptions {
   /** Whether a wall opens a card at all; one that does not is no hover target, so it hides nothing
    *  behind it. */
   readonly wallHovers: (entity: SnapshotEntity) => boolean;
+  /** Whether the viewer's click takes this wall or signpost. One that opens no card holds the hover behind a
+   *  faded house alone, where its outline tells that the click goes past the house. */
+  readonly selectable: (entity: SnapshotEntity) => boolean;
   /** Bumps whenever the models above would read differently within one tick: a spectator's seat switch
    *  turns another seat's card into an own one and back, and a sim answer the worker's products read
    *  lands. */
@@ -62,6 +66,8 @@ export interface WorldHoverOptions {
   /** The settler a sign row or a work flag under the client point stands for, whose card it opens
    *  unless a unit drawn in front covers it. */
   readonly settlerProxyAt: (clientX: number, clientY: number) => SettlerProxy | null;
+  /** Whether the see-through view is on: the hover then goes through the houses it fades, as a click does. */
+  readonly seeThrough: () => boolean;
   /** Whether the world hover must yield the pointer this frame, because placement or HUD chrome owns it. */
   readonly suppressed: (clientX: number, clientY: number) => boolean;
 }
@@ -78,6 +84,7 @@ export interface WorldHover {
 
 /** The targets that open the card. */
 type CardKind = 'building' | 'settler' | 'vehicle' | 'palisade';
+type HoverKind = CardKind | 'signpost';
 
 /** A drawn item the hover may name, as its frame drew it: `box` is its bounds then. Whether its entity
  *  takes the hover is read only once the pointer lands on it. */
@@ -85,12 +92,13 @@ interface HoverCandidate {
   ref: number;
   x: number;
   y: number;
-  kind: CardKind;
+  kind: HoverKind;
   box: EntityBounds | undefined;
+  faded: boolean;
 }
 
-/** What the pointer is over: the frontmost person, else the frontmost other target, and whether the
- *  target the hover holds is still one of them. */
+/** What the pointer is over: the frontmost person, else the other target the view shows there, and whether
+ *  the target the hover holds is still one of them. */
 interface HoverHits {
   person: HoverCandidate | null;
   rest: HoverCandidate | null;
@@ -112,7 +120,7 @@ export function createWorldHover(opts: WorldHoverOptions): WorldHover {
   const candidateSlot = (): HoverCandidate => {
     let slot = candidates[candidateCount];
     if (slot === undefined) {
-      slot = { ref: 0, x: 0, y: 0, kind: 'settler', box: undefined };
+      slot = { ref: 0, x: 0, y: 0, kind: 'settler', box: undefined, faded: false };
       candidates.push(slot);
     }
     candidateCount++;
@@ -126,7 +134,13 @@ export function createWorldHover(opts: WorldHoverOptions): WorldHover {
     candidateCount = 0;
     for (const it of opts.renderer.drawnItems()) {
       if (!isHitTarget(it)) continue;
-      if (it.kind !== 'settler' && it.kind !== 'building' && it.kind !== 'palisade' && it.kind !== 'vehicle')
+      if (
+        it.kind !== 'settler' &&
+        it.kind !== 'building' &&
+        it.kind !== 'palisade' &&
+        it.kind !== 'vehicle' &&
+        it.kind !== 'signpost'
+      )
         continue;
       const slot = candidateSlot();
       slot.ref = it.ref;
@@ -137,7 +151,7 @@ export function createWorldHover(opts: WorldHoverOptions): WorldHover {
     }
   };
 
-  /** Whether `c`'s entity takes the hover. */
+  /** Whether `c`'s entity takes the hover and opens a card. */
   const hovers = (snap: WorldSnapshot, c: HoverCandidate): boolean => {
     switch (c.kind) {
       case 'settler': {
@@ -155,7 +169,16 @@ export function createWorldHover(opts: WorldHoverOptions): WorldHover {
         const entity = entityById(snap, c.ref);
         return entity !== undefined && isVehicle(entity);
       }
+      case 'signpost':
+        return false;
     }
+  };
+
+  /** Whether `c` is a wall or a signpost the hover only outlines, and only behind a faded house. */
+  const outlinesOnly = (snap: WorldSnapshot, c: HoverCandidate): boolean => {
+    if (c.kind !== 'palisade' && c.kind !== 'signpost') return false;
+    const entity = entityById(snap, c.ref);
+    return entity !== undefined && opts.selectable(entity);
   };
 
   /** Whether `c` is under world point (`wx`, `wy`): in its box, and on a solid texel of a building, wall
@@ -168,15 +191,32 @@ export function createWorldHover(opts: WorldHoverOptions): WorldHover {
   };
 
   const hits: HoverHits = { person: null, rest: null, heldHit: false };
+  /** Everything but people under the point of one see-through read: what opens a card, and with it what the
+   *  hover only outlines. */
+  const carded: HoverCandidate[] = [];
+  const through: HoverCandidate[] = [];
   const hitsAt = (snap: WorldSnapshot, wx: number, wy: number, held: number | null): HoverHits => {
     collectCandidates(snap);
     hits.person = null;
     hits.rest = null;
     hits.heldHit = false;
+    const seeThrough = opts.seeThrough();
+    carded.length = 0;
+    through.length = 0;
     for (let i = 0; i < candidateCount; i++) {
       const c = candidates[i];
       if (c === undefined) continue;
       const person = c.kind === 'settler';
+      if (seeThrough && !person) {
+        if (!under(c, wx, wy)) continue;
+        const opensCard = hovers(snap, c);
+        if (!opensCard && !outlinesOnly(snap, c)) continue;
+        if (c.ref === held) hits.heldHit = true;
+        c.faded = c.kind === 'building';
+        if (opensCard) carded.push(c);
+        through.push(c);
+        continue;
+      }
       const best = person ? hits.person : hits.rest;
       if (best !== null && !drawnInFront(c, best) && c.ref !== held) continue;
       if (!under(c, wx, wy) || !hovers(snap, c)) continue;
@@ -185,6 +225,7 @@ export function createWorldHover(opts: WorldHoverOptions): WorldHover {
       if (person) hits.person = c;
       else hits.rest = c;
     }
+    if (seeThrough) hits.rest = takenOf(through.some((c) => c.faded) ? through : carded);
     return hits;
   };
 
@@ -192,7 +233,8 @@ export function createWorldHover(opts: WorldHoverOptions): WorldHover {
   // between show the model already standing.
   let cardKey = '';
   let cardModel: HoverCardModel | null = null;
-  const modelFor = (snap: WorldSnapshot, ref: number, kind: CardKind): HoverCardModel | null => {
+  const modelFor = (snap: WorldSnapshot, ref: number, kind: HoverKind): HoverCardModel | null => {
+    if (kind === 'signpost') return null;
     const key = `${ref}:${snap.tick}:${opts.modelVersion()}`;
     if (key !== cardKey) {
       cardKey = key;
@@ -239,22 +281,29 @@ export function createWorldHover(opts: WorldHoverOptions): WorldHover {
   // the pointer nor the camera moves, that target keeps the hover for as long as it is still under it: a
   // fighter swinging across a gate, or anyone walking past a house, would otherwise take the top spot
   // frame by frame and restart the rest each time, so the card never opens. Moving either picks the
-  // frontmost target again.
-  let restAt: { readonly x: number; readonly y: number; readonly camera: Camera } | null = null;
+  // frontmost target again, and so does switching the see-through view.
+  let restAt: {
+    readonly x: number;
+    readonly y: number;
+    readonly camera: Camera;
+    readonly seeThrough: boolean;
+  } | null = null;
   let held: number | null = null;
-  let heldKind: CardKind | null = null;
+  let heldKind: HoverKind | null = null;
   /** Whether the held settler came through a sign row or a work flag rather than its own sprite. */
   let heldByProxy = false;
   const pointerMoved = (clientX: number, clientY: number): boolean => {
     const camera = opts.camera();
+    const seeThrough = opts.seeThrough();
     const moved =
       restAt === null ||
+      restAt.seeThrough !== seeThrough ||
       restAt.camera.offsetX !== camera.offsetX ||
       restAt.camera.offsetY !== camera.offsetY ||
       restAt.camera.scale !== camera.scale ||
       Math.abs(clientX - restAt.x) > POINTER_REST_SLOP_PX ||
       Math.abs(clientY - restAt.y) > POINTER_REST_SLOP_PX;
-    if (moved) restAt = { x: clientX, y: clientY, camera: { ...camera } };
+    if (moved) restAt = { x: clientX, y: clientY, camera: { ...camera }, seeThrough };
     return moved;
   };
   const hideCard = (): void => {
@@ -285,7 +334,7 @@ export function createWorldHover(opts: WorldHoverOptions): WorldHover {
       const proxied = !keep && marked !== null && !marked.covered;
       const target = keep || proxied ? null : (found.person ?? found.rest);
       const ref = keep ? held : proxied ? marked.ref : (target?.ref ?? null);
-      const kind: CardKind | null = keep ? heldKind : proxied ? 'settler' : (target?.kind ?? null);
+      const kind: HoverKind | null = keep ? heldKind : proxied ? 'settler' : (target?.kind ?? null);
       heldByProxy = keep ? heldByProxy : proxied;
       held = ref;
       heldKind = kind;

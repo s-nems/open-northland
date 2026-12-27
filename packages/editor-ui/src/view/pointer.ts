@@ -39,6 +39,8 @@ export interface MapPointerDeps {
   readonly mapSize: { readonly width: number; readonly height: number };
   readonly cells: CellGrid;
   readonly landscape: Pick<DrawnLandscape, 'objectAt'>;
+  /** Whether the see-through view is on, whose houses a click goes through. */
+  readonly seesThrough: () => boolean;
   /** Whether the interface over the map takes a client point. */
   readonly claims: (clientX: number, clientY: number) => boolean;
 }
@@ -71,7 +73,7 @@ const usesPixels = (kind: UnitKind): boolean => kind === 'building' || kind === 
 
 /** The target under world point `(wx, wy)` of the first kind of {@link UNIT_RANK} with one there, the
  *  front-most of that kind, or of kind `only` alone where given, as a pick of one kind reads only its
- *  own; null for none. */
+ *  own; null for none. A faded house gives way to what stands behind it, whatever its kind. */
 export function rankedUnitAt(
   targets: readonly Pickable[],
   wx: number,
@@ -84,7 +86,7 @@ export function rankedUnitAt(
       wx,
       wy,
     );
-    if (hit !== null) return hit;
+    if (hit !== null) return hit.faded === true && only === undefined ? topTargetAt(targets, wx, wy) : hit;
   }
   return null;
 }
@@ -157,6 +159,7 @@ export function watchMapPointer(deps: MapPointerDeps, signal: AbortSignal): MapP
       if (claims(x, y)) return null;
       const at = worldAt({ x, y });
       const least = worldPx(leastPx);
+      const through = deps.seesThrough();
       // The frame's drawn items, which the view bounds, as the game's own click reads them.
       const targets = renderer.drawnItems().flatMap((item): Pickable[] => {
         const kind = unitKindOf(item.kind);
@@ -167,7 +170,8 @@ export function watchMapPointer(deps: MapPointerDeps, signal: AbortSignal): MapP
         const pixelHit = usesPixels(kind)
           ? (wx: number, wy: number) => renderer.entityPixelHit(item.ref, wx, wy)
           : undefined;
-        return [{ ref: item.ref, x: item.x, y: item.y, kind, box, pixelHit }];
+        const faded = through && kind === 'building';
+        return [{ ref: item.ref, x: item.x, y: item.y, kind, box, pixelHit, faded }];
       });
       return rankedUnitAt(targets, at.x, at.y, only)?.ref ?? null;
     },

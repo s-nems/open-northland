@@ -224,6 +224,7 @@ export async function createUnitControls(opts: UnitControlsOptions): Promise<Uni
     siteFlagHitOf: opts.siteFlagHitOf,
     elevation: opts.elevation,
     resourceVisible: opts.resourceVisible,
+    seeThrough: opts.seeThrough,
   });
 
   /** Client (CSS) coords to world px. */
@@ -286,6 +287,7 @@ export async function createUnitControls(opts: UnitControlsOptions): Promise<Uni
     onOrderLimit: refuseOrderLimit,
     snapshot: opts.snapshot,
     targets: unitTargets,
+    seeThrough: opts.seeThrough,
     content: opts.content,
     mapSize: opts.mapSize,
     toWorld,
@@ -524,6 +526,7 @@ export async function createUnitControls(opts: UnitControlsOptions): Promise<Uni
       pickMode.version,
       opts.viewer.version,
       opts.jobChoicesVersion,
+      () => (opts.seeThrough?.() === true ? 1 : 0),
       ...(opts.attachPicksVersion !== undefined ? [opts.attachPicksVersion] : []),
       ...(opts.placementAnswersVersion !== undefined ? [opts.placementAnswersVersion] : []),
     ],

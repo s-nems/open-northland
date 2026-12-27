@@ -14,6 +14,7 @@ import type { ConvertedFiles, HeldMap, ImportedMap, ImportWay } from '../../src/
 import { takeConvertedNote } from '../../src/map-file/converted-note.js';
 import { createMapFileLoad, type MapFileLoadDeps } from '../../src/map-file/load.js';
 import type { OriginalLoadDeps } from '../../src/map-file/original.js';
+import * as rar from '../../src/map-file/rar/open.js';
 import { PACK, SAVED } from '../save/support.js';
 
 let words: EditorMessages;
@@ -23,6 +24,7 @@ beforeAll(async () => {
 afterEach(() => {
   document.body.replaceChildren();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 const COPY = { id: '5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d', made: SAVED, pack: PACK };
@@ -127,6 +129,24 @@ describe('loading a map from disk', () => {
     await vi.waitFor(() => expect(opened).toEqual([`zip:${MAP.mapId}`]));
     expect(zips).toEqual([file]);
     expect(said()).toBe(game().hint);
+  });
+
+  it('hands on the zip made of a RAR, and says why there is none', async () => {
+    const { pick, zips, opened, said } = mounted({
+      convert: async () => {
+        throw new LocalImportError('no-map', 'no folder holds a map.dat');
+      },
+    });
+    const zip = new Uint8Array([0x50, 0x4b]);
+    const open = vi.spyOn(rar, 'openMapRar').mockResolvedValueOnce({ ok: false, refusal: 'locked' });
+    const file = new File([new Uint8Array([0x52, 0x61, 0x72, 0x21, 0x1a, 0x07, 0x01, 0x00])], 'dolina.rar');
+    pick(false, [file]);
+    await vi.waitFor(() => expect(said()).toContain(words.mapFile.refusal.locked));
+    expect(zips).toEqual([]);
+    open.mockResolvedValueOnce({ ok: true, zip });
+    pick(false, [file]);
+    await vi.waitFor(() => expect(opened).toEqual([`zip:${MAP.mapId}`]));
+    expect(new Uint8Array((await zips[0]?.arrayBuffer()) ?? [])).toEqual(zip);
   });
 
   it('reads a folder with a map’s own files as the editor’s zip of that map', async () => {

@@ -49,6 +49,8 @@ export interface DebugMountsOptions {
   /** Exact bounds and solid-texel test of an entity, the map's static layer included. */
   readonly boundsOf: (ref: number) => EntityBounds | undefined;
   readonly pixelHitOf: (ref: number, wx: number, wy: number) => boolean | undefined;
+  /** Whether the see-through view is on, whose houses a pick goes through. */
+  readonly seeThrough: () => boolean;
   readonly clientToTile: (clientX: number, clientY: number) => { col: number; row: number } | null;
   /** The trusted admin channel: every debug poke is a world edit, not a seat's order. */
   readonly enqueue: (command: Command) => void;
@@ -178,6 +180,7 @@ function mountAdminPanel(
       camera: opts.cameraCtl,
       toScreen: opts.clientToScreen,
       boundsOf: opts.boundsOf,
+      seeThrough: opts.seeThrough,
       pixelHitOf: opts.pixelHitOf,
       ...(opts.elevation !== undefined ? { elevation: opts.elevation } : {}),
     }),

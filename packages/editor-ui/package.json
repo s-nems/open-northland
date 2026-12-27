@@ -38,6 +38,7 @@
     "@open-northland/world": "*",
     "@open-northland/world-view": "*",
     "mediabunny": "1.66.8",
+    "node-unrar-js": "2.0.2",
     "pixi.js": "^8.24.0"
   },
   "devDependencies": {

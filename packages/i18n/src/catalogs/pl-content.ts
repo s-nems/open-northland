@@ -386,6 +386,11 @@ export const plContent = {
       summary:
         'Czerwony zwiadowca mija niebieskich budowniczych, którzy budują dalej i zostawiają go w spokoju, i wchodzi do wioski komputera bez żołnierzy. Dwóch mieszkańców chwyta za łuki jako myśliwi i strzela do niego, aż ucieknie, a potem wraca do pracy.',
     },
+    'see-through': {
+      title: 'Za domami',
+      summary:
+        'Wysokie domy Franków zasłaniają budowany wózek, studnię i gotowy wózek. Podgląd przez budynki (Tab) pozwala wskazać i zaznaczyć to, co stoi za nimi, i przydzielić tam tragarza.',
+    },
     'cow-raid': {
       title: 'Napad na krowy',
       summary:
@@ -502,6 +507,11 @@ export const plContent = {
         '19': 'Łukiem',
         '20': 'Włócznią',
       },
+    },
+    'trade-player-offers': {
+      title: 'Oferty handlowe graczy',
+      summary:
+        'Magazyn zaprzyjaźnionego narodu oferuje cztery żelazo za jedną monetę, dwukrotnie, jako opublikowaną ofertę gracza. Twój kupiec wozi tam monety wózkiem ręcznym i przywozi żelazo do domu; oferta odlicza się i znika po drugiej wymianie. Zaznacz magazyn, aby zobaczyć jego oferty, i otwórz okno dyplomacji, aby zobaczyć ofertę obok jego domu.',
     },
     tribute: {
       title: 'Trybuty',

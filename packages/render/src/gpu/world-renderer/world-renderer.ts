@@ -294,6 +294,7 @@ export class WorldRenderer {
       viewMarks: this.viewMarks,
       sprites: this.spriteLayer,
       occlusionGhosts: pool.occlusionGhosts.container,
+      raisedOutlines: pool.raisedOutlines,
       ...this.marks.slots,
     });
     app.stage.addChild(this.scene);

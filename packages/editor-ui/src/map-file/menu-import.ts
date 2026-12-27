@@ -36,7 +36,7 @@ export interface MenuImportDeps {
  */
 export async function loadOwnMapFromMenu(input: LocalMapInput, deps: MenuImportDeps): Promise<MenuOwnMap> {
   // Most files without an original map hold none of ours either: they cost no words and no content.
-  const zip = await ownMapZip(input);
+  const zip = await ownMapZip(input, deps.signal);
   if (zip === 'noMap') return { kind: 'noMap' };
   const [words, ir] = await Promise.all([loadEditorMessages(currentLocale()), loadIr()]);
   deps.signal.throwIfAborted();

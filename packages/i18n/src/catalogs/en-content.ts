@@ -387,6 +387,11 @@ export const enContent = {
       summary:
         'A red scout walks past blue builders, who keep building and leave him be, into a computer village with no soldier. Two villagers take up bows as hunters and shoot at him until he runs, then go back to their work.',
     },
+    'see-through': {
+      title: 'Behind the houses',
+      summary:
+        'Tall Frankish houses hide a handcart being built, a well and a standing handcart. The see-through view (Tab) lets you hover, select and give a carrier orders on what stands behind them.',
+    },
     'cow-raid': {
       title: 'Cow raid',
       summary:
@@ -503,6 +508,11 @@ export const enContent = {
         '19': 'With a bow',
         '20': 'With a spear',
       },
+    },
+    'trade-player-offers': {
+      title: 'Player trade offers',
+      summary:
+        "A friendly nation's warehouse offers four iron for one coin, twice, as a posted player offer. Your merchant hauls coins there with a handcart and brings the iron home; the offer counts down and disappears after the second exchange. Select the warehouse for its offers, and open the diplomacy window to see the posted offer beside its house.",
     },
     tribute: {
       title: 'Tributes',

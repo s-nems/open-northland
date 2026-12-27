@@ -314,6 +314,8 @@ export class SpritePool {
   readonly groundContainer = new Container({ sortableChildren: true });
   /** Occlusion ghosts' overlay: the renderer mounts it above the sprite layer, under the mark layers. */
   readonly occlusionGhosts: OcclusionGhosts;
+  /** The outlines the see-through view lifts over the sprites; the renderer mounts it over the ghosts. */
+  readonly raisedOutlines: Container;
 
   private readonly resourceBinding: SpriteSheet['bindings']['resource'] | undefined;
 
@@ -367,6 +369,7 @@ export class SpritePool {
   private passErased: PoolFrame['erased'];
   private passStyle: PoolFrame['selectionStyle'];
   private passHovered: PoolFrame['hovered'];
+  private passFade = false;
   /** The selected, flagged and flashing refs the last full pass saw: it gave each its emphasis, or
    *  found it off the draw list or drawn plain, so a still frame owes it nothing new. */
   private readonly passNamed = new Set<number>();
@@ -614,6 +617,7 @@ export class SpritePool {
   ) {
     this.resourceBinding = sheet?.bindings.resource;
     this.selectionEffects = new SelectionEffects(textures);
+    this.raisedOutlines = this.selectionEffects.raised;
     this.occlusionGhosts = new OcclusionGhosts(
       textures,
       // No palette draws every ghost in the fallback tint.
@@ -752,6 +756,7 @@ export class SpritePool {
     this.passErased = frame.erased;
     this.passStyle = frame.selectionStyle;
     this.passHovered = frame.hovered;
+    this.passFade = frame.fadeOccluders === true;
 
     // Iterating `attached` instead of the whole pool keeps the detach scan bounded by the screen.
     // Deleting the current entry mid-iteration is well-defined for a Set.
@@ -995,6 +1000,8 @@ export class SpritePool {
       mark === undefined ? undefined : aimed ? TARGET_MARK_LIFT : targetMarkBreath(seconds),
       mark?.liftTone,
       fits ? pe.bindSerial : undefined,
+      // A settler keeps his outline behind him: the ghost marks already show him whole.
+      frame.fadeOccluders === true && (occludes(item.kind) || item.kind === 'vehicle'),
     );
     return style !== undefined || flash !== undefined;
   }
@@ -1088,7 +1095,8 @@ export class SpritePool {
       frame.marks !== this.passMarks ||
       frame.erased !== this.passErased ||
       frame.selectionStyle !== this.passStyle ||
-      frame.hovered !== this.passHovered
+      frame.hovered !== this.passHovered ||
+      (frame.fadeOccluders === true) !== this.passFade
     )
       return false;
     for (const ref of frame.selection ?? NO_REFS) if (!this.emphasisStands(ref)) return false;
@@ -1625,6 +1633,7 @@ export class SpritePool {
       this.selectionEffects.clear(pe);
       pe.container.destroy({ children: true });
     }
+    this.raisedOutlines.destroy();
     this.pool.clear();
     this.attached.clear();
     this.nightBearers.clear();

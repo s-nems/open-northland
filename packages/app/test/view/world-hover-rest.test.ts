@@ -15,6 +15,7 @@ const FIGHTER = 2;
 const WALL = 3;
 /** A worker whose sign row hangs on the house. */
 const WORKER = 4;
+const POST = 5;
 /** One rendered frame at 60 fps. */
 const FRAME_MS = 16;
 /** Longer than the card's rest. */
@@ -53,6 +54,7 @@ function snapshot(tick: number): WorldSnapshot {
     entities: [
       { id: FIGHTER, components: { Settler: { jobType: 0 }, Person: {} } },
       { id: WALL, components: { Palisade: { gate: null } } },
+      { id: POST, components: { Signpost: {} } },
     ],
   };
 }
@@ -71,6 +73,7 @@ describe('world hover', () => {
     const camera = { offsetX: 0, offsetY: 0, scale: 1 };
     let swinging = false;
     let suppressed = false;
+    let seeThrough = false;
     const items: DrawItem[] = [
       { kind: 'building', ref: HOUSE, x: 0, y: 0, depth: 0 } as DrawItem,
       { kind: 'settler', ref: FIGHTER, x: 70, y: 0, depth: 1 } as DrawItem,
@@ -78,7 +81,7 @@ describe('world hover', () => {
     if (opts.wall !== undefined)
       items.push({ kind: 'palisade', ref: WALL, x: 0, y: 1, depth: 2 } as DrawItem);
     const bounds = (ref: number): EntityBounds =>
-      ref === HOUSE ? HOUSE_BOX : ref === WALL ? WALL_BOX : swinging ? SWING_BOX : AT_REST;
+      ref === HOUSE ? HOUSE_BOX : ref === WALL || ref === POST ? WALL_BOX : swinging ? SWING_BOX : AT_REST;
     const renderer = { drawnItems: () => items, entityBounds: bounds } as unknown as WorldRenderer;
     const shown = card();
     hover = createWorldHover({
@@ -89,9 +92,12 @@ describe('world hover', () => {
       buildingModel: (_s, id) => ({ kind: 'building', title: `house ${id}` }) as BuildingHoverModel,
       settlerModel: (_s, id) => ({ kind: 'settler', title: `fighter ${id}` }) as SettlerHoverModel,
       settlerProxyAt: () => (opts.signRow === true ? { ref: WORKER, covered: rowCovered } : null),
+      seeThrough: () => seeThrough,
       vehicleModel: () => null,
-      palisadeModel: (_s, id) => ({ kind: 'building', title: `wall ${id}` }) as BuildingHoverModel,
+      palisadeModel: (_s, id) =>
+        opts.wall === 'hovers' ? ({ kind: 'building', title: `wall ${id}` } as BuildingHoverModel) : null,
       wallHovers: () => opts.wall === 'hovers',
+      selectable: () => true,
       modelVersion: () => 0,
       pixelHitOf: undefined,
       pointer: () => pointer,
@@ -110,7 +116,10 @@ describe('world hover', () => {
     const suppress = (on: boolean): void => {
       suppressed = on;
     };
-    return { shown, run, pointer, camera, items, suppress };
+    const fadeHouses = (): void => {
+      seeThrough = true;
+    };
+    return { shown, run, pointer, camera, items, suppress, fadeHouses };
   }
 
   it('keeps the card on a house while a fighter swings across the resting pointer', () => {
@@ -130,6 +139,37 @@ describe('world hover', () => {
     pointer.clientY = -30;
     run(PAST_REST_MS, 'held');
     expect(shown.title()).toBe(`fighter ${FIGHTER}`);
+  });
+
+  it('goes through a house to the one behind it once the see-through view fades them', () => {
+    const { shown, run, items, fadeHouses } = setup();
+    items.unshift({ kind: 'building', ref: WALL, x: 0, y: -1, depth: -1 } as DrawItem);
+    run(PAST_REST_MS, 'away');
+    expect(shown.title()).toBe(`house ${HOUSE}`);
+    fadeHouses();
+    run(PAST_REST_MS, 'away');
+    expect(shown.title()).toBe(`house ${WALL}`);
+  });
+
+  it('outlines an own wall or signpost behind a faded house without a card, and neither elsewhere', () => {
+    for (const [kind, ref] of [
+      ['palisade', WALL],
+      ['signpost', POST],
+    ] as const) {
+      const behind = { kind, ref, x: 0, y: -1, depth: -1 } as DrawItem;
+      const housed = setup();
+      housed.items.unshift(behind);
+      housed.fadeHouses();
+      housed.run(PAST_REST_MS, 'away');
+      expect(hover?.hovered()).toBe(ref);
+      expect(housed.shown.title()).toBeNull();
+
+      const alone = setup();
+      alone.items.splice(0, 1, behind);
+      alone.fadeHouses();
+      alone.run(PAST_REST_MS, 'away');
+      expect(hover?.hovered()).toBeNull();
+    }
   });
 
   it('picks again once the camera moves under a resting pointer', () => {

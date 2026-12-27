@@ -65,6 +65,7 @@ const PRIORITY: Readonly<Record<UserMessageTypeName, MessagePriorityLevel>> = {
   assistantSwitchOff: NOTABLE,
   familyMovedOut: ROUTINE,
   storeSharing: NOTABLE,
+  tradeOfferPosted: NOTABLE,
 };
 
 const PRIORITY_BY_TYPE: ReadonlyMap<UserMessageType, MessagePriorityLevel> = new Map(

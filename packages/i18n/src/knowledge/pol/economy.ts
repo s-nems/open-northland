@@ -543,7 +543,7 @@ export const ECONOMY: ArticleGroup = {
           h: 'Udostępnianie sojusznikom',
         },
         {
-          p: 'W panelu magazynu możesz udostępnić go graczowi, z którym jesteście wobec siebie przyjaźni: [[article:diplomacy|Dyplomacja]]. Jego ludzie biorą wtedy z niego towary i odkładają je do niego jak do własnego magazynu, a jego Handlarz może dodać go do trasy jak własny. Towary pozostają twoje, a twoje minimum i pojemność magazynu nadal obowiązują. Udostępnienie kończy się, gdy któryś z was przestaje być przyjazny albo magazyn jest rozbudowywany, i samo nie wraca. Gracz komputerowy bierze z niego towary, ale swoich do niego nie odkłada. Kwatery głównej nie da się udostępnić.',
+          p: 'W panelu magazynu możesz udostępnić go graczowi, z którym jesteście wobec siebie przyjaźni: [[article:diplomacy|Dyplomacja]]. Jego ludzie biorą wtedy z niego towary i odkładają je do niego jak do własnego magazynu, a jego Handlarz może dodać go do trasy jak własny. Towary pozostają twoje, a twoje minimum i pojemność magazynu nadal obowiązują. Udostępnienie kończy się, gdy któryś z was przestaje być przyjazny albo magazyn jest rozbudowywany, i samo nie wraca. Gracz komputerowy bierze z niego towary, ale swoich do niego nie odkłada. Kwatery głównej ani magazynu z ofertami handlowymi nie da się udostępnić.',
         },
         {
           h: 'Wóz',
@@ -950,11 +950,23 @@ export const ECONOMY: ArticleGroup = {
         },
         {
           list: [
-            'Handlować możesz tylko z gotowym budynkiem gracza komputerowego, który ma ofertę ustaloną przez mapę.',
+            'Mapa może dać gotowemu budynkowi gracza komputerowego ofertę.',
             'Żeby dodać budynek do trasy, obie strony muszą być wobec siebie przyjazne. Później wystarczy, że przyjazne jest plemię Kupca: [[article:diplomacy|Dyplomacja]].',
             'Oferta to N sztuk jednego towaru za M sztuk innego, a liczby ustala mapa. Trasa obsługuje jedną ofertę naraz.',
             'Komputer płaci z oferty, nie z zapasów budynku, więc Kupiec nie czeka na towar.',
             '"zostaw N" zostawia w twoim budynku N sztuk towaru na sprzedaż. Limit powrotu N kończy handel, gdy twój budynek ma już N sztuk zapłaty.',
+          ],
+        },
+        {
+          h: 'Oferty handlowe graczy',
+        },
+        {
+          list: [
+            'W każdym swoim ukończonym magazynie możesz wystawić do {{trade.offerMaxOpen}} ofert. Każda oferta daje najwyżej {{trade.offerMaxAmount}} sztuk jednego towaru za najwyżej {{trade.offerMaxAmount}} sztuk innego; magazyn musi móc przechowywać oba towary i nie może być udostępniony sojusznikom.',
+            'Ustaw, ile wymian przyjmuje oferta, do {{trade.offerMaxCount}}, albo wybierz bez limitu. Przyjaciele widzą ofertę w oknie dyplomacji i mogą wybrać ją na trasie handlowej; wystawienie wysyła im wiadomość.',
+            'Wymiana odbywa się naraz: Kupiec musi udźwignąć całą ilość każdego z towarów, a magazyn musi mieć towar, który oddaje. Jeśli czegoś brakuje, Kupiec czeka; nie ma częściowej wymiany.',
+            'Każda ukończona wymiana zmniejsza ograniczoną liczbę o jeden i usuwa ofertę przy zerze; oferta bez limitu zostaje. Kupiec zdobywa doświadczenie, a zabrany towar liczy się do wymienionych towarów.',
+            'Ofertę możesz wycofać w każdej chwili. Towar już w drodze powrotnej wraca do magazynu. Oferta kończy się, gdy magazyn zostanie zniszczony, zmieni właściciela, straci przechowywanie lub przestanie być magazynem; ulepszenie ją wstrzymuje do końca.',
           ],
         },
       ],

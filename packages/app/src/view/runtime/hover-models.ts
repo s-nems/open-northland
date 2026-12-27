@@ -1,4 +1,6 @@
 import type { ContentSet } from '@open-northland/data';
+import { ownerPlayerOf } from '@open-northland/world/game/snapshot/index';
+import { pickableSeat } from '@open-northland/world/game/viewer-seat';
 import { type BuildingHoverContext, buildingHoverModel } from '../../hud/hover-card/building.js';
 import type { HoverOwnerContext } from '../../hud/hover-card/owner.js';
 import { palisadeHoverModel, wallHovers } from '../../hud/hover-card/palisade.js';
@@ -19,7 +21,7 @@ export function createHoverModels(
   owners: HoverOwnerContext,
 ): Pick<
   WorldHoverOptions,
-  'buildingModel' | 'settlerModel' | 'vehicleModel' | 'palisadeModel' | 'wallHovers'
+  'buildingModel' | 'settlerModel' | 'vehicleModel' | 'palisadeModel' | 'wallHovers' | 'selectable'
 > {
   const settler: SettlerHoverContext = { ...panel, ...owners };
   const building: BuildingHoverContext = { buildings: content.buildings, goods: content.goods, ...owners };
@@ -29,5 +31,10 @@ export function createHoverModels(
     vehicleModel: (snapshot, entityId) => vehicleHoverModel(snapshot, entityId, settler),
     palisadeModel: (snapshot, entityId) => palisadeHoverModel(snapshot, entityId, building),
     wallHovers: (entity) => wallHovers(entity, building),
+    selectable: (entity) => {
+      const owner = ownerPlayerOf(entity);
+      const seat = pickableSeat(owners.viewer);
+      return owner !== undefined && (seat === null || owner === seat);
+    },
   };
 }

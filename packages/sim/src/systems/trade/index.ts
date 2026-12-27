@@ -1,7 +1,21 @@
 // Trade: a trader's route between two houses, the exchange at a foreign house under the map's
 // agreements, and the tally the `NumberOfGoodsTraded` goal reads.
 
-export { applyTradeCommand, canAttachTradeHouse, registerTradeAgreement } from './commands.js';
+export {
+  activeOffer,
+  agreementsAt,
+  type HouseAgreement,
+  mapOffersAt,
+  mutualFriends,
+  offersAt,
+  type TradeOffer,
+} from './agreements.js';
+export {
+  applyTradeCommand,
+  applyTradeOfferCommand,
+  canAttachTradeHouse,
+  registerTradeAgreement,
+} from './commands.js';
 export { planTrader } from './drive.js';
 export { planShipHelper } from './helpers.js';
 export {
@@ -11,10 +25,15 @@ export {
   TRADE_CART_HOUSE_DISTANCE,
   unloadTraderHold,
 } from './hold.js';
+export {
+  canPostPlayerTradeOffer,
+  postPlayerTradeOffer,
+  tradeOfferSystem,
+  withdrawPlayerTradeOffer,
+} from './offers.js';
 export { canPinTradeShip } from './ship.js';
 export { traderTakesUpCartSystem } from './take-up.js';
 export {
-  type TradeOffer,
   type TraderShipState,
   type TraderView,
   type TradeStopView,

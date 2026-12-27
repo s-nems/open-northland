@@ -391,6 +391,11 @@ export const itContent = {
       summary:
         "Un esploratore rosso passa accanto a costruttori blu, che continuano a costruire e lo lasciano stare, ed entra in un villaggio del computer senza soldati. Due abitanti prendono l'arco come cacciatori e gli tirano finché non fugge, poi tornano al lavoro.",
     },
+    'see-through': {
+      title: 'Dietro le case',
+      summary:
+        'Alte case franche nascondono un carretto in costruzione, un pozzo e un carretto finito. La trasparenza (Tab) permette di indicare e selezionare ciò che sta dietro e di assegnarvi un trasportatore.',
+    },
     'cow-raid': {
       title: 'Incursione tra le mucche',
       summary:
@@ -507,6 +512,11 @@ export const itContent = {
         '19': 'Con un arco',
         '20': 'Con una lancia',
       },
+    },
+    'trade-player-offers': {
+      title: 'Offerte commerciali dei giocatori',
+      summary:
+        "Il magazzino di una nazione amica offre quattro ferro per una moneta, due volte, come offerta pubblicata da un giocatore. Il tuo mercante porta le monete con il carretto a mano e riporta il ferro a casa; l'offerta scala e scompare dopo il secondo scambio. Seleziona il magazzino per le sue offerte e apri la finestra della diplomazia per vedere l'offerta accanto alla sua casa.",
     },
     tribute: {
       title: 'Tributi',

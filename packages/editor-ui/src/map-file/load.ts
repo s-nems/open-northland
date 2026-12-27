@@ -162,7 +162,7 @@ export function createMapFileLoad(deps: MapFileLoadDeps): MapFileLoad {
   async function loadOwn(input: LocalMapInput, copy: CopyStamp, signal: AbortSignal): Promise<void> {
     const ended = () => scope.signal.aborted;
     const result = await loadOwnMap(
-      await ownMapZip(input),
+      await ownMapZip(input, signal),
       copy,
       { ...deps, saving: () => saving(input) },
       signal,

@@ -43,6 +43,7 @@ import type {
 import { fogTileVisible, gpuAdapterName, hudPeopleOf, projectNode } from '@open-northland/render';
 import {
   type Entity,
+  entityById,
   type Paper,
   type PlayerCommand,
   type SaveGame,
@@ -64,8 +65,10 @@ import {
 import type { MissionBriefSource } from '@open-northland/world/game/map/mission-brief';
 import type { ObserverSeatEntry } from '@open-northland/world/game/match/observer-seats';
 import { numberedSeat } from '@open-northland/world/game/match/seat-names';
+import { buildingTitle } from '@open-northland/world/game/names';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
 import {
+  buildingTypeOf,
   customRulesIn,
   papersRuleEnabled,
   personJobResolver,
@@ -695,6 +698,11 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       tribeOf: seatTribeOf,
       goodLabelOf: (goodType) => goodLabelByType.get(goodType),
       goodIdOf: (goodType) => goodIdByType.get(goodType),
+      houseLabelOf: (house) => {
+        const e = entityById(host.snapshot(), house);
+        const type = e === undefined ? undefined : buildingTypeOf(e);
+        return type === undefined ? undefined : buildingTitle(host.content, type);
+      },
       mapText,
     });
     // The unit controls mount after the panel and the minimap, so a note's Select and a minimap order
@@ -735,6 +743,8 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     let toggleHud: (() => void) | null = null;
     let revealOn = false;
     let hudHidden = false;
+    // A screenshot with the chrome hidden wants every occluder at its full opacity.
+    const seeThrough = (): boolean => revealOn && !hudHidden;
     // The DOM plane the redesigned HUD regions mount on; it scales with the Pixi parts.
     const hudDom = mountHudDomRoot(uiscale);
     cleanup.push(() => hudDom.dispose());
@@ -1355,6 +1365,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       ...(host.missions !== undefined ? { missions: host.missions } : {}),
       centerOn: jumps.toWorld,
       drawnItems: () => renderer.drawnItems(),
+      seeThrough,
       resourceVisible: (tileX, tileY) => {
         const fog = localSeat.fogView();
         return fog === null || fogTileVisible(fog, tileX, tileY);
@@ -1519,6 +1530,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       geometryOf: models.buildingGeometry,
       clientToScreen: jumps.clientToScreen,
       ...drawn,
+      seeThrough,
       clientToTile: (x, y) => toolPanel.clientToTile(x, y),
       claimPointer: (x, y) => controls.claimsPointer(x, y),
       goodLabel: models.goodLabel,
@@ -1571,6 +1583,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       modelVersion: () => viewer.version() + answers.versions.unitPanel(),
       pixelHitOf: (ref, wx, wy) => renderer.entityPixelHit(ref, wx, wy),
       settlerProxyAt: controls.settlerProxyAt,
+      seeThrough,
       pointer: pointerAt,
       suppressed: (clientX, clientY) =>
         hudHidden ||
@@ -1741,8 +1754,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       ...(mapPing === undefined ? {} : { mapPings: mapPing.live }),
       rallyColourOf: (player) => pingColour(deps.playerColourOf?.(player) ?? player),
       worldHover,
-      // A screenshot with the chrome hidden wants every occluder at its full opacity.
-      fadeOccluders: () => revealOn && !hudHidden,
+      fadeOccluders: seeThrough,
       geometryDebug: debugMounts.geometryDebug,
       models,
       canPlaceAt,

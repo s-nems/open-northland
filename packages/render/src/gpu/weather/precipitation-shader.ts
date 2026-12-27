@@ -29,8 +29,6 @@ interface PrecipitationLook {
   /** Rain and sand: streak width px; snow: flake diameter px. */
   readonly size: readonly [number, number];
   readonly colour: readonly [number, number, number];
-  /** Storm adds this share of alpha. */
-  readonly stormAlpha: number;
   /** How strongly gust fronts gather and thin the particles, in calm air and in a full storm or gust. */
   readonly fronts: readonly [number, number];
 }
@@ -40,30 +38,27 @@ const LOOKS: Readonly<Record<WeatherKind, PrecipitationLook>> = {
     fall: [340, 860],
     windResponse: 1.6,
     parallax: [1.05, 1.5],
-    alpha: [0.12, 0.4],
+    alpha: [0.12, 0.34],
     size: [1, 1.5],
     colour: [0.72, 0.78, 0.86],
-    stormAlpha: 0.2,
     fronts: [0.2, 0.55],
   },
   snow: {
     fall: [18, 70],
     windResponse: 1.2,
     parallax: [0.95, 1.5],
-    alpha: [0.75, 0.85],
-    size: [1.6, 7.5],
+    alpha: [0.6, 0.65],
+    size: [1.6, 6.5],
     colour: [1.0, 1.0, 1.0],
-    stormAlpha: 0,
     fronts: [0.2, 0.5],
   },
   sand: {
     fall: [6, 22],
     windResponse: 1.25,
     parallax: [1.0, 1.3],
-    alpha: [0.18, 0.45],
+    alpha: [0.14, 0.32],
     size: [1, 1.4],
     colour: [1.0, 0.9, 0.72],
-    stormAlpha: 0,
     fronts: [0.4, 0.7],
   },
 };
@@ -89,7 +84,6 @@ function lookDefines(look: PrecipitationLook): string {
   const vec2 ALPHA = ${vec2Of(look.alpha)};
   const vec2 SIZE = ${vec2Of(look.size)};
   const vec3 COLOUR = vec3(${look.colour.map(glslFloat).join(', ')});
-  const float STORM_ALPHA = ${glslFloat(look.stormAlpha)};
   const vec2 FRONTS = ${vec2Of(look.fronts)};`;
 }
 
@@ -154,7 +148,7 @@ const VERTEX_HEAD = `#version 300 es
   const float FRONT_LONG_WEIGHT = 0.65;
   // Near particles thin by up to this share over the middle of the view, fading out to the edges, so
   // the place the player looks at stays clear without a visible hole.
-  const float CENTRE_CLEAR = 0.25;
+  const float CENTRE_CLEAR = 0.4;
   const vec2 CENTRE_REACH = vec2(0.15, 0.95);
   // The clear middle is wider than tall by this factor over the screen's own aspect.
   const float CENTRE_WIDEN = 1.4;
@@ -258,7 +252,7 @@ const RAIN_VERTEX = `
     vShape = vec4(core, blur, 0.0, 0.0);
     vShade = vec2(0.0);
     vColour = COLOUR * mix(BRIGHTNESS.x, BRIGHTNESS.y, depth) * (0.9 + 0.2 * aSeedB.z);
-    vAlpha = mix(ALPHA.x, ALPHA.y, depth) * (1.0 + STORM_ALPHA * uStorm) * gustFront(centre)
+    vAlpha = mix(ALPHA.x, ALPHA.y, depth) * gustFront(centre)
       * centreClear(centre, depth) * gate;
     place(centre + dir * aPosition.y * len * 0.5 + across * aPosition.x * halfWidth);
   }
@@ -400,7 +394,7 @@ const SAND_VERTEX = `
   const float STORM_STRETCH = 0.6;
   const float PUFF_SHARE = ${glslFloat(SAND_WISP_SHARE)};
   const vec2 PUFF_SIZE = vec2(36.0, 110.0);
-  const float PUFF_ALPHA = 0.09;
+  const float PUFF_ALPHA = 0.06;
   // A wisp is this many times longer along the wind than across it.
   const float WISP_STRETCH = 2.6;
   const float PUFF_WIND = 0.45;
@@ -432,7 +426,7 @@ const SAND_VERTEX = `
       vLocal = aPosition;
       vShape = vec4(1.0 + aSeedB.z, 0.0, 0.0, 0.0);
       vColour = PUFF_COLOUR;
-      vAlpha = PUFF_ALPHA * (0.6 + 0.8 * depth) * (1.0 + STORM_ALPHA * uStorm) * sheet * gate;
+      vAlpha = PUFF_ALPHA * (0.6 + 0.8 * depth) * sheet * gate;
       place(centre + dir * aPosition.x * r * WISP_STRETCH + across * aPosition.y * r);
       return;
     }
@@ -443,7 +437,7 @@ const SAND_VERTEX = `
     vLocal = vec2(aPosition.x * halfWidth, aPosition.y);
     vShape = vec4(-core, 0.0, 0.0, 0.0);
     vColour = COLOUR * (0.85 + 0.3 * aSeedB.z);
-    vAlpha = mix(ALPHA.x, ALPHA.y, depth) * (1.0 + STORM_ALPHA * uStorm) * sheet * gate;
+    vAlpha = mix(ALPHA.x, ALPHA.y, depth) * sheet * gate;
     place(centre + dir * aPosition.y * len * 0.5 + across * aPosition.x * halfWidth);
   }
 `;

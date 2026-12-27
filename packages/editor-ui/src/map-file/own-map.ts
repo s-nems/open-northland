@@ -7,12 +7,18 @@ import type { CopyStamp } from '@open-northland/editor/io';
 import { formatMessage } from '@open-northland/i18n';
 import type { MetaDocument } from '@open-northland/map-format';
 import { mapFormatFileOf, mapsAmong } from '@open-northland/map-import/input';
-import { MAX_MAP_ZIP_BYTES, pickedFolderZip } from '@open-northland/map-import/map-zip';
+import {
+  detectArchiveFormat,
+  MAX_MAP_ZIP_BYTES,
+  type MapZipRefusal,
+  pickedFolderZip,
+} from '@open-northland/map-import/map-zip';
 import { type EditorMessages, joinSentences } from '../i18n/index.js';
 import type { LibraryClient } from '../library/client.js';
 import type { HeldMap, ImportedMap, ImportWay } from '../library/protocol.js';
 import { shownMapText } from '../shell/map-text.js';
 import { askAboutHeld } from './held-dialog.js';
+import { openMapRar } from './rar/open.js';
 import { importFailureText } from './refusal.js';
 
 /** How reading a map in the map format from a picked file or folder ended. */
@@ -45,29 +51,31 @@ export interface OwnMapDeps {
 }
 
 /** The zip the library reads a picked map in the map format as, or why there is none. */
-export type OwnMapZip = Blob | 'noMap' | 'severalMaps' | 'tooLarge';
+export type OwnMapZip = Blob | 'severalInFolder' | MapZipRefusal;
 
-/** The bytes every zip opens with: "PK", little-endian. */
-const ZIP_MARKER = 0x4b50;
-const ZIP_MARKER_BYTES = 2;
+/** As many of a file's first bytes as tell a zip and a RAR apart from any other file. */
+const ARCHIVE_HEAD_BYTES = 8;
 
-async function opensAsZip(file: Blob): Promise<boolean> {
-  const head = await pickedBytes(file.slice(0, ZIP_MARKER_BYTES));
-  return head.length === ZIP_MARKER_BYTES && new DataView(head.buffer).getUint16(0, true) === ZIP_MARKER;
+async function archiveZip(file: Blob, signal: AbortSignal): Promise<OwnMapZip> {
+  if (file.size > MAX_MAP_ZIP_BYTES) return 'noMap';
+  const format = detectArchiveFormat(await pickedBytes(file.slice(0, ARCHIVE_HEAD_BYTES)));
+  if (format === 'zip') return file;
+  if (format !== 'rar') return 'noMap';
+  const read = await openMapRar(file, signal);
+  return read.ok ? new Blob([read.zip]) : read.refusal;
 }
 
-/** The zip `input` is read as. A folder is judged by its names and sizes before a file of it is read,
- *  as an author may pick the folder of all their maps. */
-export async function ownMapZip(input: LocalMapInput): Promise<OwnMapZip> {
-  if (input.kind === 'archive')
-    return input.file.size <= MAX_MAP_ZIP_BYTES && (await opensAsZip(input.file)) ? input.file : 'noMap';
+/** The zip `input` is read as: a zip itself, or the map of a RAR or a folder. A folder is judged by its
+ *  names and sizes before a file of it is read, as an author may pick the folder of all their maps. */
+export async function ownMapZip(input: LocalMapInput, signal: AbortSignal): Promise<OwnMapZip> {
+  if (input.kind === 'archive') return archiveZip(input.file, signal);
   const own = input.files.flatMap((item) => {
     const named = mapFormatFileOf(item.path);
     return named === null ? [] : [{ ...item, ...named }];
   });
   const [map, ...others] = mapsAmong(own);
   if (map === undefined) return 'noMap';
-  if (others.length > 0) return 'severalMaps';
+  if (others.length > 0) return 'severalInFolder';
   const ofMap = own.filter((item) => item.mapId === map.mapId && item.folder === map.folder);
   if (ofMap.reduce((sum, { file }) => sum + file.size, 0) > MAX_MAP_ZIP_BYTES) return 'tooLarge';
   const files = new Map<string, Uint8Array>();
@@ -91,8 +99,8 @@ export async function loadOwnMap(
   const own = words.mapFile;
   const refused = (reason: string): OwnMapLoad => ({ kind: 'refused', reason });
   if (zip === 'noMap') return { kind: 'noMap' };
-  if (zip === 'severalMaps') return refused(own.refusal.severalInFolder);
-  if (zip === 'tooLarge') return refused(importFailureText({ kind: 'zip', refusal: zip }, own));
+  if (zip === 'severalInFolder') return refused(own.refusal.severalInFolder);
+  if (typeof zip === 'string') return refused(importFailureText({ kind: 'zip', refusal: zip }, own));
   const taken = await deps.takenTitles();
   signal.throwIfAborted();
   deps.saving();

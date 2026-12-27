@@ -564,6 +564,7 @@ function mountMapView(
       mapSize: terrainGrid,
       cells,
       landscape: scene.landscape,
+      seesThrough: () => shell.seesThrough(),
       claims: root.claims,
     },
     lifetime.signal,

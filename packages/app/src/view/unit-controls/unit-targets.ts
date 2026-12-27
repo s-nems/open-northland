@@ -68,6 +68,8 @@ export interface UnitTargetsDeps {
   /** Whether the point is on a claimed wall or road site's work flag, which then stands for its builder;
    *  absent, the flag is part of the site. */
   readonly siteFlagHitOf?: ((ref: number, wx: number, wy: number) => boolean) | undefined;
+  /** Whether the see-through view is on, whose houses a press goes through; absent, it never is. */
+  readonly seeThrough?: (() => boolean) | undefined;
 }
 
 /** A passenger orders from the mooring, including one seated in a vehicle on the ship's deck. */
@@ -147,7 +149,8 @@ export interface PileHit extends GoodHit {
  * Everything a right click tells apart under one world point, each the frontmost of its set as
  * `pickTopAt` over the matching {@link UnitTargets} list picks it, or null; of the resources under it
  * the one planted nearest, since their sprites overlap in a dense forest and a click on a tree's ground
- * means that tree, not a taller neighbour in front.
+ * means that tree, not a taller neighbour in front. In the see-through view the houses and walls a press
+ * passes through are left out first.
  */
 export interface PointHits {
   readonly ownSettler: number | null;
@@ -195,6 +198,10 @@ export interface SelectionHitTargets {
 
 /** The frontmost target of one set so far, ordered as {@link drawnInFront} orders them. */
 type Front = { readonly ref: number; readonly y: number } | null;
+
+function isBehind(target: Front, item: DrawItem): boolean {
+  return target !== null && drawnInFront(item, target);
+}
 
 /** The resource nearest the point so far; on a tie the higher ref. */
 type Nearest = { readonly ref: number; readonly goodType: number; readonly distance: number } | null;
@@ -251,6 +258,8 @@ export function createUnitTargets(
 
   const usesPixels = (kind: UnitTargetKind): boolean => kind === 'building' || kind === 'vehicle';
 
+  const seeThrough = (): boolean => deps.seeThrough?.() === true;
+
   /** A building or vehicle refines to solid pixels, since its sprite box overhangs the footprint. A palisade
    *  keeps its sprite box: the gaps between its posts are part of the wall a player aims at. A road plot's
    *  box grows a little, so the small flat plot stays easy to hit. */
@@ -266,6 +275,7 @@ export function createUnitTargets(
       ...(usesPixels(kind) && pixelHitOf !== undefined
         ? { pixelHit: (wx: number, wy: number) => pixelHitOf(item.ref, wx, wy) }
         : {}),
+      ...(kind === 'building' && seeThrough() ? { faded: true } : {}),
     };
   };
 
@@ -380,6 +390,30 @@ export function createUnitTargets(
     containsTargetPoint('resource', x, y, deps.boundsOf?.(ref), wx, wy) &&
     (deps.pixelHitOf?.(ref, wx, wy) ?? true);
 
+  /** `items` as a press through the faded houses reads them: of the houses and walls only the walls behind
+   *  the rearmost house under the point stay, or that house where there are none. They come last, from
+   *  `standing` on. Without a house under the point nothing is passed, and `standing` is null. */
+  const pastHouses = (
+    items: readonly DrawItem[],
+    wx: number,
+    wy: number,
+  ): { readonly items: readonly DrawItem[]; readonly standing: DrawItem | null } => {
+    let rearmost: DrawItem | null = null;
+    for (const item of items) {
+      if (item.kind !== 'building' || (rearmost !== null && !drawnInFront(rearmost, item))) continue;
+      if (boxHits(item, 'building', wx, wy) && pixelsHit(item, 'building', wx, wy)) rearmost = item;
+    }
+    if (rearmost === null) return { items, standing: null };
+    const others: DrawItem[] = [];
+    const walls: DrawItem[] = [];
+    for (const item of items) {
+      if (item.kind !== 'building' && item.kind !== 'palisade') others.push(item);
+      else if (item.kind === 'palisade' && isBehind(item, rearmost) && boxHits(item, 'palisade', wx, wy))
+        walls.push(item);
+    }
+    return { items: [...others, ...(walls.length > 0 ? walls : [rearmost])], standing: walls[0] ?? rearmost };
+  };
+
   // Reused across point queries, so a hover read per frame allocates per hit rather than per item.
   const nearby: EntitySnapshot[] = [];
 
@@ -399,7 +433,16 @@ export function createUnitTargets(
     let pile: (Front & { readonly goodType: number; readonly amount: number }) | null = null;
     let resource: Nearest = null;
     const scan = scanAt(wx, wy);
-    for (const item of scan.items) {
+    const { items, standing } = seeThrough()
+      ? pastHouses(scan.items, wx, wy)
+      : { items: scan.items, standing: null };
+    let pastUnits = false;
+    for (const item of items) {
+      if (item === standing) {
+        // Through the faded houses an enemy unit or a road plot comes before whatever is left standing.
+        if (enemy !== null || site !== null) break;
+        pastUnits = true;
+      }
       const kind = unitKindOf(item);
       if (kind === null) {
         if (item.kind === 'chest') {
@@ -431,6 +474,8 @@ export function createUnitTargets(
           site = inFront(site, item);
       }
       if (kind !== 'roadsite' && owner !== undefined && !pickableOwner(owner) && deps.hostileToward(owner)) {
+        // The attack would take the press before the cart, animal or chest the player sees through it.
+        if (pastUnits && [ownVehicle, wildlife, chest].some((hidden) => isBehind(hidden, item))) continue;
         enemy = inFront(enemy, item);
         if (kind === 'settler') enemySettler = inFront(enemySettler, item);
       }
