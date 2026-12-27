@@ -1,9 +1,9 @@
 import { MAX_NICK_LENGTH, MAX_TICKET_LENGTH } from '../limits.js';
-import { parseRankedId } from '../parse/ranked.js';
+import { parseRankedId, parseStanding } from '../parse/ranked.js';
 import { parseRelayId } from '../parse/room.js';
 import { asTimestamp, parseLine } from '../parse/text.js';
 import type { AccountId, RankedStanding } from '../ranked.js';
-import { asCount, asInteger, asOneOf, asRecord, keysOf } from '../untrusted.js';
+import { asOneOf, asRecord, keysOf } from '../untrusted.js';
 
 /** Bumped with any change to the payload; a relay refuses every other version. */
 export const TICKET_VERSION = 4;
@@ -67,14 +67,7 @@ export function parseTicketPayload(value: unknown): OfficialTicket {
   } as const;
   const use = asOneOf(raw.for, TICKET_USES, `${at}.for`);
   if (use === 'entry') return { ...base, for: use };
-  return {
-    ...base,
-    for: use,
-    rating: asInteger(raw.rating, `${at}.rating`),
-    games: asCount(raw.games, `${at}.games`),
-    won: asCount(raw.won, `${at}.won`),
-    lost: asCount(raw.lost, `${at}.lost`),
-  };
+  return { ...base, for: use, ...parseStanding(raw, at) };
 }
 
 /** The standing a ticket brings into a room. */

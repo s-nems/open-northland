@@ -19,6 +19,18 @@ export function asArray(value: unknown, at: string): readonly unknown[] {
   return value;
 }
 
+/** An array of at most `max` entries, each read under its own path. */
+export function asList<T>(
+  value: unknown,
+  at: string,
+  max: number,
+  parse: (entry: unknown, at: string) => T,
+): readonly T[] {
+  const entries = asArray(value, at);
+  if (entries.length > max) throw new Error(`${at}: more than ${max} entries`);
+  return entries.map((entry, i) => parse(entry, `${at}[${i}]`));
+}
+
 /** A short quote of an untrusted value for a refusal, so the refusal itself stays within its cap. Only what is
  *  quoted is written out: the value may be megabytes long, or nest without end. */
 export function preview(value: unknown): string {

@@ -8,19 +8,21 @@ import {
 } from '../limits.js';
 import type { RemoteRoom, RoomSummary } from '../messages.js';
 import {
+  parseChange,
   parseNations,
   parseRankedId,
   parseRankedMapId,
   parseRankedSpeeds,
   parseRankedStakes,
   parseSpeed,
+  parseStanding,
   RANKED_REASONS,
 } from '../parse/ranked.js';
 import { parsePeace, parseRelayId, parseRemoteRoom, parseRoomSummary } from '../parse/room.js';
 import { parseSeatIndex, parseTribe } from '../parse/seats.js';
 import { parseHallChatLine, parseOnlinePlayer, parseRecentPlayer } from '../parse/server.js';
-import { asTimestamp, parseLine, parseNick } from '../parse/text.js';
-import { asArray, asBoolean, asCount, asInteger, asOneOf, asRecord, asString, keysOf } from '../untrusted.js';
+import { asTimestamp, asWholeTimestamp, parseLine, parseNick } from '../parse/text.js';
+import { asArray, asBoolean, asCount, asList, asOneOf, asRecord, asString, keysOf } from '../untrusted.js';
 import {
   MAX_HALL_ACCOUNTS,
   MAX_LIVE_MATCHES,
@@ -30,7 +32,6 @@ import {
   MAX_SEASON_NAME_LENGTH,
   MAX_SYNC_CHAT_LINES,
   MAX_SYNC_CURSOR_LENGTH,
-  type OfficialChange,
   type OfficialChatLine,
   type OfficialMap,
   type OfficialMatchPlayer,
@@ -43,7 +44,6 @@ import {
   type OfficialSettings,
   type OfficialStakesAnswer,
   type OfficialStakesRequest,
-  type OfficialStanding,
   type OfficialSyncAnswer,
   type OfficialSyncRequest,
   type OfficialVisit,
@@ -69,13 +69,13 @@ export function parseOfficialKey(value: unknown, at: string): string {
 export function parseSyncRequest(value: unknown): OfficialSyncRequest {
   const raw = asRecord(value, 'sync');
   return {
-    rooms: list(raw.rooms, 'sync.rooms', MAX_OFFICIAL_ROOMS, parseOwnRoom),
+    rooms: asList(raw.rooms, 'sync.rooms', MAX_OFFICIAL_ROOMS, parseOwnRoom),
     players: raw.players === null ? null : parsePlayers(raw.players, 'sync.players', parsePlayer),
     playersHeard: raw.playersHeard === null ? null : parseCursor(raw.playersHeard, 'sync.playersHeard'),
-    chat: list(raw.chat, 'sync.chat', MAX_SYNC_CHAT_LINES, parseOfficialChatLine),
-    accounts: list(raw.accounts, 'sync.accounts', MAX_HALL_ACCOUNTS, parseRankedId),
+    chat: asList(raw.chat, 'sync.chat', MAX_SYNC_CHAT_LINES, parseOfficialChatLine),
+    accounts: asList(raw.accounts, 'sync.accounts', MAX_HALL_ACCOUNTS, parseRankedId),
     cursor: raw.cursor === null ? null : parseCursor(raw.cursor, 'sync.cursor'),
-    live: list(raw.live, 'sync.live', MAX_LIVE_MATCHES, parseRankedId),
+    live: asList(raw.live, 'sync.live', MAX_LIVE_MATCHES, parseRankedId),
   };
 }
 
@@ -85,15 +85,15 @@ export function parseSyncAnswer(value: unknown): OfficialSyncAnswer {
     settings: raw.settings === null ? null : parseOfficialSettings(raw.settings, 'sync.settings'),
     season: raw.season === null ? null : parseSeason(raw.season, 'sync.season'),
     ticketKey: raw.ticketKey === null ? null : parseOfficialKey(raw.ticketKey, 'sync.ticketKey'),
-    unheard: list(raw.unheard, 'sync.unheard', MAX_OFFICIAL_RELAYS, parseRelayId),
-    rooms: list(raw.rooms, 'sync.rooms', MAX_REMOTE_ROOMS, roomElsewhere).filter((room) => room !== null),
+    unheard: asList(raw.unheard, 'sync.unheard', MAX_OFFICIAL_RELAYS, parseRelayId),
+    rooms: asList(raw.rooms, 'sync.rooms', MAX_REMOTE_ROOMS, roomElsewhere).filter((room) => room !== null),
     players: raw.players === null ? null : parsePlayers(raw.players, 'sync.players', parseRemotePlayer),
     playersHeard: raw.playersHeard === null ? null : parseCursor(raw.playersHeard, 'sync.playersHeard'),
-    chat: list(raw.chat, 'sync.chat', MAX_HALL_CHAT_LINES, (entry, at) => ({
+    chat: asList(raw.chat, 'sync.chat', MAX_HALL_CHAT_LINES, (entry, at) => ({
       ...parseOfficialChatLine(entry, at),
       relay: parseRelayId(asRecord(entry, at).relay, `${at}.relay`),
     })),
-    names: list(raw.names, 'sync.names', MAX_HALL_ACCOUNTS, parseName),
+    names: asList(raw.names, 'sync.names', MAX_HALL_ACCOUNTS, parseName),
     run: parseRankedId(raw.run, 'sync.run'),
     cursor: parseCursor(raw.cursor, 'sync.cursor'),
   };
@@ -101,7 +101,7 @@ export function parseSyncAnswer(value: unknown): OfficialSyncAnswer {
 
 export function parseStakesRequest(value: unknown): OfficialStakesRequest {
   const raw = asRecord(value, 'stakes');
-  const accounts = list(raw.accounts, 'stakes.accounts', RANKED_PLAYERS, parseRankedId);
+  const accounts = asList(raw.accounts, 'stakes.accounts', RANKED_PLAYERS, parseRankedId);
   if (accounts.length === 0 || new Set(accounts).size < accounts.length)
     throw new Error('stakes.accounts: expected one account or two different ones');
   return { accounts };
@@ -131,8 +131,8 @@ export function parseMatchStart(value: unknown): OfficialMatchStart {
     map: parseRankedMapId(raw.map, 'match.map'),
     speed: parseSpeed(raw.speed, 'match.speed'),
     players: [first, second],
-    at: parseTime(raw.at, 'match.at'),
-    sentAt: parseTime(raw.sentAt, 'match.sentAt'),
+    at: asWholeTimestamp(raw.at, 'match.at'),
+    sentAt: asWholeTimestamp(raw.sentAt, 'match.sentAt'),
   };
 }
 
@@ -140,8 +140,8 @@ export function parseMatchResult(value: unknown): OfficialMatchResult {
   const raw = asRecord(value, 'result');
   return {
     outcome: parseOutcome(raw.outcome, 'result.outcome'),
-    endedAt: parseTime(raw.endedAt, 'result.endedAt'),
-    sentAt: parseTime(raw.sentAt, 'result.sentAt'),
+    endedAt: asWholeTimestamp(raw.endedAt, 'result.endedAt'),
+    sentAt: asWholeTimestamp(raw.sentAt, 'result.sentAt'),
   };
 }
 
@@ -149,7 +149,7 @@ export function parseResultAnswer(value: unknown): OfficialResultAnswer {
   const raw = asRecord(value, 'result');
   return {
     state: asOneOf(raw.state, RESULT_STATES, 'result.state'),
-    changes: list(raw.changes, 'result.changes', RANKED_PLAYERS, parseChange),
+    changes: asList(raw.changes, 'result.changes', RANKED_PLAYERS, parseChange),
   };
 }
 
@@ -199,8 +199,8 @@ function parsePlayers<Player extends OfficialPlayer>(
   const raw = asRecord(value, at);
   return {
     revision: parseCursor(raw.revision, `${at}.revision`),
-    online: list(raw.online, `${at}.online`, MAX_ONLINE_PLAYERS, parseOnline),
-    recent: list(raw.recent, `${at}.recent`, MAX_RECENT_PLAYERS, parseVisit),
+    online: asList(raw.online, `${at}.online`, MAX_ONLINE_PLAYERS, parseOnline),
+    recent: asList(raw.recent, `${at}.recent`, MAX_RECENT_PLAYERS, parseVisit),
   };
 }
 
@@ -224,7 +224,7 @@ function parseAccount(value: unknown, at: string): Pick<OfficialPlayer, 'account
 
 export function parseOfficialSettings(value: unknown, at: string): OfficialSettings {
   const raw = asRecord(value, at);
-  const pool = list(raw.pool, `${at}.pool`, MAX_RANKED_MAPS, parseMap);
+  const pool = asList(raw.pool, `${at}.pool`, MAX_RANKED_MAPS, parseMap);
   if (pool.length === 0) throw new Error(`${at}.pool: empty`);
   return {
     accepting: asBoolean(raw.accepting, `${at}.accepting`),
@@ -254,16 +254,6 @@ function parseSeason(value: unknown, at: string): { readonly id: number; readonl
   return { id: asCount(raw.id, `${at}.id`), name: parseLine(raw.name, `${at}.name`, MAX_SEASON_NAME_LENGTH) };
 }
 
-function parseStanding(value: unknown, at: string): OfficialStanding {
-  const raw = asRecord(value, at);
-  return {
-    rating: asInteger(raw.rating, `${at}.rating`),
-    games: asCount(raw.games, `${at}.games`),
-    won: asCount(raw.won, `${at}.won`),
-    lost: asCount(raw.lost, `${at}.lost`),
-  };
-}
-
 function parseMatchPlayer(value: unknown, at: string): OfficialMatchPlayer {
   const raw = asRecord(value, at);
   return {
@@ -284,37 +274,10 @@ function parseOutcome(value: unknown, at: string): OfficialOutcome {
   };
 }
 
-function parseChange(value: unknown, at: string): OfficialChange {
-  const raw = asRecord(value, at);
-  return {
-    account: parseRankedId(raw.account, `${at}.account`),
-    before: asInteger(raw.before, `${at}.before`),
-    after: asInteger(raw.after, `${at}.after`),
-    bonus: asCount(raw.bonus, `${at}.bonus`),
-    place: asCount(raw.place, `${at}.place`),
-    placeBefore: raw.placeBefore === null ? null : asCount(raw.placeBefore, `${at}.placeBefore`),
-  };
-}
-
 function parseCursor(value: unknown, at: string): string {
   const cursor = asString(value, at, MAX_SYNC_CURSOR_LENGTH);
   if (!CURSOR.test(cursor)) throw new Error(`${at}: expected the cursor of an earlier answer`);
   return cursor;
-}
-
-function parseTime(value: unknown, at: string): number {
-  return asTimestamp(asCount(value, at), at);
-}
-
-function list<T>(
-  value: unknown,
-  at: string,
-  max: number,
-  parse: (entry: unknown, at: string) => T,
-): readonly T[] {
-  const entries = asArray(value, at);
-  if (entries.length > max) throw new Error(`${at}: more than ${max} entries`);
-  return entries.map((entry, i) => parse(entry, `${at}[${i}]`));
 }
 
 function pair<T>(value: unknown, at: string, parse: (entry: unknown, at: string) => T): readonly [T, T] {

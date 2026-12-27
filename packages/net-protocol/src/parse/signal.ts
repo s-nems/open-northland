@@ -1,6 +1,6 @@
 import { MAX_SEATS, MAX_SIGNAL_NODE } from '../limits.js';
 import type { SignalNode } from '../messages.js';
-import { asArray, asCount, asRecord } from '../untrusted.js';
+import { asCount, asList, asRecord } from '../untrusted.js';
 import { parseSeatIndex } from './seats.js';
 
 export function parseSignalNode(value: unknown, at: string): SignalNode {
@@ -15,9 +15,7 @@ export function parseSignalNode(value: unknown, at: string): SignalNode {
 
 /** A signal's recipients: distinct seat indices. */
 export function parseSignalSeats(value: unknown, at: string): readonly number[] {
-  const list = asArray(value, at);
-  if (list.length > MAX_SEATS) throw new Error(`${at}: more than ${MAX_SEATS} seats`);
-  const seats = list.map((seat, i) => parseSeatIndex(seat, `${at}[${i}]`));
+  const seats = asList(value, at, MAX_SEATS, parseSeatIndex);
   if (new Set(seats).size !== seats.length) throw new Error(`${at}: a seat named twice`);
   return seats;
 }

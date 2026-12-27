@@ -25,6 +25,7 @@ import {
   asArray,
   asBoolean,
   asCount,
+  asList,
   asNonNegativeNumber,
   asOneOf,
   asPositiveNumber,
@@ -93,7 +94,7 @@ const SERVER_KINDS = keysOf<ServerMessage['kind']>({
   error: true,
 });
 
-const WAIT_REASONS = keysOf<WaitReason>({
+export const WAIT_REASONS = keysOf<WaitReason>({
   gone: true,
   silent: true,
   loading: true,
@@ -131,35 +132,22 @@ export function parseServerMessage(
         ...parseOffersRanked(raw.ranked, 'rooms.ranked'),
         ...(raw.remote === undefined
           ? {}
-          : {
-              remote: bounded(raw.remote, 'rooms.remote', MAX_REMOTE_ROOMS).map((room, i) =>
-                parseRemoteRoom(room, `rooms.remote[${i}]`),
-              ),
-            }),
+          : { remote: asList(raw.remote, 'rooms.remote', MAX_REMOTE_ROOMS, parseRemoteRoom) }),
       };
     case 'presence':
       return {
         kind,
-        online: bounded(raw.online, 'presence.online', MAX_ONLINE_PLAYERS).map((entry, i) =>
-          parseOnlinePlayer(entry, `presence.online[${i}]`),
-        ),
+        online: asList(raw.online, 'presence.online', MAX_ONLINE_PLAYERS, parseOnlinePlayer),
         ...(raw.recent === undefined
           ? {}
-          : {
-              recent: bounded(raw.recent, 'presence.recent', MAX_RECENT_PLAYERS).map((entry, i) =>
-                parseRecentPlayer(entry, `presence.recent[${i}]`),
-              ),
-            }),
+          : { recent: asList(raw.recent, 'presence.recent', MAX_RECENT_PLAYERS, parseRecentPlayer) }),
       };
     case 'hallChat':
       return { kind, ...parseHallChatLine(raw, 'hallChat') };
     case 'hallChatHistory':
       return {
         kind,
-        lines: bounded(raw.lines, 'hallChatHistory.lines', MAX_HALL_CHAT_LINES).map((line, i) => {
-          const at = `hallChatHistory.lines[${i}]`;
-          return parseHallChatLine(asRecord(line, at), at);
-        }),
+        lines: asList(raw.lines, 'hallChatHistory.lines', MAX_HALL_CHAT_LINES, parseHallChatLine),
         replaces: asBoolean(raw.replaces, 'hallChatHistory.replaces'),
       };
     case 'room':
@@ -300,18 +288,11 @@ export function parseServerMessage(
         seat: parseSeatIndex(raw.seat, 'signal.seat'),
         at: parseSignalNode(raw.at, 'signal.at'),
       };
-    case 'chatHistory': {
-      const lines = asArray(raw.lines, 'chatHistory.lines');
-      if (lines.length > MAX_CHAT_HISTORY_LINES)
-        throw new Error(`chatHistory.lines: more than ${MAX_CHAT_HISTORY_LINES} lines`);
+    case 'chatHistory':
       return {
         kind,
-        lines: lines.map((line, i) => {
-          const at = `chatHistory.lines[${i}]`;
-          return parseChatLine(asRecord(line, at), at);
-        }),
+        lines: asList(raw.lines, 'chatHistory.lines', MAX_CHAT_HISTORY_LINES, parseChatLine),
       };
-    }
     case 'ping':
       return {
         kind,
@@ -350,14 +331,16 @@ function parseGovernedClock(value: unknown, at: string): GovernedClock {
   };
 }
 
-function parseChatLine(raw: Record<string, unknown>, at: string): ChatLine {
+export function parseChatLine(value: unknown, at: string): ChatLine {
+  const raw = asRecord(value, at);
   return {
     ...parseSaidLine(raw, at),
     tick: raw.tick === null ? null : asCount(raw.tick, `${at}.tick`),
   };
 }
 
-export function parseHallChatLine(raw: Record<string, unknown>, at: string): HallChatLine {
+export function parseHallChatLine(value: unknown, at: string): HallChatLine {
+  const raw = asRecord(value, at);
   return {
     ...(raw.from === null ? { from: null, ...parseSaid(raw, at) } : parseSaidLine(raw, at)),
     ...(raw.relay === undefined ? {} : { relay: parseRelayId(raw.relay, `${at}.relay`) }),
@@ -392,12 +375,6 @@ export function parseOnlinePlayer(value: unknown, at: string): OnlinePlayer {
 export function parseRecentPlayer(value: unknown, at: string): RecentPlayer {
   const raw = asRecord(value, at);
   return { nick: parseNick(raw.nick, `${at}.nick`), at: asTimestamp(raw.at, `${at}.at`) };
-}
-
-function bounded(value: unknown, at: string, max: number): readonly unknown[] {
-  const list = asArray(value, at);
-  if (list.length > max) throw new Error(`${at}: more than ${max} entries`);
-  return list;
 }
 
 function parseWaitedMember(value: unknown, at: string): WaitedMember {

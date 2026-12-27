@@ -1,13 +1,13 @@
-import { MAX_CHAT_LENGTH, MAX_CLIENT_VERSION_LENGTH, MAX_SEATS } from '../limits.js';
-import type { ChatLine, WaitReason, WireCommand, WireEnvelope } from '../messages.js';
+import { MAX_CLIENT_VERSION_LENGTH, MAX_SEATS } from '../limits.js';
+import type { ChatLine, WireCommand, WireEnvelope } from '../messages.js';
 import { fingerprint } from '../parse/compatibility.js';
-import { parseDuelEnd } from '../parse/ranked.js';
+import { parseDuelEnd, parseRankedId } from '../parse/ranked.js';
 import { parseSeatIndex } from '../parse/seats.js';
-import { asTimestamp, parseFlag, parseLine, parseNick } from '../parse/text.js';
+import { parseChatLine, WAIT_REASONS } from '../parse/server.js';
+import { asTimestamp, asWholeTimestamp, parseFlag, parseLine, parseNick } from '../parse/text.js';
 import { parseDigest, parseStateHash, parseWireCommands } from '../parse/wire.js';
-import { asArray, asBoolean, asCount, asOneOf, asRecord, asString, keysOf } from '../untrusted.js';
+import { asArray, asBoolean, asCount, asList, asOneOf, asRecord, keysOf } from '../untrusted.js';
 import {
-  MAX_RECORDED_ID_LENGTH,
   MAX_RECORDED_OUTCOME_LENGTH,
   MAX_RECORDING_BYTES,
   MAX_RECORDING_TICK,
@@ -30,7 +30,6 @@ import {
 import { unpackCommands } from './pack.js';
 
 const LINE_END = '\n';
-const ID_SHAPE = /^[A-Za-z0-9_-]+$/;
 /** How a recording begins, as `JSON.stringify` writes its header. */
 const HEADER_START = `{"kind":"header","format":"${RECORDING_FORMAT}"`;
 
@@ -53,14 +52,6 @@ const FAULTS = keysOf<RecordedFaultKind>({
   reportWithheld: true,
   worldWithheld: true,
   worldUnused: true,
-});
-
-const WAIT_REASONS = keysOf<WaitReason>({
-  gone: true,
-  silent: true,
-  loading: true,
-  resync: true,
-  slow: true,
 });
 
 /** Whether `text` is a recording rather than another file of the game, of whatever version. */
@@ -178,8 +169,8 @@ function parseHeader(
     kind: 'header',
     format: RECORDING_FORMAT,
     version: RECORDING_VERSION,
-    match: raw.match === null ? null : parseId(raw.match, 'header.match'),
-    startedAt: parseWallTime(raw.startedAt, 'header.startedAt'),
+    match: raw.match === null ? null : parseRankedId(raw.match, 'header.match'),
+    startedAt: asWholeTimestamp(raw.startedAt, 'header.startedAt'),
     session,
     players,
     identity: parseIdentity(raw.identity),
@@ -206,7 +197,7 @@ function parseEntry(raw: Record<string, unknown>): RecordedEntry | RecordingFoot
       return { kind, tick: parseTick(raw.tick, 'frame.tick'), commands };
     }
     case 'chat':
-      return { kind, ...parseChatLine(raw, 'chat') };
+      return { kind, ...parseRecordedLine(raw, 'chat') };
     case 'pause':
       return {
         kind,
@@ -263,7 +254,7 @@ function parseEntry(raw: Record<string, unknown>): RecordedEntry | RecordingFoot
     case 'footer':
       return {
         kind,
-        at: parseWallTime(raw.at, 'footer.at'),
+        at: asWholeTimestamp(raw.at, 'footer.at'),
         tick: parseTick(raw.tick, 'footer.tick'),
         hash: raw.hash === null ? null : parseStateHash(raw.hash, 'footer.hash'),
         outcome: raw.outcome === null ? null : parseOutcome(raw.outcome),
@@ -280,10 +271,7 @@ function parseOutcome(value: unknown): Readonly<Record<string, unknown>> {
 
 /** The people of a game, one to a seat. */
 export function parseSeatedPlayers(value: unknown, at: string): readonly SeatedPlayer[] {
-  const rows = asArray(value, at);
-  if (rows.length > MAX_SEATS) throw new Error(`${at}: more than ${MAX_SEATS} players`);
-  const players = rows.map((entry, i): SeatedPlayer => {
-    const row = `${at}[${i}]`;
+  const players = asList(value, at, MAX_SEATS, (entry, row): SeatedPlayer => {
     const raw = asRecord(entry, row);
     return {
       seat: parseSeatIndex(raw.seat, `${row}.seat`),
@@ -301,7 +289,7 @@ function parseRecordedPlayers(value: unknown, at: string): readonly RecordedPlay
   const rows = asArray(value, at);
   const players = parseSeatedPlayers(rows, at).map((player, i) => {
     const { account } = asRecord(rows[i], `${at}[${i}]`);
-    return { ...player, account: account === null ? null : parseId(account, `${at}[${i}].account`) };
+    return { ...player, account: account === null ? null : parseRankedId(account, `${at}[${i}].account`) };
   });
   if (new Set(players.map(({ nick }) => nick)).size < players.length)
     throw new Error(`${at}: two players of one nick`);
@@ -310,16 +298,12 @@ function parseRecordedPlayers(value: unknown, at: string): readonly RecordedPlay
 
 /** A room's chat as a file holds it, in the order it was said. */
 export function parseChatLines(value: unknown, at: string): readonly ChatLine[] {
-  return asArray(value, at).map((entry, i) => parseChatLine(asRecord(entry, `${at}[${i}]`), `${at}[${i}]`));
+  return asArray(value, at).map((entry, i) => parseRecordedLine(entry, `${at}[${i}]`));
 }
 
-function parseChatLine(raw: Record<string, unknown>, at: string): ChatLine {
-  return {
-    from: parseNick(raw.from, `${at}.from`),
-    ...parseFlag(raw, `${at}.flag`),
-    text: parseLine(raw.text, `${at}.text`, MAX_CHAT_LENGTH),
-    ...parseMoment(raw, at),
-  };
+/** A chat line of the wire, on a tick that a recording may name. */
+function parseRecordedLine(value: unknown, at: string): ChatLine {
+  return { ...parseChatLine(value, at), ...parseMoment(asRecord(value, at), at) };
 }
 
 function parseMoment(raw: Record<string, unknown>, at: string): Pick<ChatLine, 'at' | 'tick'> {
@@ -345,14 +329,4 @@ function parseTick(value: unknown, at: string): number {
   const tick = asCount(value, at);
   if (tick > MAX_RECORDING_TICK) throw new Error(`${at}: ${tick} is past the last tick a game reaches`);
   return tick;
-}
-
-function parseWallTime(value: unknown, at: string): number {
-  return asTimestamp(asCount(value, at), at);
-}
-
-function parseId(value: unknown, at: string): string {
-  const id = asString(value, at, MAX_RECORDED_ID_LENGTH);
-  if (!ID_SHAPE.test(id)) throw new Error(`${at}: expected url-safe characters`);
-  return id;
 }

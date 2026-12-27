@@ -1,6 +1,6 @@
 import { MAX_NICK_LENGTH, MAX_RELAY_BUILD_LENGTH, MAX_TOKEN_LENGTH, MIN_TOKEN_LENGTH } from '../limits.js';
 import type { PlayerFlag } from '../messages.js';
-import { asNonNegativeNumber, asString } from '../untrusted.js';
+import { asCount, asNonNegativeNumber, asString } from '../untrusted.js';
 
 const TOKEN_SHAPE = /^[A-Za-z0-9_-]+$/;
 const FLAG_SHAPE = /^[A-Z]{2}$/;
@@ -52,6 +52,11 @@ export function asTimestamp(value: unknown, at: string): number {
   const time = asNonNegativeNumber(value, at);
   if (time > MAX_DATE_MS) throw new Error(`${at}: ${time} is past the last date`);
   return time;
+}
+
+/** A timestamp in whole milliseconds. */
+export function asWholeTimestamp(value: unknown, at: string): number {
+  return asTimestamp(asCount(value, at), at);
 }
 
 export function assertNever(value: never): never {

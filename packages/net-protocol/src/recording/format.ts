@@ -22,8 +22,6 @@ const SECONDS_PER_DAY = 24 * 60 * 60;
 export const MAX_RECORDING_TICK = SECONDS_PER_DAY * TICKS_PER_SECOND * MAX_SPEED;
 /** The most text a footer's outcome may take as JSON. */
 export const MAX_RECORDED_OUTCOME_LENGTH = 4096;
-/** The longest match or account id, both opaque here. */
-export const MAX_RECORDED_ID_LENGTH = 64;
 
 /** The descriptor as every client got it, without the field that differs between them. */
 export type RecordedSession = Omit<GameSession, 'localSeat'>;

@@ -1,7 +1,7 @@
 import type { ComputerDifficulty, SeatMode } from '@open-northland/lockstep';
 import { MAX_SEATS, MAX_TRIBE_ID } from '../limits.js';
 import type { RoomSeatSetup, RoomSeatView, VacantSeatMode } from '../messages.js';
-import { asArray, asBoolean, asCount, asOneOf, asRecord, keysOf } from '../untrusted.js';
+import { asArray, asBoolean, asCount, asList, asOneOf, asRecord, keysOf } from '../untrusted.js';
 import { parseNick } from './text.js';
 
 const SEAT_MODES = keysOf<SeatMode>({
@@ -21,27 +21,25 @@ export const COMPUTER_DIFFICULTIES = keysOf<ComputerDifficulty>({ easy: true, me
 
 /** Seats arrive in ascending order, the order the descriptor holds them to. */
 export function parseSeatSetups(value: unknown, at: string): readonly RoomSeatSetup[] {
-  const seats = asArray(value, at);
-  if (seats.length > MAX_SEATS) throw new Error(`${at}: more than ${MAX_SEATS} seats`);
   let previous = -1;
-  return seats.map((entry, i) => {
-    const raw = asRecord(entry, `${at}[${i}]`);
-    const player = parseSeatIndex(raw.player, `${at}[${i}].player`);
-    if (player <= previous) throw new Error(`${at}[${i}]: seat ${player} out of ascending order`);
+  return asList(value, at, MAX_SEATS, (entry, place) => {
+    const raw = asRecord(entry, place);
+    const player = parseSeatIndex(raw.player, `${place}.player`);
+    if (player <= previous) throw new Error(`${place}: seat ${player} out of ascending order`);
     previous = player;
-    const mode = asOneOf(raw.mode, VACANT_SEAT_MODES, `${at}[${i}].mode`);
-    const offers = parseSeatOffers(raw.offers, `${at}[${i}].offers`);
-    const claimable = asBoolean(raw.claimable, `${at}[${i}].claimable`);
-    validateSeatControl(mode, claimable, offers, `${at}[${i}]`);
-    if (!offers.includes(mode)) throw new Error(`${at}[${i}]: seat ${player} does not offer ${mode}`);
+    const mode = asOneOf(raw.mode, VACANT_SEAT_MODES, `${place}.mode`);
+    const offers = parseSeatOffers(raw.offers, `${place}.offers`);
+    const claimable = asBoolean(raw.claimable, `${place}.claimable`);
+    validateSeatControl(mode, claimable, offers, place);
+    if (!offers.includes(mode)) throw new Error(`${place}: seat ${player} does not offer ${mode}`);
     return {
       player,
       mode,
       offers,
       claimable,
-      color: asCount(raw.color, `${at}[${i}].color`),
-      ...parseSeatTribes(raw, `${at}[${i}]`, false),
-      ...parseSeatDifficulty(raw, `${at}[${i}]`),
+      color: asCount(raw.color, `${place}.color`),
+      ...parseSeatTribes(raw, place, false),
+      ...parseSeatDifficulty(raw, place),
     };
   });
 }

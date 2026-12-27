@@ -24,12 +24,13 @@ import type {
   RankedSeat,
   RankedStake,
   RankedStakes,
+  RankedStanding,
 } from '../ranked.js';
 import {
-  asArray,
   asBoolean,
   asCount,
   asInteger,
+  asList,
   asNonNegativeNumber,
   asOneOf,
   asPositiveNumber,
@@ -144,7 +145,7 @@ export function parseRankedRoomView(value: unknown, at: string): RankedRoomView 
     speeds: parseRankedSpeeds(raw.speeds, `${at}.speeds`),
     nationPool: parseNations(raw.nationPool, `${at}.nationPool`),
     vetoes: asCount(raw.vetoes, `${at}.vetoes`),
-    players: rankedPair(raw.players, `${at}.players`, parseRankedPlayerView),
+    players: asList(raw.players, `${at}.players`, RANKED_PLAYERS, parseRankedPlayerView),
     stakes: raw.stakes === null ? null : parseRankedStakes(raw.stakes, `${at}.stakes`),
     setback: raw.setback === null ? null : parseRelayReason(raw.setback, `${at}.setback`),
   };
@@ -161,7 +162,7 @@ export function parseRankedRoomSummary(value: unknown, at: string): RankedRoomSu
 }
 
 export function parseRankedSeats(value: unknown, at: string): readonly RankedSeat[] {
-  return rankedPair(value, at, (entry, place) => {
+  return asList(value, at, RANKED_PLAYERS, (entry, place) => {
     const raw = asRecord(entry, place);
     return {
       nick: parseNick(raw.nick, `${place}.nick`),
@@ -172,18 +173,32 @@ export function parseRankedSeats(value: unknown, at: string): readonly RankedSea
 }
 
 export function parseRankedChanges(value: unknown, at: string): readonly RankedChange[] {
-  return rankedPair(value, at, (entry, place) => {
-    const raw = asRecord(entry, place);
-    return {
-      account: parseRankedId(raw.account, `${place}.account`),
-      nick: parseNick(raw.nick, `${place}.nick`),
-      before: asInteger(raw.before, `${place}.before`),
-      after: asInteger(raw.after, `${place}.after`),
-      bonus: asCount(raw.bonus, `${place}.bonus`),
-      place: asCount(raw.place, `${place}.place`),
-      placeBefore: raw.placeBefore === null ? null : asCount(raw.placeBefore, `${place}.placeBefore`),
-    };
-  });
+  return asList(value, at, RANKED_PLAYERS, (entry, place) => ({
+    nick: parseNick(asRecord(entry, place).nick, `${place}.nick`),
+    ...parseChange(entry, place),
+  }));
+}
+
+export function parseChange(value: unknown, at: string): Omit<RankedChange, 'nick'> {
+  const raw = asRecord(value, at);
+  return {
+    account: parseRankedId(raw.account, `${at}.account`),
+    before: asInteger(raw.before, `${at}.before`),
+    after: asInteger(raw.after, `${at}.after`),
+    bonus: asCount(raw.bonus, `${at}.bonus`),
+    place: asCount(raw.place, `${at}.place`),
+    placeBefore: raw.placeBefore === null ? null : asCount(raw.placeBefore, `${at}.placeBefore`),
+  };
+}
+
+export function parseStanding(value: unknown, at: string): Omit<RankedStanding, 'account' | 'name'> {
+  const raw = asRecord(value, at);
+  return {
+    rating: asInteger(raw.rating, `${at}.rating`),
+    games: asCount(raw.games, `${at}.games`),
+    won: asCount(raw.won, `${at}.won`),
+    lost: asCount(raw.lost, `${at}.lost`),
+  };
 }
 
 function parseRankedPlayerView(value: unknown, at: string): RankedPlayerView {
@@ -194,10 +209,7 @@ function parseRankedPlayerView(value: unknown, at: string): RankedPlayerView {
     gaveUp: asBoolean(raw.gaveUp, `${at}.gaveUp`),
     account: parseRankedId(raw.account, `${at}.account`),
     name: parseLine(raw.name, `${at}.name`, MAX_NICK_LENGTH),
-    rating: asInteger(raw.rating, `${at}.rating`),
-    games: asCount(raw.games, `${at}.games`),
-    won: asCount(raw.won, `${at}.won`),
-    lost: asCount(raw.lost, `${at}.lost`),
+    ...parseStanding(raw, at),
     ready: asBoolean(raw.ready, `${at}.ready`),
     pausesLeft: asCount(raw.pausesLeft, `${at}.pausesLeft`),
     awayLeftMs: asNonNegativeNumber(raw.awayLeftMs, `${at}.awayLeftMs`),
@@ -222,21 +234,13 @@ function parseRankedStake(value: unknown, at: string): RankedStake {
   return { win: asCount(raw.win, `${at}.win`), loss: asCount(raw.loss, `${at}.loss`) };
 }
 
-function rankedPair<T>(value: unknown, at: string, parse: (entry: unknown, at: string) => T): readonly T[] {
-  const list = asArray(value, at);
-  if (list.length > RANKED_PLAYERS) throw new Error(`${at}: more than ${RANKED_PLAYERS} players`);
-  return list.map((entry, i) => parse(entry, `${at}[${i}]`));
-}
-
 function distinct<T>(
   value: unknown,
   at: string,
   max: number,
   parse: (entry: unknown, at: string) => T,
 ): readonly T[] {
-  const list = asArray(value, at);
-  if (list.length > max) throw new Error(`${at}: more than ${max} entries`);
-  const parsed = list.map((entry, i) => parse(entry, `${at}[${i}]`));
+  const parsed = asList(value, at, max, parse);
   if (new Set(parsed).size !== parsed.length) throw new Error(`${at}: an entry named twice`);
   return parsed;
 }
