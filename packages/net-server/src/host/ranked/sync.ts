@@ -11,6 +11,7 @@ import {
   parseSyncAnswer,
   type RoomSummary,
 } from '@open-northland/net-protocol';
+import type { HallBoard } from '../../relay/hall/board.js';
 import type { Relay } from '../../relay/relay.js';
 import { type RelayLog, wholeSeconds } from '../../relay/relay-log.js';
 import type { RankedApi } from './api-client.js';
@@ -30,17 +31,9 @@ export const UNREACHABLE_AFTER_MS = 45_000;
 const MAX_LOGGED_REASONS = 8;
 
 /** What the sync does with the relay. */
-export type SyncedRelay = Pick<
-  Relay,
-  | 'hallOccupied'
-  | 'ownLobby'
-  | 'showRemoteLobby'
-  | 'hearHall'
-  | 'ownHallLines'
-  | 'hallAccounts'
-  | 'learnNames'
-  | 'rankedPointsMoved'
->;
+export interface SyncedRelay extends Pick<Relay, 'learnNames' | 'rankedPointsMoved'> {
+  readonly hall: Pick<HallBoard, 'occupied' | 'ownLobby' | 'showRemote' | 'hear' | 'ownLines' | 'accounts'>;
+}
 
 export interface SyncOptions {
   readonly api: Pick<RankedApi, 'ask' | 'onOwnClock' | 'onServerClock'>;
@@ -115,7 +108,7 @@ export class Sync {
     this.now = now;
     if (reached && !this.reachable) {
       this.options.log('ranked games closed', { reason: 'the accounts server does not answer' });
-      this.options.relay().showRemoteLobby(this.others.forget());
+      this.options.relay().hall.showRemote(this.others.forget());
     }
     if (this.busy || !this.due()) return;
     this.busy = true;
@@ -132,7 +125,7 @@ export class Sync {
     // Lines travel on the server's clock: the relays' own need not agree, and a hall is read by time.
     const told = [...this.unsent.values()].slice(0, MAX_SYNC_CHAT_LINES);
     const chat = told.map((line) => ({ ...line, at: api.onServerClock(line.at) }));
-    const { rooms, players } = relay().ownLobby();
+    const { rooms, players } = relay().hall.ownLobby();
     const revision = revisionOf(players);
     const asksNames = this.namesAskedAt === null || this.now - this.namesAskedAt >= SYNC_IDLE_MS;
     const askedAt = this.now;
@@ -141,7 +134,7 @@ export class Sync {
       players: revision === this.playersTold ? null : { revision, ...this.onServerClock(players) },
       playersHeard: this.others.playersHeard,
       chat,
-      accounts: asksNames ? relay().hallAccounts() : [],
+      accounts: asksNames ? relay().hall.accounts() : [],
       cursor: this.cursor,
       live: live(),
     };
@@ -176,9 +169,9 @@ export class Sync {
       this.season = season.id;
       relay().rankedPointsMoved();
     }
-    relay().showRemoteLobby(this.others.take(answer, this.now));
+    relay().hall.showRemote(this.others.take(answer, this.now));
     relay().learnNames(names);
-    relay().hearHall(
+    relay().hall.hear(
       chat.filter((line) => line.relay !== relayId).map((line) => ({ ...line, at: api.onOwnClock(line.at) })),
     );
   }
@@ -203,7 +196,7 @@ export class Sync {
     if (run === this.run) return;
     this.run = run;
     const has = new Set(lines.map(({ id }) => id));
-    for (const line of this.options.relay().ownHallLines()) if (!has.has(line.id)) this.said(line);
+    for (const line of this.options.relay().hall.ownLines()) if (!has.has(line.id)) this.said(line);
   }
 
   private answered(): void {
@@ -238,13 +231,13 @@ export class Sync {
   private get pressing(): boolean {
     const { now, silentSince } = this;
     if (silentSince !== null && now - silentSince < UNREACHABLE_AFTER_MS) return true;
-    return this.options.relay().hallOccupied || this.hasNews;
+    return this.options.relay().hall.occupied || this.hasNews;
   }
 
   /** Something happened here that the other relays do not know of. */
   private get hasNews(): boolean {
     if (this.unsent.size > 0) return true;
-    const { rooms, players } = this.options.relay().ownLobby();
+    const { rooms, players } = this.options.relay().hall.ownLobby();
     return this.roomsTold !== listing(rooms) || this.playersTold !== revisionOf(players);
   }
 }

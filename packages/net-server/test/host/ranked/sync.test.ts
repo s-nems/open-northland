@@ -41,23 +41,25 @@ const line = (text: string): OfficialChatLine => ({ id: text, from: 'Ania', text
 
 describe('the sync with the accounts server', () => {
   const relay = {
-    hallOccupied: false,
     rooms: [] as RoomSummary[],
     players: NOBODY,
-    ownLobby: () => ({ rooms: relay.rooms, players: relay.players }),
     shown: EMPTY_LOBBY,
-    showRemoteLobby: (lobby: RemoteLobby) => {
-      relay.shown = lobby;
+    heard: [] as OfficialChatLine[],
+    own: [] as OfficialChatLine[],
+    named: [] as readonly OfficialName[],
+    hall: {
+      occupied: false,
+      ownLobby: () => ({ rooms: relay.rooms, players: relay.players }),
+      showRemote: (lobby: RemoteLobby) => {
+        relay.shown = lobby;
+      },
+      hear: (lines: readonly OfficialChatLine[]) => {
+        relay.heard.push(...lines);
+      },
+      ownLines: () => relay.own,
+      accounts: () => ['ania'],
     },
     rankedPointsMoved: () => undefined,
-    heard: [] as OfficialChatLine[],
-    hearHall: (lines: readonly OfficialChatLine[]) => {
-      relay.heard.push(...lines);
-    },
-    own: [] as OfficialChatLine[],
-    ownHallLines: () => relay.own,
-    hallAccounts: () => ['ania'],
-    named: [] as readonly OfficialName[],
     learnNames: (names: readonly OfficialName[]) => {
       relay.named = names;
     },
@@ -73,8 +75,8 @@ describe('the sync with the accounts server', () => {
   const events: string[] = [];
 
   beforeEach(() => {
-    Object.assign(relay, { hallOccupied: false, rooms: [], players: NOBODY, shown: EMPTY_LOBBY });
-    Object.assign(relay, { heard: [], own: [], named: [] });
+    relay.hall.occupied = false;
+    Object.assign(relay, { rooms: [], players: NOBODY, shown: EMPTY_LOBBY, heard: [], own: [], named: [] });
     ahead = AHEAD_MS;
     requests = [];
     has = null;
@@ -147,7 +149,7 @@ describe('the sync with the accounts server', () => {
     expect(requests).toHaveLength(1);
     await pass(1000);
     expect(requests).toHaveLength(2);
-    relay.hallOccupied = true;
+    relay.hall.occupied = true;
     await pass(5 * SYNC_BUSY_MS, SYNC_GAP_MS);
     expect(requests).toHaveLength(7);
   });
@@ -185,7 +187,7 @@ describe('the sync with the accounts server', () => {
   });
 
   it('brings its players only when they changed, however the clocks are corrected', async () => {
-    relay.hallOccupied = true;
+    relay.hall.occupied = true;
     relay.players = { online: [], recent: [{ nick: 'Ania', at: 1000 }] };
     const brought = () =>
       requests.splice(0).map(({ players }) => players?.recent.map(({ at }) => at) ?? null);
@@ -199,7 +201,7 @@ describe('the sync with the accounts server', () => {
   });
 
   it('brings its players again to a server that has others of its, or none', async () => {
-    relay.hallOccupied = true;
+    relay.hall.occupied = true;
     const [before, after] = [NOBODY, { online: [{ nick: 'Ania', room: null }], recent: [] }];
     const brought = () => requests.splice(0).map(({ players }) => players?.online.length ?? null);
     await pass(SYNC_BUSY_MS);
@@ -220,7 +222,7 @@ describe('the sync with the accounts server', () => {
   });
 
   it('names the players it has heard of, and shows them until they change', async () => {
-    relay.hallOccupied = true;
+    relay.hall.occupied = true;
     const players = (nick: string): RemotePlayers => ({
       revision: `of-${nick}`,
       online: [{ nick, relay: 'ap', room: null }],
@@ -238,7 +240,7 @@ describe('the sync with the accounts server', () => {
   });
 
   it('keeps what it knew of a relay until a server that has just started hears it', async () => {
-    relay.hallOccupied = true;
+    relay.hall.occupied = true;
     const playing = { ...room('r2'), state: 'running', playedMs: 5000 } as const;
     const lobby = (nick: string) => ({
       rooms: [{ relay: 'ap', url: AP_URL, room: playing }],
@@ -325,7 +327,7 @@ describe('the sync with the accounts server', () => {
   });
 
   it('brings every line said here once, those the server missed included', async () => {
-    relay.hallOccupied = true;
+    relay.hall.occupied = true;
     const good = answer;
     await pass(1000);
     answer = null;
@@ -344,7 +346,7 @@ describe('the sync with the accounts server', () => {
   });
 
   it('brings all that the hall kept to a server that has just started, and once to each', async () => {
-    relay.hallOccupied = true;
+    relay.hall.occupied = true;
     relay.own = [line('kept'), line('also kept')];
     const brought = () => requests.splice(0).flatMap(({ chat }) => chat.map(({ text }) => text));
     await pass(3 * SYNC_BUSY_MS);
@@ -357,7 +359,7 @@ describe('the sync with the accounts server', () => {
   });
 
   it('asks now and then what the accounts in the hall are called, and a server that has just started', async () => {
-    relay.hallOccupied = true;
+    relay.hall.occupied = true;
     answer = answer && { ...answer, names: [{ account: 'ania', name: null }] };
     const asked = () => requests.splice(0).flatMap(({ accounts }, i) => (accounts.length === 0 ? [] : [i]));
     await pass(SYNC_IDLE_MS + SYNC_BUSY_MS);
@@ -369,7 +371,7 @@ describe('the sync with the accounts server', () => {
   });
 
   it('brings a line again that changed while it was on its way', async () => {
-    relay.hallOccupied = true;
+    relay.hall.occupied = true;
     await pass(1000);
     sync.said(line('one'));
     now += SYNC_BUSY_MS;
@@ -409,7 +411,7 @@ describe('the sync with the accounts server', () => {
   });
 
   it('takes a fault of the relay’s for a failed exchange, and goes on', async () => {
-    vi.spyOn(relay, 'hearHall').mockImplementationOnce(() => {
+    vi.spyOn(relay.hall, 'hear').mockImplementationOnce(() => {
       throw new Error('hall fault');
     });
     await pass(1000);

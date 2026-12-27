@@ -81,7 +81,7 @@ describe('the way onto an official relay', () => {
     expect(back.last('room')?.room).toMatchObject({ state: 'running' });
     back.send({ kind: 'leaveRoom' });
     advance(HALL_REFRESH_MS);
-    expect(relay.hallAccounts()).toContain('account-bartek');
+    expect(relay.hall.accounts()).toContain('account-bartek');
   });
 
   it('lets one account in twice, the second under a nick with a number', () => {

@@ -149,7 +149,7 @@ export function startRelayHost(options: RelayHostOptions): Promise<RelayHost> {
   const maxRooms = options.maxRooms ?? DEFAULT_MAX_ROOMS;
   const maxConnections = options.maxConnections ?? DEFAULT_MAX_CONNECTIONS;
   const hallPath = options.hallFile ?? null;
-  const hall: HallFile | null = hallPath === null ? null : hallFile(hallPath, () => relay.hallRecord(), log);
+  const hall: HallFile | null = hallPath === null ? null : hallFile(hallPath, () => relay.hall.record(), log);
   const rankedConfig = options.ranked ?? null;
   const link: RankedLink | null =
     rankedConfig === null

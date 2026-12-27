@@ -8,7 +8,6 @@ import {
   clientMessageKind,
   MAX_CLIENT_MESSAGE_BYTES,
   MAX_REASON_LENGTH,
-  type OfficialChatLine,
   type OfficialName,
   type OfficialStakesAnswer,
   type PlayerFlag,
@@ -17,7 +16,6 @@ import {
   parseRelayBuild,
   type RankedStanding,
   type RelayReason,
-  type RemoteChatLine,
   type ServerMessage,
   TICK_MS,
   type TicketAccount,
@@ -26,8 +24,6 @@ import { Entrance } from './entrance.js';
 import { saveOrdersRequestId } from './game/save-orders.js';
 import { HallBoard, HallHeard, type HallOptions } from './hall/board.js';
 import { HALL_CHAT_BURST, HALL_CHAT_REFILL_MS } from './hall/hall.js';
-import type { RemoteLobby } from './hall/presence.js';
-import type { HallRecord } from './hall/record.js';
 import { createMember, type Member, type Refusal } from './member.js';
 import { sameNick, uniqueNick } from './nick.js';
 import { RankedDesk, type RankedOpening } from './ranked/desk.js';
@@ -153,7 +149,8 @@ export class Relay {
   /** What an official relay is called. */
   private readonly official: { readonly relay?: string };
   private readonly hostStatus: () => Readonly<Record<string, unknown>>;
-  private readonly hall: HallBoard;
+  /** What clients outside a room see; the host keeps it and carries it to the other official relays and back. */
+  readonly hall: HallBoard;
   private readonly entrance: Entrance;
   private readonly rankedDesk: RankedDesk;
   private readonly rankedResults = new RankedResults((token, message) => {
@@ -199,6 +196,7 @@ export class Relay {
       this.clients,
       this.rooms,
       this.rankedDesk,
+      this.now,
       this.wallClock,
       options,
       options.ranked != null,
@@ -234,37 +232,7 @@ export class Relay {
     this.rankedPointsMoved(settlement.changes.map(({ account }) => account));
   }
 
-  // What the host keeps of the hall and carries between it and the other official relays; `HallBoard` says more.
-
-  hallRecord(): HallRecord {
-    return this.hall.record(this.now());
-  }
-
-  get hallOccupied(): boolean {
-    return this.hall.occupied;
-  }
-
-  ownLobby(): ReturnType<HallBoard['ownLobby']> {
-    return this.hall.ownLobby(this.now());
-  }
-
-  showRemoteLobby(lobby: RemoteLobby): void {
-    this.hall.showRemote(lobby, this.now());
-  }
-
-  hearHall(lines: readonly RemoteChatLine[]): void {
-    this.hall.hear(lines);
-  }
-
-  ownHallLines(): readonly OfficialChatLine[] {
-    return this.hall.ownLines();
-  }
-
-  hallAccounts(): readonly AccountId[] {
-    return this.hall.accounts();
-  }
-
-  /** What accounts are called today, the answer to `hallAccounts`. Whoever goes by the old name of its account
+  /** What accounts are called today, the answer to `HallBoard.accounts`. Whoever goes by the old name of its account
    *  goes by the new one from now on; the player of a deleted one has a mere nick for as long as they are in a
    *  room. */
   learnNames(names: readonly OfficialName[]): void {
@@ -311,7 +279,7 @@ export class Relay {
     if (this.byToken.get(client.token) === client) this.byToken.delete(client.token);
     const now = this.now();
     this.entrance.left(client.token, now);
-    this.hall.left(client, now);
+    this.hall.left(client);
     const { room, member } = client;
     if (room !== null && member !== null) {
       member.receivingBytes = 0;
@@ -437,7 +405,7 @@ export class Relay {
     this.pollClients(now);
     this.expireEmptyRooms(now);
     this.guarded('hall fault', {}, () => {
-      if (this.hall.poll(now)) this.forgetAllowances(now);
+      if (this.hall.poll()) this.forgetAllowances(now);
     });
     if (now >= this.nextStatusAt) {
       this.nextStatusAt = now + STATUS_LOG_INTERVAL_MS;
@@ -663,7 +631,7 @@ export class Relay {
       case 'hello':
         return { code: 'alreadyIntroduced' };
       case 'listRooms':
-        client.connection.send(this.hall.roomsMessage(this.now()));
+        client.connection.send(this.hall.roomsMessage());
         return null;
       case 'hallChat': {
         if (client.room !== null) return { code: 'alreadyInRoom' };

@@ -60,7 +60,7 @@ describe('relay hall', () => {
     const a = s.introduce(TOKEN_A, 'Ania');
     const CROWD = 400;
     const online = Array.from({ length: CROWD }, (_, n) => ({ nick: `Gracz ${n}`, relay: 'na', room: null }));
-    s.relay.showRemoteLobby({ ...EMPTY_LOBBY, online });
+    s.relay.hall.showRemote({ ...EMPTY_LOBBY, online });
     s.advance(HALL_REFRESH_MS);
     const b = s.introduce(TOKEN_B, 'Bartek');
     s.advance(HALL_ARRIVAL_MS);
@@ -200,7 +200,7 @@ describe('relay hall', () => {
     const s = stage();
     const a = s.introduce(TOKEN_A, 'Ania');
     const hear = (at: number, online: readonly string[]): void => {
-      s.relay.showRemoteLobby({
+      s.relay.hall.showRemote({
         rooms: [],
         online: online.map((nick) => ({ nick, relay: 'ap', room: null })),
         recent: [{ nick: 'Mei', at }],
@@ -224,7 +224,7 @@ describe('relay hall', () => {
     s.advance(SEEN_AFTER_MS);
     const again = s.introduce(TOKEN_A, 'Ania');
     s.relay.disconnect(again.handle);
-    expect(s.relay.hallRecord().seen.map((player) => player.nick)).toEqual(['Ania']);
+    expect(s.relay.hall.record().seen.map((player) => player.nick)).toEqual(['Ania']);
   });
 
   it('shares one chat allowance among the connections of one address', () => {
@@ -256,14 +256,14 @@ describe('relay hall', () => {
       at: STAGE_EPOCH_MS,
       relay: 'ap',
     }));
-    s.relay.hearHall(heard);
-    s.relay.hearHall(heard);
+    s.relay.hall.hear(heard);
+    s.relay.hall.hear(heard);
     expect(a.of('hallChat')).toEqual(heard.map(({ id: _, ...line }) => ({ kind: 'hallChat', ...line })));
     a.send({ kind: 'hallChat', text: 'hej' });
     expect(said).toEqual([{ id: expect.any(String), from: 'Ania', text: 'hej', at: STAGE_EPOCH_MS + 1 }]);
-    expect(s.relay.ownHallLines()).toEqual(said);
+    expect(s.relay.hall.ownLines()).toEqual(said);
 
-    s.relay.hearHall([
+    s.relay.hall.hear([
       { id: 'old', from: 'Mei', text: 'wczoraj', at: STAGE_EPOCH_MS - SEEN_AFTER_MS * 100, relay: 'ap' },
     ]);
     s.advance(HALL_ARRIVAL_MS);
@@ -300,7 +300,7 @@ describe('relay hall', () => {
         ['Ania', ACCOUNT],
       ]);
       expect(new Set(said.map(({ id }) => id)).size).toBe(1);
-      expect(relay.hallAccounts()).toEqual([ACCOUNT]);
+      expect(relay.hall.accounts()).toEqual([ACCOUNT]);
     });
 
     it('knows a player by the ticket shown on the way in', () => {
@@ -310,7 +310,7 @@ describe('relay hall', () => {
       const a = s.introduce(TOKEN_A, 'Ania');
       s.advance(1);
       a.send({ kind: 'hallChat', text: 'ktoś gra?' });
-      expect(s.relay.ownHallLines().map(({ account }) => account)).toEqual([ACCOUNT]);
+      expect(s.relay.hall.ownLines().map(({ account }) => account)).toEqual([ACCOUNT]);
     });
 
     it('calls a renamed player by the new name, in the chat, online and among those seen lately', () => {
@@ -331,9 +331,9 @@ describe('relay hall', () => {
       enter();
       relay.learnNames([{ account: ACCOUNT, name: 'Zosia' }]);
       expect(a.of('welcome')).toHaveLength(1);
-      expect(relay.hallRecord().seen).toEqual([]);
+      expect(relay.hall.record().seen).toEqual([]);
       advance(SEEN_AFTER_MS);
-      expect(relay.hallRecord().seen.map(({ nick }) => nick)).toEqual(['Celina', 'Zosia']);
+      expect(relay.hall.record().seen.map(({ nick }) => nick)).toEqual(['Celina', 'Zosia']);
       a.send({ kind: 'leaveRoom' });
       expect(a.last('welcome')?.nick).toBe('Zosia');
       relay.disconnect(a.handle);
@@ -351,7 +351,7 @@ describe('relay hall', () => {
       relay.disconnect(a.handle);
       advance(HALL_REFRESH_MS);
       expect(recentOf(watching)).toEqual([]);
-      expect(JSON.stringify(relay.hallRecord())).not.toMatch(/Ania|account/);
+      expect(JSON.stringify(relay.hall.record())).not.toMatch(/Ania|account/);
     });
   });
 
@@ -373,13 +373,13 @@ describe('relay hall', () => {
         playedMs,
       },
     });
-    s.relay.showRemoteLobby({ ...EMPTY_LOBBY, rooms: [remote(null)] });
+    s.relay.hall.showRemote({ ...EMPTY_LOBBY, rooms: [remote(null)] });
     s.advance(HALL_REFRESH_MS);
     expect(a.last('rooms')).toMatchObject({ rooms: [], remote: [remote(null)] });
-    s.relay.showRemoteLobby({ ...EMPTY_LOBBY, rooms: [remote(1000)] });
+    s.relay.hall.showRemote({ ...EMPTY_LOBBY, rooms: [remote(1000)] });
     s.advance(HALL_REFRESH_MS);
     const told = a.of('rooms').length;
-    s.relay.showRemoteLobby({ ...EMPTY_LOBBY, rooms: [remote(3000)] });
+    s.relay.hall.showRemote({ ...EMPTY_LOBBY, rooms: [remote(3000)] });
     s.advance(HALL_REFRESH_MS);
     expect(a.of('rooms')).toHaveLength(told);
     // An arrival hears the clock as it stands by then.
@@ -387,7 +387,7 @@ describe('relay hall', () => {
     const late = s.introduce(TOKEN_B, 'Bartek');
     s.advance(HALL_ARRIVAL_MS);
     expect(late.last('rooms')?.remote).toEqual([remote(3000 + 2 * HALL_REFRESH_MS + HALL_ARRIVAL_MS)]);
-    s.relay.showRemoteLobby(EMPTY_LOBBY);
+    s.relay.hall.showRemote(EMPTY_LOBBY);
     s.advance(HALL_REFRESH_MS);
     expect(a.last('rooms')?.remote).toBeUndefined();
   });
@@ -407,7 +407,7 @@ describe('relay hall', () => {
     creators[1]?.send({ kind: 'claimSeat', player: 0 });
     creators[1]?.send({ kind: 'setReady', ready: true });
     creators[1]?.send({ kind: 'start' });
-    const { rooms, players } = s.relay.ownLobby();
+    const { rooms, players } = s.relay.hall.ownLobby();
     expect(rooms.map(({ name }) => name)).toEqual(creators.flatMap((_, i) => (i === 1 ? [] : [`Room ${i}`])));
     expect(rooms[0]?.members).toHaveLength(MAX_OFFICIAL_MEMBERS);
     expect(players.online).toHaveLength(count + MAX_OFFICIAL_MEMBERS);
@@ -459,8 +459,8 @@ describe('relay hall', () => {
       { nick: 'Bartek', at: STAGE_EPOCH_MS + SEEN_AFTER_MS },
       { nick: 'Celina', at: STAGE_EPOCH_MS - 1000 },
     ]);
-    expect(s.relay.hallRecord().seen.map((player) => player.nick)).toEqual(['Celina', 'Bartek']);
+    expect(s.relay.hall.record().seen.map((player) => player.nick)).toEqual(['Celina', 'Bartek']);
     s.advance(SEEN_AFTER_MS);
-    expect(s.relay.hallRecord().seen.map((player) => player.nick)).toEqual(['Celina', 'Bartek', 'Ania']);
+    expect(s.relay.hall.record().seen.map((player) => player.nick)).toEqual(['Celina', 'Bartek', 'Ania']);
   });
 });

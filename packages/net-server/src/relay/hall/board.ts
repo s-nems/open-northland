@@ -37,7 +37,7 @@ const MS_PER_MINUTE = 60_000;
 export interface HallOptions {
   /** The hall's chat and recent players as the host kept them before a restart. */
   readonly hall?: HallRecord | null;
-  /** The hall has something new for the host to keep; `Relay.hallRecord` reads it. */
+  /** The hall has something new for the host to keep; `HallBoard.record` reads it. */
   readonly hallChanged?: () => void;
   /** A line was said in the hall here, or its speaker proved the account it was said under, for the host to
    *  take to the other official relays. */
@@ -88,6 +88,8 @@ export class HallBoard {
     private readonly clients: Iterable<HallClient>,
     private readonly rooms: ReadonlyMap<string, Room>,
     private readonly rankedDesk: Pick<RankedDesk, 'open'>,
+    /** Monotonic milliseconds. */
+    private readonly now: () => number,
     private readonly wallClock: () => number,
     options: HallOptions,
     official: boolean,
@@ -98,7 +100,8 @@ export class HallBoard {
   }
 
   /** The hall as the host should keep it across a restart. */
-  record(now: number): HallRecord {
+  record(): HallRecord {
+    const now = this.now();
     const stayed: Visitor[] = [];
     for (const client of this.clients)
       if (client.token !== null && hasStayed(client, now)) stayed.push(visitorOf(client));
@@ -106,8 +109,8 @@ export class HallBoard {
   }
 
   /** The client's connection is gone. */
-  left(client: HallClient, now: number): void {
-    if (hasStayed(client, now)) this.hall.saw(visitorOf(client), this.wallClock());
+  left(client: HallClient): void {
+    if (hasStayed(client, this.now())) this.hall.saw(visitorOf(client), this.wallClock());
   }
 
   /** Whether anybody is outside a room, where the hall is on their screen. */
@@ -116,8 +119,8 @@ export class HallBoard {
   }
 
   /** What the other official relays show of this one: the rooms its hall lists and its players. */
-  ownLobby(now: number): { readonly rooms: readonly RoomSummary[]; readonly players: OfficialPlayers } {
-    const rooms = fittingRooms(this.listedRooms(now), MAX_OFFICIAL_ROOMS, (room) => room);
+  ownLobby(): { readonly rooms: readonly RoomSummary[]; readonly players: OfficialPlayers } {
+    const rooms = fittingRooms(this.listedRooms(), MAX_OFFICIAL_ROOMS, (room) => room);
     return {
       rooms: rooms.map((room) => ({ ...room, members: room.members.slice(0, MAX_OFFICIAL_MEMBERS) })),
       players: this.hall.players(this.onlinePlayers(rooms), this.wallClock()),
@@ -126,9 +129,9 @@ export class HallBoard {
 
   /** The rooms and players of the other official relays, all of them; the hall hears of a change as of its
    *  own. */
-  showRemote(lobby: RemoteLobby, now: number): void {
+  showRemote(lobby: RemoteLobby): void {
     this.remote = lobby;
-    this.remoteAt = now;
+    this.remoteAt = this.now();
   }
 
   /** The client says a line in the hall. */
@@ -167,14 +170,12 @@ export class HallBoard {
     return this.hall.ownLines(this.wallClock());
   }
 
-  roomsMessage(now: number): Extract<ServerMessage, { kind: 'rooms' }> {
-    const remote = this.remote.rooms.map((entry) => ({
-      ...entry,
-      room: roomLater(entry.room, now - this.remoteAt),
-    }));
+  roomsMessage(): Extract<ServerMessage, { kind: 'rooms' }> {
+    const age = this.now() - this.remoteAt;
+    const remote = this.remote.rooms.map((entry) => ({ ...entry, room: roomLater(entry.room, age) }));
     return {
       kind: 'rooms',
-      rooms: this.listedRooms(now),
+      rooms: this.listedRooms(),
       ...(this.rankedDesk.open ? { ranked: true } : {}),
       ...(remote.length === 0 ? {} : { remote }),
     };
@@ -183,7 +184,8 @@ export class HallBoard {
   /** Clients outside a room hear the hall: what changed since they last heard it on arriving there,
    *  then each change to the room list or to who is online at most once per `HALL_REFRESH_MS`, or less often in
    *  a crowd. Returns whether such a refresh was due. */
-  poll(now: number): boolean {
+  poll(): boolean {
+    const now = this.now();
     const listeners: HallClient[] = [];
     let arriving = false;
     for (const client of this.clients) {
@@ -195,7 +197,7 @@ export class HallBoard {
     const arrive = arriving && now >= this.nextArrivalAt;
     if (!refresh && !arrive) return false;
     if (arrive) this.nextArrivalAt = now + HALL_ARRIVAL_MS;
-    const rooms = this.roomsMessage(now);
+    const rooms = this.roomsMessage();
     const players = this.hall.players(this.onlinePlayers(rooms.rooms), this.wallClock());
     const presence = this.presence.message(players, this.remote, now);
     if (refresh) {
@@ -249,7 +251,8 @@ export class HallBoard {
   }
 
   /** The rooms the hall lists: not one whose ranked match is decided, where nobody plays and nobody can come in. */
-  private listedRooms(now: number): RoomSummary[] {
+  private listedRooms(): RoomSummary[] {
+    const now = this.now();
     const listed = [...this.rooms.values()].filter((room) => room.ranked?.decided !== true);
     return listed.map((room) => room.summary(now));
   }
