@@ -32,12 +32,7 @@ export function emailRoutes(auth: Auth): readonly JsonRoute[] {
       } else {
         const giveBack = countNewAddress(auth, address, email);
         const code = newMailedCode();
-        try {
-          await sendNow(auth, mailer, confirmMail(email, body.language, code));
-        } catch (error) {
-          giveBack();
-          throw error;
-        }
+        await sendNow(auth, mailer, confirmMail(email, body.language, code), giveBack);
         // The session may have ended while the mail went out, by a reset that takes such wishes back.
         if (!auth.sessions.has(account.id, session.id)) throw refused({ error: 'signedOut' });
         emails.waiting.hold(account.id, { address: email, language: body.language }, code);
@@ -76,12 +71,7 @@ export function emailRoutes(auth: Auth): readonly JsonRoute[] {
       const { account, giveBack } = countReset(auth, address, email);
       const reset = newToken();
       const code = newMailedCode();
-      try {
-        await sendNow(auth, mailer, resetMail(email, language, code, account.name));
-      } catch (error) {
-        giveBack();
-        throw error;
-      }
+      await sendNow(auth, mailer, resetMail(email, language, code, account.name), giveBack);
       emails.resets.hold(reset, { accountId: account.id, address: email, language }, code);
       const answer: EmailResetAnswer = { reset };
       return { status: OK, body: answer };

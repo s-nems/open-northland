@@ -55,7 +55,10 @@ export async function trySend(auth: Auth, mailer: Mailer, mail: Mail): Promise<b
   }
 }
 
-/** Sends the mail a request is for; refuses the request when it did not go. */
-export async function sendNow(auth: Auth, mailer: Mailer, mail: Mail): Promise<void> {
-  if (!(await trySend(auth, mailer, mail))) throw accountRefused({ error: 'mailNotSent' });
+/** Sends the mail a request is for. When it did not go, gives back what it was counted as and refuses the
+ *  request. */
+export async function sendNow(auth: Auth, mailer: Mailer, mail: Mail, giveBack: GiveBack): Promise<void> {
+  if (await trySend(auth, mailer, mail)) return;
+  giveBack();
+  throw accountRefused({ error: 'mailNotSent' });
 }

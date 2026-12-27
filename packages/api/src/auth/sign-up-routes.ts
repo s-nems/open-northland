@@ -24,15 +24,10 @@ export function signUpRoutes(auth: Auth): readonly JsonRoute[] {
       const { language, transport } = body;
       const registration = newToken();
       const code = newMailedCode();
-      try {
-        const passwordHash = await auth.hash(body.password);
-        await sendNow(auth, mailer, signUpMail(email, language, code));
-        const mailbox = { address: email, language };
-        emails.signUps.hold(registration, { name, mailbox, passwordHash, transport }, code);
-      } catch (error) {
-        giveBack();
-        throw error;
-      }
+      const passwordHash = await auth.hash(body.password);
+      await sendNow(auth, mailer, signUpMail(email, language, code), giveBack);
+      const mailbox = { address: email, language };
+      emails.signUps.hold(registration, { name, mailbox, passwordHash, transport }, code);
       const answer: RegistrationAnswer = { registration };
       return { status: OK, body: answer };
     }),
