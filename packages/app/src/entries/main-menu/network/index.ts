@@ -1,6 +1,5 @@
 import { errorText } from '@open-northland/client-shell/diag/error-text';
 import { patchStoredSettings } from '@open-northland/client-shell/settings/store';
-import type { MapSelectItem } from '@open-northland/content/map-source/listing';
 import { formatMessage, messages } from '@open-northland/i18n';
 import type { RoomView } from '@open-northland/net-protocol';
 import type { LaunchEntry } from '../../../launch.js';
@@ -11,23 +10,18 @@ import { accountButton, requireAccount } from '../account/index.js';
 import { node } from '../dom.js';
 import type { MenuScreen } from '../model.js';
 import type { MenuSound } from '../music.js';
-import { openProfile, type RankingWindow, rankingButton } from '../ranked/index.js';
+import { rankingButton } from '../ranked/index.js';
 import { screenHead } from '../screen-head.js';
 import { connectionBar } from './connection-bar.js';
 import { createRoomCard } from './create-card.js';
 import { networkEntry } from './entry/index.js';
 import { networkHall } from './hall/index.js';
 import { isOwnLine, type OwnNames } from './hall/model.js';
-import { hostMap } from './host-map.js';
-import { leaveQuestion } from './leave-question.js';
 import { overtakenRefusal, validNetworkNick } from './model.js';
 import { screenNotice } from './notice.js';
 import { ownMaps } from './own-maps.js';
 import { ownRankingCard } from './ranked/own-card.js';
-import { mountRankedRoom } from './ranked/room/index.js';
 import { keepOnlinePlace, reloadedPlace } from './reload.js';
-import { mountNetworkRoom } from './room/index.js';
-import type { HostedRoom, RoomScreen } from './room/types.js';
 import { roomAsks } from './room-asks.js';
 import { lobbyKeeper } from './server/lobby-keeper.js';
 import { relayWithSeat } from './server/own-seat.js';
@@ -36,6 +30,7 @@ import { regionName, silentRegionText } from './server/regions.js';
 import { playerTravels } from './server/travels.js';
 import { type WayIn, wayIntoLobby, wayTo } from './server/way-in.js';
 import { type NetworkScreenServices, SERVICES } from './services.js';
+import { shownRoom } from './shown-room.js';
 import { type RelayVisit, relayVisit } from './visit.js';
 import { playerWait } from './wait.js';
 
@@ -49,7 +44,6 @@ export function networkScreen(
   const copy = messages().network;
   const element = node('section', 'main-menu__screen network-menu');
   const browser = node('div', 'network-menu__browser');
-  const roomHost = node('div');
   const player = services.account();
   const regions = measuredRegions(services.ping);
   const entry = networkEntry({
@@ -74,11 +68,6 @@ export function networkScreen(
   /** The relay knows the player by their account, or the one they are on the way to will. */
   const knownByAccount = (): boolean => (visit ?? travels.underWay)?.byAccount === true;
   const wait = playerWait();
-  let room: RoomScreen | null = null;
-  /** `room` while it is an ordinary one. */
-  let hosted: HostedRoom | null = null;
-  /** The profile last opened from this screen. */
-  let profile: RankingWindow | null = null;
   /** Asks for the room the player came to this relay for, once they are out of the room of a finished match that it
    *  put them back into. */
   let leaving: (() => void) | null = null;
@@ -86,41 +75,16 @@ export function networkScreen(
   let greeting = '';
   let disposed = false;
   let handedOff = false;
-  /** The game of the room was under way when it came on the screen. */
-  let enteredStartedRoom = false;
-  /** The map change the shown room last had. */
-  let shownRevision = 0;
-  /** What the next `left` says instead of `copy.left`: the relay explains a removal just before it. */
-  let leftNotice: string | null = null;
 
   const maps = ownMaps(() => {
     if (disposed) return;
     hall.repaintRooms();
-    refreshRoom();
+    room.refresh();
   });
-  /** Shows the room as the relay has it, beside what else is known by now. */
-  function refreshRoom(): void {
-    const view = visit?.client.room;
-    if (room !== null && view != null) room.update(view, visit?.connection.connected === true);
-  }
-
   const notice = screenNotice((text) => {
-    room?.notice(text);
-    return room !== null;
+    room.screen?.notice(text);
+    return room.screen !== null;
   });
-  const resetRoom = (): void => {
-    question.drop();
-    mapPick.observe(null);
-    closeProfile();
-    room?.dispose();
-    room = null;
-    hosted = null;
-    visit?.dropSetup();
-    enteredStartedRoom = false;
-    roomHost.replaceChildren();
-    browser.hidden = false;
-    head.hidden = false;
-  };
   const closeConnection = (): void => {
     wait.giveUp();
     leaving = null;
@@ -135,8 +99,7 @@ export function networkScreen(
     closeConnection();
     keepOnlinePlace(null);
     hall.closePassword();
-    leftNotice = null;
-    resetRoom();
+    room.close();
     notice.tell(`${greeting} ${text}`.trim());
     greeting = '';
     if (card !== null) notice.element.replaceChildren(card);
@@ -156,9 +119,6 @@ export function networkScreen(
   head.append(rankingButton());
   const playerAccount = accountButton(player);
   head.append(playerAccount.element);
-  /** The card of a map: from this player's own lists, else from the copy the room delivered. */
-  const mapItemOf = (mapId: string): MapSelectItem | null =>
-    maps.card(mapId) ?? (visit?.assets.verifiedMap()?.mapId === mapId ? visit.assets.mapListing() : null);
   const play = services.ranked(
     () => {
       if (visit === null || !visit.link.entered) return null;
@@ -169,13 +129,24 @@ export function networkScreen(
       if (disposed) return;
       if (play.answered) regions.take(play.relays);
       repaint();
-      refreshRoom();
+      room.refresh();
     },
   );
+  const room = shownRoom({
+    screen: element,
+    covered: [browser, head],
+    maps,
+    play,
+    notice,
+    params,
+    ring: () => sound.cue('chat'),
+    leave: leaveRoom,
+    rejoin: launchGame,
+  });
   const own = ownRankingCard({
     play,
     signIn: () => void requireAccount(own.element, player),
-    openProfile: showProfile,
+    openProfile: room.showProfile,
   });
   const asks = roomAsks({
     params,
@@ -193,8 +164,9 @@ export function networkScreen(
     },
     arrive(next, ask) {
       goOnWith(next, knownByAccount(), ask);
-      if (room === null) hall.rooms.focus();
-      return room === null;
+      const inLobby = room.screen === null;
+      if (inLobby) hall.rooms.focus();
+      return inLobby;
     },
   });
   const create = createRoomCard(asks.create, regions);
@@ -204,35 +176,7 @@ export function networkScreen(
   main.append(hall.rooms, hall.players);
   columns.append(main, side);
   browser.append(entry.element, bar.element, columns);
-  element.append(head, notice.element, browser, roomHost);
-
-  const mapPick = hostMap({
-    screen: element,
-    covered: roomHost,
-    connection: () => visit?.connection ?? null,
-    room: () => hosted,
-    notice,
-    params,
-    send(game, settings, seats) {
-      visit?.assets.prepare(game.initial, game.handle);
-      visit?.client.changeMap(settings, seats);
-    },
-  });
-  const question = leaveQuestion({
-    anchor: element,
-    room: () => room,
-    view: () => visit?.client.room ?? null,
-    leave: leaveRoom,
-  });
-
-  function closeProfile(): void {
-    profile?.close();
-    profile = null;
-  }
-  function showProfile(accountId: string): void {
-    closeProfile();
-    profile = openProfile(accountId);
-  }
+  element.append(head, notice.element, browser, room.element);
 
   /** Goes `way` from the entry; `silent` is what the player reads where no relay answers. */
   async function comeIn(way: WayIn, byAccount: boolean, silent: string): Promise<void> {
@@ -247,41 +191,37 @@ export function networkScreen(
     }
     goOnWith(arrival.connection, byAccount);
     greet();
-    if (room === null) await asks.offerGame();
+    if (room.screen === null) await asks.offerGame();
   }
   /** The region of the relay the player is on. */
   const here = (): RelayRegion | null => visit?.region ?? null;
   function ownNames(): OwnNames {
     return { nick: visit?.client.nick ?? '', account: knownByAccount() ? player.name : null };
   }
-  function regionLine(): string {
-    const region = here();
-    return region === null ? '' : formatMessage(copy.regionLine, { region: regionName(region.id) });
-  }
-
   /** Shows all but the room on the screen as it is by now. */
   function repaint(): void {
     const official = here() !== null;
+    const inRoom = room.screen !== null;
     const entered = visit?.link.entered === true;
     const connected = visit?.connection.connected === true && visit.client.welcomed;
-    notice.element.hidden = room !== null;
+    notice.element.hidden = inRoom;
     entry.hold(visit === null && travels.underWay === null ? null : knownByAccount() ? 'account' : 'nick');
-    entry.show(!entered && room === null);
+    entry.show(!entered && !inRoom);
     if (!entered) entry.placeNotice(notice.element);
     // Only from elsewhere: a button in it would lose the keyboard.
     else if (notice.element.nextSibling !== browser) element.insertBefore(notice.element, browser);
     bar.element.hidden = !entered;
     columns.hidden = !entered;
-    element.classList.toggle('is-entry', !entered && room === null);
-    regions.show(room === null && (visit === null || official));
+    element.classList.toggle('is-entry', !entered && !inRoom);
+    regions.show(!inRoom && (visit === null || official));
     if (connected && visit !== null)
       keepOnlinePlace({
         relay: visit.connection.url,
-        inRoom: room !== null,
+        inRoom,
         byAccount: visit.byAccount,
         official: visit.byAccount || official,
       });
-    play.show(room === null);
+    play.show(!inRoom);
     bar.name.textContent =
       wait.moving ??
       (visit?.link.lost == null
@@ -291,7 +231,7 @@ export function networkScreen(
     const usable = entered && !wait.busy && (connected || official);
     create.enable(usable);
     hall.enable(usable);
-    if (room === null) {
+    if (!inRoom) {
       own.update();
       create.offerRanked(play.status() === 'open');
       create.offerRegions(official);
@@ -304,7 +244,7 @@ export function networkScreen(
     regions,
     source() {
       const region = here();
-      if (visit?.link.entered !== true || room !== null || wait.busy || region === null) return null;
+      if (visit?.link.entered !== true || room.screen !== null || wait.busy || region === null) return null;
       return { region, lost: visit.link.lost, asksPassword: hall.asksPassword };
     },
     inBackground: (way) => travels.inBackground(way, knownByAccount()),
@@ -328,17 +268,17 @@ export function networkScreen(
     if (handedOff) return;
     wait.giveUp();
     visit?.mapRequest.cancel();
-    mapPick.observe(null);
+    room.dropMapChange();
     if (visit?.connection.connected) visit.client.leaveRoom();
     else dropConnection(copy.left);
   }
 
   function launchGame(): void {
-    question.drop();
+    room.dropQuestion();
     const current = visit;
     if (current === null || wait.busy) return;
     const started = current.client.room;
-    closeProfile();
+    room.closeProfile();
     if (
       started?.creator === current.client.nick &&
       started.ranked === undefined &&
@@ -351,7 +291,7 @@ export function networkScreen(
       if (wait.turn !== mine) return;
       notice.failure(error);
       // A seat in a started game is given up only on purpose: the room stays up with the notice.
-      if (enteredStartedRoom) wait.answered();
+      if (room.startedBefore) wait.answered();
       else leaveRoom();
     };
     void services
@@ -360,7 +300,7 @@ export function networkScreen(
         current.assets,
         (search) => {
           handedOff = true;
-          question.drop();
+          room.dropQuestion();
           launch(search);
         },
         () => wait.turn === mine && visit === current,
@@ -369,8 +309,7 @@ export function networkScreen(
         // up as a started one instead, to try again from or to leave on purpose.
         (error) => {
           handedOff = false;
-          const view = current.client.room;
-          if (view !== null) showRoom(current, view);
+          room.remount();
           failed(error);
         },
         current.mapRequest.request,
@@ -378,62 +317,10 @@ export function networkScreen(
       .catch(failed);
   }
 
-  /** Mounts the room screen afresh, a started room's with its way back into the game. */
   function showRoom(current: RelayVisit, view: RoomView): void {
-    question.drop();
-    room?.dispose();
     hall.closePassword();
-    leftNotice = null;
-    enteredStartedRoom = view.state !== 'lobby';
-    shownRevision = view.mapRevision;
-    hosted = view.ranked === undefined ? ordinaryRoomOn(current) : null;
-    const shown = hosted ?? rankedRoomOn(current);
-    room = shown;
-    roomHost.replaceChildren(shown.element);
-    shown.element.tabIndex = -1;
-    shown.element.focus();
-    browser.hidden = true;
-    head.hidden = true;
-    notice.element.textContent = '';
-    // The files first, so no seat reads the roster of the map before; then the room, so the replayed
-    // lines take their speakers' seat colours.
-    current.assets.observe(view);
-    shown.update(view, current.connection.connected);
-    shown.showChat(current.client.chat);
-    current.showSetup();
-    element.scrollTop = 0;
+    room.show(current, view);
     repaint();
-  }
-  function rankedRoomOn({ client, assets }: RelayVisit): RoomScreen {
-    return mountRankedRoom({
-      client,
-      regionLine,
-      mapItem: mapItemOf,
-      mapTitle: (mapId) => maps.title({ kind: 'map', mapId }),
-      peaceMinutes: play.peaceMinutes,
-      news: play.news,
-      openProfile: showProfile,
-      onLeave: () => void question.ask(false),
-      onReturn: enteredStartedRoom ? launchGame : null,
-      onRetryCompatibility: assets.retry,
-      onAttention: () => sound.cue('chat'),
-    });
-  }
-  function ordinaryRoomOn({ client, assets }: RelayVisit): HostedRoom {
-    return mountNetworkRoom({
-      client,
-      copy: messages().networkRoom,
-      savedRoster: assets.savedRoster,
-      mapSlots: assets.mapSlots,
-      mapRelations: assets.mapRelations,
-      mapPreview: (world) => (world.kind === 'map' ? mapItemOf(world.mapId) : null),
-      regionLine,
-      onLeave: leaveRoom,
-      onChangeMap: mapPick.pick,
-      rejoin: enteredStartedRoom ? launchGame : null,
-      onRetryCompatibility: assets.retry,
-      worldTitle: (world) => maps.title(world, assets.verifiedMap()),
-    });
   }
 
   function observe(event: ConnectionEvent): void {
@@ -441,7 +328,7 @@ export function networkScreen(
     if (disposed || handedOff || current === null) return;
     if (event.kind === 'failure') {
       // Its `left` comes right after.
-      if (event.what === 'room') leftNotice = errorText(event.error);
+      if (event.what === 'room') room.expectLeft(errorText(event.error));
       notice.failure(event.error);
       return;
     }
@@ -480,20 +367,7 @@ export function networkScreen(
       case 'room':
         if (leaving !== null) break;
         wait.answered();
-        if (room === null) showRoom(current, message.room);
-        else {
-          question.observe();
-          const changed = message.room.mapRevision !== shownRevision;
-          shownRevision = message.room.mapRevision;
-          current.assets.observe(message.room);
-          room.update(message.room, current.connection.connected);
-          // After the room, which drops the edits of the map before instead of sending them on.
-          mapPick.observe(message.room);
-          // A guest may be elsewhere, waiting for the game: it has to get ready again.
-          if (changed && hosted !== null && message.room.creator !== current.client.nick) sound.cue('chat');
-          current.showSetup();
-          repaint();
-        }
+        showRoom(current, message.room);
         break;
       case 'left':
         if (leaving !== null) {
@@ -504,36 +378,28 @@ export function networkScreen(
         }
         wait.giveUp();
         current.mapRequest.cancel();
-        current.assets.observe(null);
-        resetRoom();
-        // Where the link broke nobody left: the relay keeps no place in an open room for the way back.
-        if (current.connection.connected) notice.tell(leftNotice ?? copy.left);
-        else {
-          notice.tell(copy.placeLost);
-          sound.cue('chat');
-        }
-        leftNotice = null;
+        room.left(current);
         repaint();
         hall.rooms.focus();
         break;
       case 'chatHistory':
-        room?.showChat(current.client.chat);
+        room.screen?.showChat(current.client.chat);
         break;
       case 'chat':
-        room?.observeChat(message);
+        room.screen?.observeChat(message);
         // Another player's line rings, as the original lobby does; our own echo stays silent (a choice:
         // the original does not separate the two).
         if (message.from !== current.client.nick) sound.cue('chat');
         break;
       case 'rejected': {
         if (message.of === 'changeMap') {
-          mapPick.refused(relayReasonText(message.reason));
+          room.mapRefused(relayReasonText(message.reason));
           break;
         }
         const { room: refusedIn } = current.client;
         if (refusedIn !== null && refusedIn.ranked === undefined && overtakenRefusal(refusedIn, message))
           break;
-        room?.rejected(message.of);
+        room.screen?.rejected(message.of);
         // A chat line is nothing the screen waits for the answer to.
         if (message.of !== 'hallChat') wait.answered();
         const region = here();
@@ -551,7 +417,7 @@ export function networkScreen(
       }
       case 'error':
         if (message.reason.code === 'banned') {
-          leftNotice = copy.banned;
+          room.expectLeft(copy.banned);
           notice.tell(copy.banned);
           break;
         }
@@ -564,7 +430,7 @@ export function networkScreen(
       case 'start':
         // A token put back into a started room gets its `start` on connect; there the player
         // chooses between rejoining and leaving instead.
-        if (!enteredStartedRoom) launchGame();
+        if (!room.startedBefore) launchGame();
         break;
       default:
         break;
@@ -576,11 +442,11 @@ export function networkScreen(
     link.changed(report);
     if (report.state === 'reconnecting') {
       // The room may be anywhere by the time the link is back.
-      question.drop();
+      room.dropQuestion();
       giveUpAsking();
-      if (room !== null || here() === null) notice.tell(copy.reconnecting);
+      if (room.screen !== null || here() === null) notice.tell(copy.reconnecting);
     }
-    refreshRoom();
+    room.refresh();
     repaint();
   }
   /** What waited for this relay's answer gets none any more. The way to another relay goes on. */
@@ -599,10 +465,10 @@ export function networkScreen(
       return;
     }
     giveUpAsking();
-    if (room !== null) {
+    if (room.screen !== null) {
       // A relay holds no place in a room for a player it does not know.
-      if (forgotten) greeting = rejoinRefusalText({ code: 'noRoom' }, hosted === null);
-      resetRoom();
+      if (forgotten) greeting = rejoinRefusalText({ code: 'noRoom' }, room.isRanked);
+      room.close();
       notice.tell(forgotten ? greeting : why.text);
     }
     repaint();
@@ -647,7 +513,7 @@ export function networkScreen(
       notice,
       regions,
       observe,
-      onAssets: refreshRoom,
+      onAssets: room.refresh,
       onMap: maps.load,
     });
     visit = started;
@@ -685,20 +551,12 @@ export function networkScreen(
   function greet(): void {
     notice.tell(greeting);
     greeting = '';
-    if (room === null) hall.rooms.focus();
+    if (room.screen === null) hall.rooms.focus();
   }
-  const onEscape = (): boolean => {
-    if (mapPick.stepBack()) return true;
-    if (room === null) return entry.stepBack();
-    if (hosted?.closePalette()) return true;
-    // A stray Esc must not give the seat up; the Leave button stays one click.
-    void question.ask(true);
-    return true;
-  };
   // Nobody stays in the hall of an official relay after signing out, nor goes on to one. On the way there or into a
   // room it is mostly the session that ended.
   const stopFollowing = player.subscribe(() => {
-    if (player.current === null && knownByAccount() && room === null)
+    if (player.current === null && knownByAccount() && room.screen === null)
       dropConnection(travels.underWay !== null || wait.busy ? messages().account.errors.signedOut : '');
   });
   const left = takeRoomReturn();
@@ -731,27 +589,24 @@ export function networkScreen(
   }
   return {
     element,
-    escape: onEscape,
+    escape: (): boolean => room.stepBack() || entry.stepBack(),
     dispose(): void {
       disposed = true;
       wait.giveUp();
-      question.drop();
       travels.giveUp();
       keeper.dispose();
       keepOnlinePlace(null);
-      closeProfile();
       play.dispose();
-      mapPick.dispose();
       create.dispose();
       hall.dispose();
       regions.dispose();
       stopFollowing();
       entry.dispose();
       playerAccount.dispose();
-      room?.dispose();
+      room.dispose();
       visit?.release();
       // Only the Leave button gives a seat in a started game up; leaving the screen keeps it.
-      if (!handedOff) visit?.connection.dispose(!enteredStartedRoom);
+      if (!handedOff) visit?.connection.dispose(!room.startedBefore);
     },
   };
 }

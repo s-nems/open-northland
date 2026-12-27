@@ -31,3 +31,4 @@ export function ownMaps(onChanged: () => void) {
       worldTitle(world, names, fetched),
   };
 }
+export type OwnMaps = ReturnType<typeof ownMaps>;
