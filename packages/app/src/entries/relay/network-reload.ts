@@ -129,7 +129,7 @@ export async function renderNetworkReload(canvas: HTMLCanvasElement, params: URL
     if (message.kind === 'rankedDecided' && endsThisMatch(connection.client, message.matchId)) {
       handedOff = true;
       dispose();
-      showRankedResult(connection, keptView(url, roomId).get() !== null);
+      showRankedResult(connection);
       return;
     }
     if (message.kind !== 'start' || opening) return;

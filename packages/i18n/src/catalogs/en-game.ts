@@ -2102,8 +2102,7 @@ export const enGame = {
       loading: 'Reading the statistics…',
       failed: 'The statistics could not be read.',
       tooShort: 'The game was too short for a chart.',
-      neverRan: 'The game never got under way, so there are no statistics.',
-      notLoaded: 'The game is no longer loaded, so there are no statistics here.',
+      none: 'There are no statistics here.',
       metricsLabel: 'What the chart shows',
       metrics: {
         points: 'Points',

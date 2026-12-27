@@ -2224,8 +2224,7 @@ export const deGame = {
       loading: 'Statistik wird gelesen…',
       failed: 'Die Statistik konnte nicht gelesen werden.',
       tooShort: 'Für ein Diagramm war die Partie zu kurz.',
-      neverRan: 'Die Partie kam nie in Gang, daher gibt es keine Statistik.',
-      notLoaded: 'Die Partie ist nicht mehr geladen, daher gibt es hier keine Statistik.',
+      none: 'Hier gibt es keine Statistik.',
       metricsLabel: 'Was das Diagramm zeigt',
       metrics: {
         points: 'Punkte',

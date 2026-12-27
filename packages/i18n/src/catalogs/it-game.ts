@@ -2116,8 +2116,7 @@ export const itGame = {
       loading: 'Lettura delle statistiche…',
       failed: 'Impossibile leggere le statistiche.',
       tooShort: 'La partita è stata troppo breve per un grafico.',
-      neverRan: 'La partita non è mai cominciata, quindi non ci sono statistiche.',
-      notLoaded: 'La partita non è più caricata, quindi qui non ci sono statistiche.',
+      none: 'Qui non ci sono statistiche.',
       metricsLabel: 'Cosa mostra il grafico',
       metrics: {
         points: 'Punti',

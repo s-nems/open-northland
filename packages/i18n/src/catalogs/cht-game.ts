@@ -2045,8 +2045,7 @@ export const chtGame = {
       loading: '正在讀取統計…',
       failed: '無法讀取統計。',
       tooShort: '遊戲時間太短，沒有圖表。',
-      neverRan: '遊戲沒有開始，因此沒有統計。',
-      notLoaded: '遊戲已不再載入，因此這裡沒有統計。',
+      none: '這裡沒有統計。',
       metricsLabel: '圖表顯示的內容',
       metrics: {
         points: '分數',

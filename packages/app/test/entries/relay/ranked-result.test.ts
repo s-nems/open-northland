@@ -140,25 +140,20 @@ afterEach(() => {
 
 describe('the result of a ranked match without its world', () => {
   it('says who won, that there are no statistics, and the points once the relay knows them', async () => {
-    const { neverRan, notLoaded } = messages().hud.matchSummary;
     const { connection, hear } = connected();
-    showRankedResult(connection, false);
+    showRankedResult(connection);
     expect(text('.on-result__title')).toEqual([messages().hud.matchLostTitle]);
-    expect(text('.on-result-summary__status')).toEqual([neverRan]);
+    expect(text('.on-result-summary__status')).toEqual([messages().hud.matchSummary.none]);
     expect(text('.on-ranked-result__points')).toEqual(['1500', '1500']);
     hear(...RATED);
     await vi.advanceTimersByTimeAsync(REDRAWN_MS);
     expect(text('.on-ranked-result__points')).toEqual(['1487', '1514']);
     expect(text('.on-result__aside')).toEqual([mocks.season.name]);
-
-    leave('keep');
-    showRankedResult(connected().connection, true);
-    expect(text('.on-result-summary__status')).toEqual([notLoaded]);
   });
 
   it('offers no replay and no look at the map, and keeps the colours of a room that closes under it', async () => {
     const { connection, hear } = connected();
-    showRankedResult(connection, false);
+    showRankedResult(connection);
     const labels = text('.on-result__actions .on-button');
     expect(labels).toContain(copy.toGames);
     expect(labels).not.toContain(copy.map);
@@ -176,7 +171,7 @@ describe('the result of a ranked match without its world', () => {
 
   it('talks to the room from the end screen', () => {
     const { connection, post } = connected();
-    showRankedResult(connection, false);
+    showRankedResult(connection);
     const press = (key: string) =>
       (document.activeElement ?? document.body).dispatchEvent(
         new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
@@ -195,7 +190,7 @@ describe('the result of a ranked match without its world', () => {
       ['leave', 1],
     ] as const) {
       const { connection, dispose } = connected();
-      showRankedResult(connection, false);
+      showRankedResult(connection);
       leave(link);
       expect([screens(), dispose.mock.calls.length]).toEqual([0, left]);
     }
@@ -203,7 +198,7 @@ describe('the result of a ranked match without its world', () => {
 
   it('comes back when the menu does not open', async () => {
     mocks.returnToHall.mockRejectedValueOnce(new Error('offline'));
-    showRankedResult(connected().connection, false);
+    showRankedResult(connected().connection);
     buttonOf(copy.toGames).click();
     expect(text('.on-result')).toEqual([]);
     await vi.advanceTimersByTimeAsync(0);

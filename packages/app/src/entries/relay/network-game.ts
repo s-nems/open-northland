@@ -226,10 +226,9 @@ export function renderNetworkGame(
   );
 
   function showResultAlone(): void {
-    const played = kept !== null && kept.get() !== null;
     dispose('keep');
     kept?.set(null);
-    showRankedResult(connection, played);
+    showRankedResult(connection);
   }
   const exit = roomExitObserver((reason) => fail(roomEndText(reason), null, false));
   const unsubscribe = connection.subscribe((event) => {

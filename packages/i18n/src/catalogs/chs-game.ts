@@ -2044,8 +2044,7 @@ export const chsGame = {
       loading: '正在读取统计…',
       failed: '无法读取统计。',
       tooShort: '游戏时间太短，没有图表。',
-      neverRan: '游戏没有开始，因此没有统计。',
-      notLoaded: '游戏已不再加载，因此这里没有统计。',
+      none: '这里没有统计。',
       metricsLabel: '图表显示的内容',
       metrics: {
         points: '分数',

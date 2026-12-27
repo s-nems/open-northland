@@ -2071,8 +2071,7 @@ export const plGame = {
       loading: 'Wczytywanie statystyk…',
       failed: 'Nie udało się odczytać statystyk.',
       tooShort: 'Gra trwała za krótko na wykres.',
-      neverRan: 'Gra nie ruszyła, więc nie ma statystyk.',
-      notLoaded: 'Gra nie jest już wczytana, więc nie ma tu statystyk.',
+      none: 'Nie ma tu statystyk.',
       metricsLabel: 'Co pokazuje wykres',
       metrics: {
         points: 'Punkty',

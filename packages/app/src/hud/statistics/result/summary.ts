@@ -130,10 +130,10 @@ export function createResultSummary(deps: ResultSummaryDeps): ResultSummary {
   };
 }
 
-/** The place of the statistics of a match there are none of: one line that says why. */
-export function noStatistics(mapName: () => string | null, why: string): MatchSummary {
+/** The place of the statistics of a match there are none of: one line that says so. */
+export function noStatistics(mapName: () => string | null): MatchSummary {
   const line = element('p', 'on-result-summary__status');
-  line.textContent = why;
+  line.textContent = messages().hud.matchSummary.none;
   const root = element('div', 'on-result-summary');
   root.append(line);
   return {

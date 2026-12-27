@@ -4,7 +4,6 @@ import { dismissBootProgress } from '@open-northland/client-shell/boot/progress'
 import { releaseDocument } from '@open-northland/client-shell/page/navigation-guard';
 import { apiBaseUrl, loadMapSources } from '@open-northland/content/map-source/index';
 import { lobbyItemOf } from '@open-northland/content/map-source/listing';
-import { messages } from '@open-northland/i18n';
 import { diag } from '@open-northland/platform/log';
 import { colourHex } from '@open-northland/ui/parts/dom';
 import { createHudPlane } from '@open-northland/ui/root';
@@ -24,9 +23,8 @@ import { rankedResultActions } from './ranked-match.js';
 const REDRAW_MS = 200;
 
 /** The result of a ranked match this page holds no world of, over the menu's backdrop: one decided while the
- *  page was away or still loading. It takes the connection over, and the room's chat goes on under it.
- *  `played`: the match's world stood on this page before. */
-export function showRankedResult(connection: NetworkConnection, played: boolean): void {
+ *  page was away or still loading. It takes the connection over, and the room's chat goes on under it. */
+export function showRankedResult(connection: NetworkConnection): void {
   const scope = new AbortController();
   dismissBootProgress();
   // Nothing is running any more; closing the tab loses nothing.
@@ -55,7 +53,6 @@ export function showRankedResult(connection: NetworkConnection, played: boolean)
     onSend: (text) => client.say(text),
     heard: () => connection.connected && client.room !== null,
   });
-  const { neverRan, notLoaded } = messages().hud.matchSummary;
   // The room may close under the result and take its seats with it.
   const slots = new Map(client.room?.seats.map(({ player, color }) => [player, color]));
   const colourOf = (seat: number): string | null => {
@@ -100,7 +97,7 @@ export function showRankedResult(connection: NetworkConnection, played: boolean)
         overlay.reopen();
       });
     },
-    summary: () => noStatistics(() => mapName, played ? notLoaded : neverRan),
+    summary: () => noStatistics(() => mapName),
     ranked: rankedResultSource({ ...actions, colourOf, watchReplay: null }),
     chat: () => chat,
   });
