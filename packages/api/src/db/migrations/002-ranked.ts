@@ -1,8 +1,8 @@
 /**
  * Ranked play: seasons, their matches and the table made of them, what players and re-runs say about a match,
- * and the operator's log. Times are epoch milliseconds. Players are named by account id alone, so a deleted account keeps nothing here that says
- * who it was. `standings` and the ratings, places and weight of a match hold what the settled matches of a
- * season add up to and are written anew from them.
+ * and the operator's log. Times are epoch milliseconds. Players are named by account id alone, so a deleted
+ * account keeps nothing here that says who it was. `standings` and the ratings, places and weight of a match
+ * hold what the settled matches of a season add up to and are written anew from them.
  */
 export const RANKED = `
 CREATE TABLE seasons (

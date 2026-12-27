@@ -1,17 +1,22 @@
 import type { Database } from '../../db/database.js';
 
-/** What came of a re-run. Of a match in review: `decided` by it, or `undecided`. Of one whose points stand:
- *  `agreed`, or `disputed` and in review since. `noted`: of a match nobody waits for. The rest say why
- *  there was none: `refused` a recording that cannot be played here, `unfinished` one that broke off, and
- *  `later` one that is tried again. */
+/** What came of a re-run. */
 export type RerunResult =
+  /** The match was in review and ended as its re-run did. */
   | 'decided'
+  /** The match is in review and its re-run could not tell its end. */
   | 'undecided'
+  /** The points stand, and the re-run ended the same. */
   | 'agreed'
+  /** The points stand, but the re-run ended otherwise, so the match is in review. */
   | 'disputed'
+  /** Nobody waits for the match. */
   | 'noted'
+  /** The recording cannot be played here. */
   | 'refused'
+  /** The run broke off. */
   | 'unfinished'
+  /** Something was missing, and it is tried again. */
   | 'later';
 
 export interface RerunEntry {

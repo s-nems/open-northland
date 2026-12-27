@@ -13,16 +13,9 @@ export interface Conclusion {
 const WALKOVERS: readonly string[] = ['resigned', 'left', 'absent'];
 const BREAKS_OFF = 'where the recording breaks off';
 
-/**
- * Weighs the re-run against what the recording and the relay say. The commands are the players' and the
- * world is the game's own, so an end this world reached decides, whoever claimed another. A player who gave
- * up or stayed away ended the match outside the world: there the relay's word holds, as long as this world
- * ran to that tick and the match was still open on it. When it broke off because the games did not agree, the
- * one that was not in this world loses, if it is only one. That a game differed for a while decides nothing.
- * A player loses to nobody here who told that the copy he was sent was another world than this one, or who was
- * sent none: a cheat does that, and a cheat can also pretend it was done to him. A copy that was this world, by
- * the receiver's own word, excuses nothing that came after it.
- */
+/** Weighs the re-run against what the recording and the relay say. An end this world reached decides. For a
+ *  walkover the relay's word holds if the match was still open here. A match broken off is lost by the only
+ *  player whose game was not in this world. Any sign of a forged or withheld copy leaves it to the operator. */
 export function conclusionOf(match: Match, run: PlayedAgain): Conclusion {
   const { verdict, note } = weighed(match, run);
   return { verdict, note: [note, ...run.evidence.flatMap(remarksOn), ...strangeOrders(run)].join('; ') };
