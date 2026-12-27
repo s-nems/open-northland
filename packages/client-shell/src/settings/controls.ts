@@ -8,15 +8,23 @@ export interface SegChoice<T extends string> {
 export interface SegHandle<T extends string> {
   readonly root: HTMLDivElement;
   setActive(id: T): void;
+  /** Holds the choice `id`, or every one without it. */
+  setDisabled(disabled: boolean, id?: T): void;
 }
 
+/** `label` says what is chosen, where nothing beside the control does. */
 export function segControl<T extends string>(
   choices: readonly SegChoice<T>[],
   active: T,
   onPick: (id: T) => void,
+  label?: string,
 ): SegHandle<T> {
   const root = document.createElement('div');
   root.className = 'main-menu__seg';
+  if (label !== undefined) {
+    root.setAttribute('role', 'group');
+    root.setAttribute('aria-label', label);
+  }
   const buttons = new Map<T, HTMLButtonElement>();
   for (const choice of choices) {
     const button = document.createElement('button');
@@ -38,7 +46,13 @@ export function segControl<T extends string>(
     }
   };
   setActive(active);
-  return { root, setActive };
+  return {
+    root,
+    setActive,
+    setDisabled(disabled, id) {
+      for (const [key, button] of buttons) if (id === undefined || key === id) button.disabled = disabled;
+    },
+  };
 }
 
 export function togglePill(on: boolean, onToggle: (on: boolean) => void): HTMLButtonElement {

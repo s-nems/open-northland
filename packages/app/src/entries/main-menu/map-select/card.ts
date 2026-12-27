@@ -273,10 +273,9 @@ export function createMapDetailsCard(translation?: MapDescriptionTranslation): M
     (view) => {
       if (shown !== null) showPreview(shown, view);
     },
+    select.previewSwitch,
   );
   viewSwitch.root.classList.add('main-menu__map-preview-switch');
-  viewSwitch.root.setAttribute('role', 'group');
-  viewSwitch.root.setAttribute('aria-label', select.previewSwitch);
   frame.append(previewFill, previewImg, frameLabel, viewSwitch.root);
   const details = document.createElement('div');
   details.className = 'main-menu__map-details';

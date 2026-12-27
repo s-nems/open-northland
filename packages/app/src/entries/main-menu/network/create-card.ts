@@ -53,10 +53,8 @@ export function createRoomCard(create: (room: NewRoom) => Promise<void>, pings: 
       wanted = next;
       paint();
     },
+    words.kind,
   );
-  kinds.root.setAttribute('role', 'group');
-  kinds.root.setAttribute('aria-label', words.kind);
-  const [ordinaryButton, rankedButton] = kinds.root.querySelectorAll('button');
 
   let shown: Kind = 'ordinary';
   let disposed = false;
@@ -71,8 +69,9 @@ export function createRoomCard(create: (room: NewRoom) => Promise<void>, pings: 
       shown = now;
     }
     kinds.setActive(now);
-    for (const control of [name, password, submit, ordinaryButton]) if (control) control.disabled = held;
-    if (rankedButton) rankedButton.disabled = held || !offered;
+    for (const control of [name, password, submit]) control.disabled = held;
+    kinds.setDisabled(held);
+    kinds.setDisabled(held || !offered, 'ranked');
     regions.hold(held);
     hint.textContent = now === 'ranked' ? words.hint : copy.createHint;
     submit.textContent = now === 'ranked' ? words.submit : copy.create;

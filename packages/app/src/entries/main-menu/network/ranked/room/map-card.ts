@@ -56,9 +56,8 @@ export function mapCard({ maps, onChoice, onStrike }: MapCardDeps) {
         if (mapId !== undefined) ask({ kind, mapId });
       }
     },
+    copy.room.mapSource,
   );
-  choice.root.setAttribute('role', 'group');
-  choice.root.setAttribute('aria-label', copy.room.mapSource);
   const head = node('header', 'network-map__head');
   head.append(title, hint, choice.root);
   const tiles = mapTiles(maps, (mapId) => {
@@ -122,7 +121,7 @@ export function mapCard({ maps, onChoice, onStrike }: MapCardDeps) {
     hint.hidden = said.hint === '';
     choice.root.hidden = !open || host !== null;
     choice.setActive(now.kind);
-    for (const each of choice.root.querySelectorAll('button')) each.disabled = !connected;
+    choice.setDisabled(!connected);
     const shown: Tiles = drawing
       ? { kind: 'draw' }
       : mapId !== null

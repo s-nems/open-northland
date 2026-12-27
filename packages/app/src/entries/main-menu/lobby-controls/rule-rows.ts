@@ -175,7 +175,7 @@ export function segmentedRule<T extends string>(
       state.update(value, disabled);
       show(choices.find((choice) => choice.value === value)?.label ?? unlisted, changed);
       segments.setActive(value ?? '');
-      for (const button of segments.root.querySelectorAll('button')) button.disabled = disabled;
+      segments.setDisabled(disabled);
     },
   };
 }

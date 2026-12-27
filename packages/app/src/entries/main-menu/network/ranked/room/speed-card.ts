@@ -39,9 +39,8 @@ export function speedCard(onSpeed: (speed: number) => void) {
       [...speeds].sort((a, b) => a - b).map((speed) => ({ id: String(speed), label: `×${speed}` })),
       '',
       (id) => onSpeed(Number(id)),
+      copy.speed,
     );
-    next.root.setAttribute('role', 'group');
-    next.root.setAttribute('aria-label', copy.speed);
     pick.root.replaceWith(next.root);
     pick = next;
   }
@@ -51,7 +50,7 @@ export function speedCard(onSpeed: (speed: number) => void) {
       lay(view.speeds);
       pick.setActive(String(view.speed));
       pick.root.hidden = view.pick === null;
-      for (const each of pick.root.querySelectorAll('button')) each.disabled = view.pick?.disabled !== false;
+      pick.setDisabled(view.pick?.disabled !== false);
       read.hidden = view.pick !== null;
       read.textContent = `×${view.speed}`;
       peace.hidden = view.peaceMinutes === null;

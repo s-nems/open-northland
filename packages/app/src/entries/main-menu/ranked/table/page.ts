@@ -1,4 +1,5 @@
 import type { ApiResult } from '@open-northland/client-shell/api/client';
+import { segControl } from '@open-northland/client-shell/settings/controls';
 import type { RankedLadderAnswer, RankedMatch, RankedRegion, RankedSeason } from '@open-northland/data';
 import { ACCOUNT_NAME_LENGTH, RANKED_REGIONS } from '@open-northland/data';
 import { countText, messages } from '@open-northland/i18n';
@@ -194,24 +195,17 @@ export function tablePage(context: RankingContext): RankingPage {
   const page = pageColumns();
   page.show(Object.values(lists), [seasonPart.element, own.element, recent.element]);
 
-  const tabs = node('div', 'main-menu__seg');
-  tabs.setAttribute('role', 'group');
-  tabs.setAttribute('aria-label', copy.title);
-  const tabButtons = VIEWS.map((id) => {
-    const button = node('button', 'main-menu__seg-btn', copy[id]);
-    button.type = 'button';
-    button.addEventListener('click', () => setView(id));
-    return { id, button };
-  });
-  tabs.append(...tabButtons.map(({ button }) => button));
+  const tabs = segControl(
+    VIEWS.map((id) => ({ id, label: copy[id] })),
+    view,
+    setView,
+    copy.title,
+  );
   function setView(next: View): void {
     const changed = view !== next;
     view = next;
-    for (const { id, button } of tabButtons) {
-      button.classList.toggle('is-active', id === view);
-      button.setAttribute('aria-pressed', String(id === view));
-      lists[id].hidden = id !== view;
-    }
+    tabs.setActive(view);
+    for (const id of VIEWS) lists[id].hidden = id !== view;
     showRecent();
     if (changed && view === 'matches') listMatches();
   }
@@ -230,7 +224,7 @@ export function tablePage(context: RankingContext): RankingPage {
   return {
     element: page.element,
     heading: node('span', '', copy.title),
-    tools: tabs,
+    tools: tabs.root,
     name: () => copy.title,
     scroller: () => (view === 'table' ? table.element : matches.element),
     dispose() {
