@@ -15,6 +15,7 @@ const FILE_HEAD_FIXED_SIZE = 32;
 /** File header flags: data size field present (always set for files), entry encrypted with a password. */
 const FLAG_LONG_BLOCK = 0x8000;
 const FLAG_PASSWORD = 0x04;
+const FLAG_DIRECTORY = 0xe0;
 /** Archive header flags: one part of a split archive, entries packed as one stream. */
 const ARCHIVE_FLAG_VOLUME = 0x01;
 const ARCHIVE_FLAG_SOLID = 0x08;
@@ -77,6 +78,8 @@ export interface RarEntry {
   readonly bytes: Uint8Array;
   /** Marks the entry passworded; its data stays as given, since a reader must refuse it unread. */
   readonly passworded?: boolean;
+  /** Marks the entry a folder. */
+  readonly directory?: boolean;
   /** The unpacked size the header declares; the stored bytes' own length by default. */
   readonly declaredSize?: number;
   /** Marks the entry compressed by a later RAR than any reader knows; its data stays as given. */
@@ -97,7 +100,10 @@ export function encodeRar4(entries: readonly RarEntry[], options: RarOptions = {
   out.push(...header(new Writer().u8(MAIN_HEAD).u16(archiveFlags).u16(MAIN_HEAD_SIZE).u16(0).u32(0)));
   for (const entry of entries) {
     const name = Uint8Array.from(entry.path.replace(/\//g, '\\'), (c) => c.charCodeAt(0));
-    const flags = FLAG_LONG_BLOCK | (entry.passworded === true ? FLAG_PASSWORD : 0);
+    const flags =
+      FLAG_LONG_BLOCK |
+      (entry.passworded === true ? FLAG_PASSWORD : 0) |
+      (entry.directory === true ? FLAG_DIRECTORY : 0);
     const body = new Writer()
       .u8(FILE_HEAD)
       .u16(flags)

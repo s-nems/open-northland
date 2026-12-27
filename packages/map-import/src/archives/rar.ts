@@ -56,6 +56,8 @@ export async function unpackRar(
       }
       entries.push({ path: fileHeader.name, bytes: extraction });
     }
+    // The decoder stops after as many names as it was asked for, and a folder named as a file is one.
+    if (entries.length < declared.size) throw new Error('a file shares its name with another entry');
     return entries;
   } catch (err) {
     if (err instanceof MapImportError) throw err;

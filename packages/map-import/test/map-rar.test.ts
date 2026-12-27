@@ -55,6 +55,15 @@ describe('a map packed into a RAR', () => {
     ],
     ['overfull', 'a solid stream past the caps', [HUGE_NOTE, META], { solid: true }],
     ['damaged', 'a size its bytes do not have', [{ ...META, declaredSize: 1 }]],
+    [
+      'damaged',
+      'a folder named as a file of the map',
+      [
+        { ...META, bytes: new Uint8Array(), directory: true },
+        META,
+        { path: `${MAP}.editor.json`, bytes: text('{}') },
+      ],
+    ],
     ['damaged', 'one part of a split archive', [META], { volume: true }],
     ['badName', 'a step out', [META, { path: '../evil.txt', bytes: text('x') }]],
     [
