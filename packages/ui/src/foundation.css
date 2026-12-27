@@ -4043,8 +4043,11 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
   position: relative;
 }
 .on-hud .on-socket[aria-disabled="true"] {
-  opacity: 0.4;
   cursor: var(--cursor-default, default);
+}
+/* What a person carries stays readable where the player may not change it. */
+.on-hud .on-socket--empty[aria-disabled="true"] {
+  opacity: 0.4;
 }
 .on-hud button.on-socket[aria-disabled="true"]:hover {
   border-color: var(--wood-lo);

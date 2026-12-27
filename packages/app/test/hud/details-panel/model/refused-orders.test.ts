@@ -186,6 +186,7 @@ const gate: PalisadePanelModel = {
   gateOpen: true,
   gateMode: 'open',
   stone: false,
+  foundation: false,
   foreign: false,
   underConstruction: false,
   roadSite: false,
