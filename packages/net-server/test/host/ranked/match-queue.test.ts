@@ -335,7 +335,7 @@ describe('the queue of ranked matches', () => {
     const queue = open();
     play(queue);
     queue.ended(match('m1'), WON);
-    await until(queue, () => expect(told).toHaveLength(1));
+    await until(queue, () => expect(server.order).toContain('recording'));
     time.ms += DELIVERED_KEPT_MS - 1;
     queue.poll(time.ms);
     await until(queue, () => expect(files()).toHaveLength(2));
