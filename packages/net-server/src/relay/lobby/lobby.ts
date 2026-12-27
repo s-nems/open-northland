@@ -25,9 +25,10 @@ export class Lobby {
     settings: RoomSettings,
     seats: readonly RoomSeatSetup[],
     private readonly members: ReadonlyMap<string, Member>,
-    private readonly creator: () => Member | null,
+    readonly creator: () => Member | null,
     private readonly deliver: Deliver,
-    private readonly changed: () => void,
+    /** Show the members where the room stands. */
+    readonly changed: () => void,
   ) {
     this.settings = settings;
     this.seats = new SeatTable(seats);

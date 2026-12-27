@@ -377,24 +377,11 @@ export class Room {
     }
   }
 
-  private openRanked({ host, terms, settings }: RankedOpening): RankedLobby {
-    return new RankedLobby(settings.name, terms, host, {
+  private openRanked({ host, terms }: RankedOpening): RankedLobby {
+    return new RankedLobby(terms, host, this.lobby, {
       now: this.hooks.now,
       wallClock: this.hooks.wallClock,
-      creator: () => this.members.get(this.creatorToken) ?? null,
-      mapRevision: () => this.lobby.mapRevision,
-      settings: () => this.lobby.settings,
-      play: (next) => this.lobby.replaceMap(next, []),
-      retune: (next) => {
-        this.lobby.settle(next, []);
-        this.broadcastView();
-      },
-      start: (next, seats, players) => {
-        this.lobby.settle(next, seats);
-        for (const [member, { seat }] of players) this.lobby.seats.claim(member, seat);
-        this.begin(this.hooks.now());
-      },
-      changed: () => this.broadcastView(),
+      begin: () => this.begin(this.hooks.now()),
       changedFor: (member) => this.deliverView(member, this.view()),
       decided: (match) => this.hooks.matchDecided(this, match),
       log: (event, fields) => this.log(event, fields),

@@ -18,11 +18,11 @@ import {
   type RankedStakes,
   type RankedStanding,
   type RelayReason,
-  type RoomSeatSetup,
   type RoomSettings,
   type ServerMessage,
 } from '@open-northland/net-protocol';
 import type { GameTable } from '../game/referee.js';
+import type { Lobby } from '../lobby/lobby.js';
 import type { Member, Refusal } from '../member.js';
 import type { RelayLog } from '../relay-log.js';
 import type { SharedSession } from '../room/view.js';
@@ -43,22 +43,9 @@ export interface RankedRoom {
   readonly now: () => number;
   /** Unix epoch milliseconds. */
   readonly wallClock: () => number;
-  readonly creator: () => Member | null;
-  readonly mapRevision: () => number;
-  readonly settings: () => RoomSettings;
-  /** Put another map, or none, into the room: every report and readiness clears, and the members see it. */
-  readonly play: (settings: RoomSettings) => void;
-  /** Play the room's map by other settings: the reports made for it stand. */
-  readonly retune: (settings: RoomSettings) => void;
-  /** Start the game on the seats the relay settled, each player on the one it drew. */
-  readonly start: (
-    settings: RoomSettings,
-    seats: readonly RoomSeatSetup[],
-    players: ReadonlyMap<Member, RankedMatchPlayer>,
-  ) => void;
-  /** Show the members where the room stands. */
-  readonly changed: () => void;
-  /** Show it to `member` alone: the news is nothing the other one may hear of. */
+  /** Start the game as the room's lobby has it. */
+  readonly begin: () => void;
+  /** Show `member` alone where the room stands: the news is nothing the opponent may hear of. */
   readonly changedFor: (member: Member) => void;
   readonly decided: (match: DecidedMatch) => void;
   readonly log: RelayLog;
@@ -101,9 +88,9 @@ export class RankedLobby {
   private setback: RelayReason | null = null;
 
   constructor(
-    private readonly name: string,
     terms: OfficialSettings,
     private readonly host: RankedHost,
+    private readonly lobby: Lobby,
     private readonly room: RankedRoom,
   ) {
     this.terms = terms;
@@ -162,7 +149,7 @@ export class RankedLobby {
     if (this.phase === 'open') {
       this.unready();
       this.setback = null;
-      this.room.changed();
+      this.lobby.changed();
     } else this.fallBack({ code: 'leftBeforeStart', nick: member.nick });
   }
 
@@ -191,7 +178,7 @@ export class RankedLobby {
 
   setRules(member: Member, { choice = this.choice, speed = this.speed }: Partial<RankedRules>): Refusal {
     if (this.phase !== 'open') return this.phaseRefusal();
-    if (member !== this.room.creator()) return { code: 'creatorOnly' };
+    if (member !== this.lobby.creator()) return { code: 'creatorOnly' };
     const map = choice.kind === 'veto' ? null : poolMap(this.terms, choice.mapId);
     if (choice.kind === 'map' && map === null) return { code: 'mapNotInPool', mapId: choice.mapId };
     if (!this.terms.speeds.includes(speed)) return { code: 'speedUnavailable' };
@@ -202,7 +189,8 @@ export class RankedLobby {
     this.setback = null;
     if (sameMap) {
       this.unready();
-      this.room.retune(this.settingsOn(map));
+      this.lobby.settle(this.settingsOn(map), []);
+      this.lobby.changed();
     } else this.play(map);
     return null;
   }
@@ -224,14 +212,14 @@ export class RankedLobby {
     member.ready = ready;
     this.setback = null;
     if (this.everyone((each) => each.member.ready)) this.prepare();
-    else this.room.changed();
+    else this.lobby.changed();
     return null;
   }
 
   /** A setup made for another map than the room's is on its way from before the change, and ignored. */
   submitSetup(member: Member, mapRevision: number, setup: RankedSetup): Refusal {
     const player = this.players.get(member);
-    if (mapRevision !== this.room.mapRevision()) return null;
+    if (mapRevision !== this.lobby.mapRevision) return null;
     if (player === undefined || this.phase !== 'setup') return this.phaseRefusal();
     player.setup = { settings: setup.settings, seats: setup.seats };
     this.settle();
@@ -253,7 +241,7 @@ export class RankedLobby {
       player.standing = { ...player.standing, ...standings[player.standing.account] };
     if (stakes !== null && this.everyone(({ standing }) => stakes[standing.account] !== undefined))
       this.stakes = stakes;
-    this.room.changed();
+    this.lobby.changed();
   }
 
   /** Why the room closes, or null while it stays. */
@@ -262,7 +250,7 @@ export class RankedLobby {
     if (this.phase === 'playing' && this.decided) {
       this.phase = 'decided';
       this.endsAt = now + DECIDED_ROOM_MS;
-      this.room.changed();
+      this.lobby.changed();
     }
     if (this.endsAt === null || now < this.endsAt) return null;
     if (this.phase === 'decided') return { code: 'matchRoomClosed' };
@@ -297,7 +285,7 @@ export class RankedLobby {
   /** The referee of the game the room now starts, played by everybody's `session`; `said` is the room's
    *  chat so far. */
   officiate(table: GameTable, session: SharedSession, said: readonly ChatLine[]): RankedReferee {
-    const compatibility = this.room.creator()?.compatibility ?? null;
+    const compatibility = this.lobby.creator()?.compatibility ?? null;
     if (this.map === null || compatibility === null)
       throw new Error('a ranked game starts on a reported map');
     const players = [...this.seated.values()];
@@ -310,7 +298,7 @@ export class RankedLobby {
     if (this.judging === null) return { code: 'gameNotStarted' };
     const refusal = this.judging.resign(member);
     // The match may wait for the other one, who has to know that this one gave it up.
-    if (refusal === null && !this.decided) this.room.changed();
+    if (refusal === null && !this.decided) this.lobby.changed();
     return refusal;
   }
 
@@ -326,7 +314,7 @@ export class RankedLobby {
   }
 
   summary(): RankedRoomSummary | null {
-    const creator = this.room.creator();
+    const creator = this.lobby.creator();
     const player = creator === null ? undefined : this.players.get(creator);
     if (player === undefined) return null;
     const { rating, account } = player.standing;
@@ -389,7 +377,7 @@ export class RankedLobby {
   private choseInSecret(member: Member): void {
     if (member.ready) {
       member.ready = false;
-      this.room.changed();
+      this.lobby.changed();
     } else this.room.changedFor(member);
   }
 
@@ -398,7 +386,7 @@ export class RankedLobby {
     this.phase = 'setup';
     this.endsAt = this.room.now() + RANKED_SETUP_MS;
     if (this.map === null) this.play(this.drawMap());
-    else this.room.changed();
+    else this.lobby.changed();
   }
 
   private drawMap(): OfficialMap {
@@ -420,7 +408,7 @@ export class RankedLobby {
       this.fallBack({ code: 'incompatible', ...issue });
       return;
     }
-    const settings = this.room.settings();
+    const settings = this.lobby.settings;
     for (const { member, setup } of this.players.values()) {
       if (setup === null || setupFits(setup, settings, map)) continue;
       this.fallBack({ code: 'setupRefused', nick: member.nick });
@@ -450,7 +438,9 @@ export class RankedLobby {
     );
     this.phase = 'playing';
     this.endsAt = null;
-    this.room.start({ ...setup.settings, seed: draw.seed }, matchSeats(setup.seats, draw), this.seated);
+    this.lobby.settle({ ...setup.settings, seed: draw.seed }, matchSeats(setup.seats, draw));
+    for (const [member, { seat }] of this.seated) this.lobby.seats.claim(member, seat);
+    this.room.begin();
   }
 
   /** Back to `open` with every choice as it was and nobody ready; both players see why. */
@@ -463,18 +453,18 @@ export class RankedLobby {
     if (this.choice.kind === 'veto' && this.map !== null) this.play(null);
     else {
       this.unready();
-      this.room.changed();
+      this.lobby.changed();
     }
   }
 
   private play(map: OfficialMap | null): void {
     this.map = map;
     this.unready();
-    this.room.play(this.settingsOn(map));
+    this.lobby.replaceMap(this.settingsOn(map), []);
   }
 
   private settingsOn(map: OfficialMap | null): RoomSettings {
-    return rankedRoomSettings(this.name, this.speed, map);
+    return rankedRoomSettings(this.lobby.settings.name, this.speed, map);
   }
 
   private unready(): void {
@@ -494,7 +484,7 @@ export class RankedLobby {
   }
 
   private issues() {
-    const creator = this.room.creator();
+    const creator = this.lobby.creator();
     return creator === null ? [] : compatibilityIssues([...this.players.keys()], creator.nick);
   }
 
