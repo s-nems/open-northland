@@ -1,9 +1,9 @@
 import type { Database } from '../db/database.js';
 import type { DeletedAccounts } from './deleted-accounts.js';
+import { DAY_MS } from './durations.js';
 import { accountNameKey } from './name-key.js';
 import { newId } from './secrets.js';
 
-const DAY_MS = 86_400_000;
 /** The least time between two renames of one account, and how long the name given up waits for it: nobody
  *  else may take it over and pose as its former owner. */
 const RENAME_INTERVAL_MS = 30 * DAY_MS;

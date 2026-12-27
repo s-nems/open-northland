@@ -1,9 +1,8 @@
 import type { SessionTransport } from '@open-northland/data';
 import type { Database } from '../db/database.js';
+import { DAY_MS, HOUR_MS } from './durations.js';
 import { newId, newToken, tokenHash } from './secrets.js';
 
-const HOUR_MS = 3_600_000;
-const DAY_MS = 24 * HOUR_MS;
 /** A session ends when nobody used it for this long. */
 export const SESSION_LIFETIME_MS = 180 * DAY_MS;
 /** How stale `last_seen_at` may get, so reading a session is seldom a write. */

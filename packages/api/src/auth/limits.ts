@@ -1,9 +1,6 @@
 import { ClientLimits, type GiveBack } from '../http/client-limits.js';
 import type { Budget, Claim } from '../http/rate-limiter.js';
-
-const MINUTE_MS = 60_000;
-const HOUR_MS = 60 * MINUTE_MS;
-const DAY_MS = 24 * HOUR_MS;
+import { DAY_MS, HOUR_MS, MINUTE_MS } from './durations.js';
 
 /** Sign-ins, codes brought back and passwords given again by one client; each may cost a password hash. A client
  *  may be a crowd behind one address, a school or a mobile network, so its budgets here leave room for many. */
