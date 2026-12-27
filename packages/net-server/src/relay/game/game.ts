@@ -253,7 +253,8 @@ export class Game {
     if (this.builtTick === null) return { code: 'noWorldYet' };
     if (member.seat === null) return { code: 'seatRequired' };
     if (this.referee.orderRefusal !== null) return this.referee.orderRefusal;
-    const stamped: PlayerWireEnvelope = { ...envelope, player: member.seat };
+    // A client names its own seat as a rule, and the envelope it sent has been measured.
+    const stamped = envelope.player === member.seat ? envelope : { ...envelope, player: member.seat };
     const outcome = this.clock.schedule(
       member.token,
       stamped,

@@ -8,6 +8,7 @@ import {
   type WireCommand,
   type WireFrame,
 } from '@open-northland/net-protocol';
+import { orderBytes } from '../order-bytes.js';
 import { COMMAND_HISTORY_OVERHEAD_BYTES, type HistoryRoom } from '../snapshots/catch-up.js';
 
 /** Frames one advance may emit after a stall; past it the game runs late rather than sprinting. */
@@ -121,7 +122,7 @@ export class RoomClock {
     /** What the recovery history still takes, before what is pending here. */
     history: HistoryRoom = UNBOUNDED,
   ): ScheduleOutcome {
-    const bytes = Buffer.byteLength(JSON.stringify(envelope));
+    const bytes = orderBytes(envelope);
     const historyBytes = bytes + COMMAND_HISTORY_OVERHEAD_BYTES;
     const pending = this.pendingCounts.get(member) ?? { count: 0, bytes: 0 };
     const ownHistoryBytes = pending.bytes + pending.count * COMMAND_HISTORY_OVERHEAD_BYTES;
@@ -147,11 +148,7 @@ export class RoomClock {
 
   /** Land the relay's own command on the next tick, outside every budget; returns that tick. */
   scheduleTrusted(envelope: RelayWireEnvelope): number {
-    this.land(
-      this.nextTick,
-      envelope,
-      Buffer.byteLength(JSON.stringify(envelope)) + COMMAND_HISTORY_OVERHEAD_BYTES,
-    );
+    this.land(this.nextTick, envelope, orderBytes(envelope) + COMMAND_HISTORY_OVERHEAD_BYTES);
     return this.nextTick;
   }
 

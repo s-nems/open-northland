@@ -1,4 +1,5 @@
 import { Allowance, type PlayerWireEnvelope, packCommand } from '@open-northland/net-protocol';
+import { orderBytes } from '../order-bytes.js';
 import { COMMAND_HISTORY_OVERHEAD_BYTES } from '../snapshots/catch-up.js';
 
 const MS_PER_SECOND = 1000;
@@ -32,7 +33,7 @@ export interface OrderCost {
 }
 
 export function costOf(envelope: PlayerWireEnvelope): OrderCost {
-  const json = Buffer.byteLength(JSON.stringify(envelope));
+  const json = orderBytes(envelope);
   const packed = Buffer.byteLength(JSON.stringify(packCommand({ envelope, sequence: 0 })));
   const recorded = Math.max(packed, Math.ceil(json * LEAST_RECORDED_PART));
   return {

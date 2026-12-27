@@ -1,4 +1,5 @@
 import type { WireFrame } from '@open-northland/net-protocol';
+import { orderBytes } from '../order-bytes.js';
 
 /** Retention budgets are deployment limits, independent of room speed and client cooperation. */
 export const MAX_HISTORY_BYTES = 16 * 1024 * 1024;
@@ -29,7 +30,7 @@ export interface HistoryRoom {
 interface RetainedFrame {
   readonly frame: WireFrame;
   readonly bytes: number;
-  /** What each seat's orders in the frame are charged. */
+  /** What each seat's orders in the frame are charged; none where nobody shares the space. */
   readonly orders: readonly (readonly [seat: number, bytes: number])[];
   readonly recordedAt: number;
 }
@@ -83,7 +84,7 @@ export class CatchUpStore {
   record(frame: WireFrame, now: number): boolean {
     const bytes = Buffer.byteLength(JSON.stringify(frame));
     if (this.expired(now) || this.retainedBytes + bytes > MAX_HISTORY_BYTES) return false;
-    const orders = ordersOf(frame);
+    const orders = this.shareBytes === Number.POSITIVE_INFINITY ? [] : ordersOf(frame);
     this.frames.push({ frame, bytes, orders, recordedAt: now });
     this.retainedBytes += bytes;
     for (const [seat, charged] of orders)
@@ -165,7 +166,7 @@ function ordersOf({ commands }: WireFrame): RetainedFrame['orders'] {
   const charged = new Map<number, number>();
   for (const { envelope } of commands) {
     if (envelope.origin !== 'player') continue;
-    const bytes = Buffer.byteLength(JSON.stringify(envelope)) + COMMAND_HISTORY_OVERHEAD_BYTES;
+    const bytes = orderBytes(envelope) + COMMAND_HISTORY_OVERHEAD_BYTES;
     charged.set(envelope.player, (charged.get(envelope.player) ?? 0) + bytes);
   }
   return [...charged];

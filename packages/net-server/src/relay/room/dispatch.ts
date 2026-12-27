@@ -1,5 +1,6 @@
 import { type ClientMessage, MAX_ENVELOPE_BYTES } from '@open-northland/net-protocol';
 import type { Member, Refusal } from '../member.js';
+import { orderBytes } from '../order-bytes.js';
 import { fixedInRanked } from '../ranked/fixed.js';
 import type { RankedReferee } from '../ranked/judge/ranked-referee.js';
 import type { Room } from './room.js';
@@ -58,11 +59,9 @@ export function dispatchRoomMessage(room: Room, member: Member, message: RoomMes
       return room.finish(member, message);
     case 'ack':
       return room.ack(member, message, now);
-    case 'command': {
-      const bytes = Buffer.byteLength(JSON.stringify(message.envelope));
-      if (bytes > MAX_ENVELOPE_BYTES) return { code: 'envelopeTooLarge' };
+    case 'command':
+      if (orderBytes(message.envelope) > MAX_ENVELOPE_BYTES) return { code: 'envelopeTooLarge' };
       return room.submit(member, message.envelope, message.fromTick);
-    }
     case 'responsiveness':
       return room.setResponsiveness(member, message.mode);
     case 'clock':
