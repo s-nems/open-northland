@@ -1,4 +1,4 @@
-import type { DesktopServerReply } from '@open-northland/platform/desktop-account';
+import type { ApiReply } from '@open-northland/platform/api-request';
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import {
   ACCOUNT_REQUEST_CHANNEL,
@@ -169,15 +169,11 @@ contextBridge.exposeInMainWorld('desktop', {
     },
   },
   account: {
-    request: (server: unknown, request: unknown): Promise<DesktopServerReply | null> =>
+    request: (server: unknown, request: unknown): Promise<ApiReply | null> =>
       ipcRenderer.invoke(ACCOUNT_REQUEST_CHANNEL, server, request),
-    signInOutside: (
-      server: unknown,
-      provider: unknown,
-      linking: unknown,
-    ): Promise<DesktopServerReply | null> =>
+    signInOutside: (server: unknown, provider: unknown, linking: unknown): Promise<ApiReply | null> =>
       ipcRenderer.invoke(SIGN_IN_OUTSIDE_CHANNEL, server, provider, linking),
-    completeOutside: (name: unknown, terms: unknown): Promise<DesktopServerReply | null> =>
+    completeOutside: (name: unknown, terms: unknown): Promise<ApiReply | null> =>
       ipcRenderer.invoke(COMPLETE_OUTSIDE_CHANNEL, name, terms),
     cancelOutside: async (): Promise<void> => {
       await ipcRenderer.invoke(CANCEL_OUTSIDE_CHANNEL);

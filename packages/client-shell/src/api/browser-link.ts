@@ -8,12 +8,17 @@ import {
   onLoopback,
   sameApi,
 } from '@open-northland/platform/api-address';
+import {
+  type ApiCaller,
+  type ApiFetch,
+  type ApiReply,
+  type ApiRequest,
+  askServer,
+} from '@open-northland/platform/api-request';
 import { readSessionToken } from '@open-northland/platform/session-token';
-import { type ApiLink, type ApiReply, type ApiRequest, ForeignServerError } from './client.js';
+import { type ApiLink, ForeignServerError } from './client.js';
 import { type KeptStorage, kept } from './kept.js';
 
-/** Longer than a server takes that has a queue of passwords to check. */
-const REQUEST_TIMEOUT_MS = 20_000;
 /** Of the tab and gone with it: a page whose server is on another site has no safer place. */
 const TOKEN_KEY = 'open-northland.account-token';
 /** `game.example.org` and `api.example.org` are one site. Right for the plain domains the game is hosted
@@ -35,7 +40,7 @@ export function cookiesReach(page: string, api: string): boolean {
 }
 
 export interface BrowserLinkEnv {
-  readonly fetch: typeof fetch;
+  readonly fetch: ApiFetch;
   /** The page's own address. */
   readonly page: string;
   /** The server's address, chosen anew when it stopped answering. */
@@ -86,46 +91,24 @@ export function browserLink(env: BrowserLinkEnv = browserEnv()): ApiLink {
     return env.base();
   };
 
-  const ask = async (
-    base: string,
-    { method, path, body }: ApiRequest,
-    credentials: RequestCredentials,
-    token: string | null = null,
-  ): Promise<ApiReply> => {
-    const headers = {
-      ...(body === undefined ? {} : { 'content-type': 'application/json' }),
-      ...(token === null ? {} : { authorization: `Bearer ${token}` }),
-    };
-    let response: Response;
+  const ask = async (base: string, request: ApiRequest, caller?: ApiCaller): Promise<ApiReply> => {
     try {
-      response = await env.fetch(base + path, {
-        method,
-        headers,
-        credentials,
-        // A redirect would hand the password on to an address nobody chose.
-        redirect: 'error',
-        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-      });
+      return await askServer(env.fetch, base, request, caller);
     } catch (error) {
       apiStoppedAnswering(base);
       throw error;
     }
-    const text = await response.text();
-    return text === ''
-      ? { status: response.status }
-      : { status: response.status, body: JSON.parse(text) as unknown };
   };
 
   return {
     transport: async (): Promise<SessionTransport> =>
       cookiesReach(env.page, await trustedBase()) ? 'cookie' : 'token',
-    read: async (request) => ask(await env.base(), request, 'omit'),
+    read: async (request) => ask(await env.base(), request),
     async send(request) {
       const base = await trustedBase();
-      if (cookiesReach(env.page, base)) return ask(base, request, 'include');
+      if (cookiesReach(env.page, base)) return ask(base, request, { credentials: 'include' });
       const sent = readToken(base);
-      const { reply, token } = readSessionToken(request.path, await ask(base, request, 'omit', sent));
+      const { reply, token } = readSessionToken(request.path, await ask(base, request, { token: sent }));
       // A late answer about an older session says nothing about the one that began since.
       if (typeof token === 'string') keepToken({ server: base, token });
       else if (token === null && sent !== null && readToken(base) === sent) keepToken(null);

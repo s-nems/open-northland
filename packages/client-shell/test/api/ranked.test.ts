@@ -1,5 +1,6 @@
+import type { ApiRequest } from '@open-northland/platform/api-request';
 import { describe, expect, it } from 'vitest';
-import { ApiClient, type ApiRequest } from '../../src/api/client.js';
+import { ApiClient } from '../../src/api/client.js';
 import { RankedApi } from '../../src/api/ranked.js';
 
 const PLAYER = '0123456789abcdef';

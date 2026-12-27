@@ -34,7 +34,7 @@ function link(page: string, answers: readonly Response[], setting: Setting = {})
     base: async () => (left.length > 1 ? left.shift() : left[0]) ?? API,
     foreign: () => foreign,
     async fetch(_url, init) {
-      sent.push(init ?? {});
+      sent.push(init);
       return queue.shift() ?? new Response(null, { status: 204 });
     },
   });

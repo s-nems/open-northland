@@ -1,21 +1,8 @@
 import type { RequestError, SessionTransport } from '@open-northland/data';
+import type { ApiReply, ApiRequest } from '@open-northland/platform/api-request';
 import { diag } from '@open-northland/platform/log';
 
 /** Calls to the game's server: accounts, and whatever else needs to know who asks. */
-
-export interface ApiRequest {
-  readonly method: 'GET' | 'POST' | 'DELETE';
-  /** From the slash after the server's address, with its query. */
-  readonly path: string;
-  /** Sent as JSON. */
-  readonly body?: unknown;
-}
-
-export interface ApiReply {
-  readonly status: number;
-  /** The answer's JSON; undefined for an empty one. */
-  readonly body?: unknown;
-}
 
 /** How this page reaches the server and keeps its session: a browser and the desktop app differ. */
 export interface ApiLink {

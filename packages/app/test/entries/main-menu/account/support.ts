@@ -1,7 +1,8 @@
 import { type KnownAccount, PlayerAccount } from '@open-northland/client-shell/api/account';
-import { ApiClient, type ApiReply, type ApiRequest } from '@open-northland/client-shell/api/client';
+import { ApiClient } from '@open-northland/client-shell/api/client';
 import type { OutsideDoor } from '@open-northland/client-shell/api/outside';
 import type { Account } from '@open-northland/data';
+import type { ApiReply, ApiRequest } from '@open-northland/platform/api-request';
 
 export const OGAR: Account = {
   id: '0123456789abcdef',

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
+import type { ApiReply, ApiRequest } from '@open-northland/platform/api-request';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiClient, type ApiReply, type ApiRequest } from '../../src/api/client.js';
+import { ApiClient } from '../../src/api/client.js';
 import { type LandingDoorEnv, landingDoor } from '../../src/api/outside.js';
 import type { Landing } from '../../src/api/sign-in-landing.js';
 

@@ -1,9 +1,10 @@
 import { apiStoppedAnswering, fastestApi } from '@open-northland/platform/api-address';
-import type { DesktopAccount, DesktopServerReply } from '@open-northland/platform/desktop-account';
-import type { ApiLink, ApiReply, ApiRequest } from './client.js';
+import type { ApiReply, ApiRequest } from '@open-northland/platform/api-request';
+import type { DesktopAccount } from '@open-northland/platform/desktop-account';
+import type { ApiLink } from './client.js';
 
 /** The shell's answer from the server at `base`, or an error for none. */
-export function answered(base: string, reply: DesktopServerReply | null): ApiReply {
+export function answered(base: string, reply: ApiReply | null): ApiReply {
   if (reply !== null) return reply;
   apiStoppedAnswering(base);
   throw new Error('the server did not answer the desktop shell');

@@ -1,6 +1,6 @@
-import type { DesktopServerRequest } from '@open-northland/platform/desktop-account';
+import type { ApiRequest } from '@open-northland/platform/api-request';
 
-const METHODS: readonly DesktopServerRequest['method'][] = ['GET', 'POST', 'DELETE'];
+const METHODS: readonly ApiRequest['method'][] = ['GET', 'POST', 'DELETE'];
 /** Only the parts of the server that know who asks. */
 const PATH = /^\/v1\/(?:auth|ranked)(?:\/[\w-]+)+(?:\?[\w.*~%&=+-]*)?$/;
 const MAX_PATH = 2048;
@@ -8,7 +8,7 @@ const MAX_PATH = 2048;
 const MAX_BODY = 16 * 1024;
 
 /** A request as the page may ask for it, or null: the page is not trusted with the token that goes along. */
-export function parseServerRequest(raw: unknown): DesktopServerRequest | null {
+export function parseServerRequest(raw: unknown): ApiRequest | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const { method: name, path, body } = raw as Record<string, unknown>;
   const method = METHODS.find((known) => known === name);

@@ -1,7 +1,8 @@
 import { type Account, RequestError } from '@open-northland/data';
+import type { ApiReply, ApiRequest } from '@open-northland/platform/api-request';
 import { describe, expect, it, vi } from 'vitest';
 import { type AwaitedCode, type KnownAccount, PlayerAccount } from '../../src/api/account.js';
-import { ApiClient, type ApiReply, type ApiRequest, NO_ANSWER } from '../../src/api/client.js';
+import { ApiClient, NO_ANSWER } from '../../src/api/client.js';
 import { browserDoor } from '../../src/api/outside.js';
 
 const OGAR: Account = {

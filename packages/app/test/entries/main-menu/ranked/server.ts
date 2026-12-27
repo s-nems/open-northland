@@ -1,4 +1,4 @@
-import { ApiClient, type ApiRequest } from '@open-northland/client-shell/api/client';
+import { ApiClient } from '@open-northland/client-shell/api/client';
 import { RankedApi } from '@open-northland/client-shell/api/ranked';
 import type {
   RankedLadderAnswer,
@@ -10,6 +10,7 @@ import type {
   RankedRegion,
   RankedSeason,
 } from '@open-northland/data';
+import type { ApiRequest } from '@open-northland/platform/api-request';
 import { vi } from 'vitest';
 import type { RankingPlace } from '../../../../src/entries/main-menu/ranked/context.js';
 import { openRankingWindow } from '../../../../src/entries/main-menu/ranked/window.js';

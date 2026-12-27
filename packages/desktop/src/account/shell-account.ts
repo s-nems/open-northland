@@ -1,16 +1,12 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { setTimeout as pause } from 'node:timers/promises';
 import { AccountError, OAuthAttemptAnswer, OAuthBegunAnswer, type SignInEnding } from '@open-northland/data';
-import type {
-  DesktopAccount,
-  DesktopServerReply,
-  DesktopServerRequest,
-} from '@open-northland/platform/desktop-account';
+import { type ApiFetch, type ApiReply, type ApiRequest, askServer } from '@open-northland/platform/api-request';
+import type { DesktopAccount } from '@open-northland/platform/desktop-account';
 import { readSessionToken } from '@open-northland/platform/session-token';
 import { type LoopbackDoor, openDoor } from './door.js';
 import type { SessionFile, ShellSession } from './session-file.js';
 
-const REQUEST_TIMEOUT_MS = 20_000;
 /** As long as the server keeps an attempt. */
 const ATTEMPT_LIFETIME_MS = 10 * 60_000;
 const VERIFIER_BYTES = 32;
@@ -19,13 +15,13 @@ const CODE_TRIES = 3;
 const CODE_RETRY_MS = 1000;
 const HTTP_OK = 200;
 const HTTP_GONE = 410;
-const ENDED: DesktopServerReply = { status: HTTP_GONE, body: { error: 'attemptEnded' } };
+const ENDED: ApiReply = { status: HTTP_GONE, body: { error: 'attemptEnded' } };
 
 export interface ShellAccountSetup {
   /** The addresses of the server this shell was set up with; the token goes nowhere else. */
   readonly servers: readonly string[];
   readonly file: SessionFile;
-  readonly fetch: (url: string, init: RequestInit) => Promise<Response>;
+  readonly fetch: ApiFetch;
   readonly openBrowser: (url: string) => Promise<void>;
   /** Brings the game's window to the front. */
   readonly showGame: () => void;
@@ -58,35 +54,15 @@ export function createShellAccount(setup: ShellAccountSetup): DesktopAccount {
     }
   };
 
-  const request = async (
-    server: string,
-    { method, path, body }: DesktopServerRequest,
-  ): Promise<DesktopServerReply | null> => {
+  const request = async (server: string, asked: ApiRequest): Promise<ApiReply | null> => {
     if (!setup.servers.includes(server)) return null;
     session ??= setup.file.read();
     const held = await session;
     // Of another server, as after a change of its address: worth nothing there.
     const sent = held !== null && setup.servers.includes(held.server) ? held.token : null;
-    let answered: DesktopServerReply;
-    try {
-      const response = await setup.fetch(server + path, {
-        method,
-        headers: {
-          ...(body === undefined ? {} : { 'content-type': 'application/json' }),
-          ...(sent === null ? {} : { authorization: `Bearer ${sent}` }),
-        },
-        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-        credentials: 'omit',
-        redirect: 'error',
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-      });
-      const text = await response.text();
-      answered =
-        text === '' ? { status: response.status } : { status: response.status, body: JSON.parse(text) };
-    } catch {
-      return null;
-    }
-    const { reply, token } = readSessionToken(path, answered);
+    const answered = await askServer(setup.fetch, server, asked, { token: sent }).catch(() => null);
+    if (answered === null) return null;
+    const { reply, token } = readSessionToken(asked.path, answered);
     if (typeof token === 'string') await keep({ server, token });
     // A late answer about an older session says nothing about the one that began since.
     else if (token === null && (await session)?.token === sent) await keep(null);
@@ -97,7 +73,7 @@ export function createShellAccount(setup: ShellAccountSetup): DesktopAccount {
   const redeem = async (
     { server, attempt, verifier }: Joining,
     code: string | null,
-  ): Promise<DesktopServerReply | null> => {
+  ): Promise<ApiReply | null> => {
     const body = { attempt, verifier, ...(code === null ? {} : { code }) };
     for (let left = CODE_TRIES; left > 0; left--) {
       const reply = await request(server, { method: 'POST', path: '/v1/auth/oauth/attempt', body });
@@ -112,7 +88,7 @@ export function createShellAccount(setup: ShellAccountSetup): DesktopAccount {
     server: string,
     provider: string,
     linking: { readonly password?: string } | null,
-  ): Promise<DesktopServerReply | null> => {
+  ): Promise<ApiReply | null> => {
     const verifier = randomBytes(VERIFIER_BYTES).toString('base64url');
     const begun = await request(server, {
       method: 'POST',

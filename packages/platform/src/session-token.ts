@@ -1,14 +1,11 @@
+import type { ApiReply } from './api-request.js';
+
 /** What an answer of the game's server means for a session kept by a bearer token: in the desktop shell's
  *  main process, or in a web page whose server is on another site. */
 
-interface Reply {
-  readonly status: number;
-  readonly body?: unknown;
-}
-
-export interface TokenRead<R extends Reply> {
+export interface TokenRead {
   /** The answer without the token, for whoever asked. */
-  readonly reply: R;
+  readonly reply: ApiReply;
   /** The token of a session that began; null when the one the request came with is over; else absent. */
   readonly token?: string | null;
 }
@@ -21,7 +18,7 @@ const HTTP_REDIRECT = 300;
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-export function readSessionToken<R extends Reply>(path: string, reply: R): TokenRead<R> {
+export function readSessionToken(path: string, reply: ApiReply): TokenRead {
   const { status, body } = reply;
   if (status < HTTP_SUCCESS || status >= HTTP_REDIRECT) {
     return isRecord(body) && body.error === 'signedOut' ? { reply, token: null } : { reply };
