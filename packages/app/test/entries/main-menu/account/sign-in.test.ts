@@ -127,14 +127,14 @@ describe('a new account', () => {
     const asked = { name: 'Ogar', email: ADDRESS, password: PASSWORD, terms: 1, language: currentLocale() };
     expect(sent('/v1/auth/register')).toMatchObject([asked]);
     // A digit left out costs no try.
-    screen.send('1234567');
+    screen.send('12345');
     expect(sent('/v1/auth/register/confirm')).toEqual([]);
-    screen.send('8765 4321');
+    screen.send('654321');
     await vi.waitFor(() => expect(sent('/v1/auth/register/confirm')).toHaveLength(1));
     screen.send(CODE);
     await expect(result).resolves.toEqual(OGAR);
     expect(sent('/v1/auth/register/confirm')).toEqual([
-      { registration: 'registration-1', code: '8765 4321' },
+      { registration: 'registration-1', code: '654321' },
       { registration: 'registration-1', code: CODE },
     ]);
   });

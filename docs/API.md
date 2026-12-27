@@ -361,7 +361,7 @@ back. Until then only [the operator](#operator-commands) can delete an account, 
   Google or Discord needs none until it sets a password.
 - Changing the password or the address, adding or removing a login and deleting the account ask for the password
   again. An account without one needs a sign-in of the last 15 minutes.
-- A mailed code has 8 digits, lives 15 minutes and takes 5 tries. It is never stored, because so few digits could be
+- A mailed code has 6 digits, lives 15 minutes and takes 5 tries. It is never stored, because six digits could be
   guessed back even from a hash. A restart ends it.
 - `emailTaken` and `emailUnknown` say at once whether an account has an address. Each counts as a mail asked for, so
   nobody can go through many addresses.

@@ -10,7 +10,7 @@ import { MAX_RAW_ACCOUNT_NAME } from './name.js';
  *  which could take very long on longer ones. */
 const typedName = z.string().max(MAX_RAW_ACCOUNT_NAME);
 const typedPassword = z.string().max(4 * PASSWORD_LENGTH.max);
-/** The digits of a mail, with or without a space among them. */
+/** The 6 digits of a mail, with or without a space among them. */
 const typedCode = z.string().max(100);
 const typedEmail = z.string().max(2 * MAX_EMAIL_ADDRESS);
 /** A random text the server or the app made. */

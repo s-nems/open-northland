@@ -37,7 +37,7 @@ export const deAccount = {
   },
   code: {
     title: 'Prüfe deine E-Mails',
-    sent: 'Wir haben einen Code an {email} geschickt. Er gilt {minutes} Minuten. Wenn du ihn nicht findest, sieh im Spamordner nach.',
+    sent: 'Wir haben einen sechsstelligen Code an {email} geschickt. Er gilt {minutes} Minuten. Wenn du ihn nicht findest, sieh im Spamordner nach.',
     again: 'Noch einmal senden',
     sentAgain: 'Wir haben einen neuen Code geschickt. Der alte gilt nicht mehr.',
     otherEmail: 'Adresse ändern',
@@ -46,7 +46,7 @@ export const deAccount = {
   },
   lost: {
     title: 'Passwort vergessen',
-    mailHint: 'Die Adresse deines Kontos. Wir schicken dir einen Code.',
+    mailHint: 'Die Adresse deines Kontos. Wir schicken dir einen sechsstelligen Code.',
     send: 'Code senden',
     set: 'Passwort festlegen',
     others:

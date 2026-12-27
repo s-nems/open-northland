@@ -36,7 +36,7 @@ export const itAccount = {
   },
   code: {
     title: 'Controlla la posta',
-    sent: 'Abbiamo inviato un codice a {email}. Vale {minutes} minuti. Se non lo trovi, guarda nella posta indesiderata.',
+    sent: 'Abbiamo inviato un codice di sei cifre a {email}. Vale {minutes} minuti. Se non lo trovi, guarda nella posta indesiderata.',
     again: 'Invia di nuovo',
     sentAgain: 'Abbiamo inviato un nuovo codice. Quello vecchio non vale più.',
     otherEmail: 'Cambia indirizzo',
@@ -45,7 +45,7 @@ export const itAccount = {
   },
   lost: {
     title: 'Password dimenticata',
-    mailHint: "L'indirizzo del tuo account. Ti invieremo un codice.",
+    mailHint: "L'indirizzo del tuo account. Ti invieremo un codice di sei cifre.",
     send: 'Invia il codice',
     set: 'Imposta la password',
     others:
