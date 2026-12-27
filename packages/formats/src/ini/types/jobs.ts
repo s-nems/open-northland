@@ -32,6 +32,7 @@ export function extractJobs(sections: readonly RuleSection[], src: SourceRef): J
         ignoresHomeHouse: getInt(sec, 'ignoresHomeHouseFlag') === 1,
         changesProduction: optionalFlag(getInt(sec, 'userCanChangeProductionFlag')),
         needsWorkHouse: optionalFlag(getInt(sec, 'mustHaveWorkHouseFlag')),
+        needsFinishedWorkHouse: optionalFlag(getInt(sec, 'mustHaveFinishedWorkHouseFlag')),
         source: makeSource(src, 'jobtype'),
       }),
     );

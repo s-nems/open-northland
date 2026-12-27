@@ -25,6 +25,7 @@ import {
   grassMap,
   PLANK,
   settlerAt,
+  siteAt,
 } from '../../economy/production/producer-supply/support.js';
 import { riverMap } from './gatherer-flag/support.js';
 
@@ -61,6 +62,15 @@ describe('selected hunter work diagnostics', () => {
     const before = sim.hashState();
     expect(sim.workStatus(hunter)).toEqual({ kind: 'noGame' });
     expect(sim.hashState()).toBe(before);
+  });
+
+  it('reports the hunt, not the site, while its post is a building site', () => {
+    const { sim, hunter } = hunterOn(grassNodeMap(48, 48));
+    fighterAtNode(sim, HUNTER_AT.hx + GROUND_RADIUS + 6, HUNTER_AT.hy, DEER, null);
+    sim.step();
+    const site = siteAt(sim, HEADQUARTERS, 8, 8);
+    sim.world.add(hunter, JobAssignment, { workplace: site });
+    expect(sim.workStatus(hunter)).toEqual({ kind: 'noGame' });
   });
 
   it('counts game the player has not seen, as the acquisition does', () => {

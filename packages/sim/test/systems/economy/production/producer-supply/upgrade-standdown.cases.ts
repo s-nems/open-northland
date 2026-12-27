@@ -5,13 +5,19 @@ import {
   CurrentAtomic,
   MoveGoal,
   Position,
+  Resource,
+  Stockpile,
   UnderConstruction,
   Upgrading,
 } from '../../../../../src/components/index.js';
 import type { Entity } from '../../../../../src/ecs/world.js';
 import { fx, nodeOfPosition, Simulation } from '../../../../../src/index.js';
 import { constructionWorkCells, dynamicBlockOverlay } from '../../../../../src/systems/footprint/index.js';
-import { plannerSystem } from '../../../../../src/systems/index.js';
+import {
+  anchorOnlyFootprint,
+  plannerSystem,
+  stampResourceFootprintData,
+} from '../../../../../src/systems/index.js';
 import { testContent } from '../../../../fixtures/content.js';
 
 import {
@@ -32,11 +38,10 @@ import {
 /**
  * Workers of an UPGRADING building stop working it (user rule: a worker of a building being upgraded
  * should stop working). Source basis: readable original - `jobtypes.ini` `mustHaveFinishedWorkHouseFlag`
- * is 1 for the craft trades, so a trade needs its finished workhouse; applied here as a blanket, since the
- * flag is not extracted (see docs/tickets/pipeline/jobtypes-per-job-flags-unextracted.md). The upgrade turns the
- * building back into a construction site whose emptied stockpile is the construction hold, so an
- * ungated crew would read the stashed stock as starvation and shuttle goods, or strip the site's
- * delivered materials as "output".
+ * is 1 for the craft trades, so a trade needs its finished workhouse, and 0 for the hunter, who hunts on.
+ * The upgrade turns the building back into a construction site whose emptied stockpile is the construction
+ * hold, so an ungated crew would read the stashed stock as starvation and shuttle goods, or strip the
+ * site's delivered materials as "output".
  *
  * What the crew does INSTEAD is `planSiteStaff`: a craftsman waits it out at the site, a carrier hauls the
  * upgrade's own bill. Neither is its trade's work, which is what these cases pin.
@@ -100,6 +105,43 @@ describe('an upgrading workplace - its crew stands down', () => {
 
     // Delivery case 1 (the bound workshop) is gated off - the wood routes to the HQ instead.
     expect(sim.world.get(smith, MoveGoal).cell).toBe(cell(sim, 1, 0));
+  });
+
+  it('a hunter posted there keeps working its kills and takes them to another store', () => {
+    const HUNTER = 15;
+    const MEAT = 21;
+    const HARVEST_CADAVER = 33;
+    const MEAT_WORKPLACE = 24;
+    const NEXT_TIER = 99;
+    const base = testContent();
+    // A next tier with a bill nobody can deliver, so the upgrade stays open.
+    const content = {
+      ...base,
+      buildings: base.buildings.flatMap((b) =>
+        b.typeId === MEAT_WORKPLACE
+          ? [
+              { ...b, upgradeTarget: NEXT_TIER },
+              { ...b, typeId: NEXT_TIER, id: 'meat_next', construction: [{ goodType: WOOD, amount: 1 }] },
+            ]
+          : [b],
+      ),
+    };
+    const sim = new Simulation({ seed: 1, content, map: grassMap(12, 4) });
+    const post = buildingAt(sim, MEAT_WORKPLACE, 2, 1);
+    startUpgrade(sim, post);
+    sim.world.mut(post, Upgrading).target = NEXT_TIER;
+    const openStore = buildingAt(sim, MEAT_WORKPLACE, 10, 1);
+    settlerAt(sim, 4, 1, HUNTER, post);
+    const carcass = sim.world.create();
+    sim.world.add(carcass, Position, { x: fx.fromInt(6), y: fx.fromInt(1) });
+    sim.world.add(carcass, Resource, { goodType: MEAT, remaining: 1, harvestAtomic: HARVEST_CADAVER });
+    stampResourceFootprintData(sim.world, carcass, anchorOnlyFootprint());
+
+    sim.run(400);
+
+    expect(sim.world.has(post, UnderConstruction)).toBe(true);
+    expect(sim.world.get(openStore, Stockpile).amounts.get(MEAT)).toBe(1);
+    expect(sim.world.get(post, Stockpile).amounts.get(MEAT) ?? 0).toBe(0);
   });
 
   it('a porter bound to an upgrading warehouse stops ferrying piles into it', () => {

@@ -54,7 +54,7 @@ import { constructionSupply } from './construction-supply.js';
 import { gatherWorkStatus } from './gather-work-status.js';
 import { GoodSources } from './good-sources.js';
 import { type HerdHold, herdHoldOf } from './herd-hold.js';
-import { isScoutJob } from './jobs.js';
+import { isScoutJob, jobNeedsFinishedWorkHouse } from './jobs.js';
 import { personJobOf } from './people/stage.js';
 import { inputReach, type StoreReach, storeReach } from './store-reach.js';
 
@@ -157,7 +157,11 @@ export function workStatus(world: World, ctx: SystemContext, entity: Entity): Wo
   ) {
     return { kind: 'workplaceOutOfReach' };
   }
-  if (workplace !== undefined && world.has(workplace, UnderConstruction)) {
+  if (
+    workplace !== undefined &&
+    world.has(workplace, UnderConstruction) &&
+    jobNeedsFinishedWorkHouse(ctx.content, jobType)
+  ) {
     return { kind: 'workplaceUnderConstruction' };
   }
   const gathered = jobGatherGoods(ctx, jobType);
@@ -372,9 +376,9 @@ function* producedLandings(
  * Where `settler`'s work lands `goodType` for `workplace`, or undefined when it brings none there. A
  * gatherer of the good posted at a finished workplace forages it only when that workplace stocks it, as
  * its planner does, and banks it there, which counts when that is `workplace` or lends the good rather
- * than consuming it; one posted at a site still going up brings nothing. An unposted gatherer banks at its
- * flag, or stands for itself when it has none. A settler held off the good by its counters gathers none.
- * An operator's unit lands on its finished workplace's shelf when that type turns the good out.
+ * than consuming it; one posted at a site still going up brings nothing, or stands for itself when its
+ * trade works on without the finished house. An unposted gatherer banks at its flag, or stands for itself
+ * when it has none. A settler held off the good by its counters gathers none. An operator's unit lands on its finished workplace's shelf when that type turns the good out.
  */
 function landingOf(
   world: World,
@@ -390,7 +394,8 @@ function landingOf(
   if (jobGathersGood(ctx, jobType, goodType)) {
     if (!gatherGoodOpen(world, ctx, settler, jobType, goodType)) return undefined;
     if (own === undefined) return liveWorkFlag(world, settler)?.flag ?? settler;
-    if (finished === undefined || !foragesFor(world, ctx, finished, goodType)) return undefined;
+    if (!foragesFor(world, ctx, own, goodType)) return undefined;
+    if (finished === undefined) return jobNeedsFinishedWorkHouse(ctx.content, jobType) ? undefined : settler;
     return finished === workplace || mayFetchGoodFrom(world, ctx, finished, goodType) ? finished : undefined;
   }
   return finished !== undefined &&

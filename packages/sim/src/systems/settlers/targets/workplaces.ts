@@ -38,9 +38,8 @@ export function boundWorkplaceTarget(
   const workplace = binding.workplace;
   const building = world.tryGet(workplace, Building);
   if (building === undefined) return null;
-  // A trade needs its workhouse finished (`jobtypes.ini` `mustHaveFinishedWorkHouseFlag`, per-job data,
-  // applied as a blanket because the flag is not extracted). An upgrading workplace stashes its stock,
-  // which reads as empty input slots, so an ungated producer would shuttle inputs store to store.
+  // Closed to every trade, whatever its `needsFinishedWorkHouse` says: an upgrading workplace stashes its
+  // stock, which reads as empty input slots, so an ungated producer would shuttle inputs store to store.
   if (world.has(workplace, UnderConstruction)) return null;
   if (mergedRecipeOf(world, ctx, workplace) === undefined && !refillsOwnStock(world, ctx, workplace))
     return null;

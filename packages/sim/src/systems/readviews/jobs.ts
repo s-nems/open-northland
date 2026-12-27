@@ -141,6 +141,13 @@ export function jobNeedsWorkHouse(content: ContentSet, jobType: number | null): 
   return jobType !== null && contentIndex(content).jobs.get(jobType)?.needsWorkHouse === true;
 }
 
+/** Whether the trade stands down while its workplace is a building site ({@link JobType}
+ *  `needsFinishedWorkHouse`; the hunter's is 0, so it hunts on). A record without the flag reads as
+ *  standing down. */
+export function jobNeedsFinishedWorkHouse(content: ContentSet, jobType: number | null): boolean {
+  return jobType !== null && contentIndex(content).jobs.get(jobType)?.needsFinishedWorkHouse !== false;
+}
+
 /** The transport trade, for a caller holding a job row rather than the content. */
 export function isCarrierJobRow(job: Pick<JobType, 'id'>): boolean {
   return isCarrierJobId(job.id);

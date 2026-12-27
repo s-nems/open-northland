@@ -70,6 +70,8 @@ export interface SandboxJob {
   readonly changesProduction?: boolean;
   /** `jobtypes.ini` `mustHaveWorkHouseFlag`, 1 on the farmer among the sandbox's harvesting trades. */
   readonly needsWorkHouse?: boolean;
+  /** `jobtypes.ini` `mustHaveFinishedWorkHouseFlag`, 0 on the hunter and the scout. */
+  readonly needsFinishedWorkHouse?: boolean;
   /** Who the job draws, as the IR's person lane says: a soldier class is played by the soldier whose
    *  weapon arms it, a woman's and a child's job by the civilian of that stage and sex. */
   readonly plays?: JobPlays;
@@ -136,6 +138,7 @@ export function buildSandboxJobs(extras: SandboxContentExtras): Map<number, Sand
       id: 'scout',
       name: professionLabel('scout'),
       allowedAtomics: [BUILD_GUIDE_ATOMIC],
+      needsFinishedWorkHouse: false,
     },
     {
       typeId: JOB_HUNTER,
@@ -143,6 +146,7 @@ export function buildSandboxJobs(extras: SandboxContentExtras): Map<number, Sand
       name: professionLabel('hunter'),
       allowedAtomics: HUNTER_JOB_ATOMICS,
       changesProduction: false,
+      needsFinishedWorkHouse: false,
     },
     {
       typeId: JOB_FISHER,
