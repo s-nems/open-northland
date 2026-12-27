@@ -1,4 +1,3 @@
-import { rm } from 'node:fs/promises';
 import {
   MAX_LIVE_MATCHES,
   OFFICIAL_MATCH_KEPT_MS,
@@ -234,9 +233,9 @@ export class MatchQueue {
     try {
       await mendRecording(files.recordingOf(entry.id));
     } catch (err) {
+      // The disk may only have been full: the file stays, and the next start sends it as it is.
       log('ranked recording lost', { match: entry.id, ...faultFields(err) });
       entry.recordingBytes = null;
-      await rm(files.recordingOf(entry.id), { force: true });
     }
   }
 

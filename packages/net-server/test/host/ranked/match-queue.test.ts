@@ -251,6 +251,21 @@ describe('the queue of ranked matches', () => {
     });
   });
 
+  it('keeps a recording it cannot mend, and delivers its match without it', async () => {
+    const died = open();
+    play(died);
+    await until(died, () => expect(server.order).toEqual(['start']));
+    const recording = join(dir, 'm1.jsonl.gz');
+    await vi.waitFor(() => expect(existsSync(recording)).toBe(true));
+    writeFileSync(recording, LINE);
+    const next = open();
+    await until(next, () => expect(told).toHaveLength(1));
+    next.poll(time.ms);
+    expect(events).toContain('ranked recording lost');
+    expect(server.order).not.toContain('recording');
+    expect(readFileSync(recording).toString()).toBe(LINE);
+  });
+
   it('starts over with a server that has lost the match', async () => {
     const queue = open();
     play(queue);
