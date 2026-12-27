@@ -12,21 +12,21 @@ import { HALL_REFRESH_MS } from '../../../src/relay/hall/board.js';
 import { LONE_REPORT_MS } from '../../../src/relay/ranked/judge/limits.js';
 import { RoomLife } from '../../../src/relay/room/life.js';
 import { LOADING_STALL_MS } from '../../../src/relay/room/room.js';
-import { ackThrough, type Peer, seatCommand, TOKEN_A, TOKEN_B } from '../../support/message-stage.js';
-import { loadedMatch, longMatch, play, runningMatch, startedMatch } from '../../support/ranked-match.js';
+import { ackThrough, seatCommand, TOKEN_A, TOKEN_B } from '../../support/message-stage.js';
+import {
+  endWorld,
+  loadedMatch,
+  longMatch,
+  play,
+  runningMatch,
+  startedMatch,
+  tickOf,
+} from '../../support/ranked-match.js';
 import { rankedStage, rankedView, refusal } from '../../support/ranked-room.js';
 
 /** The ranked room from its start on, message by message: what the judge says reaches the room. */
 
 const SECOND_MS = 1000;
-
-/** The peer's world runs every frame it has and is over there, won by `winner`; the tick it ended on. */
-function endWorld(peer: Peer, winner: number): number {
-  const tick = peer.last('frame')?.tick ?? 0;
-  ackThrough(peer, (peer.handle.member?.ackedTick ?? 0) + 1, tick);
-  peer.send({ kind: 'finish', tick, hash: 'abcd1234', world: 0, duel: { winner, by: 'defeat' } });
-  return tick;
-}
 
 describe('a ranked match in its room', () => {
   it('stands for the host before its players learn where they play', () => {
@@ -81,7 +81,9 @@ describe('a ranked match in its room', () => {
     });
     play(s, [s.a], RANKED_AWAY_ALLOWANCE_MS);
     expect(s.a.last('absence')).toMatchObject({ nick: 'Bjorn', claimable: true });
+    expect(s.a.last('waiting')?.for).toMatchObject([{ nick: 'Bjorn', reason: 'gone' }]);
     s.a.send({ kind: 'claimWin' });
+    expect(s.a.last('waiting')?.for).toEqual([]);
     expect(s.a.last('rankedDecided')).toMatchObject({ winner: 'Ania', reason: 'absent' });
     expect(s.host.outcomes).toEqual([
       [expect.any(String), expect.objectContaining({ winner: 'account-ania', reason: 'absent', tick: 0 })],
@@ -232,16 +234,19 @@ describe('a ranked match in its room', () => {
 
   it('tells the player who stays that a pause is over once the other one gives up', () => {
     const s = runningMatch();
+    const before = s.host.lines.length;
+    s.a.send({ kind: 'clock', paused: true });
     s.a.send({ kind: 'clock', paused: true });
     s.relay.disconnect(s.b.handle);
     s.advance(TICK_MS);
     s.a.send({ kind: 'resign' });
     s.advance(TICK_MS);
     expect(s.a.last('clock')).toMatchObject({ paused: false, by: null });
-    const lines = s.host.lines.map(([, line]) => JSON.parse(line));
-    expect(lines.filter(({ kind }) => kind === 'pause')).toEqual([
-      expect.objectContaining({ paused: true, by: 'Ania' }),
-      expect.objectContaining({ paused: false, by: 'Ania' }),
+    const tick = tickOf(s.a) + 1;
+    expect(s.host.lines.slice(before).map(([, line]) => JSON.parse(line))).toEqual([
+      expect.objectContaining({ kind: 'pause', paused: true, by: 'Ania', tick }),
+      expect.objectContaining({ kind: 'wait', for: [{ nick: 'Bjorn', reason: 'gone' }], tick }),
+      expect.objectContaining({ kind: 'pause', paused: false, by: 'Ania', tick }),
     ]);
   });
 
@@ -355,8 +360,8 @@ describe('a ranked match in its room', () => {
       match: host.matches[0]?.matchId,
       session: { duel: true },
       players: [
-        { nick: 'Ania', account: 'account-ania' },
-        { nick: 'Bjorn', account: 'account-bjorn' },
+        { seat: 0, nick: 'Ania', account: 'account-ania' },
+        { seat: 1, nick: 'Bjorn', account: 'account-bjorn' },
       ],
     });
     // The first load waited for the second one.

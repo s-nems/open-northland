@@ -12,8 +12,8 @@ import {
   WORLD_OWED_MS,
 } from '../../../src/relay/ranked/judge/limits.js';
 import { SNAPSHOT_REFRESH_MS } from '../../../src/relay/snapshots/resync.js';
-import { ackThrough, type MessageStage, type Peer, TOKEN_A, TOKEN_B } from '../../support/message-stage.js';
-import { longMatch, play, startedMatch } from '../../support/ranked-match.js';
+import { ackThrough, type Peer, TOKEN_A, TOKEN_B } from '../../support/message-stage.js';
+import { idle, longMatch, play, startedMatch, tickOf } from '../../support/ranked-match.js';
 
 /** Copies of a world in a ranked match, message by message, between an honest client and one that lies about
  *  its own world or keeps back what it is asked for. */
@@ -25,17 +25,8 @@ const FAR_WORLD = 1_000_000_000;
 const WRONG_WORD = 2;
 const GOOD_WORD = 1;
 
-const tickOf = (peer: Peer): number => peer.last('frame')?.tick ?? 0;
 const sendCopy = (peer: Peer, tick: number): void =>
   peer.send({ kind: 'blob', type: 'snapshot', world: 0, to: null, tick, bytes: COPY });
-
-/** Time passes with the peers there and acknowledging nothing. */
-function idle(s: Pick<MessageStage, 'advance'>, peers: readonly Peer[], ms: number): void {
-  for (let elapsed = 0; elapsed < ms; elapsed += TICK_MS) {
-    s.advance(TICK_MS);
-    for (const peer of peers) peer.send({ kind: 'pong', t: peer.last('ping')?.t ?? 0 });
-  }
-}
 
 type Match = ReturnType<typeof longMatch>;
 const faults = ({ host }: Pick<Match, 'host'>): unknown[] =>
@@ -58,6 +49,7 @@ describe('a client that lies about its own world', () => {
     idle(s, [a, back], RANKED_LOADING_ALLOWANCE_MS + SECOND_MS);
     a.send({ kind: 'claimWin' });
     expect(a.last('rankedDecided')).toMatchObject({ winner: 'Ania', reason: 'absent' });
+    expect(s.host.outcomes.at(-1)?.[1]).toMatchObject({ review: false });
     expect(faults(s)).toEqual([]);
   });
 

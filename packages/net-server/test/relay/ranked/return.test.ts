@@ -1,8 +1,8 @@
 import { RANKED_COUNTDOWN_MS, RANKED_LOADING_ALLOWANCE_MS, TICK_MS } from '@open-northland/net-protocol';
 import { describe, expect, it } from 'vitest';
 import { framesIn, GOVERN_RELEASE_MS } from '../../../src/relay/timing/governor.js';
-import { ackThrough, type MessageStage, type Peer, TOKEN_B } from '../../support/message-stage.js';
-import { longMatch, play } from '../../support/ranked-match.js';
+import { ackThrough, TOKEN_B } from '../../support/message-stage.js';
+import { idle, longMatch, play, tickOf } from '../../support/ranked-match.js';
 import { rankedView } from '../../support/ranked-room.js';
 
 /** A player comes back to a running ranked match, message by message: nothing of it is played until that
@@ -12,24 +12,11 @@ const SECOND_MS = 1000;
 const RANKED_SPEED = 3;
 const COPY = Buffer.from('the world of the other one').toString('base64');
 
-const tickOf = (peer: Peer): number => peer.last('frame')?.tick ?? 0;
-
-/** Time passes with the peers there and acknowledging nothing. */
-function idle(s: Pick<MessageStage, 'advance'>, peers: readonly Peer[], ms: number): void {
-  for (let elapsed = 0; elapsed < ms; elapsed += TICK_MS) {
-    s.advance(TICK_MS);
-    for (const peer of peers) peer.send({ kind: 'pong', t: peer.last('ping')?.t ?? 0 });
-  }
-}
-
 /** Bjorn's client held frames back for two seconds of play as its link dropped, and is linked again. */
 function relinked() {
   const s = longMatch();
   const held = tickOf(s.b);
-  for (let elapsed = 0; elapsed < 2 * SECOND_MS; elapsed += TICK_MS) {
-    play(s, [s.a], TICK_MS);
-    s.b.send({ kind: 'pong', t: 0 });
-  }
+  play(s, [s.a], 2 * SECOND_MS, [s.b]);
   s.relay.disconnect(s.b.handle);
   play(s, [s.a], SECOND_MS);
   return { ...s, held, stoodAt: tickOf(s.a), back: s.introduce(TOKEN_B, 'Bjorn') };
