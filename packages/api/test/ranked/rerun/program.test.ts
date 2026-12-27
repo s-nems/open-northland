@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,7 +13,8 @@ const ROOT = fileURLToPath(new URL('../../../../../', import.meta.url));
 const LIMITS = { memoryMb: 2048, timeoutMs: 60_000 };
 
 it('runs a match to its end in the bundled program, on the content of a web host', async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'on-api-rerun-program-'));
+  // The run may not follow a link to its program, and macOS keeps temporary files behind one.
+  const dir = await realpath(await mkdtemp(join(tmpdir(), 'on-api-rerun-program-')));
   const host = await startContentHost();
   try {
     const program = join(dir, 'program.mjs');

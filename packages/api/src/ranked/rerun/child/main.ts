@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { constants, setPriority } from 'node:os';
 import { errorMessage } from '../../../log.js';
-import type { RerunJob, RerunReport } from '../report.js';
+import { OOM_SCORE_FILE, type RerunJob, type RerunReport } from '../report.js';
 import { rerun } from './rerun.js';
 
 /** The first the kernel of a crowded machine ends, long before the server. */
@@ -12,7 +12,7 @@ try {
   setPriority(constants.priority.PRIORITY_LOW);
 } catch {}
 try {
-  writeFileSync('/proc/self/oom_score_adj', FIRST_TO_GO);
+  writeFileSync(OOM_SCORE_FILE, FIRST_TO_GO);
 } catch {}
 
 // One job, sent by `RerunProcess`; the process ends with it, or with its parent.

@@ -1,5 +1,6 @@
 import { type ChildProcess, fork } from 'node:child_process';
-import type { RerunJob, RerunReport } from './report.js';
+import { join } from 'node:path';
+import { OOM_SCORE_FILE, type RerunJob, type RerunReport } from './report.js';
 
 /** The share of the memory limit V8 may fill with objects: the rest is its young generation, the world's
  *  typed arrays and the program. */
@@ -45,7 +46,7 @@ export class RerunProcess implements RerunRunner {
     if (this.stopped) return Promise.resolve({ kind: 'stopped' });
     const { memoryMb, timeoutMs } = this.limits;
     const child = fork(this.script, [], {
-      execArgv: [`--max-old-space-size=${Math.floor(memoryMb * HEAP_SHARE)}`],
+      execArgv: [`--max-old-space-size=${Math.floor(memoryMb * HEAP_SHARE)}`, ...confining(job)],
       env: Object.fromEntries(PASSED_ON.map((name) => [name, process.env[name]])),
       // V8's report of a full heap would land in the server's JSON log.
       stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
@@ -89,6 +90,20 @@ export class RerunProcess implements RerunRunner {
     this.stopped = true;
     this.end?.({ kind: 'stopped' });
   }
+}
+
+/** The flags that keep a run from everything on the disk but its program, its recording and the content cache,
+ *  and from starting processes: the user it shares with the server may read the database and the secrets. */
+function confining({ recording, cacheDir }: Pick<RerunJob, 'recording' | 'cacheDir'>): readonly string[] {
+  // With the wildcard also while there is no such directory yet.
+  const cache = join(cacheDir, '*');
+  return [
+    '--permission',
+    ...[recording, cache].map((path) => `--allow-fs-read=${path}`),
+    ...[OOM_SCORE_FILE, cache].map((path) => `--allow-fs-write=${path}`),
+    // Node 22 does not know this one and leaves the network open; later versions close it.
+    ...(process.allowedNodeEnvironmentFlags.has('--allow-net') ? ['--allow-net'] : []),
+  ];
 }
 
 /** V8 aborts a process whose heap is full. */

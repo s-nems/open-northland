@@ -1,6 +1,9 @@
 import type { RecordedFaultKind } from '@open-northland/net-protocol';
 import type { MatchSeat } from '../matches.js';
 
+/** Where a process on Linux says how soon the kernel may end it. The re-run's may write it. */
+export const OOM_SCORE_FILE = '/proc/self/oom_score_adj';
+
 /** What the re-run's process is asked to do. */
 export interface RerunJob {
   readonly match: string;

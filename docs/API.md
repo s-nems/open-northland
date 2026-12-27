@@ -623,7 +623,7 @@ re-run who may have been sent a false copy, or none: the operator decides (`rank
 - While the web host does not answer, a match is tried again every 15 minutes. A run that broke off is not tried again
   unasked.
 - A run has the lowest priority and at most 30 minutes and 1 GiB of memory. A match of 100 minutes takes up to 5 minutes
-  and 400 MB.
+  and 400 MB. Of the disk its process may read only its recording and the content it keeps.
 
 ### Notices
 
