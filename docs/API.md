@@ -433,7 +433,7 @@ network address or user agent. Only the server's own user can read the files.
   they hold readable e-mail addresses and password hashes.
 - The server migrates the database at start. It refuses one that a newer build migrated, so going back to an older image
   needs the copy from before the upgrade, and one that ran a step in another form than this build has it.
-- The whole server waits while another process writes to it, up to 5 seconds.
+- The whole server waits while another process writes to it, up to 2 seconds.
 
 Deleting an account erases its name, former names, password, address, logins, sessions and the notes of its reports at
 once, in the file too, and frees the name. The rest goes later or stays:
