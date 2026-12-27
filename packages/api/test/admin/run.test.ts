@@ -117,8 +117,8 @@ describe('operator commands', () => {
     world.accounts.rename(ann, 'Forget Me');
     world.database.checkpoint();
     expect((await readFile(path)).includes('Forget Me')).toBe(true);
-    await expect(run('player', 'delete', 'Forget Me')).rejects.toThrow(/--why/);
-    expect(await run('player', 'delete', 'forget me', '--why', 'asked by mail')).toBe(
+    await expect(run('player', 'delete', ann)).rejects.toThrow(/--why/);
+    expect(await run('player', 'delete', ann, '--why', 'asked by mail')).toBe(
       `Forget Me (${ann}) is deleted`,
     );
     expect(world.accounts.byId(ann)).toBeNull();
@@ -131,6 +131,25 @@ describe('operator commands', () => {
       { action: 'player delete', subject: ann, detail: '', reason: 'asked by mail' },
     ]);
     expect(await readFile(join(dir, DELETED_ACCOUNTS_NAME), 'utf8')).toBe(`${ann}\n`);
+  });
+
+  it('deletes nobody by a name, and shows whose it is and was', async () => {
+    const mia = world.join('Mia');
+    world.accounts.rename(ann, 'Anna');
+    world.now += 31 * DAY_MS;
+    world.accounts.rename(bea, 'Ann');
+    await expect(run('player', 'delete', 'Ann', '--why', 'asked by mail')).rejects.toThrow(/player show/);
+    expect(world.accounts.byId(bea)).not.toBeNull();
+    const until = 'until 2030-01-01 00:00Z';
+    const about = (id: string, name: string) => `\\nname +${name}\\naccount +${id}\\nmade +2030-01-01`;
+    expect(await run('player', 'show', 'ann')).toMatch(
+      new RegExp(`^Anna \\(${ann}\\) was called "Ann" ${until}\\n${about(bea, 'Ann')}.*\\nformerly +Bea, `),
+    );
+    world.accounts.erase(bea);
+    expect(await run('player', 'show', 'Ann')).toMatch(
+      new RegExp(`^nobody is called "Ann" now\\nAnna .* ${until}\\n${about(ann, 'Anna')}`),
+    );
+    expect(await run('player', 'show', 'mia')).toMatch(new RegExp(`^name +Mia\\naccount +${mia}`));
   });
 
   it('deletes the accounts of a list that are there, and tells of a line that is no id', async () => {
@@ -153,7 +172,9 @@ describe('operator commands', () => {
     await expect(run('player', 'delete', '--from', list)).rejects.toThrow(/holds no account id/);
     expect(world.accounts.byId(bea)).not.toBeNull();
     expect(changesMade(world.database, 10, null)).toMatchObject([{ subject: ann, detail: 'from a list' }]);
-    await expect(run('player', 'delete', 'Bea', '--from', list, '--why', 'x')).rejects.toThrow(/one player/);
+    await expect(run('player', 'delete', 'Bea', '--from', list, '--why', 'x')).rejects.toThrow(
+      /one account id/,
+    );
   });
 
   it('starts a season at a time that exists and names its zone', async () => {

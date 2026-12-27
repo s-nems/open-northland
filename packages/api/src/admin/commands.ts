@@ -8,6 +8,7 @@ import {
 } from '@open-northland/data';
 import type { AccountRow, AccountStore } from '../auth/accounts.js';
 import { readIdList } from '../auth/deleted-accounts.js';
+import { accountNameKey } from '../auth/name-key.js';
 import type { Database } from '../db/database.js';
 import type { Match, Verdict } from '../ranked/matches.js';
 import { shownRating } from '../ranked/players.js';
@@ -229,9 +230,9 @@ export const COMMANDS: Readonly<Record<string, Command>> = {
   'player show': {
     usage: '<player>',
     about:
-      'an account, its standing and its latest matches; a player is a name or an account id, which a deleted account keeps',
+      'an account with its id, the time it was made and its former names, its standing and its latest matches; a player is a name, here a former one too, or an account id, which a deleted account keeps',
     takes: [1, 1],
-    read: (desk, { args: [player = ''] }) => aboutPlayer(desk, playerOf(desk, player)),
+    read: (desk, { args: [player = ''] }) => aboutPlayersCalled(desk, player),
   },
   'player rename': {
     usage: '<player> <new name>',
@@ -265,20 +266,22 @@ export const COMMANDS: Readonly<Record<string, Command>> = {
     change: (desk, call) => setBanned(desk, call, false),
   },
   'player delete': {
-    usage: '<player> --why "<reason>", or --from <file>',
+    usage: '<account id> --why "<reason>", or --from <file>',
     about:
-      'delete an account for good, as its owner can; --from takes a file with an account id on each line, like the deleted-accounts.txt beside the database, and passes over what is gone already or is no id',
+      'delete an account for good, as its owner can; "player show <name>" prints the id; --from takes a file with an account id on each line, like the deleted-accounts.txt beside the database, and passes over what is gone already or is no id',
     takes: [0, 1],
     options: ['from'],
     needsReason: ({ options }) => options.from === undefined,
-    change: (desk, { args: [player], options }) => {
+    change: (desk, { args: [id], options }) => {
       const list = text(options.from);
-      if (list !== null && player === undefined) return deleteListed(desk, list);
-      if (list !== null || player === undefined) throw new Error('name one player, or a list with --from');
-      if (desk.accounts.isDeleted(player)) return { lines: [`${player} was deleted before`], log: [] };
-      const { id, name } = accountOf(desk, player);
+      if (list !== null && id === undefined) return deleteListed(desk, list);
+      if (list !== null || id === undefined) throw new Error('give one account id, or a list with --from');
+      if (desk.accounts.isDeleted(id)) return { lines: [`${id} was deleted before`], log: [] };
+      const account = desk.accounts.byId(id);
+      // Never by a name: somebody else may hold it by now, or one that looks like it.
+      if (account === null) throw new Error(`no account has the id "${id}"; "player show <name>" prints it`);
       desk.accounts.erase(id);
-      return { lines: [`${name} (${id}) is deleted`], log: [{ subject: id, detail: '' }] };
+      return { lines: [`${account.name} (${id}) is deleted`], log: [{ subject: id, detail: '' }] };
     },
   },
   'accounts count': {
@@ -388,6 +391,29 @@ function aboutMatch(desk: Desk, match: Match): string[] {
   ];
 }
 
+/** The player of an id or a name, after everybody else who had that name: whoever writes to the operator may
+ *  mean the one they gave up. */
+function aboutPlayersCalled(desk: Desk, player: string): string[] {
+  const { database, accounts } = desk;
+  const holder = accounts.isDeleted(player) ? player : (findAccount(desk, player)?.id ?? null);
+  const former = database.all<{ id: string; name: string; old: string; until: number }>(
+    `SELECT accounts.id, accounts.name, name_history.name AS old, max(replaced_at) AS until
+     FROM name_history JOIN accounts ON accounts.id = account_id
+     WHERE name_history.name_key = ? AND accounts.id IS NOT ? GROUP BY accounts.id ORDER BY until DESC`,
+    accountNameKey(player),
+    holder,
+  );
+  const shown = holder ?? former[0]?.id;
+  if (shown === undefined) throw noAccount(player);
+  const others = [
+    ...(holder === null ? [`nobody is called "${player}" now`] : []),
+    ...former.map(
+      ({ id, name, old, until }) => `${name} (${id}) was called "${old}" until ${timeText(until)}`,
+    ),
+  ];
+  return [...others, ...(others.length === 0 ? [] : ['']), ...aboutPlayer(desk, shown)];
+}
+
 function aboutPlayer(desk: Desk, id: string): string[] {
   const { database, accounts, ranked } = desk;
   const account = accounts.byId(id);
@@ -451,10 +477,18 @@ function matchOf({ ranked }: Desk, id: string): Match {
 
 /** An account by its id or its name. The id goes first, so nobody passes for another by taking its id as a
  *  name. */
-function accountOf({ accounts }: Desk, player: string): AccountRow {
-  const account = accounts.byId(player) ?? accounts.byName(player);
-  if (account === null) throw new Error(`there is no account "${player}"`);
+function findAccount({ accounts }: Desk, player: string): AccountRow | null {
+  return accounts.byId(player) ?? accounts.byName(player);
+}
+
+function accountOf(desk: Desk, player: string): AccountRow {
+  const account = findAccount(desk, player);
+  if (account === null) throw noAccount(player);
   return account;
+}
+
+function noAccount(player: string): Error {
+  return new Error(`there is no account "${player}"`);
 }
 
 /** The account id of a player, deleted ones included: their matches keep it. */
