@@ -16,6 +16,8 @@ import {
   parseRelayBuild,
   type RankedStanding,
   type RelayReason,
+  type RoomSeatSetup,
+  type RoomSettings,
   type ServerMessage,
   TICK_MS,
   type TicketAccount,
@@ -32,7 +34,6 @@ import { type DecidedMatch, RankedResults } from './ranked/results.js';
 import { faultFields, type RelayLog, wholeSeconds } from './relay-log.js';
 import { dispatchRoomMessage } from './room/dispatch.js';
 import { RoomGate } from './room/gate.js';
-import { retireRoomMembers } from './room/retirement.js';
 import { type Farewell, Room } from './room/room.js';
 import { LatencyProbe } from './timing/input-delay.js';
 
@@ -640,30 +641,19 @@ export class Relay {
         this.hall.say(client, message.text);
         return null;
       }
-      case 'createRoom': {
-        if (client.room !== null) return { code: 'alreadyInRoom' };
-        if (this.rooms.size >= this.maxRooms) return { code: 'relayFull', rooms: this.maxRooms };
-        const member = this.newMember(client, this.freeNick(client, client.chosenNick));
-        const room = new Room(
-          this.newRoomId(),
-          member,
-          message.settings,
-          message.seats,
-          new RoomGate(message.password),
-          this.hooks,
-          this.now(),
-        );
-        this.rooms.set(room.id, room);
-        this.enter(client, room, member);
-        return null;
-      }
+      case 'createRoom':
       case 'createRankedRoom': {
         if (client.room !== null) return { code: 'alreadyInRoom' };
         if (this.rooms.size >= this.maxRooms) return { code: 'relayFull', rooms: this.maxRooms };
+        const gate = new RoomGate(message.password);
+        if (message.kind === 'createRoom') {
+          this.openRoom(client, message.settings, message.seats, gate, null);
+          return null;
+        }
         const ranked = this.rankedDesk.create(message);
         if ('code' in ranked) return ranked;
         this.leaveDecidedRoom(ranked.standing.account);
-        this.openRankedRoom(client, ranked, new RoomGate(message.password));
+        this.openRoom(client, ranked.settings, [], gate, ranked);
         return null;
       }
       case 'joinRoom': {
@@ -746,11 +736,7 @@ export class Relay {
 
   private readonly hooks = {
     deliver: (member: Member, message: ServerMessage): void => {
-      const client = this.byToken.get(member.token);
-      if (client === undefined) return;
-      client.connection.send(message);
-      // In a room it kept the name the account had on the way in.
-      if (message.kind === 'left' && client.account !== null) this.goByChosenNick(client);
+      this.byToken.get(member.token)?.connection.send(message);
     },
     removed: (member: Member, farewell: Farewell | null): void => {
       const room = this.roomOfToken.get(member.token);
@@ -759,6 +745,7 @@ export class Relay {
         if (farewell !== null) this.farewells.set(member.token, { room, notice: farewell });
         this.dropIfEmpty(room);
       }
+      this.sendOut(member.token);
     },
     addressOf: (member: Member): string | undefined => this.byToken.get(member.token)?.connection.address,
     now: (): number => this.now(),
@@ -778,7 +765,16 @@ export class Relay {
     if (farewell === undefined) return;
     this.farewells.delete(token);
     client.connection.send(farewell.notice);
+    this.sendOut(token);
+  }
+
+  /** Tell the token's client, while it has one, that it is out of its room. There it kept the name its account
+   *  had on the way in. */
+  private sendOut(token: string): void {
+    const client = this.byToken.get(token);
+    if (client === undefined) return;
     client.connection.send({ kind: 'left' });
+    if (client.account !== null) this.goByChosenNick(client);
   }
 
   /** The token no longer belongs to `room`, nor does the connection holding it. */
@@ -792,12 +788,14 @@ export class Relay {
     }
   }
 
-  private newMember(client: Client, nick: string): Member {
+  /** `standing` is that of the account the client plays a ranked room as, by whose name it goes there; null in
+   *  any other room. */
+  private newMember(client: Client, standing: RankedStanding | null): Member {
     if (client.token === null) throw new Error('a member needs an introduced client');
     const { ticks: delayTicks, roundTripMs, jitterMs, samples } = client.probe.delay;
     return createMember(
       client.token,
-      nick,
+      this.freeNick(client, standing?.name ?? client.chosenNick),
       this.now(),
       { delayTicks, roundTripMs, jitterMs, measured: samples > 0 },
       client.flag,
@@ -825,27 +823,25 @@ export class Relay {
     }
   }
 
-  private openRankedRoom(client: Client, opening: RankedOpening, gate: RoomGate): void {
-    const member = this.newMember(client, this.freeNick(client, opening.standing.name));
-    const room = new Room(
-      this.newRoomId(),
-      member,
-      opening.settings,
-      [],
-      gate,
-      this.hooks,
-      this.now(),
-      opening,
-    );
+  /** `ranked` is what makes it a ranked room, null for any other. */
+  private openRoom(
+    client: Client,
+    settings: RoomSettings,
+    seats: readonly RoomSeatSetup[],
+    gate: RoomGate,
+    ranked: RankedOpening | null,
+  ): void {
+    const member = this.newMember(client, ranked?.standing ?? null);
+    const id = this.newRoomId();
+    const room = new Room(id, member, settings, seats, gate, this.hooks, this.now(), ranked);
     this.rooms.set(room.id, room);
     this.enter(client, room, member);
   }
 
-  /** `account` is whom the client plays a ranked room as, null in any other. */
-  private join(client: Client, room: Room, account: RankedStanding | null): Refusal {
-    // Whoever plays ranked goes by the account's name.
-    const member = this.newMember(client, this.freeNick(client, account?.name ?? client.chosenNick));
-    const refusal = room.join(member, account);
+  /** `standing` as for `newMember`. */
+  private join(client: Client, room: Room, standing: RankedStanding | null): Refusal {
+    const member = this.newMember(client, standing);
+    const refusal = room.join(member, standing);
     if (refusal === null) this.enter(client, room, member);
     return refusal;
   }
@@ -910,12 +906,14 @@ export class Relay {
     this.rooms.delete(room.id);
     this.emptySince.delete(room);
     for (const [token, farewell] of this.farewells) if (farewell.room === room) this.farewells.delete(token);
-    retireRoomMembers(
-      room,
-      (token) => this.detach(token, room),
-      this.hooks.deliver,
-      how.quiet === true ? undefined : reason,
-    );
+    // Every membership ends before the first word of it, which can bring on a new room action.
+    const tokens = room.memberTokens();
+    for (const token of tokens) this.detach(token, room);
+    if (reason !== undefined && how.quiet !== true)
+      for (const token of tokens) {
+        this.byToken.get(token)?.connection.send({ kind: 'error', reason });
+        this.sendOut(token);
+      }
     this.log('room dropped', {
       room: room.id,
       name: room.name,

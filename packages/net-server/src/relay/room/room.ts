@@ -57,7 +57,8 @@ export type Farewell = Extract<ServerMessage, { kind: 'kicked' }>;
 
 export interface RoomHooks {
   readonly deliver: Deliver;
-  /** A member left, was dropped from the lobby, or was kicked; its token no longer belongs here. */
+  /** A member left, was dropped from the lobby, or was kicked; its token no longer belongs here, and its client
+   *  has yet to be told so. */
   readonly removed: (member: Member, farewell: Farewell | null) => void;
   /** The peer address of the member's connection, when the transport knows it. */
   readonly addressOf: (member: Member) => string | undefined;
@@ -680,7 +681,6 @@ export class Room {
       ...(cause === 'loadingTimedOut' ? { loading: member.loading } : {}),
     });
     this.hooks.removed(member, farewell);
-    this.deliver(member, { kind: 'left' });
     if (this.members.size === 0) return;
     this.ranked?.left(member);
     this.broadcastView();
