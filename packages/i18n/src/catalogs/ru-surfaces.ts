@@ -51,7 +51,6 @@ export const ruSurfaces = {
       newGame: 'Новая игра',
       catalogue: 'Каталог карт',
       knowledge: 'Знания',
-      lobby: 'Лобби',
       load: 'Загрузить игру',
       settings: 'Настройки',
       credits: 'Информация',

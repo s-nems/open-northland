@@ -21,7 +21,9 @@
   min-width: calc(var(--u) * 136);
 }
 
-.main-menu__settings .main-menu__settings-slider:not(:has(.main-menu__settings-test)) {
+.main-menu__settings
+  .main-menu__settings-row
+  > .main-menu__settings-slider:not(:has(.main-menu__settings-test)) {
   width: calc(var(--u) * 480);
 }
 

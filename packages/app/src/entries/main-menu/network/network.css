@@ -75,10 +75,10 @@
   color: var(--muted);
   font-size: calc(var(--u) * 15);
 }
-/* The form controls here; the HUD's save list inside the screen keeps its own (saves/panel.ts), and a
-   slider is no text field. */
-.network-menu input:where(:not(.on-hud *, [type="range"])),
-.network-menu .main-menu__dropdown-btn {
+/* The form controls here; the HUD's save list (saves/panel.ts) and the rules window
+   (lobby-controls/advanced.ts) inside the screen keep their own, and a slider is no text field. */
+.network-menu input:where(:not(.on-hud *, .main-menu__advanced *, [type="range"])),
+.network-menu .main-menu__dropdown-btn:where(:not(.main-menu__advanced *)) {
   width: 100%;
   min-width: 0;
   min-height: calc(var(--u) * 40);

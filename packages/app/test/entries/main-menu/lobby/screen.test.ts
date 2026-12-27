@@ -6,7 +6,7 @@ import { setActiveLocale } from '@open-northland/i18n';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TINY_FINGERPRINT } from '../../../../../content/test/support/catalog-maps.js';
 import { lobbyScreen } from '../../../../src/entries/main-menu/lobby/index.js';
-import { initialLobbyMemory } from '../../../../src/entries/main-menu/lobby/model.js';
+import { initialLobbyMemory, type LobbyMemory } from '../../../../src/entries/main-menu/lobby/model.js';
 import type { MountedScreen } from '../../../../src/entries/main-menu/model.js';
 
 const VIKING = 1;
@@ -43,9 +43,9 @@ function map(
 }
 
 const mounted: MountedScreen[] = [];
-function lobby(item: MapSelectItem) {
+function lobby(item: MapSelectItem, memory: LobbyMemory = initialLobbyMemory()) {
   const launch = vi.fn<(search: string) => void>();
-  const screen = lobbyScreen(item, vi.fn(), initialLobbyMemory(), launch, null);
+  const screen = lobbyScreen(item, vi.fn(), memory, launch, null);
   mounted.push(screen);
   document.body.append(screen.element);
   const q = (selector: string): HTMLElement => {
@@ -60,11 +60,12 @@ function lobby(item: MapSelectItem) {
     if (found === undefined) throw new Error(`no choice ${label}`);
     return found;
   };
-  const startedAs = (): string | null => {
+  const started = (): URLSearchParams => {
     q('.main-menu__lobby-start').click();
-    return new URLSearchParams(launch.mock.lastCall?.[0]).get('player');
+    return new URLSearchParams(launch.mock.lastCall?.[0]);
   };
-  return { q, option, startedAs };
+  const startedAs = (): string | null => started().get('player');
+  return { q, option, started, startedAs };
 }
 
 beforeEach(() => {
@@ -101,6 +102,20 @@ describe('the single-player lobby', () => {
     option('Oryginalna').click();
     observe();
     expect(startedAs()).toBe('0');
+  });
+
+  it('opens again on the mode and rules it was left with', () => {
+    const seats = [slot(0, true), slot(1, true)];
+    const base = map('forteca', MAP_TYPE.MULTI_PLAYER_FREE, seats);
+    const siege = map('forteca_siege', MAP_TYPE.MULTI_PLAYER_FREE, seats, 'Oblężenie');
+    const item = { ...base, modes: [siege] };
+    const memory = initialLobbyMemory();
+    lobby(item, memory).option('Oblężenie').click();
+    const rules = memory.options.get('forteca');
+    if (rules === undefined) throw new Error('the rules are not kept');
+    rules.settlerNeeds = false;
+    const again = lobby(item, memory).started();
+    expect([again.get('map'), again.get('needs')]).toEqual(['forteca_siege', 'off']);
   });
 
   it("names a seat's dropdown by the seat and what is chosen for it", () => {

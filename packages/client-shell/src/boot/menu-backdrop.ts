@@ -79,37 +79,46 @@ async function rotate(
 ): Promise<boolean> {
   if (STILLS.length === 0) return false;
   const order = rotationOrder(STILLS, opening, Math.random);
-  const stillAt = (position: number): string => order[position % order.length] ?? '';
+  /** Where in the order the still on screen stands. */
+  let position = opening === null ? -1 : 0;
+  /** The next still that loads, so one failed fetch neither blanks the menu nor holds the last still past
+   *  its pan; null when none does. */
+  const nextStill = async (): Promise<string | null> => {
+    for (let left = order.length; left > 0 && !signal.aborted; left -= 1) {
+      position = (position + 1) % order.length;
+      const still = order[position];
+      if (still !== undefined && (await preload(still))) return still;
+    }
+    return null;
+  };
 
   let front = opened;
   let back = makeLayer(host);
-  let position = 0;
   if (opening === null) {
-    // Walk the order until one still actually loads, so one failed fetch does not blank the menu.
-    for (; position < order.length && !signal.aborted; position += 1) {
-      if (await showOn(front, stillAt(position))) break;
-    }
+    const first = await nextStill();
     if (signal.aborted) return true;
-    if (position === order.length) return false;
+    if (first === null) return false;
+    showOn(front, first);
   }
-
   // A single still holds the frame.
-  if (STILLS.length < 2) return true;
+  if (order.length < 2) return true;
 
   const advance = async (): Promise<void> => {
+    // Loaded while the current still passes, so a slow download does not keep it waiting at its end.
+    const [still] = await Promise.all([nextStill(), dwell()]);
     if (signal.aborted) return;
-    position += 1;
-    const shown = await showOn(back, stillAt(position));
-    if (signal.aborted) return;
-    if (shown) {
+    if (still !== null) {
+      showOn(back, still);
       front.classList.remove('is-visible');
       [front, back] = [back, front];
     }
-    window.setTimeout(() => void advance(), DWELL_MS);
+    void advance();
   };
-  window.setTimeout(() => void advance(), DWELL_MS);
+  void advance();
   return true;
 }
+
+const dwell = (): Promise<void> => new Promise((resolve) => window.setTimeout(resolve, DWELL_MS));
 
 function makeLayer(host: HTMLElement): HTMLDivElement {
   const layer = document.createElement('div');
@@ -118,16 +127,14 @@ function makeLayer(host: HTMLElement): HTMLDivElement {
   return layer;
 }
 
-/** Preloads the still, records it as the one on screen, and shows it; false when the load failed. */
-async function showOn(layer: HTMLDivElement, url: string): Promise<boolean> {
-  if (!(await preload(url))) return false;
+/** Shows a loaded still and records it as the one on screen. */
+function showOn(layer: HTMLDivElement, url: string): void {
   rememberStill(url);
   // Drop the previous pan while the layer is hidden, reflow, then restart it with the new still.
   layer.classList.remove('is-visible', 'is-panning');
   place(layer, url);
   void layer.offsetWidth;
   layer.classList.add('is-visible', 'is-panning');
-  return true;
 }
 
 /** Hangs a still on a layer at the start of a new pan. */

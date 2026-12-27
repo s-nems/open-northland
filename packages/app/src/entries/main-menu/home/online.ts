@@ -13,18 +13,22 @@ export function watchOnlinePlayers(
   env: MenuSourceEnv = browserEnv(),
 ): void {
   if (automationWithoutServer(API_PARAM, env.search, env.automated)) return;
-  const ask = async (): Promise<void> => {
-    // A hidden window has nobody to tell.
-    const known = document.hidden
-      ? undefined
-      : await fetchValidated(`${apiBaseUrl(env.search)}/v1/online`, validateOnlinePlayers, env, signal);
-    if (signal.aborted) return;
-    if (known !== undefined) show(known?.players || null);
-    // A server that does not answer is asked again only when the screen opens again.
-    if (known === null) return;
-    timer = setTimeout(() => void ask(), ONLINE_REFRESH_MS);
-  };
+  let due = true;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  const ask = async (): Promise<void> => {
+    // A hidden window has nobody to tell; it asks once it shows.
+    if (!due || document.hidden) return;
+    due = false;
+    const url = `${apiBaseUrl(env.search)}/v1/online`;
+    const online = await fetchValidated(url, validateOnlinePlayers, env, signal);
+    if (signal.aborted) return;
+    show(online?.players || null);
+    timer = setTimeout(() => {
+      due = true;
+      void ask();
+    }, ONLINE_REFRESH_MS);
+  };
   signal.addEventListener('abort', () => clearTimeout(timer), { once: true });
+  document.addEventListener('visibilitychange', () => void ask(), { signal });
   void ask();
 }

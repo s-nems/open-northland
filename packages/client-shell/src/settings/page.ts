@@ -29,7 +29,8 @@ export interface SettingsPageStore {
   effectiveUiScaleFor(factor: number): number;
   /** True when boot-owned graphics and language are being edited from a running game. */
   readonly bootOwnedChangesDeferred?: boolean;
-  /** The page edits a running game's settings, which adds the choices only a game has: its music. */
+  /** The page edits a running game's settings: it adds the choice only a game has, its music, and leaves
+   *  out the main menu's scale. */
   readonly inGame?: boolean;
   /** Play the clip that previews a bus's slider; absent, the sliders have no test button. */
   readonly previewBus?: (bus: SoundBus) => void;

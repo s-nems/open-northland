@@ -51,7 +51,6 @@ export const deSurfaces = {
       newGame: 'Neues Spiel',
       catalogue: 'Kartenkatalog',
       knowledge: 'Wissen',
-      lobby: 'Lobby',
       load: 'Spiel laden',
       settings: 'Einstellungen',
       credits: 'Über das Projekt',

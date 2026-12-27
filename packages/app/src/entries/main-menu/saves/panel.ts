@@ -45,7 +45,7 @@ export interface MenuSavesPanel {
 }
 
 /** The in-game load window's search, parchment list and footer on a menu screen: the same rows, groups,
- *  thumbnails and keys, over the browser's save store, on a HUD plane scaled as the game's. Deleting asks
+ *  thumbnails and keys, over the browser's save store, on a HUD plane at the menu's scale. Deleting asks
  *  in the menu's own dialog. */
 export function menuSavesPanel(opts: MenuSavesPanelOptions): MenuSavesPanel {
   const copy = messages().saveList;

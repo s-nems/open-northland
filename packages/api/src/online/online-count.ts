@@ -28,6 +28,8 @@ export class OnlineCount {
   private counted: { readonly body: Body; readonly atMs: number } | null = null;
   /** The count in flight, which concurrent requests share. */
   private counting: Promise<Body> | null = null;
+  /** The relays the last count left out: the log tells when that changes, not at every count. */
+  private readonly leftOut = new Set<string>();
 
   constructor(
     /** The relays' health addresses. */
@@ -67,9 +69,12 @@ export class OnlineCount {
         throw new Error(`HTTP ${response.status}`);
       }
       const bytes = await readCappedBody(response, RELAY_HEALTH_MAX_BYTES);
-      return clientsIn(JSON.parse(new TextDecoder().decode(bytes)));
+      const clients = clientsIn(JSON.parse(new TextDecoder().decode(bytes)));
+      if (this.leftOut.delete(relay)) this.log('relay counted again', { relay });
+      return clients;
     } catch (error) {
-      this.log('relay not counted', { relay, error: errorMessage(error) });
+      if (!this.leftOut.has(relay)) this.log('relay not counted', { relay, error: errorMessage(error) });
+      this.leftOut.add(relay);
       return null;
     }
   }

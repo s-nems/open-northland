@@ -139,12 +139,21 @@ export function localLobbyOptions(params: URLSearchParams, mapTypes: readonly nu
  *  lobby keeps it for the way back in and for a start from the map list. */
 export interface LobbyMemory {
   readonly rosters: Map<string, RosterState>;
-  /** The rules of a map without modes; a mode brings rules of its own. */
+  /** The rules, by the id of the map the lobby opened on: its modes share them. */
   readonly options: Map<string, LobbyOptions>;
+  /** The mode each map with modes was left on. */
+  readonly modes: Map<string, KeptMode>;
+}
+
+export interface KeptMode {
+  /** The id of the map played: a mode or the base map itself. */
+  readonly id: string;
+  /** The player's own ore richness, which a mode with one of its own sets aside. */
+  readonly ownOreYield: LobbyOptions['oreYield'];
 }
 
 export function initialLobbyMemory(): LobbyMemory {
-  return { rosters: new Map(), options: new Map() };
+  return { rosters: new Map(), options: new Map(), modes: new Map() };
 }
 
 /** Whether `item` starts from the map list: a single-player map without modes, on the seat its lobby would

@@ -5,8 +5,8 @@ function gridColumns(cards: readonly HTMLElement[]): number {
   return Math.max(1, nextRow === -1 ? cards.length : nextRow);
 }
 
-/** The place among `count` cards a key moves the choice at `at` to, kept inside the grid; null for a key
- *  that moves nothing. `cards` are the rendered ones, which show how many stand in a row. */
+/** The place among `count` cards a key moves the choice at `at` to; Up in the first row and Down in the last
+ *  stay. Null for a key that moves nothing. `cards` are the rendered ones, which show how many stand in a row. */
 export function gridStep(
   key: string,
   at: number,
@@ -14,11 +14,12 @@ export function gridStep(
   count: number,
 ): number | null {
   const columns = gridColumns(cards);
+  const row = (place: number): number => Math.floor(place / columns);
   const steps: Readonly<Record<string, number>> = {
     ArrowRight: at + 1,
     ArrowLeft: at - 1,
-    ArrowDown: at + columns,
-    ArrowUp: at - columns,
+    ArrowDown: row(at) === row(count - 1) ? at : at + columns,
+    ArrowUp: row(at) === 0 ? at : at - columns,
     Home: 0,
     End: count - 1,
   };

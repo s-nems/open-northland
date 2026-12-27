@@ -13,6 +13,7 @@ const OVERSIZED = 'x'.repeat(5000);
 
 function relays(answers: Readonly<Record<string, () => Response>>) {
   const asked: string[] = [];
+  const logged: string[] = [];
   let nowMs = 0;
   const count = new OnlineCount(
     [EU, NA, AP],
@@ -22,12 +23,13 @@ function relays(answers: Readonly<Record<string, () => Response>>) {
       if (answer === undefined) throw new TypeError('offline');
       return answer();
     },
-    () => undefined,
+    (event, fields) => logged.push(`${event} ${fields?.relay}`),
     () => nowMs,
   );
   return {
     count,
     asked,
+    logged,
     wait: (seconds: number) => {
       nowMs += seconds * 1000;
     },
@@ -59,6 +61,22 @@ it('asks the relays once for requests that arrive together and again only when t
   wait(1);
   await players();
   expect(asked).toHaveLength(6);
+});
+
+it('logs a relay that falls silent and one that comes back once each', async () => {
+  const answers: Record<string, () => Response> = { [EU]: health(1), [NA]: health(1) };
+  const { logged, players, wait } = relays(answers);
+  const countAgain = async (): Promise<void> => {
+    await players();
+    wait(ONLINE_MAX_AGE_SECONDS);
+  };
+  await countAgain();
+  await countAgain();
+  expect(logged).toEqual([`relay not counted ${AP}`]);
+  answers[AP] = health(1);
+  await countAgain();
+  await countAgain();
+  expect(logged).toEqual([`relay not counted ${AP}`, `relay counted again ${AP}`]);
 });
 
 it('serves the count to every origin before any catalogue sync', async () => {

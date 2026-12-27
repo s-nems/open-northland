@@ -13,16 +13,23 @@ const SIDEWAYS_COST = 3;
 const middleX = (box: Box): number => (box.left + box.right) / 2;
 const middleY = (box: Box): number => (box.top + box.bottom) / 2;
 
+/** How far `box` lies past the edge of `from` that `step` points at; negative while the two overlap there. */
+function gapTo(box: Box, from: Box, step: { readonly x: number; readonly y: number }): number {
+  if (step.x !== 0) return step.x > 0 ? box.left - from.right : from.left - box.right;
+  return step.y > 0 ? box.top - from.bottom : from.top - box.bottom;
+}
+
 /** The nearest of `boxes` an arrow `key` leads to from `from`; null when nothing lies that way. */
 export function nextBox(boxes: readonly Box[], from: Box, key: string): number | null {
   const step = DIRECTIONS[key];
   if (step === undefined) return null;
   let best: { readonly index: number; readonly cost: number } | null = null;
   for (const [index, box] of boxes.entries()) {
+    // One px for boxes whose shared edge rounds apart.
+    if (gapTo(box, from, step) < -1) continue;
     const dx = middleX(box) - middleX(from);
     const dy = middleY(box) - middleY(from);
     const ahead = dx * step.x + dy * step.y;
-    if (ahead <= 1) continue;
     const sharesLane =
       step.x === 0
         ? box.left < from.right && box.right > from.left

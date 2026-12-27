@@ -49,7 +49,6 @@ export const plSurfaces = {
       newGame: 'Nowa gra',
       catalogue: 'Katalog map',
       knowledge: 'Wiedza',
-      lobby: 'Lobby',
       load: 'Wczytaj grę',
       settings: 'Ustawienia',
       credits: 'Informacje',

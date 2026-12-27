@@ -50,7 +50,6 @@ export const enSurfaces = {
       newGame: 'New game',
       catalogue: 'Map catalogue',
       knowledge: 'Knowledge',
-      lobby: 'Lobby',
       load: 'Load game',
       settings: 'Settings',
       credits: 'About the project',

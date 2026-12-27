@@ -1,18 +1,17 @@
-/* A facet pill: caption, the chosen value once there is one, an arrow or a clear button. `--pill-text`
-   is its type size in design px. */
+/* A facet pill: caption, the chosen value once there is one, an arrow or a clear button. */
 .catalogue .main-menu__pill {
   position: relative;
   display: inline-flex;
   align-items: stretch;
   flex: none;
   max-width: 100%;
-  height: calc(var(--u) * (var(--pill-text, 15) + 21));
+  height: calc(var(--u) * 36);
   padding-left: calc(var(--u) * 12);
   border: 1px solid var(--wood-hi);
   border-radius: 3px;
   background: var(--deep);
   color: var(--muted);
-  font: calc(var(--u) * var(--pill-text, 15)) / 1 var(--font-body);
+  font: calc(var(--u) * 15) / 1 var(--font-body);
   transition: border-color 150ms ease-out;
 }
 
@@ -98,7 +97,7 @@
 /* Static counts beside each choice; no list is narrower than a readable column. */
 .catalogue .main-menu__pill .main-menu__dropdown-option {
   min-width: calc(var(--u) * 220);
-  font: calc(var(--u) * (var(--pill-text, 15) + 1)) / 1.2 var(--font-body);
+  font: calc(var(--u) * 16) / 1.2 var(--font-body);
 }
 
 .catalogue .main-menu__pill .main-menu__dropdown-option-label {
@@ -111,7 +110,7 @@
   margin-left: auto;
   padding-left: calc(var(--u) * 16);
   color: var(--muted);
-  font-size: calc(var(--u) * (var(--pill-text, 15) - 1));
+  font-size: calc(var(--u) * 14);
   font-variant-numeric: tabular-nums;
 }
 

@@ -289,11 +289,14 @@ export function mapPicker(options: MapPickerOptions): MapPicker {
         mapTile(item, () => selectItem(item)),
       );
     list.replaceChildren(...rowButtons.values());
-    // A re-entered screen restores the remembered selection by id (items are fresh objects).
+    // A re-entered screen restores the remembered selection by id (items are fresh objects); a mode is
+    // its base map's row.
     const current =
       selected !== null && rows.includes(selected)
         ? selected
-        : (rows.find((row) => row.id === memory.selectedId) ?? rows[0]);
+        : (rows.find(({ id, modes }) =>
+            [id, ...modes.map((mode) => mode.id)].includes(memory.selectedId ?? ''),
+          ) ?? rows[0]);
     if (current !== undefined) selectItem(current);
   };
 

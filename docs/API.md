@@ -175,7 +175,7 @@ are `https:`; a link's `url` is one address or, keyed like a text, one per langu
 (`{ "pol": "https://…/pl", "eng": "https://…/en" }`). Unknown keys are refused in the file; the
 game drops the keys it does not know, so a field or a language added later does not cost an older
 build its news. At most 20 entries and 64 KiB; titles 80, texts 280 and link labels 40 characters.
-The menu shows an entry as one line: its title, the link's target when it has one, and `text` as the
+The menu shows an entry as one line, its title, which opens the link when it has one, with `text` as the
 pointer's tip. Only games up to 0.9.0 show `label`.
 
 - A missing file serves `{ "schema": 1, "entries": [] }`, and its news does not come back later.

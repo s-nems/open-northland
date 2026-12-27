@@ -48,7 +48,6 @@ export const itSurfaces = {
       newGame: 'Nuova partita',
       catalogue: 'Catalogo mappe',
       knowledge: 'Sapere',
-      lobby: 'Lobby',
       load: 'Carica partita',
       settings: 'Impostazioni',
       credits: 'Informazioni sul progetto',

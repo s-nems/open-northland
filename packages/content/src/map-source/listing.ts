@@ -32,7 +32,7 @@ export interface MapSeat {
 }
 
 export interface MapSelectItem {
-  /** A decoded map (tutorials start directly) or a registered test scene. */
+  /** A decoded map or a registered test scene. */
   readonly kind: 'map' | 'scene';
   readonly id: string;
   readonly title: string;

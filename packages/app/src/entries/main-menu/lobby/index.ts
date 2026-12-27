@@ -18,7 +18,7 @@ import { switchRow } from '../lobby-controls/switch-row.js';
 import { createMapDetailsCard } from '../map-select/card.js';
 import { menuMapTexts } from '../map-text.js';
 import type { MenuScreen, MountedScreen } from '../model.js';
-import { screenHead } from '../screen-head.js';
+import { namedHead } from '../screen-head.js';
 import { localSeatElements, vacantId, vacantLabel } from './local-seats.js';
 import {
   initialLobbyState,
@@ -63,7 +63,7 @@ export function lobbyScreen(
   const { rosters } = memory;
 
   const section = node('section', 'main-menu__screen main-menu__lobby new-game');
-  const head = screenHead('lobby', open, undefined, item.title);
+  const head = namedHead(item.title, open, 'newGame');
   const body = node('div', 'main-menu__lobby-body');
 
   const main = node('div', 'main-menu__lobby-main');
@@ -85,7 +85,8 @@ export function lobbyScreen(
   main.append(bar, list, tribesToggle, tribes, observer.row);
 
   // Swapping the map goes through the header back button or Esc, so the card carries no actions here.
-  let played = item;
+  const keptMode = memory.modes.get(item.id);
+  let played = item.modes.find((mode) => mode.id === keptMode?.id) ?? item;
   // The lobby hides the description, so the card's language menu only sets what the mission book reads in.
   const mapTexts = menuMapTexts(() => showPlayed());
   const side = node('aside', 'main-menu__lobby-side');
@@ -97,9 +98,9 @@ export function lobbyScreen(
 
   const kept = memory.options.get(item.id);
   const options = kept ?? localLobbyOptions(new URLSearchParams(window.location.search), item.types);
-  if (item.modes.length === 0) memory.options.set(item.id, options);
+  memory.options.set(item.id, options);
   // The player's own ore richness, given back when a mode that brings its own is turned off.
-  let ownOreYield = options.oreYield;
+  let ownOreYield = keptMode === undefined ? options.oreYield : keptMode.ownOreYield;
   if (kept === undefined) options.oreYield ??= mapOreYield(item.roomDefaults);
   let players = played.players;
   let lineup = mapItemLineup(played, players);
@@ -119,12 +120,13 @@ export function lobbyScreen(
 
   const start = node('button', 'main-menu__primary main-menu__lobby-start', lobby.start);
   start.type = 'button';
-  const modePanel = mapModePanel(item, null, (mode) => {
+  const modePanel = mapModePanel(item, played, (mode) => {
     const next = mode ?? item;
     const ore = oreYieldAcrossMaps(played, next, { oreYield: options.oreYield, own: ownOreYield });
     options.oreYield = ore.oreYield;
     ownOreYield = ore.own;
     played = next;
+    memory.modes.set(item.id, { id: next.id, ownOreYield });
     optionsCard.paint();
     showMapOptions();
     showPlayed();

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest';
 import { ONLINE_REFRESH_MS, watchOnlinePlayers } from '../../../../src/entries/main-menu/home/online.js';
 import type { MenuSourceEnv } from '../../../../src/entries/main-menu/news/source.js';
 
@@ -39,9 +39,20 @@ it('shows the players and refreshes them, with nothing to show for none or an un
   expect(asked).toHaveLength(3);
 });
 
-it('takes the number away when the server stops answering, and asks no more', async () => {
-  const { shown, asked } = watched([{ players: 3 }]);
-  await vi.advanceTimersByTimeAsync(3 * ONLINE_REFRESH_MS);
-  expect(shown).toEqual([3, null]);
-  expect(asked).toHaveLength(2);
+it('takes the number away while the server does not answer, and asks on', async () => {
+  const { shown } = watched([{ players: 3 }, undefined, { players: 5 }]);
+  await vi.advanceTimersByTimeAsync(2 * ONLINE_REFRESH_MS);
+  expect(shown).toEqual([3, null, 5]);
+});
+
+it('asks nothing for a hidden window, and at once when it shows', async () => {
+  const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+  onTestFinished(() => hidden.mockRestore());
+  const { shown, asked } = watched([{ players: 4 }]);
+  await vi.advanceTimersByTimeAsync(2 * ONLINE_REFRESH_MS);
+  expect(asked).toEqual([]);
+  hidden.mockReturnValue(false);
+  document.dispatchEvent(new Event('visibilitychange'));
+  await vi.advanceTimersByTimeAsync(0);
+  expect(shown).toEqual([4]);
 });

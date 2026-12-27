@@ -50,7 +50,6 @@ export const chsSurfaces = {
       newGame: '新游戏',
       catalogue: '地图库',
       knowledge: '知识',
-      lobby: '大厅',
       load: '载入游戏',
       settings: '设置',
       credits: '关于本项目',

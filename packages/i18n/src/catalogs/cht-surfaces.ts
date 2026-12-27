@@ -50,7 +50,6 @@ export const chtSurfaces = {
       newGame: '新遊戲',
       catalogue: '地圖庫',
       knowledge: '知識',
-      lobby: '大廳',
       load: '載入遊戲',
       settings: '設定',
       credits: '關於本專案',

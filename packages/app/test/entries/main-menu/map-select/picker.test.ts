@@ -44,10 +44,10 @@ function source(id: string, title: string, extra: Partial<MapSource> = {}): MapS
 }
 
 /** The picker over the listed sources once they are drawn, with what its buttons were asked for. */
-async function picker(onEdit?: (item: MapSelectItem) => void) {
+async function picker(onEdit?: (item: MapSelectItem) => void, selectedId: string | null = null) {
   const played = vi.fn();
   const view = mapPicker({
-    memory: initialMapSelectMemory('all'),
+    memory: { ...initialMapSelectMemory('all'), selectedId },
     listing: 'single',
     tabs: [],
     primaryLabel: () => 'Dalej',
@@ -134,6 +134,18 @@ describe('the map list with maps of the editor', () => {
     play.click();
     expect(played).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'mine' }));
   });
+});
+
+it('shows a map remembered by its mode as the base map it lists under', async () => {
+  const entry = source('siege', 'Oblężenie').entry;
+  const mode = { of: 'wyspa', name: { pol: 'Oblężenie' } };
+  listed.sources = [
+    source('alfa', 'Alfa'),
+    source('wyspa', 'Wyspa'),
+    source('siege', '', { entry: { ...entry, mode } }),
+  ];
+  const { row } = await picker(undefined, 'siege');
+  expect(row('Wyspa').classList.contains('is-selected')).toBe(true);
 });
 
 describe('the label filters of the map list', () => {

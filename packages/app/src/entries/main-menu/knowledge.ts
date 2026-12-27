@@ -7,7 +7,7 @@ import type { MenuScreen, MountedScreen } from './model.js';
 import { screenHead } from './screen-head.js';
 import './knowledge.css';
 
-/** Knowledge with no game running: fills the view on a HUD plane scaled as the game's, reads the served
+/** Knowledge with no game running: fills the view on a HUD plane at the menu's scale, reads the served
  *  content when it opens, and hands the shell's Esc to the view first. */
 export function knowledgeScreen(open: (screen: MenuScreen) => void): MountedScreen {
   const copy = messages().knowledge.menuScreen;
