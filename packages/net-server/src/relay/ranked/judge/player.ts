@@ -38,23 +38,23 @@ export interface Absence {
   lostAt: number | null;
   /** When an allowance ran out, and for what; null while neither has. */
   ranOut: { readonly at: number; readonly reason: WaitReason } | null;
-  /** The opponent chose to wait on past that. */
+  /** The opponent chose to wait on although the allowance ran out. */
   opponentWaits: boolean;
   /** As in `Standing`. */
   copyDue: number | null;
-  /** For how long, and for how much of that the opponent was there to send the copy. */
+  /** How long the copy has been due, and for how much of that time the opponent was there to send it. */
   dueMs: number;
   owedMs: number;
-  /** The opponent had its whole time for it. */
+  /** The opponent was there for `WORLD_OWED_MS` and sent no copy. */
   letDown: boolean;
 }
 
 /** A player's word that the match ended, which nobody has confirmed yet. */
 export interface Report {
   readonly end: EndReport;
-  /** How long it has stood while the clock ran and the other one could have said something. */
+  /** How long the report has stood while the clock ran and the opponent could have answered it. */
   stoodMs: number;
-  /** A world went on past that tick. */
+  /** A world went on past the reported tick. */
   refuted: boolean;
 }
 
@@ -62,8 +62,8 @@ export interface Report {
 export interface GivenCopy {
   readonly from: number;
   readonly tick: number;
-  /** The other player sent it, or it was to end a divergence: a player who never goes on from it may be one
-   *  who cannot. */
+  /** The opponent sent it, or it was to end a divergence. A player who never goes on from such a copy may be unable
+   *  to. */
   readonly mayBeFalse: boolean;
 }
 
@@ -77,10 +77,11 @@ export class JudgedPlayer {
   /** The last tick the player's world acknowledged. */
   ackedTick = 0;
   report: Report | null = null;
-  /** Its world went on past an end it had reported, which no honest one does. */
+  /** Its world went on past an end it had reported, which no honest world does. */
   tookBack = false;
   copy: GivenCopy | null = null;
-  /** The tick its world last differed on, and whether it still needs a copy of the other's for that. */
+  /** The tick its world last differed from the opponent's on, and whether it still needs a copy of the opponent's
+   *  world for that. */
   differedOn = 0;
   wantsWorld = false;
   /** How long the opponent has been asked whether to wait on and not answered, over all absences. */
@@ -96,12 +97,12 @@ export class JudgedPlayer {
     return this.report === null || this.report.refuted ? null : this.report.end;
   }
 
-  /** What is left for the absence to spend, as one began now would when there is none. */
+  /** What is left for the absence to spend; the time away for a player who is not absent. */
   get allowanceMs(): number {
     return this.leftOf(this.allowanceKind) + (this.replaysForWant ? this.leftOf('replay') : 0);
   }
 
-  /** The player has more to wait for and to run than its return takes, as no copy came for it in time. */
+  /** No copy came in time for the player's return, so the player waits longer and has more ticks to run. */
   get replaysForWant(): boolean {
     const { absence } = this;
     return absence?.reason === 'loading' && absence.copyDue !== null && absence.dueMs >= COPY_PATIENCE_MS;
@@ -135,8 +136,8 @@ export class JudgedPlayer {
     this.spentMs.loading += Math.min(ms, this.leftOf('loading'));
   }
 
-  /** A copy came for the player. What it kept him waiting beyond its due, while the opponent was there to send
-   *  it, goes to the allowance apart: his own is there for his own returns. */
+  /** A copy came. The wait past `COPY_PATIENCE_MS` in which the opponent could have sent it moves from the loading
+   *  allowance to the replay one. */
   settleWait(): void {
     if (this.absence === null) return;
     const late = Math.min(

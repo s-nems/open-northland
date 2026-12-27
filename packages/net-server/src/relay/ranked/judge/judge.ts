@@ -11,7 +11,7 @@ import type { AbsenceNotice, JudgeNotice, JudgeRecord, JudgeRefusal, Standing, V
  * The rules of a ranked match between two players, from the moment their games start loading to the
  * verdict: when the clock may run, who keeps it waiting for how long, and who wins. It has no clock,
  * sends nothing and knows no world. `advance` alone moves its time and tells it where the players stand;
- * what they do in between happens at the time of the last one.
+ * what the players do between two calls happens at the time of the earlier one.
  */
 export class Judge {
   private readonly players: readonly [JudgedPlayer, JudgedPlayer];
@@ -292,8 +292,8 @@ export class Judge {
     return player.ackedTick >= tick;
   }
 
-  /** The allowance of an absent player runs down. That of a player in want of the opponent's world stands while
-   *  the opponent is not there to send a copy. */
+  /** The absence costs the player allowance. A wait for a copy of the opponent's world costs nothing while the
+   *  opponent is not there to send it. */
   private isOwed(player: JudgedPlayer): boolean {
     return player.absence?.reason !== 'resync' || this.isThere(this.opponent(player));
   }
@@ -309,9 +309,8 @@ export class Judge {
     return !this.isExcused(player) && (givenUp !== null || (absence !== null && !absence.crawls));
   }
 
-  /** Nobody waits for a player whose world reached the end: the opponent's runs to the same end, or past it while
-   *  the player's stands there. Except when the opponent needs a copy of that world, or when the player went on
-   *  past an end it had reported before. */
+  /** The player reported the end, so the match does not wait for it. Not excused: a player asked for a copy of its
+   *  world, or a player who took back an earlier report. A refuted report excuses only a slow or loading player. */
   private isExcused(player: JudgedPlayer): boolean {
     const { report, absence, tookBack } = player;
     const other = this.opponent(player);
@@ -393,9 +392,8 @@ export class Judge {
     }
   }
 
-  /** Refute a report whose end a world went past, and decide on two reports. An opponent who goes on does not
-   *  remove the report: an honest world stays at the end of a match, and acknowledging more costs a liar
-   *  nothing. */
+  /** Refute a report a world ran past, and decide once both players have reported. Only the reporter's own further
+   *  ticks withdraw it: the opponent could acknowledge ticks it never ran. */
   private weighReports(): void {
     for (const player of this.players) {
       const { report } = player;
@@ -607,7 +605,7 @@ export class Judge {
     this.decide(this.opponent(loser), loser.givenUp ?? reason);
   }
 
-  /** Nobody confirmed the player's report. One that names the opponent the winner is no lie worth telling. */
+  /** Nobody confirmed the player's report. A player gains nothing by a false report of the opponent's win. */
   private decideByWordOf(player: JudgedPlayer, word: EndReport): void {
     if (word.winner !== this.opponent(player).seat) this.needsReview = true;
     this.decideByReport(word);
