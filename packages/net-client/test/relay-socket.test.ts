@@ -115,6 +115,17 @@ describe('RelaySocket', () => {
     expect(events.at(-1)).toBe('open');
   });
 
+  it('never waits longer than five seconds between two tries', () => {
+    const { sockets, events } = harness();
+    const waits = [1000, 2000, 4000, 5000, 5000];
+    for (const wait of waits) {
+      sockets.at(-1)?.drop(CLOSE_ABNORMAL);
+      vi.advanceTimersByTime(wait);
+    }
+    expect(events).toEqual(waits.map((wait, index) => `retry:${index + 1}:${wait}`));
+    expect(sockets).toHaveLength(waits.length + 1);
+  });
+
   it('reports an open link quiet once nothing arrived for the quiet limit, and heard again', () => {
     const { socket, sockets, events } = harness();
     sockets[0]?.open();

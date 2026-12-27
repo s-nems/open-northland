@@ -7,7 +7,9 @@ import {
 } from '@open-northland/net-protocol';
 
 const RETRY_BASE_MS = 1000;
-const RETRY_MAX_MS = 10_000;
+/** Ten players behind one address then try 120 times a minute, as often as the proxies of the official relays
+ *  let one address. */
+const RETRY_MAX_MS = 5000;
 const CONNECT_TIMEOUT_MS = 10_000;
 /** An open link on which no relay message arrived for this long is quiet: the relay pings every second,
  *  and judges a client silent after this long without an answer, so the room has most likely stopped
