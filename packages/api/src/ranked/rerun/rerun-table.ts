@@ -28,6 +28,10 @@ export interface RerunEntry {
   readonly retryAt: number | null;
 }
 
+/** A relay sends the recording right after the result. One that has not come this long after the match may never
+ *  come. */
+const RECORDING_LATE_MS = 60 * 60_000;
+
 const ENTRY = `match_id AS match, asked_at AS askedAt, began_at AS beganAt, ran_at AS ranAt, result, note,
   retry_at AS retryAt`;
 /** A match nobody ran yet, or whose next try is due. */
@@ -85,13 +89,13 @@ export class RerunTable {
     );
   }
 
-  /** The matches in review the server will not decide by itself: without a recording, or run without an
-   *  answer. */
+  /** The matches in review the server will not decide by itself: run without an answer, or without a recording
+   *  for too long. */
   leftToOperator(): number {
     const sql = `SELECT count(*) AS total FROM matches LEFT JOIN match_reruns ON match_id = id
-       WHERE state = 'review' AND (recording_sha256 IS NULL OR (ran_at IS NOT NULL AND retry_at IS NULL))
-         AND asked_at IS NULL AND began_at IS NULL`;
-    return this.database.get<{ total: number }>(sql)?.total ?? 0;
+       WHERE state = 'review' AND asked_at IS NULL AND began_at IS NULL
+         AND ((recording_sha256 IS NULL AND ended_at <= ?) OR (ran_at IS NOT NULL AND retry_at IS NULL))`;
+    return this.database.get<{ total: number }>(sql, this.now() - RECORDING_LATE_MS)?.total ?? 0;
   }
 
   begin(match: string): void {

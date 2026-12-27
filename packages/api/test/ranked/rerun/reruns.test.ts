@@ -260,6 +260,21 @@ describe('running matches again', () => {
     expect(server.service.health()).toMatchObject({ review: 1, forOperator: 1 });
   });
 
+  it('leaves a match to the operator only once its recording is an hour late, and runs it even then', async () => {
+    await server.eu.start('m', ann, bea);
+    await server.eu.result('m', { winner: ann, review: true });
+    server.pass(HOUR_MS - 1);
+    expect(server.service.health()).toMatchObject({ review: 1, forOperator: 0 });
+    server.pass(1);
+    expect(server.service.health()).toMatchObject({ review: 1, forOperator: 1 });
+    await upload('m');
+    await sweep();
+    expect(runner.ran).toEqual(['m']);
+    expect(server.service.health()).toMatchObject({ review: 1, forOperator: 0 });
+    await end(wonBy(0));
+    expect(matchOf('m')?.state).toBe('settled');
+  });
+
   it('leaves a settled match alone whose recording the relay had to cut', async () => {
     await play('m', { winner: ann, reason: 'resigned', recorded: false });
     server.pass(HOUR_MS);

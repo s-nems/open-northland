@@ -602,8 +602,9 @@ name and chat line, readable by the server's user alone. No route gives it out.
 ### Re-runs
 
 With `API_RANKED_CONTENT_URL` the server plays matches again from their recordings, in the game's own simulation, one at a
-time. A match in review runs as soon as its recording is there. A settled match runs once, between 1:00 and 5:00 UTC, to
-find changed games.
+time. A match in review runs as soon as its recording is there, which the relay sends after the result. While none has
+come an hour after the match, `/healthz` counts it as `forOperator`. A settled match runs once, between 1:00 and 5:00
+UTC, to find changed games.
 
 | The re-run of a match in review | The match |
 | --- | --- |
