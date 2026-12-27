@@ -88,8 +88,6 @@ export const enSurfaces = {
         players: 'Players',
         lineup: 'Lineup',
         style: 'Style',
-        difficulty: 'Difficulty',
-        length: 'Length',
         resources: 'Resources',
         terrain: 'Terrain',
         nation: 'Suggested nation',
@@ -103,17 +101,6 @@ export const enSurfaces = {
           survival: 'survival',
           race: 'race',
           speedrun: 'speedrun',
-        },
-        difficulty: {
-          easy: 'easy',
-          medium: 'medium',
-          hard: 'hard',
-          extreme: 'extreme',
-        },
-        length: {
-          short: 'short',
-          medium: 'medium',
-          long: 'long',
         },
         resources: {
           low: 'scarce',

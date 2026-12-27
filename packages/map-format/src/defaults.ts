@@ -252,8 +252,6 @@ export const META_DEFAULTS: Readonly<Record<string, FormatDefault>> = {
   'listing.traits': 'none',
   'listing.traits.style': 'none',
   'listing.traits.nation': 'none',
-  'listing.traits.difficulty': 'none',
-  'listing.traits.length': 'none',
   'listing.traits.resources': 'none',
   'listing.traits.terrain': 'none',
   'listing.traits.year': 'none',

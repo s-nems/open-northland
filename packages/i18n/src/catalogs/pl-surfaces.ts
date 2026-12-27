@@ -87,8 +87,6 @@ export const plSurfaces = {
         players: 'Gracze',
         lineup: 'Układ',
         style: 'Typ',
-        difficulty: 'Trudność',
-        length: 'Długość',
         resources: 'Surowce',
         terrain: 'Teren',
         nation: 'Sugerowana nacja',
@@ -102,17 +100,6 @@ export const plSurfaces = {
           survival: 'survival',
           race: 'wyścig',
           speedrun: 'speedrun',
-        },
-        difficulty: {
-          easy: 'łatwa',
-          medium: 'średnia',
-          hard: 'trudna',
-          extreme: 'ekstremalna',
-        },
-        length: {
-          short: 'krótka',
-          medium: 'średnia',
-          long: 'długa',
         },
         resources: {
           low: 'mało',

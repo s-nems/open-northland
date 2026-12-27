@@ -198,7 +198,7 @@ under the same name. Stored fields take the map format's bounds. A reader accept
 | `game` | the original game the map ships with, `asgard`, `northland` or `wonder`; the map card names it as the map's source and the map list shows the game's logo, for a map of the data pack only |
 | `author` | who made the map, as its author signs it (at most 64 characters); the map card credits it |
 | `roomDefaults` | the room settings a lobby starts at when the map is chosen; the host may change them. `oreYield`: the ore richness factor, a whole number 1 to 10; the lobby takes its nearest offer (2, 3 or 5, or the authored amount at 1) |
-| `traits` | what the map is like, for the map lists: `style`, `difficulty`, `length`, `resources`, `terrain`, `nation` and `year`, each optional, with the words of `listing.traits` in [MAP-FORMAT.md](MAP-FORMAT.md) |
+| `traits` | what the map is like, for the map lists: `style`, `resources`, `terrain`, `nation` and `year`, each optional, with the words of `listing.traits` in [MAP-FORMAT.md](MAP-FORMAT.md) |
 | `objects` | ordered edits to `map.dat` landscape objects, for what a script cannot place (an owned wall post), applied before terrain conversion. Each has a half-cell node `hx`/`hy`, `from` and `to`, each `null` or `{ "type": <EditName>, "level": <level>, "owner": <player slot or null> }`. Refused: a node not holding `from`, off the map, a `to` type the map does not place, a `map.dat` without landscape objects, levels or owners |
 | `people` | up to 50 people beyond what a `sethuman` line carries (below) |
 

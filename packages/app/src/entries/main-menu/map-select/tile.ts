@@ -3,7 +3,6 @@ import { messages } from '@open-northland/i18n';
 import { GLYPH } from '@open-northland/ui/icons';
 import { node } from '../dom.js';
 import {
-  difficultyMark,
   listLine,
   narratorBadge,
   paintMapThumb,
@@ -41,11 +40,8 @@ export function mapTile(item: MapSelectItem, onSelect: () => void): HTMLButtonEl
   if (lesson === 1)
     name.append(node('span', 'main-menu__tutorial-start', messages().mainMenu.mapSelect.tutorialRecommended));
   name.append(...tagElements(item));
-  const meta = node('div', 'main-menu__map-row-meta');
-  meta.append(node('span', '', line ? (item.description?.text ?? '') : listLine(item)));
-  const difficulty = line ? null : difficultyMark(item);
-  if (difficulty !== null) meta.append(difficulty);
-  text.append(name, meta);
+  const meta = line ? (item.description?.text ?? '') : listLine(item);
+  text.append(name, node('div', 'main-menu__map-row-meta', meta));
 
   const reason = refusedReason(item);
   if (reason !== null) {

@@ -88,8 +88,6 @@ export const chtSurfaces = {
         players: '玩家',
         lineup: '陣營',
         style: '類型',
-        difficulty: '難度',
-        length: '時長',
         resources: '資源',
         terrain: '地形',
         nation: '推薦民族',
@@ -103,17 +101,6 @@ export const chtSurfaces = {
           survival: '生存',
           race: '競賽',
           speedrun: '速通',
-        },
-        difficulty: {
-          easy: '簡單',
-          medium: '中等',
-          hard: '困難',
-          extreme: '極難',
-        },
-        length: {
-          short: '短',
-          medium: '中',
-          long: '長',
         },
         resources: {
           low: '稀少',

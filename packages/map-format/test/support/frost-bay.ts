@@ -628,8 +628,6 @@ const meta = {
     traits: {
       style: 'military',
       nation: 'several',
-      difficulty: 'hard',
-      length: 'medium',
       resources: 'high',
       terrain: 'islands',
       year: 2026,

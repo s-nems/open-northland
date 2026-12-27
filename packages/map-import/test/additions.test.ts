@@ -27,7 +27,7 @@ const MISSING_SEAT = 5;
 const ORE_YIELD = 3;
 const GAME = 'northland';
 const AUTHOR = 'Jozenkow';
-const TRAITS = { style: 'coop', nation: 'viking', difficulty: 'hard', resources: 'high', year: 2024 };
+const TRAITS = { style: 'coop', nation: 'viking', resources: 'high', year: 2024 };
 
 /** A defender the file adds: a named swordsman of the computer's, beyond orders and glowing as a hero. */
 const PERSON = {

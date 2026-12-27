@@ -88,8 +88,6 @@ export const chsSurfaces = {
         players: '玩家',
         lineup: '阵营',
         style: '类型',
-        difficulty: '难度',
-        length: '时长',
         resources: '资源',
         terrain: '地形',
         nation: '推荐民族',
@@ -103,17 +101,6 @@ export const chsSurfaces = {
           survival: '生存',
           race: '竞赛',
           speedrun: '速通',
-        },
-        difficulty: {
-          easy: '简单',
-          medium: '中等',
-          hard: '困难',
-          extreme: '极难',
-        },
-        length: {
-          short: '短',
-          medium: '中',
-          long: '长',
         },
         resources: {
           low: '稀少',

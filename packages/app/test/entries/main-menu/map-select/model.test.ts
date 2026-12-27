@@ -227,7 +227,7 @@ describe('the filter bar', () => {
   );
   const coop = listed(
     'base_coop',
-    { style: 'coop', difficulty: 'hard' },
+    { style: 'coop', terrain: 'islands' },
     {
       mode: { of: 'base', name: { eng: 'Together' } },
       players: [seat(0), seat(1)],
@@ -244,7 +244,7 @@ describe('the filter bar', () => {
     expect(idsOf({})).toEqual(['bare', 'base', 'war']);
     expect(idsOf({ style: ['military'] })).toEqual(['war']);
     expect(idsOf({ style: ['military', 'economic'] })).toEqual(['base', 'war']);
-    expect(idsOf({ style: ['coop'], difficulty: ['hard'] })).toEqual(['base']);
+    expect(idsOf({ style: ['coop'], terrain: ['islands'] })).toEqual(['base']);
     // No single map of the row is both.
     expect(idsOf({ style: ['coop'], resources: ['low'] })).toEqual([]);
   });
@@ -265,8 +265,8 @@ describe('the filter bar', () => {
     if (row === undefined) throw new Error('no row');
     expect(traitLines(row)).toEqual([
       { caption: 'Style', value: 'economic, co-op' },
-      { caption: 'Difficulty', value: 'hard' },
       { caption: 'Resources', value: 'scarce' },
+      { caption: 'Terrain', value: 'islands' },
     ]);
   });
 

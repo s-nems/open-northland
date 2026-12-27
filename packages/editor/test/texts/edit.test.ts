@@ -187,11 +187,11 @@ describe('the bounds of a text', () => {
     const { model, history } = opened();
     const { listing } = model.meta;
     commitTextEdit(model, history, setTrait(model, 'style', 'coop'));
-    commitTextEdit(model, history, setTrait(model, 'difficulty', 'hard'));
-    expect(model.meta.listing.traits).toEqual({ style: 'coop', difficulty: 'hard' });
+    commitTextEdit(model, history, setTrait(model, 'terrain', 'islands'));
+    expect(model.meta.listing.traits).toEqual({ style: 'coop', terrain: 'islands' });
     expect(history.nextUndo?.name.key).toBe('texts.steps.traits');
     commitTextEdit(model, history, setTrait(model, 'style', null));
-    commitTextEdit(model, history, setTrait(model, 'difficulty', null));
+    commitTextEdit(model, history, setTrait(model, 'terrain', null));
     expect(model.meta.listing).toEqual(listing);
     expect(() => setTrait(model, 'style', 'unheard')).toThrow();
   });

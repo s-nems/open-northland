@@ -174,8 +174,8 @@ describe('the label filters of the map list', () => {
 
   it('keeps the focus on the value just picked and turns off one that would leave no map', async () => {
     listed.sources = [
-      labelledAs('wojna', 'Wojna', { style: 'military', difficulty: 'easy' }),
-      labelledAs('targ', 'Targ', { style: 'economic', difficulty: 'hard' }),
+      labelledAs('wojna', 'Wojna', { style: 'military', resources: 'low' }),
+      labelledAs('targ', 'Targ', { style: 'economic', resources: 'high' }),
     ];
     const { view } = await picker();
     const military = optionOf(view.body, 'militarna');
@@ -183,8 +183,8 @@ describe('the label filters of the map list', () => {
     military.click();
     expect(document.activeElement).toBe(military);
     const off = (label: string) => optionOf(view.body, label).getAttribute('aria-disabled');
-    expect([off('trudna'), off('łatwa')]).toEqual(['true', 'false']);
-    optionOf(view.body, 'trudna').click();
+    expect([off('dużo'), off('mało')]).toEqual(['true', 'false']);
+    optionOf(view.body, 'dużo').click();
     expect(shownTitles(view.body)).toEqual(['Wojna']);
   });
 

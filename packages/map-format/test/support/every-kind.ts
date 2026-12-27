@@ -502,7 +502,7 @@ const meta = {
     types: ['singlePlayer'],
     music: { recording: recording.id },
     mode: { title: { eng: 'Every line' } },
-    traits: { style: 'coop', nation: 'frank', difficulty: 'extreme' },
+    traits: { style: 'coop', nation: 'frank' },
   },
   picture: picture.id,
   subMaps: [],

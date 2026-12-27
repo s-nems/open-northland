@@ -96,8 +96,6 @@
       "listing.roomDefaults": "standard",
       "listing.roomDefaults.oreYield": "standard",
       "listing.traits": "none",
-      "listing.traits.difficulty": "none",
-      "listing.traits.length": "none",
       "listing.traits.nation": "none",
       "listing.traits.resources": "none",
       "listing.traits.style": "none",

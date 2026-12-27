@@ -470,42 +470,6 @@
   white-space: nowrap;
 }
 
-.main-menu__map-row .main-menu__map-row-meta {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 8);
-}
-
-.main-menu__map-row-meta > :first-child {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* Three marks, as many filled as the map is hard; past them all, an extreme one burns red. */
-.main-menu__difficulty {
-  flex: none;
-  display: inline-flex;
-  gap: calc(var(--u) * 4);
-}
-
-.main-menu__difficulty > span {
-  box-sizing: border-box;
-  width: calc(var(--u) * 7);
-  height: calc(var(--u) * 7);
-  border: 1px solid var(--bronze);
-  rotate: 45deg;
-}
-
-.main-menu__difficulty > .is-on {
-  background: var(--bronze);
-}
-
-.main-menu__difficulty.is-extreme > .is-on {
-  border-color: #e0674e;
-  background: #e0674e;
-}
-
 /* The warning line under a refused map's meta line: why the game will not play it. */
 .main-menu__map-row-reason {
   display: flex;
@@ -641,12 +605,9 @@
   font-size: calc(var(--u) * 19);
 }
 
+/* A description may take a second line before it is cut. */
 .main-menu__map-row.is-line .main-menu__map-row-meta {
   font-size: calc(var(--u) * 16);
-}
-
-/* A description may take a second line before it is cut. */
-.main-menu__map-row.is-line .main-menu__map-row-meta > :first-child {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;

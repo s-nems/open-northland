@@ -20,8 +20,6 @@ export type RoomDefaults = z.infer<typeof RoomDefaults>;
 export const MAP_TRAIT_VALUES = {
   /** What the map is mainly about. */
   style: ['story', 'military', 'economic', 'coop', 'survival', 'race', 'speedrun'],
-  difficulty: ['easy', 'medium', 'hard', 'extreme'],
-  length: ['short', 'medium', 'long'],
   /** How much iron and gold a player of the map can count on. */
   resources: ['low', 'medium', 'high'],
   /** `islands` when water parts the players from each other or from their main goal, so ships are
@@ -41,8 +39,6 @@ const MAP_YEARS = { min: 2000, max: 2100 } as const;
  *  no rule of the game reads it. An absent label is unknown. */
 export const MapTraits = z.strictObject({
   style: z.enum(MAP_TRAIT_VALUES.style).optional(),
-  difficulty: z.enum(MAP_TRAIT_VALUES.difficulty).optional(),
-  length: z.enum(MAP_TRAIT_VALUES.length).optional(),
   resources: z.enum(MAP_TRAIT_VALUES.resources).optional(),
   terrain: z.enum(MAP_TRAIT_VALUES.terrain).optional(),
   nation: z.enum(MAP_TRAIT_VALUES.nation).optional(),

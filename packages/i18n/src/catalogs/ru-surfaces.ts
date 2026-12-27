@@ -105,8 +105,6 @@ export const ruSurfaces = {
         players: 'Игроки',
         lineup: 'Расстановка',
         style: 'Тип',
-        difficulty: 'Сложность',
-        length: 'Длительность',
         resources: 'Ресурсы',
         terrain: 'Местность',
         nation: 'Рекомендуемый народ',
@@ -120,17 +118,6 @@ export const ruSurfaces = {
           survival: 'выживание',
           race: 'гонка',
           speedrun: 'спидран',
-        },
-        difficulty: {
-          easy: 'лёгкая',
-          medium: 'средняя',
-          hard: 'сложная',
-          extreme: 'экстремальная',
-        },
-        length: {
-          short: 'короткая',
-          medium: 'средняя',
-          long: 'долгая',
         },
         resources: {
           low: 'мало',

@@ -102,8 +102,6 @@ export const itSurfaces = {
         players: 'Giocatori',
         lineup: 'Schieramento',
         style: 'Tipo',
-        difficulty: 'Difficoltà',
-        length: 'Durata',
         resources: 'Risorse',
         terrain: 'Terreno',
         nation: 'Nazione consigliata',
@@ -117,17 +115,6 @@ export const itSurfaces = {
           survival: 'sopravvivenza',
           race: 'gara',
           speedrun: 'speedrun',
-        },
-        difficulty: {
-          easy: 'facile',
-          medium: 'media',
-          hard: 'difficile',
-          extreme: 'estrema',
-        },
-        length: {
-          short: 'breve',
-          medium: 'media',
-          long: 'lunga',
         },
         resources: {
           low: 'poche',

@@ -105,8 +105,6 @@ export const deSurfaces = {
         players: 'Spieler',
         lineup: 'Aufstellung',
         style: 'Typ',
-        difficulty: 'Schwierigkeit',
-        length: 'Länge',
         resources: 'Rohstoffe',
         terrain: 'Gelände',
         nation: 'Empfohlenes Volk',
@@ -120,17 +118,6 @@ export const deSurfaces = {
           survival: 'Überleben',
           race: 'Wettlauf',
           speedrun: 'Speedrun',
-        },
-        difficulty: {
-          easy: 'leicht',
-          medium: 'mittel',
-          hard: 'schwer',
-          extreme: 'extrem',
-        },
-        length: {
-          short: 'kurz',
-          medium: 'mittel',
-          long: 'lang',
         },
         resources: {
           low: 'wenig',

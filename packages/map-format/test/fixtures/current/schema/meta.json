@@ -294,14 +294,6 @@
               "type": "string",
               "enum": ["story", "military", "economic", "coop", "survival", "race", "speedrun"]
             },
-            "difficulty": {
-              "type": "string",
-              "enum": ["easy", "medium", "hard", "extreme"]
-            },
-            "length": {
-              "type": "string",
-              "enum": ["short", "medium", "long"]
-            },
             "resources": {
               "type": "string",
               "enum": ["low", "medium", "high"]

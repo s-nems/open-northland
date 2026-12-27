@@ -3,7 +3,6 @@ import { refusalNaming, refusalText } from '@open-northland/content/map/refusal-
 import type { LocalizedMapString } from '@open-northland/content/map/strings';
 import { mapVersionText } from '@open-northland/content/map/version-text';
 import { type MapSelectItem, mapCategory } from '@open-northland/content/map-source/listing';
-import { MAP_TRAIT_VALUES } from '@open-northland/data';
 import { bcp47Tag, formatMessage, messages, pluralForm, tribeName } from '@open-northland/i18n';
 import { tribeEmblem } from '@open-northland/world-view/art/tribe-emblems';
 import { type MapTextLanguageControl, mapTextLanguageMenu } from '../../../hud/dom/map-text-language-menu.js';
@@ -12,7 +11,7 @@ import { contenderCount, mapItemLineup } from '../lineup/model.js';
 import { lineupLabel } from '../lineup/view.js';
 import { gameSourceLabel } from './game-logo.js';
 import { defaultMapPreview, type MapPreviewView, mapPreviewUrl, mapPreviewViews } from './model.js';
-import { traitLines, valueWords } from './traits.js';
+import { traitLines } from './traits.js';
 
 /**
  * The map details card shown by both map select and the lobby. The owning screen appends its own
@@ -64,35 +63,12 @@ const LESSON_COUNT = /^\d+\)\s*/;
 export const shownTitle = (item: MapSelectItem): string =>
   item.tutorialStep === undefined ? item.title : item.title.replace(LESSON_COUNT, '');
 
-/** The steps of the difficulty mark; `extreme` lies past the last one. */
-const DIFFICULTY_STEPS = 3;
-
-/** How hard the map is, as a row of filled marks that compares at a glance down a list; null for a map
- *  nobody rated. */
-export function difficultyMark(item: MapSelectItem): HTMLElement | null {
-  const { difficulty } = item.traits;
-  if (difficulty === undefined) return null;
-  const level = MAP_TRAIT_VALUES.difficulty.indexOf(difficulty) + 1;
-  const mark = node('span', 'main-menu__difficulty');
-  mark.setAttribute('role', 'img');
-  mark.title = `${messages().mainMenu.mapSelect.traitCaptions.difficulty}: ${valueWords('difficulty')[difficulty]}`;
-  mark.setAttribute('aria-label', mark.title);
-  mark.classList.toggle('is-extreme', level > DIFFICULTY_STEPS);
-  for (let step = 1; step <= DIFFICULTY_STEPS; step++)
-    mark.append(node('span', step <= level ? 'is-on' : ''));
-  return mark;
-}
-
 /** What tells the maps of one list apart: who plays a multiplayer map, what a single-player one is like. */
 export function listLine(item: MapSelectItem): string {
   const lineup = mapItemLineup(item);
   if (lineup !== null) return `${playerCount(contenderCount(lineup))} · ${lineupLabel(lineup)}`;
-  const { style, length } = item.traits;
-  const words = [
-    ...(style === undefined ? [] : [valueWords('style')[style]]),
-    ...(length === undefined ? [] : [valueWords('length')[length]]),
-  ];
-  return words.length === 0 ? metaLine(item) : words.join(' · ');
+  const { style } = item.traits;
+  return style === undefined ? metaLine(item) : messages().mainMenu.mapSelect.traits.style[style];
 }
 
 const playerCount = (count: number): string =>

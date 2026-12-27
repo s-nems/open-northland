@@ -4,7 +4,7 @@ import { node } from '../dom.js';
 import { type FacetChoice, type FacetFilter, facetChoices, MAP_FACETS, type MapFacet } from './facets.js';
 
 /** Facets whose values run along a scale stand side by side as steps; the rest list their names. */
-const SCALES: ReadonlySet<MapFacet> = new Set(['players', 'difficulty', 'length', 'resources']);
+const SCALES: ReadonlySet<MapFacet> = new Set(['players', 'resources']);
 /** Most maps share one value of these, so they hardly narrow a list and stay folded. */
 const FOLDED: ReadonlySet<MapFacet> = new Set(['terrain', 'nation']);
 

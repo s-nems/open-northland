@@ -39,8 +39,6 @@ const coldFjord: CorpusMap = {
       traits: {
         style: 'story',
         nation: 'viking',
-        difficulty: 'easy',
-        length: 'long',
         resources: 'low',
         terrain: 'land',
       },
@@ -104,13 +102,13 @@ export const ORIGINALS: readonly CorpusMap[] = [
     { game: 'asgard' },
     {
       types: ['singlePlayer'],
-      traits: { style: 'economic', nation: 'saracen', length: 'short', resources: 'medium' },
+      traits: { style: 'economic', nation: 'saracen', resources: 'medium' },
     },
   ),
   plainOriginal(
     'wonder_fjord',
     { game: 'wonder' },
-    { types: ['demo'], traits: { style: 'survival', nation: 'byzantine', difficulty: 'medium' } },
+    { types: ['demo'], traits: { style: 'survival', nation: 'byzantine' } },
   ),
   plainOriginal('race_fjord', {}, { types: ['singlePlayer'], traits: { style: 'race' } }),
   plainOriginal('swift_fjord', {}, { types: ['singlePlayer'], traits: { style: 'speedrun' } }),

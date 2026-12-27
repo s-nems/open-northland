@@ -7,7 +7,6 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { TINY_FINGERPRINT } from '../../../../../content/test/support/catalog-maps.js';
 import {
   createMapDetailsCard,
-  difficultyMark,
   listLine,
   metaLine,
   narratorBadge,
@@ -98,11 +97,10 @@ describe('what a listed map says of itself', () => {
       mapTypes: [MAP_TYPE.SINGLE_PLAYER_FREE],
       players: [people(1, 0, true), people(2, 1), people(2, 2)],
       author: 'Ola',
-      traits: { style: 'story', length: 'long', difficulty: 'hard', year: 2019 },
+      traits: { style: 'story', terrain: 'land', year: 2019 },
     });
-    expect(listLine(map)).toBe('fabularna · długa');
-    expect(difficultyMark(map)?.querySelectorAll('.is-on')).toHaveLength(3);
-    expect(facts(map)).toEqual(['Typfabularna', 'Trudnośćtrudna', 'Długośćdługa']);
+    expect(listLine(map)).toBe('fabularna');
+    expect(facts(map)).toEqual(['Typfabularna', 'Terenląd']);
     const card = createMapDetailsCard();
     card.show(map);
     expect(card.root.querySelector('.main-menu__map-credit')?.textContent).toBe('Autor: Ola · 2019');
@@ -119,7 +117,6 @@ describe('what a listed map says of itself', () => {
       relations: [{ a: 0, b: 1, stance: 'enemy' }],
     });
     expect(listLine(map)).toBe('2 graczy · 1 na 1');
-    expect(difficultyMark(map)).toBeNull();
     expect(facts(map)).toEqual(['Gracze2', 'Układ1 na 1']);
   });
 });

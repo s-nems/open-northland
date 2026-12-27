@@ -31,8 +31,6 @@
     },
     "traits": {
       "style": "story",
-      "difficulty": "easy",
-      "length": "long",
       "resources": "low",
       "terrain": "land",
       "nation": "viking"
