@@ -1,9 +1,18 @@
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import {
+  OFFICIAL_MATCH_KEPT_MS,
   type OfficialMatchResult,
   type OfficialMatchStart,
   parseMatchResult,
@@ -370,11 +379,17 @@ describe('the queue of ranked matches', () => {
     expect(parseMatchResult(server.sent[2]?.body).outcome).toEqual({ ...WON, recorded: false });
   });
 
-  it('sets aside papers it cannot read, their recording with them', () => {
+  it('sets aside papers it cannot read, their recording with them, for 30 days', () => {
     writeFileSync(join(dir, 'm1.json'), '{"version":0}');
     writeFileSync(join(dir, 'm1.jsonl.gz'), '');
+    for (const name of files()) utimesSync(join(dir, name), new Date(START), new Date(START));
     expect(open().live()).toEqual([]);
-    expect(files()).toEqual(['m1.json.rejected', 'm1.jsonl.gz.rejected']);
     expect(events).toEqual(['ranked match unreadable']);
+    time.ms = OFFICIAL_MATCH_KEPT_MS - 1;
+    open();
+    expect(files()).toEqual(['m1.json.rejected', 'm1.jsonl.gz.rejected']);
+    time.ms = OFFICIAL_MATCH_KEPT_MS;
+    open();
+    expect(files()).toEqual([]);
   });
 });

@@ -2,6 +2,7 @@ import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync } fr
 import { rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
+  OFFICIAL_MATCH_KEPT_MS,
   type OfficialMatchResult,
   type OfficialMatchStart,
   parseMatchResult,
@@ -54,9 +55,10 @@ export class MatchFiles {
 
   /**
    * What an earlier run left, the oldest first. A recording without papers is of a match that had only just begun, and
-   * goes; papers that do not read are set aside with theirs, for the operator to look into.
+   * goes; papers that do not read are set aside with theirs, for the operator to look into. They hold names and
+   * chat, and go when any other match would. `now` is Unix epoch ms.
    */
-  load(): readonly KeptMatch[] {
+  load(now: number): readonly KeptMatch[] {
     const names = readdirSync(this.dir);
     const kept = names.flatMap((name) => {
       if (!name.endsWith(PAPERS_END)) return [];
@@ -66,8 +68,10 @@ export class MatchFiles {
     const known = new Set(kept.map(({ id }) => id));
     for (const name of names) {
       const recording = name.endsWith(RECORDING_END) ? name.slice(0, -RECORDING_END.length) : null;
-      if (name.endsWith(TEMPORARY_END) || (recording !== null && !known.has(recording)))
-        rmSync(join(this.dir, name), { force: true });
+      const path = join(this.dir, name);
+      const lapsed = name.endsWith(REJECTED_END) && now - statSync(path).mtimeMs >= OFFICIAL_MATCH_KEPT_MS;
+      if (lapsed || name.endsWith(TEMPORARY_END) || (recording !== null && !known.has(recording)))
+        rmSync(path, { force: true });
     }
     return kept.sort((a, b) => a.papers.start.at - b.papers.start.at);
   }

@@ -204,7 +204,9 @@ way go on.
 
 - `relay-key.pem`. Back it up and give it to nobody: its holder can report matches as this relay. Without the file
   the relay makes a new key, which needs a new entry at the API server.
-- `matches/`: players, result and recording of each match until the API server has taken it.
+- `matches/`: players, result and recording of each match until the API server has taken it. A match the relay cannot
+  read is renamed to `*.rejected` for you to look into. The relay deletes it at the first start more than 30 days
+  after its last change.
 
 | Line in the log | Meaning |
 | --- | --- |

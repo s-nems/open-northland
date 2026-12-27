@@ -100,7 +100,7 @@ export class MatchQueue {
   constructor(private readonly options: MatchQueueOptions) {
     this.wallClock = options.wallClock ?? Date.now;
     this.maxBytes = options.maxBytes ?? MAX_QUEUE_BYTES;
-    for (const match of options.files.load()) this.takeUp(match);
+    for (const match of options.files.load(this.wallClock())) this.takeUp(match);
   }
 
   /** The matches the server must not give up: played here, or about to be delivered. */

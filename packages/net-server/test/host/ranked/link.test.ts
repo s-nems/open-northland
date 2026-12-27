@@ -56,7 +56,8 @@ describe('an official relay', () => {
       { api: server.url, id: 'eu', dir, publicUrl: null },
       () => s.relay,
       () => undefined,
-      { now: () => s.now(), wallClock: () => STAGE_EPOCH_MS + s.now() },
+      // The stage, which needs the link, is not there yet when the link first asks for the time.
+      { now: () => s.now(), wallClock: () => STAGE_EPOCH_MS + (s?.now() ?? 0) },
     );
     s = relayStage();
     await until(() => expect(link.host.reachable()).toBe(true));
