@@ -5,7 +5,7 @@ import { formatMessage, messages } from '@open-northland/i18n';
 import type { RoomView } from '@open-northland/net-protocol';
 import type { LaunchEntry } from '../../../launch.js';
 import type { ConnectionEvent, NetworkConnection, TimedLinkReport } from '../../../net/connection.js';
-import { rejoinRefusalText, relayReasonText } from '../../../net/relay-reason.js';
+import { rejoinRefusalText, relayReasonText, wantsTicket } from '../../../net/relay-reason.js';
 import { takeRoomReturn } from '../../../net/room-return.js';
 import { accountButton, requireAccount } from '../account/index.js';
 import { node } from '../dom.js';
@@ -557,6 +557,8 @@ export function networkScreen(
           notice.tell(copy.banned);
           break;
         }
+        // The relay closes the link right after, and what comes of that is told then.
+        if (wantsTicket(message.reason.code)) break;
         notice.tell(
           formatMessage(messages().networkRelay.serverSays, { reason: relayReasonText(message.reason) }),
         );

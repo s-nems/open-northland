@@ -299,18 +299,20 @@ describe('when the region of the lobby falls away', () => {
 
   it('tries the relay that is back and wants a ticket before it says that no region answers', async () => {
     const [europe, america, back] = [fakeConnection(EU), fakeConnection(NA), fakeConnection(EU)];
-    const { screen, urls, atEntry } = await inLobby([europe, america, back]);
+    const { screen, urls, atEntry, text } = await inLobby([europe, america, back]);
     // A computer that woke up: its line is not there yet, and the relay forgot it meanwhile.
     europe.link({ state: 'reconnecting' });
     await vi.advanceTimersByTimeAsync(FEW_SECONDS_MS);
     america.link({ state: 'reconnecting' });
     await settle();
+    europe.relay({ kind: 'error', reason: { code: 'ticketRequired' } });
     europe.link({ state: 'closed', reason: 'ticketRequired' });
     await vi.advanceTimersByTimeAsync(FEW_SECONDS_MS);
     expect(atEntry()).toBe(false);
     expect(urls()).toEqual([EU, NA, EU]);
     await back.letIn({ relay: 'eu' });
     expect(atEntry()).toBe(false);
+    expect(text()).not.toContain(networkRelay.reasons.ticketRequired);
     expect(europe.dispose).toHaveBeenCalledOnce();
     screen.dispose();
   });
