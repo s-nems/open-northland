@@ -2,7 +2,7 @@ import type { ClientMessage, ServerMessage } from '@open-northland/net-protocol'
 import { broadcast, type Member, type Refusal } from '../member.js';
 import { type KickOutcome, KickVotes, type PassedKick } from './kick-vote.js';
 import { MatchEnd } from './match-end.js';
-import type { ClockWish, GameTable, MatchResult, Referee } from './referee.js';
+import type { GameTable, MatchResult, Referee } from './referee.js';
 import { type Waited, Waiting } from './waiting.js';
 
 /** A game among friends: any player drives the clock, the others vote on whom to wait for no longer,
@@ -10,10 +10,7 @@ import { type Waited, Waiting } from './waiting.js';
 export class CasualReferee implements Referee {
   readonly over = false;
   readonly mayStart = true;
-  readonly handsSeatsOn = true;
-  readonly snapshotsOnRequest = false;
-  readonly sharesHistory = false;
-  readonly waitsForReturns = false;
+  readonly strict = false;
   readonly orderRefusal = null;
   pausedBy: string | null = null;
   private readonly end: MatchEnd;
@@ -44,11 +41,9 @@ export class CasualReferee implements Referee {
     this.waiting.restart(now);
   }
 
-  emitted(): void {}
-
-  setClock({ nick }: Member, { paused }: ClockWish): Refusal {
-    if (paused === true) this.pausedBy ??= nick;
-    else if (paused === false) this.pausedBy = null;
+  setPaused({ nick }: Member, paused: boolean): Refusal {
+    if (paused) this.pausedBy ??= nick;
+    else this.pausedBy = null;
     return null;
   }
 
@@ -84,21 +79,13 @@ export class CasualReferee implements Referee {
     for (const tally of this.kickVotes.openTallies()) deliver(member, tally);
   }
 
-  builtApart(): void {}
-
   worldDropped(member: Member): void {
     this.end.forget(member.token);
   }
 
-  linkBroke(): void {}
-
   diverged(member: Member): void {
     this.end.forget(member.token);
   }
-
-  copyGiven(): void {}
-
-  stands(): void {}
 
   /** A former player no longer contributes held votes to the remaining players. */
   stoodUp(member: Member): void {
@@ -111,8 +98,6 @@ export class CasualReferee implements Referee {
     this.waiting.forget(member.token);
     this.kickVotes.forget(member.token);
   }
-
-  close(): void {}
 
   private broadcast(message: ServerMessage): void {
     broadcast(this.table.members.values(), this.table.deliver, message);

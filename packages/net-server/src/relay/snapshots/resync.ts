@@ -1,5 +1,4 @@
 import { TICKS_PER_SECOND, type WireFrame } from '@open-northland/net-protocol';
-import type { Referee } from '../game/referee.js';
 import { type Deliver, isSilent, isSynced, type Member, type Refusal } from '../member.js';
 import { BYTES_PER_KIB, type RelayLog } from '../relay-log.js';
 import { type CachedSnapshot, CatchUpStore, HISTORY_REFRESH_AGE_MS, type HistoryRoom } from './catch-up.js';
@@ -16,9 +15,6 @@ export const SNAPSHOT_UPLOAD_MAX_MS = 60_000;
  *  donor's export and upload hold the room for. */
 const RETURN_REPLAY_SECONDS = 10;
 export const RETURN_SNAPSHOT_MAX_TICKS = RETURN_REPLAY_SECONDS * TICKS_PER_SECOND;
-
-type RoomRules = Pick<Referee, 'sharesHistory' | 'waitsForReturns'>;
-const ANY_ROOM: RoomRules = { sharesHistory: false, waitsForReturns: false };
 
 /** A player who has to run ticks again that it had run, for want of a fresh copy. */
 interface Replay {
@@ -72,10 +68,11 @@ export class Resync {
     private readonly log: RelayLog = () => undefined,
     /** A member was handed the snapshot. */
     private readonly served: (member: Member, snapshot: CachedSnapshot) => void = () => undefined,
-    private readonly rules: RoomRules = ANY_ROOM,
+    /** As `Referee.strict`. */
+    private readonly strict = false,
   ) {
     let players = 0;
-    if (rules.sharesHistory) for (const member of members.values()) if (member.seat !== null) players++;
+    if (strict) for (const member of members.values()) if (member.seat !== null) players++;
     this.catchUp = new CatchUpStore(players);
     this.lastRefreshAt = now;
   }
@@ -100,7 +97,7 @@ export class Resync {
   /** The clock stands for `ms`. Where it waits for returning members, a donor who sends nothing could end the
    *  room by the age of a history that grows no longer. */
   stand(ms: number): void {
-    if (this.rules.waitsForReturns) this.stoodMs += ms;
+    if (this.strict) this.stoodMs += ms;
   }
 
   framesAfter(tick: number): readonly WireFrame[] | null {
@@ -162,7 +159,7 @@ export class Resync {
   /** The member goes on in a world of its own that stands at its acknowledged tick, after one that had got
    *  to `reached`. */
   returned(member: Member, reached: number): void {
-    if (!this.rules.waitsForReturns) return;
+    if (!this.strict) return;
     const from = this.furthest(member, reached);
     const cached = this.catchUp.snapshot?.tick ?? Number.NEGATIVE_INFINITY;
     const isFar = from - member.ackedTick > RETURN_SNAPSHOT_MAX_TICKS;
@@ -433,7 +430,7 @@ export class Resync {
         continue;
       }
       this.awaiting.delete(member);
-      if (this.rules.waitsForReturns)
+      if (this.strict)
         this.replaying.set(member, { from: this.furthest(member, member.ackedTick), heard: true });
       this.deliver(member, { kind: 'rejected', of: 'loaded', reason: { code: 'noSnapshot' } });
     }

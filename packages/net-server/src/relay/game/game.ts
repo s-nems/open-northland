@@ -52,8 +52,8 @@ export class Game {
   private speedBy: string | null = null;
   /** The clients were last told that the clock is paused. */
   private pauseTold = false;
-  /** Players the running clock waited for, until their worlds are back in the present. Empty where the
-   *  referee does not wait for that. */
+  /** Players the running clock waited for, until their worlds are back in the present. Under a strict referee
+   *  alone. */
   private readonly returning = new Set<Member>();
   /** Everybody has loaded, and the clock waits for the referee's word alone. */
   private startDue = false;
@@ -86,8 +86,8 @@ export class Game {
       deliver,
       now,
       log,
-      (member, snapshot) => this.referee.copyGiven(member, snapshot),
-      this.referee,
+      (member, snapshot) => this.referee.copyGiven?.(member, snapshot),
+      this.referee.strict,
     );
     this.orders = new SaveOrders(this.clock, this.resync, () => this.builtTick, deliver);
     if (initialSave !== null) {
@@ -193,14 +193,14 @@ export class Game {
   /** The room is being dropped, and the clock stops for good: a match still undecided ends so, and a hold
    *  or governed run still open ends at `now`. */
   close(now: number): void {
-    this.referee.close();
+    this.referee.close?.();
     this.clockLog.observe(null, now);
   }
 
   /** A client's world stands at `tick`, or at nothing: hand it what follows, or the snapshot first. */
   loaded(member: Member, world: Loaded, now: number): Refusal {
     if (member.loaded) return this.copyRuns(member, world);
-    this.referee.worldDropped(member);
+    this.referee.worldDropped?.(member);
     let refusal: Refusal;
     if (world.tick === null) refusal = this.serveSnapshot(member, now);
     else if (member.outOfSync !== null) refusal = { code: 'worldOutOfSync' };
@@ -220,7 +220,7 @@ export class Game {
     if (!member.restoring || world.tick === null) return { code: 'alreadyLoaded' };
     if (world.world !== member.world) return null;
     member.restoring = false;
-    this.referee.stands(member, world);
+    this.referee.stands?.(member, world);
     return null;
   }
 
@@ -266,7 +266,7 @@ export class Game {
 
   setClock(member: Member, speed: number | undefined, paused: boolean | undefined): Refusal {
     if (member.seat === null) return { code: 'seatRequired' };
-    const refusal = this.referee.setClock(member, { speed, paused });
+    const refusal = paused === undefined ? null : this.referee.setPaused(member, paused);
     if (refusal !== null) return refusal;
     if (speed !== undefined && speed !== this.clock.speed) this.speedBy = member.nick;
     if (speed !== undefined) this.clock.setSpeed(speed);
@@ -293,7 +293,7 @@ export class Game {
   /** The seat's fallout on the clock: the AI takes it on the next tick, an idle seat just goes quiet.
    *  Returns the tick it takes effect on; null while no world is built, and where a leave ends the game. */
   kicked(target: Member, player: number, mode: DepartedSeatMode, cause: DepartureCause): number | null {
-    if (!this.referee.handsSeatsOn) return null;
+    if (this.referee.strict) return null;
     return this.departures.schedule({ nick: target.nick, player, mode, cause }, this.builtTick !== null);
   }
 
@@ -309,7 +309,7 @@ export class Game {
 
   /** A former player no longer contributes held digests to the remaining players. */
   observe(member: Member, now: number): void {
-    this.referee.stoodUp(member);
+    this.referee.stoodUp?.(member);
     this.ledger.forget(member.token);
     this.pacing.forget(member.token);
     this.removed(now);
@@ -331,7 +331,7 @@ export class Game {
     if (upload.type === 'map' || upload.tick === null) return relayed();
     const refusal = this.uploadRefusal(sender, upload.type, upload.tick);
     if (upload.type !== 'snapshot') return refusal ?? relayed();
-    if (this.referee.snapshotsOnRequest && !this.resync.answers(sender, upload.tick)) {
+    if (this.referee.strict && !this.resync.answers(sender, upload.tick)) {
       // Another donor may have answered meanwhile, so an honest client can be late with one.
       this.resync.refused(sender.nick, upload.tick, 'unasked');
       return null;
@@ -364,8 +364,8 @@ export class Game {
    *  `loaded`. Until then its reports do not count, it is neither expected to acknowledge nor waited
    *  for to start the clock, and it waits for no snapshot. */
   dropWorld(member: Member, now: number): void {
-    this.referee.worldDropped(member);
-    this.referee.linkBroke(member);
+    this.referee.worldDropped?.(member);
+    this.referee.linkBroke?.(member);
     this.ledger.forget(member.token);
     this.resync.forget(member);
     member.loaded = false;
@@ -392,7 +392,7 @@ export class Game {
     for (const frame of this.clock.advance(elapsedMs)) {
       if (!this.resync.record(frame, now)) return { code: 'historyBytes' };
       this.broadcast({ kind: 'frame', ...frame });
-      this.referee.emitted(frame);
+      this.referee.emitted?.(frame);
     }
     return null;
   }
@@ -429,7 +429,7 @@ export class Game {
       this.clock.startAt(world.tick);
       this.departures.flush((message) => this.broadcast(message));
     } else if (world.tick !== this.builtTick) {
-      this.referee.builtApart(member, world.tick);
+      this.referee.builtApart?.(member, world.tick);
       return { code: 'worldTickMismatch', tick: this.builtTick };
     }
     this.admit(member, world);
@@ -459,7 +459,7 @@ export class Game {
     member.ackedTick = world.tick;
     member.world = world.world;
     member.loaded = true;
-    this.referee.stands(member, world);
+    this.referee.stands?.(member, world);
   }
 
   /** Every member the room cannot run without holds the clock, and so may the referee; a slow member
@@ -475,7 +475,7 @@ export class Game {
       figures.behindMaxTicks = Math.max(figures.behindMaxTicks, this.behindTicks(member));
       const absent = this.absentReason(member, now) !== null;
       if (!absent) this.resync.caughtUp(member);
-      if (absent && this.clock.running && this.referee.waitsForReturns) this.returning.add(member);
+      if (absent && this.clock.running && this.referee.strict) this.returning.add(member);
       else this.returning.delete(member);
       if (member !== uploading && !absent) {
         this.pacing.observe(
@@ -552,15 +552,14 @@ export class Game {
     // One that never asks for the copy it needs is loading, whoever owes it one.
     if (member.outOfSync !== null && this.resync.awaits(member)) return 'resync';
     // A loader that stopped answering is away, not loading: its last progress says nothing now.
-    if (isSilent(member, now) && !(this.referee.waitsForReturns && this.resync.exports(member, now)))
-      return 'silent';
+    if (isSilent(member, now) && !(this.referee.strict && this.resync.exports(member, now))) return 'silent';
     return !member.loaded || this.comesBack(member) ? 'loading' : null;
   }
 
   /** The player is on the way back: its world is being built from a snapshot, or still further behind the
    *  standing clock than that of a player who keeps up. With nobody left to play on, a loaded one is back. */
   private comesBack(member: Member): boolean {
-    if (!this.referee.waitsForReturns || this.members.size < 2) return false;
+    if (!this.referee.strict || this.members.size < 2) return false;
     if (member.restoring) return true;
     const behind = this.clock.tick - member.ackedTick;
     return this.returning.has(member) && behind > framesIn(GOVERN_RELEASE_MS, this.clock.speed);
@@ -579,7 +578,7 @@ export class Game {
     this.clock.start();
     this.resync.restartCadence(now);
     this.tellClock(null);
-    this.referee.clockStarted(now);
+    this.referee.clockStarted?.(now);
     return this.updateWaiting(now);
   }
 

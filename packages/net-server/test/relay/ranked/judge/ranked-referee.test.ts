@@ -215,9 +215,8 @@ describe('a game under the ranked referee', () => {
     expect(t.game.submit(t.b, ORDER, 0)).toBeNull();
   });
 
-  it('lets nobody change the speed or vote anyone out', () => {
+  it('lets nobody vote anyone out', () => {
     const t = running();
-    expect(t.game.setClock(t.a, 2, undefined)).toEqual({ code: 'rankedFixed' });
     t.drop(t.a);
     t.pass(RANKED_AWAY_ALLOWANCE_MS / 2);
     expect(t.game.kick(t.b, ANIA, true, t.now)).toEqual({ refused: { code: 'rankedFixed' } });

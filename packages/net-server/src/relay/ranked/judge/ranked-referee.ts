@@ -10,14 +10,7 @@ import {
 } from '@open-northland/net-protocol';
 import type { KickOutcome, PassedKick } from '../../game/kick-vote.js';
 import { isStaleReport, reportRefusal } from '../../game/match-end.js';
-import type {
-  ClockWish,
-  Divergence,
-  GameTable,
-  LoadedWorld,
-  MatchResult,
-  Referee,
-} from '../../game/referee.js';
+import type { Divergence, GameTable, LoadedWorld, MatchResult, Referee } from '../../game/referee.js';
 import { sameWait, type Waited } from '../../game/waiting.js';
 import { broadcast, type Member, type Refusal } from '../../member.js';
 import { faultFields } from '../../relay-log.js';
@@ -34,10 +27,7 @@ type SeatedPlayer = RankedMatchPlayer & Pick<Member, 'token'>;
  *  it and what it says to the players, the recording and the host. The host hears of the end from inside
  *  the message or the poll that decided it, when the room may still be half way through a leave. */
 export class RankedReferee implements Referee {
-  readonly handsSeatsOn = false;
-  readonly snapshotsOnRequest = true;
-  readonly sharesHistory = true;
-  readonly waitsForReturns = true;
+  readonly strict = true;
   private readonly players: readonly SeatedPlayer[];
   private readonly judge: Judge;
   private readonly recording: MatchRecording;
@@ -184,16 +174,11 @@ export class RankedReferee implements Referee {
     );
   }
 
-  /** The match stands since its players were seated. */
-  clockStarted(): void {}
-
   emitted(frame: WireFrame): void {
     this.recording.lines.frame(frame);
   }
 
-  setClock(member: Member, { speed, paused }: ClockWish): Refusal {
-    if (speed !== undefined) return { code: 'rankedFixed' };
-    if (paused === undefined) return null;
+  setPaused(member: Member, paused: boolean): Refusal {
     // Who drops in the last moment of the countdown leaves it over and the clock without a world to run.
     if (!this.over && !this.table.clock.running) return { code: 'gameNotStarted' };
     return this.act(member, (seat) => (paused ? this.judge.pause(seat) : this.judge.resume(seat)));
@@ -252,9 +237,7 @@ export class RankedReferee implements Referee {
     this.speak();
   }
 
-  /** What a player reported stands: a link lost at the end of a match is no second thought. */
-  worldDropped(): void {}
-
+  /** What the player reported stands: a link lost at the end of a match is no second thought. */
   linkBroke(member: Member): void {
     this.act(member, (seat) => {
       this.judge.linkBroke(seat);
@@ -293,11 +276,6 @@ export class RankedReferee implements Referee {
       this.judge.stands(seat, world, fingerprint);
       return null;
     });
-  }
-
-  /** Nobody watches a ranked match: standing up is giving up. */
-  stoodUp(member: Member): void {
-    this.resign(member);
   }
 
   departed(member: Member): void {
