@@ -132,7 +132,9 @@ export function lobbyScreen(
     lineup = mapItemLineup(played, players);
     stance = seatStanceReader(played.relations);
     pickerSlot = null;
-    update(rosters.get(rosterKey()) ?? initialLobbyState(players, played.types));
+    const roster = rosters.get(rosterKey()) ?? initialLobbyState(players, played.types);
+    seatBefore = playedSeat(roster);
+    update(roster);
   });
   const optionsCard = lobbyOptionsCard(options, isMultiplayerMapType(item.types), {
     modePanel,
@@ -150,9 +152,11 @@ export function lobbyScreen(
   // Roster state is kept per map and mode, so a switch and back keeps the seats.
   let state = rosters.get(rosterKey()) ?? initialLobbyState(players, played.types);
   rosters.set(rosterKey(), state);
-  /** The seat an observer gets back. */
-  let seatBefore: RosterState['seat'] =
-    state.seat === OBSERVER_SEAT ? initialLobbyState(players, played.types).seat : state.seat;
+  /** The seat `roster` plays, for an observer the one the map offers first. */
+  const playedSeat = (roster: RosterState): RosterState['seat'] =>
+    roster.seat === OBSERVER_SEAT ? initialLobbyState(players, played.types).seat : roster.seat;
+  /** The seat of the map played that an observer gets back. */
+  let seatBefore = playedSeat(state);
   let pickerSlot: number | null = null;
   let tribesOpen = false;
   /** Focus key restored after the next re-render when the focused control goes away. */
@@ -171,6 +175,8 @@ export function lobbyScreen(
   };
   tribesToggle.addEventListener('click', () => {
     tribesOpen = !tribesOpen;
+    // A palette folded away with its seat would still take the next Esc.
+    pickerSlot = null;
     renderSeats();
   });
 

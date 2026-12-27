@@ -336,4 +336,14 @@ describe('a start from the map list', () => {
     memory.options.set(story.id, { ...options, settlerNeeds: false });
     expect([start().get('player'), start().get('needs')]).toEqual(['2', 'off']);
   });
+
+  it("takes the map's own ore richness until the lobby was left with the authored stock", () => {
+    const rich = { ...story, roomDefaults: { oreYield: 3 } } as const;
+    const memory = initialLobbyMemory();
+    const ore = () =>
+      new URLSearchParams(listStartEntry(rich, memory, new URLSearchParams(), SEED)).get('oreyield');
+    expect(ore()).toBe('3');
+    memory.options.set(rich.id, { ...localLobbyOptions(new URLSearchParams(), rich.types), oreYield: null });
+    expect(ore()).toBeNull();
+  });
 });

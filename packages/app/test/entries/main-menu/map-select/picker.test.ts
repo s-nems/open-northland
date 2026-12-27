@@ -182,8 +182,10 @@ describe('the label filters of the map list', () => {
     military.focus();
     military.click();
     expect(document.activeElement).toBe(military);
-    expect(optionOf(view.body, 'trudna').disabled).toBe(true);
-    expect(optionOf(view.body, 'łatwa').disabled).toBe(false);
+    const off = (label: string) => optionOf(view.body, label).getAttribute('aria-disabled');
+    expect([off('trudna'), off('łatwa')]).toEqual(['true', 'false']);
+    optionOf(view.body, 'trudna').click();
+    expect(shownTitles(view.body)).toEqual(['Wojna']);
   });
 
   it('shows no filter bar over maps nobody labelled', async () => {

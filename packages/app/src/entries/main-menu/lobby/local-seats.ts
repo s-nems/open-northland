@@ -69,6 +69,10 @@ export function localSeatElements(
       row.slot.player,
     );
 
+  const seatName = (row: LobbySlotRow): string =>
+    localizedMapText(row.slot.name, currentLocale()) ??
+    (row.kind === 'open' ? lobby.freeSlot : formatMessage(lobby.playerSlotLabel, { n: row.slot.player + 1 }));
+
   const controlCell = (row: LobbySlotRow): HTMLElement => {
     const { player } = row.slot;
     if (row.kind === 'yours') return node('div', 'main-menu__lobby-human', messages().networkRoom.you);
@@ -76,15 +80,16 @@ export function localSeatElements(
     const [only] = choices;
     if (choices.length === 1 && only !== undefined)
       return node('div', 'main-menu__lobby-locked', vacantLabel(only));
+    const current: VacantChoice =
+      row.difficulty === null
+        ? { mode: row.vacantMode }
+        : { mode: row.vacantMode, difficulty: row.difficulty };
     const control = dropdownControl({
-      label: lobby.vacantToggleTitle,
+      // The label stands in for the button's text, so it names the seat and what is chosen.
+      label: `${seatName(row)}: ${vacantLabel(current)}`,
       className: 'main-menu__dropdown',
       entries: choices.map((choice) => ({ id: vacantId(choice), label: vacantLabel(choice) })),
-      active: vacantId(
-        choices.length > 0 && row.difficulty !== null
-          ? { mode: row.vacantMode, difficulty: row.difficulty }
-          : { mode: row.vacantMode },
-      ),
+      active: vacantId(current),
       onPick: (id) => {
         const choice = choices.find((each) => vacantId(each) === id);
         if (choice !== undefined) actions.setVacant(player, choice);
@@ -107,11 +112,6 @@ export function localSeatElements(
 
   /** `relations` is the seat's own relation line, for a seat its lineup group leaves unexplained. */
   const slotRow = (row: LobbySlotRow, relations: HTMLElement | null): HTMLElement => {
-    const title =
-      localizedMapText(row.slot.name, currentLocale()) ??
-      (row.kind === 'open'
-        ? lobby.freeSlot
-        : formatMessage(lobby.playerSlotLabel, { n: row.slot.player + 1 }));
     const action = document.createElement('div');
     action.className = 'main-menu__lobby-action';
     if (row.kind === 'open') {
@@ -136,7 +136,7 @@ export function localSeatElements(
       controls: [tribeCell(row), controlCell(row), action],
     });
     // The control cell says who plays the seat; only a monster seat's people get a detail line.
-    seat.update(title, row.offersTribe ? '' : tribeName(row.tribe), row.kind === 'yours');
+    seat.update(seatName(row), row.offersTribe ? '' : tribeName(row.tribe), row.kind === 'yours');
     seat.root.classList.toggle('is-scenario', row.kind === 'scenario');
     return seat.root;
   };

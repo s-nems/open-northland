@@ -54,7 +54,9 @@ function facetGroup(facet: MapFacet, onToggle: (value: string) => void): FacetGr
             const count = node('span', 'main-menu__facet-count');
             count.hidden = scale;
             button.append(node('span', 'main-menu__facet-text', text), count);
-            button.addEventListener('click', () => onToggle(value));
+            button.addEventListener('click', () => {
+              if (button.getAttribute('aria-disabled') !== 'true') onToggle(value);
+            });
             buttons.set(value, { button, count });
             return button;
           }),
@@ -67,8 +69,9 @@ function facetGroup(facet: MapFacet, onToggle: (value: string) => void): FacetGr
         option.count.textContent = String(count);
         option.button.title = mapCount(count);
         option.button.setAttribute('aria-pressed', String(active));
-        // A value no map has leads to an empty list; a chosen one stays to be taken back.
-        option.button.disabled = count === 0 && !active;
+        // A value no map has leads to an empty list; a chosen one stays to be taken back. Not `disabled`,
+        // which would drop the focus of the button just pressed.
+        option.button.setAttribute('aria-disabled', String(count === 0 && !active));
       }
     },
   };

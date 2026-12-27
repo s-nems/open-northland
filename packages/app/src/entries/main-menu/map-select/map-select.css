@@ -144,7 +144,7 @@
   outline-offset: 1px;
 }
 
-.main-menu__facet-option:disabled {
+.main-menu__facet-option[aria-disabled="true"] {
   opacity: 0.35;
   cursor: var(--cursor-default, default);
 }
@@ -176,12 +176,12 @@
 }
 
 /* Dimmed through its text, or the strip's own ground would show through the step. */
-.main-menu__facet-scale .main-menu__facet-option:disabled {
+.main-menu__facet-scale .main-menu__facet-option[aria-disabled="true"] {
   opacity: 1;
   color: rgb(from var(--muted) r g b / 0.35);
 }
 
-.main-menu__facet-scale .main-menu__facet-option:hover:not(:disabled) {
+.main-menu__facet-scale .main-menu__facet-option:hover:not([aria-disabled="true"]) {
   background: var(--fill);
 }
 
@@ -213,7 +213,7 @@
   border-radius: 2px;
 }
 
-.main-menu__facet-list .main-menu__facet-option:hover:not(:disabled) {
+.main-menu__facet-list .main-menu__facet-option:hover:not([aria-disabled="true"]) {
   background: #c9a2621f;
 }
 

@@ -147,8 +147,8 @@ export function initialLobbyMemory(): LobbyMemory {
   return { rosters: new Map(), options: new Map() };
 }
 
-/** Whether `item` starts from the map list: one person plays it as its author made it, so its lobby only
- *  changes the settings. */
+/** Whether `item` starts from the map list: a single-player map without modes, on the seat its lobby would
+ *  open with. */
 export function startsFromList(item: MapSelectItem): boolean {
   return item.kind === 'map' && !isMultiplayerMapType(item.types) && item.modes.length === 0;
 }
@@ -160,12 +160,13 @@ export function listStartEntry(
   params: URLSearchParams,
   seed: number,
 ): string {
-  const options = memory.options.get(item.id) ?? localLobbyOptions(params, item.types);
+  const kept = memory.options.get(item.id);
+  const options = kept ?? localLobbyOptions(params, item.types);
   const roster = memory.rosters.get(item.id) ?? initialLobbyState(item.players, item.types);
   const start: LobbyOptions = {
     ...options,
-    // The ore richness the lobby would start at, which the game menu counts as the map's standard.
-    oreYield: options.oreYield ?? mapOreYield(item.roomDefaults),
+    // The map's own ore richness, unless the lobby was left with another; null there is the authored stock.
+    oreYield: kept === undefined ? (options.oreYield ?? mapOreYield(item.roomDefaults)) : kept.oreYield,
     mapOptions: initialMapOptions(item.options, options.mapOptions),
   };
   return lobbyStartEntry(item.id, roster, item.players, start, seed);

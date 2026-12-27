@@ -115,10 +115,14 @@ export async function renderMainMenu(canvas: HTMLCanvasElement, params: URLSearc
   const settingsMemory = initialSettingsMemory();
   const lobbies = initialLobbyMemory();
   let lobbyMap: MapSelectItem | null = null;
-  /** New Game shows the tab of `item` with it selected, for the way back from a lobby opened elsewhere. */
+  /** New Game shows the tab of `item` with it selected and nothing filtering it out, for the way back from a
+   *  lobby opened elsewhere. */
   const showInNewGame = (item: MapSelectItem): void => {
+    const filter = mapCategory(item);
     mapSelectMemory.content = null;
-    mapSelectMemory.filter = mapCategory(item);
+    mapSelectMemory.filter = filter;
+    mapSelectMemory.query = '';
+    mapSelectMemory.facets = { ...mapSelectMemory.facets, [filter]: {} };
     mapSelectMemory.selectedId = item.id;
   };
   const openLobby = (item: MapSelectItem): void => {
