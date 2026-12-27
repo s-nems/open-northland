@@ -5,12 +5,17 @@ import {
   OFFICIAL_HEADERS,
   OFFICIAL_MATCH_KEPT_MS,
   OFFICIAL_PREFIX,
+  OFFICIAL_ROUTES,
+  type OfficialMatchResult,
+  type OfficialMatchStart,
   type OfficialStakesAnswer,
   type OfficialSyncAnswer,
+  type OfficialSyncRequest,
   parseMatchResult,
   parseMatchStart,
   parseStakesRequest,
   parseSyncRequest,
+  RANKED_ID,
 } from '@open-northland/net-protocol';
 import { answerJson, InFlight, NO_CONTENT, OK, readCapped } from '../../http/answering.js';
 import { AbortedError, BodyTooLargeError } from '../../http/body.js';
@@ -35,9 +40,8 @@ import { resultAnswerOf, verdictOf } from './verdict.js';
 
 const BUSY_SECONDS = 5;
 const DISK_FULL_SECONDS = 600;
-/** The path part of a match's id, as `parseRankedId` allows one. */
-const MATCH_ID = '([A-Za-z0-9_-]{1,64})';
-const RECORDING_PATH = pathOf(`matches/${MATCH_ID}/recording`);
+const MATCH_ID = `(${RANKED_ID})`;
+const RECORDING_PATH = exactly(OFFICIAL_ROUTES.recording(MATCH_ID));
 
 /** What an answer's body holds; undefined for an empty 204. */
 type Answer = object | undefined;
@@ -81,29 +85,29 @@ export class RelayLink {
         handle(call.relay, await this.readBody(call, request, parse), id);
     const route = (method: LinkRoute['method'], path: string, handle: LinkRoute['handle']): LinkRoute => ({
       method,
-      path: pathOf(path),
+      path: exactly(path),
       handle,
     });
     this.routes = [
       route(
         'POST',
-        'sync',
+        OFFICIAL_ROUTES.sync,
         json(parseSyncRequest, (relay, body) => this.sync(relay, body)),
       ),
       route(
         'POST',
-        'stakes',
+        OFFICIAL_ROUTES.stakes,
         json(parseStakesRequest, (_, { accounts }) => this.stakes(accounts)),
       ),
       route(
         'PUT',
-        `matches/${MATCH_ID}`,
+        OFFICIAL_ROUTES.match(MATCH_ID),
         json(parseMatchStart, (relay, body, id) => this.start(relay, id, body)),
       ),
       { method: 'PUT', path: RECORDING_PATH, handle: (...sent) => this.recording(...sent) },
       route(
         'POST',
-        `matches/${MATCH_ID}/result`,
+        OFFICIAL_ROUTES.result(MATCH_ID),
         json(parseMatchResult, (relay, body, id) => this.result(relay, id, body)),
       ),
     ];
@@ -149,7 +153,7 @@ export class RelayLink {
 
   private async sync(
     relay: OfficialRelay,
-    { rooms, players, playersHeard, chat, accounts, cursor, live }: ReturnType<typeof parseSyncRequest>,
+    { rooms, players, playersHeard, chat, accounts, cursor, live }: OfficialSyncRequest,
   ): Promise<OfficialSyncAnswer> {
     const { ranked, exchange, notices, ticketKey } = this.options;
     exchange.take(relay, { rooms, players, chat });
@@ -185,7 +189,7 @@ export class RelayLink {
   private start(
     relay: OfficialRelay,
     id: string,
-    { map, speed, players, at, sentAt }: ReturnType<typeof parseMatchStart>,
+    { map, speed, players, at, sentAt }: OfficialMatchStart,
   ): undefined {
     const { ranked, live, notices } = this.options;
     if (this.known(relay, id) !== null) return;
@@ -233,7 +237,7 @@ export class RelayLink {
   private result(
     relay: OfficialRelay,
     id: string,
-    { outcome, endedAt, sentAt }: ReturnType<typeof parseMatchResult>,
+    { outcome, endedAt, sentAt }: OfficialMatchResult,
   ): object {
     const { ranked, notices, log } = this.options;
     const before = this.require(relay, id);
@@ -298,6 +302,6 @@ export class RelayLink {
   }
 }
 
-function pathOf(route: string): RegExp {
-  return new RegExp(`^${OFFICIAL_PREFIX}${route}$`);
+function exactly(path: string): RegExp {
+  return new RegExp(`^${path}$`);
 }

@@ -65,7 +65,9 @@ export const RANKED_RESULT_STATES = keysOf<RankedResultState>({
   review: true,
   unrated: true,
 });
-const OPAQUE_ID = /^[A-Za-z0-9_-]+$/;
+/** An account or match id as a regular expression finds one in an address. */
+export const RANKED_ID = `[A-Za-z0-9_-]{1,${MAX_RANKED_ID_LENGTH}}`;
+const OPAQUE_ID = new RegExp(`^${RANKED_ID}$`);
 const TICKET = /^[A-Za-z0-9_.-]+$/;
 
 /** An account or match id: opaque, and safe in an address. */
