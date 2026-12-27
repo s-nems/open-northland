@@ -21,6 +21,7 @@ import { expect, vi } from 'vitest';
 import * as creation from '../../../../src/entries/main-menu/network/creation.js';
 import { networkScreen } from '../../../../src/entries/main-menu/network/index.js';
 import type { RankedPlay } from '../../../../src/entries/main-menu/network/ranked/play.js';
+import { RELAY_REGIONS } from '../../../../src/entries/main-menu/network/server/regions.js';
 import type { NetworkScreenServices } from '../../../../src/entries/main-menu/network/services.js';
 import type { ConnectionEvent, NetworkConnection, TimedLinkReport } from '../../../../src/net/connection.js';
 import { OGAR, ok, playerOver } from '../account/support.js';
@@ -76,8 +77,10 @@ export async function settle(): Promise<void> {
   for (let step = 0; step < STEPS; step++) await Promise.resolve();
 }
 
+/** A server of somebody's own. */
+const OWN_SERVER = 'ws://relay.test/';
 /** A connection the test speaks for as the relay at `url`. */
-export function fakeConnection(url = 'ws://relay.test/') {
+export function fakeConnection(url = OWN_SERVER) {
   let listener: ((event: ConnectionEvent) => void) | undefined;
   const client = {
     nick: NICK,
@@ -164,16 +167,26 @@ export function fakeConnection(url = 'ws://relay.test/') {
   };
 }
 
+/** An accounts server that says of ranked games what `play` does, a moment after it is asked. */
+export const answering =
+  (play: RankedPlay): NetworkScreenServices['ranked'] =>
+  (_relay, onChanged) => {
+    queueMicrotask(onChanged);
+    return play;
+  };
 /** An accounts server that offers ranked games under `settings`. */
-export const offering = (settings: RankedSettings): RankedPlay => ({
-  ...NO_RANKED,
-  status: () => 'open',
-  config: { open: true, season: null, settings, relays: RELAYS },
-  relays: RELAYS,
-});
-export const EU = 'ws://relay.test';
-export const NA = 'ws://na.test';
-/** Where the test's relays are, as the accounts server lists them. */
+export const offering = (settings: RankedSettings): NetworkScreenServices['ranked'] =>
+  answering({
+    ...NO_RANKED,
+    status: () => 'open',
+    config: { open: true, season: null, settings, relays: RELAYS },
+    relays: RELAYS,
+  });
+const addressOf = (region: string): string => RELAY_REGIONS.find(({ id }) => id === region)?.url ?? '';
+/** Two of the regions the build knows from the start, which only fakes answer for here. */
+export const EU = addressOf('eu');
+export const NA = addressOf('na');
+/** The official relays as the accounts server lists them. */
 export const RELAYS = [
   { id: 'eu', url: EU },
   { id: 'na', url: NA },
@@ -243,7 +256,7 @@ export const cue = vi.fn();
 /** The multiplayer screen over `services`, opened by a link to the server at `address`, null for none. */
 export function openScreen(
   services: Partial<NetworkScreenServices>,
-  address: string | null = 'ws://relay.test/',
+  address: string | null = OWN_SERVER,
 ): ReturnType<typeof networkScreen> {
   const connect = services.connect ?? (() => fakeConnection().connection);
   const screen = networkScreen(
@@ -260,7 +273,7 @@ export function openScreen(
       ping: async () => null,
       entryTicket: async () => ({ ok: true, account: OGAR.id, nick: NICK, ticket: 'entry.ticket' }),
       ticket: async () => ({ ok: false, text: 'no ticket in this test' }),
-      ranked: () => NO_RANKED,
+      ranked: answering(NO_RANKED),
       ...services,
     },
   );
@@ -282,7 +295,7 @@ export function lobby(
     ticket: 'entry.ticket',
   }));
   const screen = openScreen(
-    { connect, entryTicket, ping: NEAR_AMERICA, ranked: () => offering(POOL), ...services },
+    { connect, entryTicket, ping: NEAR_AMERICA, ranked: offering(POOL), ...services },
     null,
   );
   return {
@@ -312,7 +325,7 @@ export async function connectedScreen(
   startGame: NetworkScreenServices['startGame'],
   services: Partial<NetworkScreenServices> = {},
 ): Promise<ReturnType<typeof networkScreen>> {
-  const screen = openScreen({ connect: () => fake.connection, startGame, ...services });
+  const screen = openScreen({ connect: () => fake.connection, startGame, ...services }, fake.connection.url);
   await enter(screen);
   await vi.waitFor(() => expect(fake.listened()).toBe(true));
   await fake.letIn();

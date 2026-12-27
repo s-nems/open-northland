@@ -113,7 +113,7 @@ describe('the way into the lobby', () => {
     const america = fakeConnection(NA);
     const answers = [null, 40];
     const { screen, urls } = lobby([america], {
-      ping: async (url) => (url === EU ? 120 : (answers.shift() ?? null)),
+      ping: async (url) => (url === NA ? (answers.shift() ?? null) : url === EU ? 120 : null),
     });
     // The first pings are in, one of them lost.
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -433,7 +433,7 @@ describe('a player whose started game runs on another region', () => {
     const seat = seatOn(EU, OGAR.id);
     seatOn(NA, OGAR.id);
     const { tokens, connect } = byToken([fakeConnection(EU)]);
-    const screen = openScreen({ connect, ranked: () => offering(POOL) }, `${EU}/`);
+    const screen = openScreen({ connect, ranked: offering(POOL) }, `${EU}/`);
     await enter(screen);
     await vi.waitFor(() => expect(tokens).toEqual([seat]));
     screen.dispose();

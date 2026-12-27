@@ -140,7 +140,7 @@ export function networkScreen(
     notice.tell(`${greeting} ${text}`.trim());
     greeting = '';
     if (card !== null) notice.element.replaceChildren(card);
-    sync();
+    repaint();
     entry.focus();
   };
   const hall = networkHall({
@@ -165,7 +165,12 @@ export function networkScreen(
       const { client, connection } = visit;
       return { url: connection.url, officialRelay: client.officialRelay, offersRanked: client.offersRanked };
     },
-    () => showRanked(),
+    () => {
+      if (disposed) return;
+      if (play.answered) regions.take(play.relays);
+      repaint();
+      refreshRoom();
+    },
   );
   const own = ownRankingCard({
     play,
@@ -178,7 +183,7 @@ export function networkScreen(
     regions,
     travels,
     wait,
-    onWait: sync,
+    onWait: repaint,
     notice,
     rooms: hall.rooms,
     ticket: services.ticket,
@@ -220,18 +225,6 @@ export function networkScreen(
     leave: leaveRoom,
   });
 
-  /** What the screen says of ranked play and the regions, as the relay and the accounts server last had it. */
-  function showRanked(): void {
-    if (disposed) return;
-    learnRegions();
-    showRegions();
-    own.update();
-    entry.update();
-    hall.showRelay();
-    hall.repaintRooms();
-    create.offerRanked(play.status() === 'open');
-    refreshRoom();
-  }
   function closeProfile(): void {
     profile?.close();
     profile = null;
@@ -244,9 +237,8 @@ export function networkScreen(
   /** Goes `way` from the entry; `silent` is what the player reads where no relay answers. */
   async function comeIn(way: WayIn, byAccount: boolean, silent: string): Promise<void> {
     notice.tell(copy.connecting);
-    learnRegions();
     const underWay = travels.go(way, byAccount);
-    sync();
+    repaint();
     const arrival = await underWay;
     if (arrival === null) return;
     if (arrival.connection === null) {
@@ -266,18 +258,9 @@ export function networkScreen(
     const region = here();
     return region === null ? '' : formatMessage(copy.regionLine, { region: regionName(region.id) });
   }
-  /** Takes the official relays over from the accounts server, before anything asks which they are. */
-  function learnRegions(): void {
-    if (play.answered) regions.take(play.relays);
-  }
-  function showRegions(): void {
-    const official = here() !== null;
-    create.offerRegions(official);
-    regions.show(room === null && (visit === null || official));
-  }
 
-  function sync(): void {
-    learnRegions();
+  /** Shows all but the room on the screen as it is by now. */
+  function repaint(): void {
     const official = here() !== null;
     const entered = visit?.link.entered === true;
     const connected = visit?.connection.connected === true && visit.client.welcomed;
@@ -290,7 +273,7 @@ export function networkScreen(
     bar.element.hidden = !entered;
     columns.hidden = !entered;
     element.classList.toggle('is-entry', !entered && room === null);
-    showRegions();
+    regions.show(room === null && (visit === null || official));
     if (connected && visit !== null)
       keepOnlinePlace({
         relay: visit.connection.url,
@@ -308,6 +291,13 @@ export function networkScreen(
     const usable = entered && !wait.busy && (connected || official);
     create.enable(usable);
     hall.enable(usable);
+    if (room === null) {
+      own.update();
+      create.offerRanked(play.status() === 'open');
+      create.offerRegions(official);
+      hall.showRelay();
+      hall.repaintRooms();
+    }
     keeper.look();
   }
   const keeper = lobbyKeeper({
@@ -412,7 +402,7 @@ export function networkScreen(
     shown.showChat(current.client.chat);
     current.showSetup();
     element.scrollTop = 0;
-    sync();
+    repaint();
   }
   function rankedRoomOn({ client, assets }: RelayVisit): RoomScreen {
     play.learn();
@@ -503,7 +493,7 @@ export function networkScreen(
           // A guest may be elsewhere, waiting for the game: it has to get ready again.
           if (changed && hosted !== null && message.room.creator !== current.client.nick) sound.cue('chat');
           current.showSetup();
-          sync();
+          repaint();
         }
         break;
       case 'left':
@@ -524,7 +514,7 @@ export function networkScreen(
           sound.cue('chat');
         }
         leftNotice = null;
-        sync();
+        repaint();
         hall.rooms.focus();
         break;
       case 'chatHistory':
@@ -552,7 +542,7 @@ export function networkScreen(
           message.reason.code === 'relayFull' && region !== null && regions.regions.length > 1
             ? formatMessage(copy.entry.regionFull, { region: regionName(region.id) })
             : formatMessage(messages().net.refused, { reason: relayReasonText(message.reason) });
-        sync();
+        repaint();
         // A refusal the hall's password field shows stays there, beside what the player retypes.
         if (message.of === 'joinRoom' && hall.joinRefused(message.reason, refusal)) notice.tell('');
         else notice.tell(refusal);
@@ -592,7 +582,7 @@ export function networkScreen(
       if (room !== null || here() === null) notice.tell(copy.reconnecting);
     }
     refreshRoom();
-    sync();
+    repaint();
   }
   /** What waited for this relay's answer gets none any more. The way to another relay goes on. */
   function giveUpAsking(): void {
@@ -616,7 +606,7 @@ export function networkScreen(
       resetRoom();
       notice.tell(forgotten ? greeting : why.text);
     }
-    sync();
+    repaint();
   }
 
   const relayWithMySeat = (byAccount: boolean, on?: string) =>
@@ -648,7 +638,7 @@ export function networkScreen(
       dropConnection('');
       notice.failure(error);
     }
-    sync();
+    repaint();
   }
   /** Listens to `next` as the screen's connection from now on. */
   function listenTo(next: NetworkConnection, byAccount: boolean): RelayVisit {
@@ -677,12 +667,12 @@ export function networkScreen(
       hall.showChat();
       if (ask === null) return;
       wait.begin();
-      sync();
+      repaint();
       ask();
     } else if (ask !== null && view.ranked?.phase === 'decided') {
       leaving = ask;
       wait.begin();
-      sync();
+      repaint();
       next.client.leaveRoom();
     } else showRoom(now, view);
   }
@@ -690,8 +680,7 @@ export function networkScreen(
   function letIn({ link }: RelayVisit): void {
     link.letIn();
     play.relayChanged();
-    showRanked();
-    sync();
+    repaint();
   }
   /** The player came from the entry. */
   function greet(): void {
@@ -736,7 +725,7 @@ export function networkScreen(
       );
     else comeByNick(relay);
   } else {
-    sync();
+    repaint();
     queueMicrotask(() => {
       if (!disposed) entry.focus();
     });
