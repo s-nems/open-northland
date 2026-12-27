@@ -12,8 +12,9 @@ import {
   TICKET_VERSION,
 } from '@open-northland/net-protocol';
 import type { Auth } from '../../auth/auth.js';
+import { type JsonAnswer, OK } from '../../http/answering.js';
 import { ClientLimits } from '../../http/client-limits.js';
-import { bodyRoute, type JsonAnswer, type JsonRoute, OK } from '../../http/json-routes.js';
+import { bodyRoute, type JsonRoute } from '../../http/json-routes.js';
 import type { Budget } from '../../http/rate-limiter.js';
 import { RefusedError } from '../../http/refusal.js';
 import type { OfficialRelay } from '../link/relays.js';

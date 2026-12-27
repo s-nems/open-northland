@@ -1,11 +1,11 @@
-import type { IncomingMessage, OutgoingHttpHeaders, ServerResponse } from 'node:http';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { errorMessage, type Log } from '../log.js';
-import { AbortedError, BodyTooLargeError, linger, readLimited } from './body.js';
+import { answerJson, InFlight, type JsonAnswer, NO_CONTENT, readCapped } from './answering.js';
 import { clientAddress } from './client-address.js';
 import { ClientLimits } from './client-limits.js';
 import { AllowedOrigins } from './origins.js';
 import type { Budget } from './rate-limiter.js';
-import { RefusedError, refused } from './refusal.js';
+import { refused } from './refusal.js';
 import { pathOf } from './response.js';
 
 const JSON_TYPE = 'application/json';
@@ -15,8 +15,6 @@ const MAX_BODY_BYTES = 16 * KIB;
 const PREFLIGHT_MAX_AGE_SECONDS = 86_400;
 /** Everything one client writes, counted before its body is read. */
 const WRITES: Budget = { name: 'writes', amount: 600, windowMs: 10 * 60_000 };
-export const OK = 200;
-export const NO_CONTENT = 204;
 
 export interface JsonRequest<Body> {
   readonly request: IncomingMessage;
@@ -25,15 +23,6 @@ export interface JsonRequest<Body> {
   readonly body: Body;
   /** The client's address, for rate limits only: never stored or logged. */
   readonly address: string;
-}
-
-export interface JsonAnswer {
-  readonly status: number;
-  /** Sent as JSON; left out for an empty answer. */
-  readonly body?: unknown;
-  /** Sent in place of JSON, for an address the browser itself opens. */
-  readonly html?: string;
-  readonly headers?: OutgoingHttpHeaders;
 }
 
 /** A schema of `packages/data`, as far as a route uses it. */
@@ -103,7 +92,7 @@ export class JsonRoutes {
   private readonly origins: AllowedOrigins;
   private readonly limits: ClientLimits;
   private readonly log: Log;
-  private readonly running = new Set<Promise<void>>();
+  private readonly inFlight = new InFlight();
 
   constructor(private readonly options: JsonRoutesOptions) {
     this.origins = new AllowedOrigins(options.origins);
@@ -120,46 +109,26 @@ export class JsonRoutes {
   }
 
   async serve(request: IncomingMessage, response: ServerResponse): Promise<void> {
-    const serving = this.answer(request, response);
-    this.running.add(serving);
-    try {
-      await serving;
-    } finally {
-      this.running.delete(serving);
-    }
-  }
-
-  /** Waits until the requests in progress have their answers, so a stop cuts none that took effect. */
-  async idle(): Promise<void> {
-    await Promise.allSettled(this.running);
-  }
-
-  private async answer(request: IncomingMessage, response: ServerResponse): Promise<void> {
     const cors = this.origins.cors(request);
-    try {
-      if (cors === null) throw refused({ error: 'originNotAllowed' });
-      const headers = { ...cors, 'access-control-allow-credentials': 'true' };
-      if (request.method === 'OPTIONS') {
-        await write(request, response, {
-          status: NO_CONTENT,
-          headers: { ...headers, ...PREFLIGHT_HEADERS },
-        });
-        return;
-      }
-      const answer = await this.dispatch(request);
-      await write(request, response, { ...answer, headers: { ...headers, ...answer.headers } });
-    } catch (error) {
-      if (error instanceof AbortedError) {
-        // The client went away mid-body: nobody is left to answer.
-        response.destroy();
-        return;
-      }
-      const known = error instanceof RefusedError;
-      if (!known) this.log('request failed', { path: pathOf(request), error: errorMessage(error) });
-      const { status, body, headers } = known ? error : refused({ error: 'internal' });
-      const allowed = cors === null ? {} : { ...cors, 'access-control-allow-credentials': 'true' };
-      await write(request, response, { status, body, headers: { ...allowed, ...headers } });
-    }
+    const headers = cors === null ? {} : { ...cors, 'access-control-allow-credentials': 'true' };
+    await this.inFlight.run(
+      answerJson(request, response, {
+        handle: async () => {
+          if (cors === null) throw refused({ error: 'originNotAllowed' });
+          if (request.method === 'OPTIONS') return { status: NO_CONTENT, headers: PREFLIGHT_HEADERS };
+          return this.dispatch(request);
+        },
+        headers: () => headers,
+        failed: (error) => {
+          this.log('request failed', { path: pathOf(request), error: errorMessage(error) });
+          return refused({ error: 'internal' });
+        },
+      }),
+    );
+  }
+
+  idle(): Promise<void> {
+    return this.inFlight.idle();
   }
 
   private async dispatch(request: IncomingMessage): Promise<JsonAnswer> {
@@ -191,44 +160,16 @@ const PREFLIGHT_HEADERS = {
 } as const;
 
 /** The request's body as JSON. The JSON type also makes a browser ask before it sends one from another
- *  origin; the server's request timeout bounds how long the body may take. */
+ *  origin. */
 async function readJson(request: IncomingMessage): Promise<unknown> {
   const type = request.headers['content-type']?.split(';', 1)[0]?.trim().toLowerCase();
   if (type !== JSON_TYPE || request.headers['content-encoding'] !== undefined) {
     throw refused({ error: 'bodyNotJson' });
   }
-  if (Number(request.headers['content-length'] ?? 0) > MAX_BODY_BYTES)
-    throw refused({ error: 'bodyTooLarge' });
-  let bytes: Buffer;
-  try {
-    bytes = await readLimited(request, MAX_BODY_BYTES);
-  } catch (error) {
-    throw error instanceof BodyTooLargeError ? refused({ error: 'bodyTooLarge' }) : error;
-  }
+  const bytes = await readCapped(request, MAX_BODY_BYTES, () => refused({ error: 'bodyTooLarge' }));
   try {
     return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
   } catch {
     throw refused({ error: 'badRequest' });
   }
-}
-
-/** Sends the answer, never to be cached, and drops what is left of a body nobody read. Settles once the
- *  answer left the process or its client did. */
-async function write(request: IncomingMessage, response: ServerResponse, answer: JsonAnswer): Promise<void> {
-  if (response.destroyed) return;
-  const text = answer.html ?? (answer.body === undefined ? null : JSON.stringify(answer.body));
-  const bytes = text === null ? null : Buffer.from(text);
-  const type = answer.html === undefined ? JSON_TYPE : 'text/html';
-  response.writeHead(answer.status, {
-    'cache-control': 'no-store',
-    ...(bytes === null ? {} : { 'content-type': `${type}; charset=utf-8`, 'content-length': bytes.length }),
-    ...answer.headers,
-  });
-  const left = new Promise<void>((resolve) => {
-    response.once('finish', resolve).once('close', resolve);
-  });
-  if (bytes === null) response.end();
-  else response.end(bytes);
-  linger(request);
-  await left;
 }

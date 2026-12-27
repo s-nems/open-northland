@@ -1,5 +1,6 @@
 import { RegisterConfirmRequest, RegisterRequest, type RegistrationAnswer } from '@open-northland/data';
-import { bodyRoute, type JsonRoute, OK } from '../http/json-routes.js';
+import { OK } from '../http/answering.js';
+import { bodyRoute, type JsonRoute } from '../http/json-routes.js';
 import type { Auth } from './auth.js';
 import { newMailedCode } from './email/codes.js';
 import { signUpMail } from './email/mails.js';

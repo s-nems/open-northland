@@ -1,5 +1,6 @@
 import { type AuthFeatures, checkAccountName, emailAddress, LoginRequest } from '@open-northland/data';
-import { bodyRoute, type JsonRoute, NO_CONTENT, OK, plainRoute } from '../http/json-routes.js';
+import { NO_CONTENT, OK } from '../http/answering.js';
+import { bodyRoute, type JsonRoute, plainRoute } from '../http/json-routes.js';
 import type { Auth } from './auth.js';
 import { accountNameKey } from './name-key.js';
 import { TERMS_VERSION } from './open-account.js';

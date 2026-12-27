@@ -13,8 +13,8 @@ import {
   parseStakesRequest,
   parseSyncRequest,
 } from '@open-northland/net-protocol';
-import { AbortedError, BodyTooLargeError, linger, readLimited } from '../../http/body.js';
-import { RefusedError } from '../../http/refusal.js';
+import { answerJson, InFlight, NO_CONTENT, OK, readCapped } from '../../http/answering.js';
+import { AbortedError, BodyTooLargeError } from '../../http/body.js';
 import { codeOf, errorMessage, type Log } from '../../log.js';
 import type { Match } from '../matches.js';
 import { leaderOf, type Notices } from '../notices/notices.js';
@@ -33,8 +33,6 @@ import { linkRefused, retryLater } from './refusals.js';
 import type { OfficialRelay } from './relays.js';
 import { resultAnswerOf, verdictOf } from './verdict.js';
 
-const OK = 200;
-const NO_CONTENT = 204;
 const BUSY_SECONDS = 5;
 const DISK_FULL_SECONDS = 600;
 /** The path part of a match's id, as `parseRankedId` allows one. */
@@ -70,7 +68,7 @@ export interface RelayLinkOptions {
  * link", is the contract.
  */
 export class RelayLink {
-  private readonly running = new Set<Promise<void>>();
+  private readonly inFlight = new InFlight();
   private readonly routes: readonly LinkRoute[];
 
   constructor(private readonly options: RelayLinkOptions) {
@@ -121,36 +119,23 @@ export class RelayLink {
   }
 
   async serve(request: IncomingMessage, response: ServerResponse): Promise<void> {
-    const serving = this.answer(request, response);
-    this.running.add(serving);
-    try {
-      await serving;
-    } finally {
-      this.running.delete(serving);
-    }
+    await this.inFlight.run(
+      answerJson(request, response, {
+        handle: async () => {
+          const body = await this.dispatch(request);
+          return { status: body === undefined ? NO_CONTENT : OK, body };
+        },
+        headers: () => ({ [OFFICIAL_HEADERS.time]: String(this.options.ranked.now()) }),
+        failed: (error) => {
+          this.options.log('relay call failed', { path: request.url, error: errorMessage(error) });
+          return linkRefused('internal');
+        },
+      }),
+    );
   }
 
-  /** Waits until the calls in progress have their answers. */
-  async idle(): Promise<void> {
-    await Promise.allSettled(this.running);
-  }
-
-  private async answer(request: IncomingMessage, response: ServerResponse): Promise<void> {
-    try {
-      const body = await this.dispatch(request);
-      await this.write(request, response, body === undefined ? NO_CONTENT : OK, body);
-    } catch (error) {
-      if (error instanceof AbortedError) {
-        response.destroy();
-        return;
-      }
-      const known = error instanceof RefusedError;
-      if (!known) {
-        this.options.log('relay call failed', { path: request.url, error: errorMessage(error) });
-      }
-      const { status, body, headers } = known ? error : linkRefused('internal');
-      await this.write(request, response, status, body, headers);
-    }
+  idle(): Promise<void> {
+    return this.inFlight.idle();
   }
 
   private dispatch(request: IncomingMessage): Promise<Answer> {
@@ -297,15 +282,7 @@ export class RelayLink {
     request: IncomingMessage,
     parse: (raw: unknown) => Body,
   ): Promise<Body> {
-    if (Number(request.headers['content-length'] ?? 0) > MAX_OFFICIAL_REQUEST_BYTES) {
-      throw linkRefused('bodyTooLarge');
-    }
-    let bytes: Buffer;
-    try {
-      bytes = await readLimited(request, MAX_OFFICIAL_REQUEST_BYTES);
-    } catch (error) {
-      throw error instanceof BodyTooLargeError ? linkRefused('bodyTooLarge') : error;
-    }
+    const bytes = await readCapped(request, MAX_OFFICIAL_REQUEST_BYTES, () => linkRefused('bodyTooLarge'));
     if (createHash('sha256').update(bytes).digest('hex') !== sha256) throw linkRefused('bodyDamaged');
     try {
       return parse(JSON.parse(bytes.toString('utf8')));
@@ -318,32 +295,6 @@ export class RelayLink {
       });
       throw linkRefused('badRequest');
     }
-  }
-
-  private async write(
-    request: IncomingMessage,
-    response: ServerResponse,
-    status: number,
-    body: Answer,
-    headers: RefusedError['headers'] = {},
-  ): Promise<void> {
-    if (response.destroyed) return;
-    const bytes = body === undefined ? null : Buffer.from(JSON.stringify(body));
-    response.writeHead(status, {
-      'cache-control': 'no-store',
-      [OFFICIAL_HEADERS.time]: String(this.options.ranked.now()),
-      ...(bytes === null
-        ? {}
-        : { 'content-type': 'application/json; charset=utf-8', 'content-length': bytes.length }),
-      ...headers,
-    });
-    const left = new Promise<void>((resolve) => {
-      response.once('finish', resolve).once('close', resolve);
-    });
-    if (bytes === null) response.end();
-    else response.end(bytes);
-    linger(request);
-    await left;
   }
 }
 

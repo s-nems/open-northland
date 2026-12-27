@@ -6,7 +6,8 @@ import {
   EmailResetRequest,
   SetEmailRequest,
 } from '@open-northland/data';
-import { bodyRoute, type JsonRoute, OK } from '../../http/json-routes.js';
+import { OK } from '../../http/answering.js';
+import { bodyRoute, type JsonRoute } from '../../http/json-routes.js';
 import { refused } from '../../http/refusal.js';
 import type { Auth } from '../auth.js';
 import { accountRefused, refuseBadPassword } from '../refusals.js';

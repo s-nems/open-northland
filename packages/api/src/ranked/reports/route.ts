@@ -1,7 +1,8 @@
 import { RankedReportRequest } from '@open-northland/data';
 import type { Auth } from '../../auth/auth.js';
+import { NO_CONTENT } from '../../http/answering.js';
 import { ClientLimits } from '../../http/client-limits.js';
-import { bodyRoute, type JsonRoute, NO_CONTENT } from '../../http/json-routes.js';
+import { bodyRoute, type JsonRoute } from '../../http/json-routes.js';
 import type { Budget } from '../../http/rate-limiter.js';
 import { refused } from '../../http/refusal.js';
 import type { Ranked } from '../ranked.js';
