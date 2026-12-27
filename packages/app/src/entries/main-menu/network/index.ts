@@ -517,7 +517,12 @@ export function networkScreen(
         current.mapRequest.cancel();
         current.assets.observe(null);
         resetRoom();
-        notice.tell(leftNotice ?? copy.left);
+        // Where the link broke nobody left: the relay keeps no place in an open room for the way back.
+        if (current.connection.connected) notice.tell(leftNotice ?? copy.left);
+        else {
+          notice.tell(copy.placeLost);
+          sound.cue('chat');
+        }
         leftNotice = null;
         sync();
         hall.rooms.focus();

@@ -81,6 +81,7 @@ export const chsNetwork = {
   invalidServer: '请输入 ws:// 或 wss:// 开头的服务器地址。',
   invalidNick: '请输入 1 到 {max} 个可打印字符的昵称。',
   left: '你已离开房间。',
+  placeLost: '连接已断开，你失去了在房间里的座位。',
   leaveTitle: '离开房间？',
   leavePrompt: '你在这个房间的座位将被空出。',
   confirmLeave: '离开',

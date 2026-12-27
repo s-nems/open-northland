@@ -85,6 +85,7 @@ export const itNetwork = {
   invalidServer: 'Inserisci un indirizzo del server ws:// o wss://.',
   invalidNick: 'Inserisci un nickname da 1 a {max} caratteri stampabili.',
   left: 'Hai lasciato la stanza.',
+  placeLost: 'La connessione si è interrotta e hai perso il posto nella stanza.',
   leaveTitle: 'Lasciare la stanza?',
   leavePrompt: 'Il tuo posto in questa stanza si libera.',
   confirmLeave: 'Esci',

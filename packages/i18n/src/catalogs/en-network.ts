@@ -81,6 +81,7 @@ export const enNetwork = {
   invalidServer: 'Enter a ws:// or wss:// server address.',
   invalidNick: 'Enter a nickname of 1 to {max} printable characters.',
   left: 'You left the room.',
+  placeLost: 'The connection broke and you lost your place in the room.',
   leaveTitle: 'Leave the room?',
   leavePrompt: 'Your seat in this room goes free.',
   confirmLeave: 'Leave',

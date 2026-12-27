@@ -85,6 +85,7 @@ export const deNetwork = {
   invalidServer: 'Gib eine Serveradresse mit ws:// oder wss:// ein.',
   invalidNick: 'Gib einen Spitznamen mit 1 bis {max} druckbaren Zeichen ein.',
   left: 'Du hast den Raum verlassen.',
+  placeLost: 'Die Verbindung ist abgebrochen und dein Platz im Raum ist weg.',
   leaveTitle: 'Raum verlassen?',
   leavePrompt: 'Dein Platz in diesem Raum wird frei.',
   confirmLeave: 'Verlassen',

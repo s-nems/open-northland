@@ -82,6 +82,7 @@ export const plNetwork = {
   invalidServer: 'Podaj adres serwera ws:// lub wss://.',
   invalidNick: 'Podaj pseudonim o długości od 1 do {max} drukowalnych znaków.',
   left: 'Opuszczono pokój.',
+  placeLost: 'Połączenie się zerwało i miejsce w pokoju przepadło.',
   leaveTitle: 'Opuścić pokój?',
   leavePrompt: 'Twoje miejsce w tym pokoju zostanie zwolnione.',
   confirmLeave: 'Wyjdź',

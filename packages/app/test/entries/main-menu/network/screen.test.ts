@@ -26,6 +26,7 @@ import {
   button,
   connectedScreen,
   connecting,
+  cue,
   enter,
   fakeConnection,
   NICK,
@@ -247,6 +248,22 @@ it('says that a started room went on without the player, once the link is back',
   expect(screen.element.querySelector('.network-room')).toBeNull();
   expect(screen.element.textContent).toContain(roomGoneWhileAway);
   expect(screen.element.textContent).not.toContain(messages().network.left);
+  screen.dispose();
+});
+
+it('says that a broken link took the place in an open room, and rings', async () => {
+  const fake = fakeConnection();
+  const screen = await connectedScreen(fake, vi.fn());
+  const { left, placeLost } = messages().network;
+  fake.relay({ kind: 'room', room: room('lobby') });
+  cue.mockClear();
+  fake.link({ state: 'reconnecting' });
+  fake.relay({ kind: 'left' });
+  fake.link({ state: 'ok' });
+  await fake.letIn();
+  expect(screen.element.textContent).toContain(placeLost);
+  expect(screen.element.textContent).not.toContain(left);
+  expect(cue).toHaveBeenCalledExactlyOnceWith('chat');
   screen.dispose();
 });
 

@@ -237,6 +237,9 @@ export function connecting(...fakes: ReturnType<typeof fakeConnection>[]) {
   });
 }
 
+/** What the screens of a test ring with. */
+export const cue = vi.fn();
+
 /** The multiplayer screen over `services`, opened by a link to the server at `address`, null for none. */
 export function openScreen(
   services: Partial<NetworkScreenServices>,
@@ -247,7 +250,7 @@ export function openScreen(
     vi.fn(),
     vi.fn(),
     new URLSearchParams(address === null ? {} : { relay: address }),
-    { cue: vi.fn() } as unknown as Parameters<typeof networkScreen>[3],
+    { cue } as unknown as Parameters<typeof networkScreen>[3],
     {
       account: signedIn,
       connect,
