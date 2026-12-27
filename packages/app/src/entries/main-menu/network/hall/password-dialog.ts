@@ -33,9 +33,11 @@ export function passwordDialog({ anchor, target, about, send, closed }: Password
   const field = node('label', 'network-field');
   field.append(node('span', '', copy.joinPassword), input, refusal);
   const join = node('button', 'main-menu__primary is-small', copy.join);
+  /** Holds why the player is not in the room yet. */
+  const news = node('div', 'network-dialog__news');
   const foot = node('footer', 'menu-panel__foot');
   foot.append(textButton('main-menu__ghost', copy.cancel, dialog.close), join);
-  dialog.body.append(node('p', 'network-muted', about), field);
+  dialog.body.append(node('p', 'network-muted', about), field, news);
   form.append(dialog.body, foot);
   dialog.element.append(form);
   form.addEventListener('submit', (event) => {
@@ -55,6 +57,7 @@ export function passwordDialog({ anchor, target, about, send, closed }: Password
   dialog.open();
   return {
     roomId: room.id,
+    news,
     /** The list has the room again, maybe from another relay. */
     follow(entry: HallRoom): void {
       if (entry.room.id === room.id) now = entry;

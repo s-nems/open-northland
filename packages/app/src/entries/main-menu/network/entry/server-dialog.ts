@@ -50,10 +50,12 @@ export function serverDialog({ anchor, player, address: known, tell, connect, cl
     else tell(formatMessage(copy.invalidNick, { max: MAX_NICK_LENGTH }));
   });
   function hold(on: boolean): void {
+    const failed = address.disabled && !on;
     address.disabled = on;
     who.lock(on);
     go.disabled = on;
     go.textContent = on ? copy.connecting : copy.connect;
+    if (failed) address.focus();
   }
   hold(false);
   dialog.open();

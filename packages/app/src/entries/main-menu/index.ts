@@ -28,8 +28,9 @@ import { lobbyScreen } from './lobby/index.js';
 import { initialLobbyMemory } from './lobby/model.js';
 import { initialMapSelectMemory } from './map-select/model.js';
 import { mapSelectScreen } from './map-select/screen.js';
-import { backTarget, deepLinkScreen, type MenuScreen, type MountedScreen } from './model.js';
+import { backTarget, deepLinkScreen, type MenuScreen, type MountedScreen, RANKING_LINK } from './model.js';
 import { startMenuMusic } from './music.js';
+import type { NetworkTab } from './network/head.js';
 import { networkScreen } from './network/index.js';
 import { reloadedPlace } from './network/reload.js';
 import { loadMenuNews } from './news/source.js';
@@ -135,6 +136,13 @@ export async function renderMainMenu(canvas: HTMLCanvasElement, params: URLSearc
   let catalogueBack: MenuScreen = 'main';
   const backOf = (current: MenuScreen): MenuScreen | null =>
     current === 'catalogue' ? catalogueBack : backTarget(current);
+  let linksToRanking = params.get('menu') === RANKING_LINK;
+  /** The tab multiplayer opens on, which a link chooses for the first time alone. */
+  const takeLinkedTab = (): NetworkTab => {
+    const tab = linksToRanking ? 'ranking' : 'games';
+    linksToRanking = false;
+    return tab;
+  };
   const screenFor = (next: MenuScreen): MountedScreen => {
     switch (next) {
       case 'main':
@@ -154,7 +162,7 @@ export async function renderMainMenu(canvas: HTMLCanvasElement, params: URLSearc
           launch(targetSearch(entry)),
         );
       case 'multiplayer':
-        return networkScreen(show, launch, params, sound);
+        return networkScreen(show, launch, params, sound, takeLinkedTab());
       case 'load':
         return loadScreen(show, launch);
       case 'replays':

@@ -135,6 +135,13 @@ it('keeps another flag without another name, which costs none of the changes a p
   screen.button(copy.manage.changeName).click();
   screen.send('Ogar');
   await vi.waitFor(() => screen.button(copy.signOut));
+  expect(renamed).not.toHaveBeenCalled();
+  screen.button(copy.manage.changeName).click();
+  [...(screen.dialog()?.querySelectorAll<HTMLElement>('[role="option"]') ?? [])]
+    .find(({ textContent }) => textContent?.includes(messages().network.noFlag))
+    ?.click();
+  screen.send('Ogar');
+  await vi.waitFor(() => screen.button(copy.signOut));
   expect(renamed).toHaveBeenCalledOnce();
   expect(sent('/v1/auth/name')).toEqual([]);
   screen.button(copy.manage.changeName).click();

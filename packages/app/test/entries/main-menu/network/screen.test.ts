@@ -388,7 +388,7 @@ it('sits a player down on the next seat when another took the first one, and say
   });
   const refuse = (): void =>
     fake.relay({ kind: 'rejected', of: 'claimSeat', reason: { code: 'seatTaken', nick: 'Bjorn' } } as never);
-  const says = () => screen.element.querySelector('.network-room__say')?.textContent;
+  const says = () => screen.element.querySelector('.network-room .network-bar__words')?.textContent;
   fake.relay({ kind: 'rooms', rooms: [roomSummary('r1')] });
   button(screen.element, network.join).click();
   fake.relay({ kind: 'room', room: taken(null, null) });
@@ -422,6 +422,60 @@ it('keeps the address of an own server while the lobby comes and goes behind it'
   fake.link({ state: 'ok' });
   await fake.letIn({ relay: 'eu' });
   expect([field.isConnected, field.value]).toEqual([true, 'wss://ho']);
+  screen.dispose();
+});
+
+it('gives the address of an own server back with the reason where nothing answers there', async () => {
+  const [wrong, right] = [fakeConnection(), fakeConnection()];
+  const screen = openScreen({ connect: connecting(wrong, right) });
+  await enterByNick(screen);
+  await reached(wrong);
+  const dialog = document.querySelector<HTMLElement>('.network-server');
+  const field = dialog?.querySelector<HTMLInputElement>('.network-input');
+  if (dialog === null || field == null) throw new Error('no dialog of the server');
+  expect(field.disabled).toBe(true);
+  wrong.link({ state: 'reconnecting' });
+  expect(wrong.dispose).toHaveBeenCalledOnce();
+  expect(dialog.textContent).toContain(network.noServer);
+  expect([field.disabled, document.activeElement]).toEqual([false, field]);
+  field.form?.requestSubmit();
+  await reached(right);
+  expect(dialog.textContent).not.toContain(network.noServer);
+  await right.letIn();
+  expect(dialog.isConnected).toBe(false);
+  screen.dispose();
+});
+
+it('takes the dialog of an own server away as a room comes on the screen, which keeps the seat in it', async () => {
+  const fake = fakeConnection(EU);
+  const { screen } = lobby([fake]);
+  await reached(fake);
+  button(screen.element, network.entry.ownServer).click();
+  expect(document.querySelector('.network-server')).not.toBeNull();
+  await fake.letIn({ relay: 'eu', kept: room('running') });
+  expect(document.querySelector('.network-server')).toBeNull();
+  expect(screen.element.querySelector('.network-room')).not.toBeNull();
+  expect(fake.dispose).not.toHaveBeenCalled();
+  screen.dispose();
+});
+
+it('only watches in a full room, whoever of those in it has a seat', async () => {
+  const fake = fakeConnection();
+  const screen = await connectedScreen(fake, vi.fn());
+  const claimSeat = vi.fn();
+  Object.assign(fake.client, { claimSeat });
+  const open = room('lobby');
+  fake.relay({ kind: 'rooms', rooms: [roomSummary('r1', { seats: 1, members: ['Bjorn'] })] });
+  button(screen.element, network.watch).click();
+  fake.relay({
+    kind: 'room',
+    room: {
+      ...open,
+      seats: open.seats.map((seat) => ({ ...seat, nick: null })),
+      members: open.members.map((member) => ({ ...member, seat: null })),
+    },
+  });
+  expect(claimSeat).not.toHaveBeenCalled();
   screen.dispose();
 });
 
@@ -533,6 +587,21 @@ it('offers ranked games as soon as the player is in, and again in another region
   screen.dispose();
 });
 
+it('goes a step back from the ranking to the games, and only from there out of multiplayer', async () => {
+  const fake = fakeConnection(EU);
+  const { screen } = lobby([fake]);
+  await reached(fake);
+  await fake.letIn({ relay: 'eu' });
+  const shown = () => screen.element.querySelector('.network-hall')?.closest('[hidden]') === null;
+  button(screen.element, messages().ranking.title).click();
+  expect(shown()).toBe(false);
+  expect(screen.escape()).toBe(true);
+  expect(shown()).toBe(true);
+  expect(fake.dispose).not.toHaveBeenCalled();
+  expect(screen.escape()).toBe(false);
+  screen.dispose();
+});
+
 describe('back from a ranked game on the connection it left', () => {
   /** The screen on a connection whose link did `reports` while the menu was loading. */
   async function returned(next: FakeConnection, ...reports: Parameters<FakeConnection['link']>[0][]) {
@@ -585,6 +654,8 @@ describe('the way onto an official relay', () => {
     const { screen, connect, text } = official([own], { account: () => playerOver({}).account });
     await vi.waitFor(() => expect(text()).toContain(account.create));
     expect(nickField(screen)).toBeNull();
+    // What the player has to know is read before the form.
+    expect(screen.element.querySelector('.network-entry__news + .account-window__body')).not.toBeNull();
     button(screen.element, network.entry.ownAddress).click();
     const address = screen.element.querySelector<HTMLInputElement>('input[placeholder="wss://"]');
     if (address === null) throw new Error('no address field');

@@ -46,6 +46,7 @@ function hallWith(
     mapItem: () => null,
     play: { status: () => (own ? 'notHere' : 'open'), config: null, own: null, placeOf: () => null },
     join,
+    asksPassword: vi.fn(),
     takeBack: vi.fn(),
     create,
     openProfile,
@@ -227,7 +228,7 @@ describe('the games of every region', () => {
     hall.showRooms();
     play?.click();
     expect(create).toHaveBeenCalledOnce();
-    expect(join).toHaveBeenCalledExactlyOnceWith({ room: waits, on: null }, undefined);
+    expect(join).toHaveBeenCalledExactlyOnceWith({ room: waits, on: null }, { watch: false });
     hall.dispose();
   });
 
@@ -291,7 +292,7 @@ describe('the games of every region', () => {
     expect(next).not.toBe(press);
     expect(document.activeElement).toBe(next);
     next?.click();
-    expect(join).toHaveBeenCalledExactlyOnceWith({ room: client.rooms[0], on: null }, undefined);
+    expect(join).toHaveBeenCalledExactlyOnceWith({ room: client.rooms[0], on: null }, { watch: false });
     hall.dispose();
   });
 });

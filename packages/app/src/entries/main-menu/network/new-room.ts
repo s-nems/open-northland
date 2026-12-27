@@ -66,6 +66,8 @@ export function newRoomDialog({
   });
   const form = node('form');
 
+  /** What the player chose, kept while no ranked room can be made. */
+  let wanted: Kind = 'ordinary';
   const inputs = new Map<Kind, HTMLInputElement>();
   const kinds = node('div', 'network-kinds');
   kinds.setAttribute('role', 'radiogroup');
@@ -74,7 +76,10 @@ export function newRoomDialog({
     const input = node('input');
     input.type = 'radio';
     input.name = group;
-    input.addEventListener('change', paint);
+    input.addEventListener('change', () => {
+      wanted = kind;
+      paint();
+    });
     inputs.set(kind, input);
     const tile = node('label', 'network-choice');
     tile.append(
@@ -119,8 +124,7 @@ export function newRoomDialog({
 
   let disposed = false;
   let enabled = true;
-  const chosen = (): Kind =>
-    inputs.get('ranked')?.checked === true && offersRanked() ? 'ranked' : 'ordinary';
+  const chosen = (): Kind => (offersRanked() ? wanted : 'ordinary');
   function paint(): void {
     const now = chosen();
     const held = !enabled || busy;
@@ -176,7 +180,7 @@ export function newRoomDialog({
   return {
     news,
     open(ranked: boolean): void {
-      for (const [kind, input] of inputs) input.checked = (kind === 'ranked') === ranked;
+      wanted = ranked ? 'ranked' : 'ordinary';
       paint();
       dialog.open();
     },

@@ -60,4 +60,3 @@ export function menuDialog({ anchor, title, className = '', closed }: MenuDialog
     close,
   };
 }
-export type MenuDialog = ReturnType<typeof menuDialog>;

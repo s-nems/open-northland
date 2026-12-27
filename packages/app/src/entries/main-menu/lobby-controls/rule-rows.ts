@@ -230,7 +230,7 @@ function detailTipRow(
   ruleDetail: string | undefined,
 ): HTMLDivElement {
   const host = document.createElement('div');
-  host.className = 'main-menu__lobby-option-row main-menu__lobby-map-field main-menu__tip-host';
+  host.className = 'main-menu__lobby-option-row main-menu__tip-host';
   host.append(label, segments);
   const buttons = [...segments.querySelectorAll('button')];
   const tip = (detail: string | undefined): void => {

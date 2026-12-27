@@ -26,13 +26,13 @@ export function mountNetworkRoom(deps: NetworkRoomDeps): HostedRoom {
   let current: RoomView | null = null;
   let connected = false;
   let changingMap = false;
+  /** News from outside the room, over what it waits for. */
   let said = '';
   /** The host's change of the map that took the player's readiness, until they are ready again. */
   let changed = '';
 
   const chat = roomChat({ client, copy, room: () => current });
   const frame = roomFrame({
-    className: 'is-ordinary',
     region: deps.region,
     chat: chat.root,
     leave: deps.onLeave,
@@ -56,12 +56,19 @@ export function mountNetworkRoom(deps: NetworkRoomDeps): HostedRoom {
   const settings = roomSettings(deps);
   frame.side.prepend(picture);
   frame.scroll.append(map, settings.root);
-  /** The map drawn, so a room view that keeps it loads no picture again. */
-  let drawn: MapSelectItem | null = null;
+  /** The map drawn, so a room view that keeps it loads no picture again; undefined where it is to be drawn anew. */
+  let drawn: MapSelectItem | null | undefined;
 
+  const news = node('p', 'network-warn');
   const saying = node('p', 'network-room__say');
-  saying.setAttribute('role', 'status');
-  const retry = textButton('main-menu__ghost', copy.retry, deps.onRetryCompatibility);
+  const words = node('div', 'network-bar__words');
+  words.setAttribute('role', 'status');
+  words.append(news, saying);
+  const retry = textButton('main-menu__ghost', copy.retry, () => {
+    said = '';
+    if (current !== null) paintFoot(current);
+    deps.onRetryCompatibility();
+  });
   const ready = textButton('', copy.ready, () => {
     if (current !== null) client.setReady(!roomPermissions(current, client.nick, connected).ready);
   });
@@ -73,7 +80,7 @@ export function mountNetworkRoom(deps: NetworkRoomDeps): HostedRoom {
     client.start();
   });
   const rejoin = deps.rejoin === null ? null : textButton('main-menu__primary', copy.rejoin, deps.rejoin);
-  frame.foot.append(saying, retry, ready, start, ...(rejoin === null ? [] : [rejoin]));
+  frame.foot.append(words, retry, ready, start, ...(rejoin === null ? [] : [rejoin]));
 
   const nameList = (names: readonly string[]): string =>
     new Intl.ListFormat(bcp47Tag(), { type: 'unit' }).format(names);
@@ -81,7 +88,6 @@ export function mountNetworkRoom(deps: NetworkRoomDeps): HostedRoom {
   function sayingOf(room: RoomView): RoomSaying {
     const { issues, self, ready, awaited } = roomPermissions(room, client.nick, connected);
     if (!connected) return { text: copy.reconnecting, tone: 'warn' };
-    if (said !== '') return { text: said, tone: 'warn' };
     if (rejoin !== null) return { text: copy.inProgress };
     if (changingMap) return { text: copy.changingMap };
     const faults = issues.filter(({ kind }) => kind !== 'report');
@@ -118,9 +124,11 @@ export function mountNetworkRoom(deps: NetworkRoomDeps): HostedRoom {
   function paintFoot(room: RoomView): void {
     const permissions = roomPermissions(room, client.nick, connected);
     const now = sayingOf(room);
+    // Set only when they change, for a screen reader would say them again.
     if (saying.textContent !== now.text) saying.textContent = now.text;
+    const heard = said === now.text ? '' : said;
+    if (news.textContent !== heard) news.textContent = heard;
     saying.className = `network-room__say${now.tone === undefined ? '' : ` network-${now.tone}`}`;
-    saying.hidden = now.text === '';
     const host = room.creator === client.nick;
     retry.hidden = !permissions.issues.some(({ kind }) => kind !== 'report');
     retry.disabled = !permissions.interactive;
@@ -142,7 +150,7 @@ export function mountNetworkRoom(deps: NetworkRoomDeps): HostedRoom {
       if (before !== null && before.mapRevision !== room.mapRevision) {
         // What stood there was about the map before, and the same map may come back in another version.
         said = '';
-        drawn = null;
+        drawn = undefined;
         changed =
           room.settings.initialSave !== undefined
             ? formatMessage(copy.saveChosen, { nick: room.creator })

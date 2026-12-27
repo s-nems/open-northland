@@ -1,5 +1,4 @@
 import { mapVersionText } from '@open-northland/content/map/version-text';
-import type { MapSelectItem } from '@open-northland/content/map-source/listing';
 import { isCivilizationTribe } from '@open-northland/data';
 import { messages } from '@open-northland/i18n';
 import type { SavedSessionMetadata } from '@open-northland/lockstep';
@@ -40,9 +39,13 @@ export function roomPermissions(room: RoomView, nick: string, connected: boolean
   };
 }
 
-/** The seat a player who sits down gets; null where none is free. */
+/** The seat a player who sits down gets: an open one before one of the computer, and none the creator took off the
+ *  map. Null where there is no such seat. */
 export function freeSeat(room: Pick<RoomView, 'seats'>): number | null {
-  return room.seats.find(({ claimable, nick }) => claimable && nick === null)?.player ?? null;
+  const free = room.seats.filter(
+    ({ claimable, nick, mode }) => claimable && nick === null && mode !== 'absent',
+  );
+  return (free.find(({ mode }) => mode === 'idle') ?? free[0])?.player ?? null;
 }
 
 /** The seat for a player who has just come to play: none in a room from a save, where they choose whom to be. */
@@ -82,13 +85,6 @@ export function savedSeatHint(metadata: SavedSessionMetadata | null, player: num
   const saved = metadata?.roster.find((seat) => seat.player === player);
   if (saved?.nick == null) return null;
   return { nick: saved.nick, recommended: saved.nick === nick };
-}
-
-/** The room's map as its card shows it: with the creator's version in place of the local copy's,
- *  so every member reads the version the room plays, and none when the creator's copy has none. */
-export function roomMapItem(item: MapSelectItem, announced: RoomMapVersion | undefined): MapSelectItem {
-  const { version: _local, ...rest } = item;
-  return announced === undefined ? rest : { ...rest, version: announced };
 }
 
 /** The room's map title with the creator's version beside it, for members with or without the map. */

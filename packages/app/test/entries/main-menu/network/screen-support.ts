@@ -261,6 +261,7 @@ export function openScreen(
     vi.fn(),
     new URLSearchParams(address === null ? {} : { relay: address }),
     { cue } as unknown as Parameters<typeof networkScreen>[3],
+    'games',
     {
       account: signedIn,
       connect,

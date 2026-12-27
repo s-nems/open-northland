@@ -5,6 +5,8 @@ interface AccountPanel extends AccountWindow {
   readonly element: HTMLElement;
   /** Goes a step back, as Esc does; false on the first one. */
   stepBack(): boolean;
+  /** Takes back its parts that stood elsewhere meanwhile, each to its place. */
+  assemble(): void;
   /** Puts the keyboard where the step wants it. */
   focus(): void;
   dispose(): void;
@@ -26,9 +28,11 @@ export function accountPanel({ lead, notice, foot, closed }: AccountPanelParts):
   const element = node('section', 'account-window is-panel menu-panel');
   const steps = stepFrame(element, 'account-panel-title');
   const { back, body } = steps;
-  element.append(steps.head, lead, notice, body, foot);
+  const assemble = (): void => element.append(steps.head, lead, notice, body, foot);
+  assemble();
   return {
     element,
+    assemble,
     stepBack: steps.stepBack,
     focus: steps.focus,
     show(step) {

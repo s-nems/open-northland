@@ -54,8 +54,7 @@
   text-overflow: ellipsis;
 }
 /* What a press changes looks like something to press. */
-.network-room .main-menu__lobby-chip:not(:disabled),
-.main-menu__lobby .main-menu__lobby-chip:not(:disabled) {
+.network-room .main-menu__lobby-chip:not(:disabled) {
   position: relative;
   box-shadow:
     0 0 0 1px #0f1815,
@@ -184,19 +183,16 @@
 .network-room__settings.is-readonly .main-menu__toggle {
   display: none;
 }
-.network-room__say,
 .network-bar__words {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 3);
   text-align: center;
   text-wrap: balance;
   white-space: pre-line;
 }
 .network-room__say.network-ok::before {
   content: "✓ ";
-}
-.network-bar__words {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--u) * 3);
 }
 .network-bar__words:focus-visible {
   outline: none;

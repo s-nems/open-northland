@@ -69,8 +69,7 @@ export function networkEntry({ player, tell, enter, nameServer, changed }: Netwo
       online.textContent =
         players === null ? '' : formatMessage(messages().mainMenu.online, { count: formatNumber(players) });
     }, counting.signal);
-    signIn.element.insertBefore(news, signIn.element.lastElementChild);
-    signIn.element.append(foot);
+    signIn.assemble();
     element.replaceChildren(signIn.element);
     signInSteps(signIn, player, copy.entry.title);
   }

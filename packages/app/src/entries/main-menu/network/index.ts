@@ -11,7 +11,7 @@ import { takeRoomReturn } from '../../../net/room-return.js';
 import { openAccount } from '../account/manage.js';
 import { problemOf } from '../account/problems.js';
 import { node } from '../dom.js';
-import { type MenuScreen, RANKING_LINK } from '../model.js';
+import type { MenuScreen } from '../model.js';
 import type { MenuSound } from '../music.js';
 import { openProfile, type RankingView, rankingView } from '../ranking/index.js';
 import { regionName } from '../region-name.js';
@@ -51,6 +51,7 @@ export function networkScreen(
   launch: LaunchEntry,
   params: URLSearchParams,
   sound: MenuSound,
+  tab: NetworkTab,
   services: NetworkScreenServices = SERVICES,
 ) {
   const copy = messages().network;
@@ -73,7 +74,6 @@ export function networkScreen(
   let offersLinked = false;
   /** The connection is being made by the dialog, which has the player's word on it until they are in. */
   let dials = false;
-  let tab: NetworkTab = params.get('menu') === RANKING_LINK ? 'ranking' : 'games';
   /** On the screen while its tab is chosen. */
   let ranking: RankingView | null = null;
   /** The connection the screen has. */
@@ -86,6 +86,8 @@ export function networkScreen(
   let leaving: (() => void) | null = null;
   /** The player took back the room this relay was asked for, whose answer is still to come. */
   let takenBack = false;
+  /** The player asked to watch the room they are on the way into. */
+  let watches = false;
   /** The seat asked for on the way into the room, which somebody else may have got first. */
   let arrivalSeat: number | null = null;
   /** What the relay refused last, for the room as it was then. */
@@ -159,7 +161,14 @@ export function networkScreen(
       },
     },
     pings: regions,
-    join: (target, password) => void asks.join(target, password),
+    join(target, { password, watch }) {
+      watches = watch;
+      void asks.join(target, password);
+    },
+    asksPassword() {
+      notice.settle();
+      repaint();
+    },
     takeBack,
     create: openNewRoom,
     openProfile: showProfile,
@@ -231,7 +240,7 @@ export function networkScreen(
     lobby: hall.element,
     ticket: services.ticket,
     onShut(why) {
-      newRoom.close();
+      closeDialogs();
       play.heardShut(why);
     },
     arrive(next, ask) {
@@ -243,7 +252,10 @@ export function networkScreen(
   });
   const newRoom = newRoomDialog({
     anchor: element,
-    create: asks.create,
+    create(wanted) {
+      watches = false;
+      return asks.create(wanted);
+    },
     tell: (text) => notice.tell(text),
     failed: notice.failure,
     pings: regions,
@@ -313,6 +325,12 @@ export function networkScreen(
     tab = next;
     repaint();
   }
+  function closeRanking(): boolean {
+    if (tab !== 'ranking') return false;
+    showTab('games');
+    focusView();
+    return true;
+  }
   /** The account goes by another name or flag, of which the relay hears as the player comes in. */
   function renamed(): void {
     if (visit === null || !visit.byAccount || room.screen !== null || wait.busy) return;
@@ -362,6 +380,7 @@ export function networkScreen(
   const noticeSlot = (inLobby: boolean, entered: boolean): HTMLElement => {
     if (server !== null) return server.news;
     if (newRoom.isOpen) return newRoom.news;
+    if (hall.passwordNews !== null) return hall.passwordNews;
     if (tab === 'ranking' || entered) return head.news;
     return inLobby ? hall.why : entry.news;
   };
@@ -423,7 +442,7 @@ export function networkScreen(
       return {
         region,
         lost: visit.link.lost,
-        asks: hall.asksPassword || newRoom.isOpen || server !== null,
+        asks: hall.passwordNews !== null || newRoom.isOpen || server !== null,
       };
     },
     inBackground: (way) => travels.inBackground(way, knownByAccount()),
@@ -505,6 +524,7 @@ export function networkScreen(
   }
 
   function showRoom(current: RelayVisit, view: RoomView): void {
+    closeServer();
     closeDialogs();
     room.show(current, view);
     repaint();
@@ -569,7 +589,7 @@ export function networkScreen(
         showRoom(current, message.room);
         if (arrives) {
           arrivalSeat = null;
-          sitDown(current, message.room);
+          if (!watches) sitDown(current, message.room);
         } else if (
           message.room.members.some(({ nick, seat }) => nick === current.client.nick && seat !== null)
         )
@@ -662,6 +682,11 @@ export function networkScreen(
   function linkChanged({ link }: RelayVisit, report: TimedLinkReport): void {
     link.changed(report);
     if (report.state === 'reconnecting') {
+      // The address may be wrong, so the player gets it back instead of a link that tries on.
+      if (dials) {
+        dropConnection(copy.noServer);
+        return;
+      }
       // The room may be anywhere by the time the link is back.
       room.dropQuestion();
       giveUpAsking();
@@ -843,7 +868,7 @@ export function networkScreen(
   return {
     element,
     escape: (): boolean =>
-      room.stepBack() || head.player.close() || (!entry.element.hidden && entry.stepBack()),
+      room.stepBack() || head.player.close() || closeRanking() || (!entry.element.hidden && entry.stepBack()),
     dispose(): void {
       disposed = true;
       wait.giveUp();

@@ -926,7 +926,7 @@ export const WORLD: ArticleGroup = {
           list: [
             'Nazwę konta, punkty i mecze widzą wszyscy. Skreślonych map nie widzi nikt.',
             'Serwer nagrywa każdy mecz razem z czatem. Nagranie może otworzyć tylko administrator, żeby sprawdzić oszustwo.',
-            '"Zgłoś gracza" znajdziesz na ekranie po meczu i przy meczu w rankingu. Za oszustwo administrator może unieważnić mecz i cofnąć punkty.',
+            '"Zgłoś gracza" znajdziesz na ekranie po meczu i przy swoich meczach w rankingu. Za oszustwo administrator może unieważnić mecz i cofnąć punkty.',
             'Gdy gry obu graczy się rozejdą albo wracający dostanie kopię gry przeciwnika, serwer sprawdza wynik na nagraniu i dolicza punkty później.',
             'Twoją powtórkę znajdziesz w "Powtórkach" w menu głównym. Działa tylko w tej samej wersji gry.',
             'Po usunięciu konta twoje mecze zostają pod nazwą "Usunięty gracz", a twoje wypowiedzi znikają później z nagrań.',

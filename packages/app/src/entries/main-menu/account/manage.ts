@@ -11,6 +11,7 @@ import {
 import { currentLocale, formatMessage, messages } from '@open-northland/i18n';
 import { rememberFlag } from '../../../net/identity.js';
 import { node, textButton } from '../dom.js';
+import { ownFlag } from '../network/flags/own.js';
 import { flagPicker } from '../network/flags/picker.js';
 import {
   accountForm,
@@ -186,8 +187,9 @@ export function openAccount(anchor: HTMLElement, player: PlayerAccount, renamed:
         // A name that stays costs none of the changes a player has.
         run: async () => (isSameName() ? { ok: true, value: undefined } : player.rename(name.input.value)),
         done() {
+          const isOther = !isSameName() || flag.value() !== ownFlag();
           rememberFlag(flag.value());
-          renamed();
+          if (isOther) renamed();
           if (isSameName()) overview();
           else overview(...sentence(manage.renamed, { name: node('bdi', '', player.current?.name) }));
         },

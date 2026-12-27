@@ -218,7 +218,7 @@ describe('from the lobby of one region', () => {
 
   it('joins an ordinary room of another one, with its password', async () => {
     const america = fakeConnection(NA);
-    const { screen, europe, urls, entryTicket, text } = await inEurope(roomSummary('r9', { locked: true }), [
+    const { screen, europe, urls, entryTicket } = await inEurope(roomSummary('r9', { locked: true }), [
       america,
     ]);
     button(screen.element, network.join).click();
@@ -228,7 +228,10 @@ describe('from the lobby of one region', () => {
     await reached(america);
     expect(europe.client.joinRoom).not.toHaveBeenCalled();
     expect(entryTicket).toHaveBeenCalledExactlyOnceWith(NA);
-    expect(text()).toContain(formatMessage(network.entry.moving, { region: network.regions.na }));
+    // The page behind the dialog is out of the player's sight.
+    expect(input.form?.textContent).toContain(
+      formatMessage(network.entry.moving, { region: network.regions.na }),
+    );
     expect(europe.dispose).not.toHaveBeenCalled();
     await america.letIn();
     expect(europe.dispose).toHaveBeenCalledOnce();
@@ -256,6 +259,20 @@ describe('from the lobby of one region', () => {
     expect(europe.client.joinRoom).not.toHaveBeenCalled();
     expect(europe.dispose).not.toHaveBeenCalled();
     expect(button(screen.element, network.join).disabled).toBe(false);
+    screen.dispose();
+  });
+
+  it('says beside the password that the other one does not answer', async () => {
+    const america = fakeConnection(NA);
+    const { screen } = await inEurope(roomSummary('r9', { locked: true }), [america]);
+    button(screen.element, network.join).click();
+    const input = passwordField();
+    input.value = 'secret';
+    input.form?.requestSubmit();
+    await reached(america);
+    america.link({ state: 'reconnecting' });
+    await settle();
+    expect(input.form?.textContent).toContain(americaSilent);
     screen.dispose();
   });
 

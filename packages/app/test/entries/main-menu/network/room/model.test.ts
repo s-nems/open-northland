@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   canClaimSeat,
   canSetSeatLook,
+  freeSeat,
   roomPermissions,
   savedSeatHint,
 } from '../../../../../src/entries/main-menu/network/room/model.js';
@@ -84,6 +85,17 @@ function room(): RoomView {
     ],
   };
 }
+
+it('sits a player on an open seat before one of the computer, and on none the creator took off the map', () => {
+  const [seat] = room().seats;
+  if (seat === undefined) throw new Error('no seat');
+  const seats = (...modes: readonly (typeof seat.mode)[]) => ({
+    seats: modes.map((mode, player) => ({ ...seat, player, mode, nick: null })),
+  });
+  expect(freeSeat(seats('absent', 'computer', 'idle'))).toBe(2);
+  expect(freeSeat(seats('absent', 'computer'))).toBe(1);
+  expect(freeSeat(seats('absent'))).toBeNull();
+});
 
 describe('network room permissions', () => {
   it('only lets the creator start and edit, and lets players claim vacant AI seats', () => {

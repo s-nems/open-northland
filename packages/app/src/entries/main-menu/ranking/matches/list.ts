@@ -31,12 +31,23 @@ export function matchList({ context, pick, play }: MatchListDeps) {
     maps = listed;
     return answer.ok ? { ok: true, value: { ...answer.value, rows: answer.value.matches } } : answer;
   };
-  const sideCell = (match: RankedMatch, player: RankedMatchPlayer): HTMLTableCellElement => {
-    const cell = node('td', player.id === match.winner ? 'is-side is-winner' : 'is-side');
+  const sideOf = (player: RankedMatchPlayer): HTMLElement => {
     const change = changeOf(player);
     // No badge on the reader's own name: both columns are full of names already.
-    cell.append(playerLabel(player, null, ...(change === null ? [] : [change])));
-    return cell;
+    return playerLabel(player, null, ...(change === null ? [] : [change]));
+  };
+  const sideCells = (match: RankedMatch): readonly HTMLTableCellElement[] => {
+    if (match.winner !== null)
+      return sidesOf(match).map((player) => {
+        const cell = node('td', player.id === match.winner ? 'is-side is-winner' : 'is-side');
+        cell.append(sideOf(player));
+        return cell;
+      });
+    // Nobody won, so neither stands under the title of the winner or of the loser.
+    const both = node('td', 'is-side is-both');
+    both.colSpan = 2;
+    both.append(...match.players.flatMap((player, at) => [...(at === 0 ? [] : ['-']), sideOf(player)]));
+    return [both];
   };
   const table = pagedTable<RankedMatch>({
     className: 'is-matches',
@@ -52,15 +63,15 @@ export function matchList({ context, pick, play }: MatchListDeps) {
     cells(match, hold) {
       const title = mapTitle(maps, match.map);
       const map = node('td', 'is-map');
-      const button = hold(mapPicture(maps, match.map, 'ranking-thumb'));
+      const known = maps.has(match.map);
+      const button = hold(known ? mapPicture(maps, match.map, 'ranking-thumb') : new Text(title));
       button.setAttribute('aria-label', title);
       map.title = title;
       map.append(button);
       const at = match.endedAt ?? match.startedAt;
       const last = node('td', 'is-last', formatAge(at));
       last.title = formatMoment(at);
-      const sides = sidesOf(match).map((player) => sideCell(match, player));
-      return [map, ...sides, node('td', 'is-ending', endingShort(match)), last];
+      return [map, ...sideCells(match), node('td', 'is-ending', endingShort(match)), last];
     },
     pick,
     closed: context.closed,

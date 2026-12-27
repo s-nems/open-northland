@@ -110,7 +110,7 @@ function side(own: boolean, openProfile: (account: string) => void) {
       change.classList.toggle('is-gain', moved > 0);
       change.classList.toggle('is-loss', moved < 0);
       if (nation !== null) {
-        const plays = node('span', 'network-duel__nation');
+        const plays = node('span');
         plays.append(tribeEmblem(nation, 'network-duel__emblem'), tribeName(nation));
         showState([plays], `nation ${nation}`);
       } else if (phase === 'open' || phase === 'setup') {

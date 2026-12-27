@@ -92,6 +92,9 @@ it('makes a ranked room under a name of its own while there are ranked games', a
   dialog.enable(true);
   expect([ranked.disabled, ordinary.checked, shown(name)]).toEqual([true, true, true]);
   expect((await made())?.ranked).toBe(false);
+  offers.ranked = true;
+  dialog.enable(true);
+  expect((await made())?.ranked).toBe(true);
   dialog.dispose();
 });
 

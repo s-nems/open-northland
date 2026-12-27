@@ -11,7 +11,7 @@ export interface RoomRegion {
 }
 
 interface RoomFrameDeps {
-  readonly className: string;
+  readonly className?: string;
   readonly region: () => RoomRegion | null;
   readonly chat: HTMLElement;
   readonly leave: () => void;
@@ -19,8 +19,8 @@ interface RoomFrameDeps {
 
 /** What a room of either kind stands in: a head with the way out, and under it the players' part, the chat, and a
  *  panel with what is played and the one thing to do next. */
-export function roomFrame({ className, region, chat, leave }: RoomFrameDeps) {
-  const element = node('section', `network-view network-room ${className}`);
+export function roomFrame({ className = '', region, chat, leave }: RoomFrameDeps) {
+  const element = node('section', `network-view network-room ${className}`.trimEnd());
   const head = node('header', 'main-menu__screen-head');
   const title = node('h1', 'main-menu__screen-title');
   const locked = node('span', 'network-room__lock');

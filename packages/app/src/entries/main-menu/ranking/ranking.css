@@ -123,6 +123,11 @@
   color: var(--text);
   font-weight: 400;
 }
+.ranking-table .is-both {
+  display: flex;
+  gap: calc(var(--u) * 8);
+  grid-column: span 2;
+}
 /* The button the keyboard holds a row by; the whole row takes the press. */
 .ranking-open {
   display: block;

@@ -20,7 +20,16 @@ const SKELETON_CARDS = 3;
 
 type CardsDeps = Pick<
   HallDeps,
-  'client' | 'official' | 'worldTitle' | 'mapItem' | 'play' | 'join' | 'takeBack' | 'create' | 'pings'
+  | 'client'
+  | 'official'
+  | 'worldTitle'
+  | 'mapItem'
+  | 'play'
+  | 'join'
+  | 'asksPassword'
+  | 'takeBack'
+  | 'create'
+  | 'pings'
 >;
 
 /** The lobby's games: a card for each room to join, and a line for each that runs. */
@@ -66,8 +75,12 @@ export function hallCards(deps: CardsDeps) {
   const skeleton = Array.from({ length: SKELETON_CARDS }, () => node('div', 'network-card is-skeleton'));
 
   const join = (target: HallRoom, password?: string): void => {
-    joining = target.room.id;
-    deps.join(target, password);
+    const { room } = target;
+    joining = room.id;
+    deps.join(target, {
+      watch: room.ranked === undefined && isFull(room),
+      ...(password === undefined ? {} : { password }),
+    });
   };
   /** Joins the room, or asks for its password first. */
   const enter = (target: HallRoom): void => {
@@ -87,6 +100,7 @@ export function hallCards(deps: CardsDeps) {
       },
     });
     asking.enable(enabled);
+    deps.asksPassword();
   };
 
   /** The region a room is played over; null on a server of one's own, which is nobody's region. */
@@ -148,11 +162,12 @@ export function hallCards(deps: CardsDeps) {
     const item = room.world.kind === 'map' ? deps.mapItem(room.world.mapId) : null;
     return room.ranked !== undefined || item === null ? room.seats : claimableSeats(item.players);
   };
+  const isFull = (room: RoomSummary): boolean => room.members.length >= seatsOf(room);
 
   function card(entry: HallRoom, key: string): RoomElement {
     const { room } = entry;
     const seats = seatsOf(room);
-    const full = room.members.length >= seats;
+    const full = isFull(room);
     // A ranked room has no place to watch from, so a full one is not to be joined.
     const closed = room.ranked !== undefined && full;
     const element = node('article', `network-card${closed ? ' is-closed' : ''}`);
@@ -319,9 +334,9 @@ export function hallCards(deps: CardsDeps) {
       asking.close();
       return false;
     },
-    /** The password of a locked room is being typed. */
-    get asksPassword(): boolean {
-      return asking !== null;
+    /** Where the dialog that asks for a password says what the player has to know; null while there is none. */
+    get passwordNews(): HTMLElement | null {
+      return asking?.news ?? null;
     },
     /** Closes the password dialog, as entering a room or leaving the server does. */
     closePassword: (): void => asking?.close(),

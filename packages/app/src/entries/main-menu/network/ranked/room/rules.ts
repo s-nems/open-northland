@@ -42,7 +42,7 @@ export function rulesCard(onSpeed: (speed: number) => void) {
   stake.setAttribute('role', 'img');
   const note = node('p', 'network-muted network-small');
   note.setAttribute('role', 'status');
-  const read = node('strong', 'network-speed__value');
+  const read = node('strong');
   let pick = segControl<string>([], '', () => undefined);
   let listed = '';
   const list = node('ul', 'network-facts');

@@ -10,6 +10,12 @@ export type HallClient = Pick<
   'rooms' | 'remoteRooms' | 'officialRelay' | 'online' | 'recent' | 'hallChat' | 'sayInHall'
 >;
 
+export interface JoinHow {
+  readonly password?: string;
+  /** The room was full as the player asked for it, so they come to watch. */
+  readonly watch: boolean;
+}
+
 export interface HallDeps {
   /** The connected client, null while there is none. */
   readonly client: () => HallClient | null;
@@ -27,7 +33,9 @@ export interface HallDeps {
   /** The map as this player's own lists have it, null for one they do not. */
   readonly mapItem: (mapId: string) => MapSelectItem | null;
   readonly play: Pick<RankedPlay, 'status' | 'config' | 'own' | 'placeOf'>;
-  readonly join: (row: HallRoom, password?: string) => void;
+  readonly join: (row: HallRoom, how: JoinHow) => void;
+  /** The password of a room is asked for from now on. */
+  readonly asksPassword: () => void;
   /** The player closed what they were asked before a room; gives up a room asked for by then. */
   readonly takeBack: () => void;
   /** Opens the dialog of a new room. */

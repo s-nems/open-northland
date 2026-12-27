@@ -167,6 +167,20 @@ describe('the matches of a season', () => {
     expect(view.all('input')).toEqual([]);
   });
 
+  it('name both players of one nobody has won under neither title, and the map where there is no picture', async () => {
+    const running = { ...MATCH, state: 'running', winner: null, ending: null, endedAt: null };
+    const view = openView((path, query) =>
+      path === 'matches' ? matchesOf(running as never) : shows()(path, query),
+    );
+    await vi.waitFor(() => expect(names(view)).toHaveLength(ROWS.length));
+    view.button(copy.tabs.matches).click();
+    await vi.waitFor(() => expect(view.all('td.is-side')).toHaveLength(1));
+    const [both] = view.all<HTMLTableCellElement>('td.is-side');
+    expect(both?.colSpan).toBe(2);
+    expect(view.text('td.is-side .ranking-player__name')).toEqual(['Astrid', 'Ogar']);
+    expect(view.text('td.is-map')).toEqual(['Forest']);
+  });
+
   it('are reached from a profile, and the profiles from a match', async () => {
     const view = openView(shows(), { viewer: OGAR });
     await vi.waitFor(() => expect(view.all('.ranking-lately button')).toHaveLength(2));

@@ -353,7 +353,7 @@
 }
 
 /* The other player changed it. */
-.is-changed {
+.is-ranked .is-changed {
   animation: network-changed 1.6s ease-out;
 }
 @keyframes network-changed {
@@ -364,7 +364,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .network-pool__tile.is-passed,
-  .is-changed {
+  .is-ranked .is-changed {
     animation: none;
   }
 }

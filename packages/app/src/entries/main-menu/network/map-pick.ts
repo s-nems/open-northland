@@ -82,7 +82,7 @@ export function roomMapPick(options: MapPickOptions) {
     choices(item) {
       if (picked?.base !== item.id)
         picked = { base: item.id, mode: item.modes.find((mode) => mode.id === options.current) ?? null };
-      const box = node('div', 'network-menu__choices');
+      const box = node('div');
       const modes = mapModePanel(item, picked.mode, (mode) => {
         picked = { base: item.id, mode };
         showHint(mode ?? item);

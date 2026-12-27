@@ -979,7 +979,7 @@ export const WORLD: ArticleGroup = {
           list: [
             "Tutti vedono il nome dell'account, i punti e le partite. Nessuno vede le mappe che scarti.",
             'Il server registra ogni partita con la chat. Solo il gestore può aprire una registrazione, per verificare un imbroglio.',
-            '«Segnala giocatore» si trova nella schermata dopo la partita e accanto alla partita in classifica. Per un imbroglio il gestore può annullare la partita e ritirare i punti.',
+            '«Segnala giocatore» si trova nella schermata dopo la partita e accanto alle tue partite in classifica. Per un imbroglio il gestore può annullare la partita e ritirare i punti.',
             'Se le partite dei due giocatori non coincidono più, o chi torna riceve una copia della partita avversaria, il server verifica il risultato con la registrazione e assegna i punti dopo.',
             'Il tuo replay è in «Replay» nel menu principale. Funziona solo nella stessa versione del gioco.',
             "Se elimini l'account, le tue partite restano sotto il nome «Giocatore eliminato», e ciò che hai scritto viene poi tolto dalle registrazioni.",

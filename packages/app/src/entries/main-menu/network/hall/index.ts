@@ -139,8 +139,8 @@ export function networkHall(deps: HallDeps) {
       own.enable(on);
     },
     joinRefused: cards.joinRefused,
-    get asksPassword(): boolean {
-      return cards.asksPassword;
+    get passwordNews(): HTMLElement | null {
+      return cards.passwordNews;
     },
     closePassword: cards.closePassword,
     dispose(): void {

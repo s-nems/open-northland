@@ -530,6 +530,31 @@ describe('room guidance and chat', () => {
     expect(button(copy.start).disabled).toBe(true);
   });
 
+  it('says news over what the room waits for, until the player tries again', () => {
+    const { room, button } = mount();
+    const copy = messages().networkRoom;
+    const view = lobby();
+    room.update(view, true);
+    const words = (): (string | null)[] =>
+      [...room.element.querySelectorAll('.network-bar__words > *')].map(({ textContent }) => textContent);
+    room.notice('No map came');
+    expect(words()).toEqual(['No map came', copy.waitingPlayers]);
+    button(copy.retry).click();
+    expect(words()).toEqual(['', copy.waitingPlayers]);
+  });
+
+  it('shows no picture of the map before under the name of one the player lacks', () => {
+    const known = mapItem({ id: 'test', fingerprint: TINY_FINGERPRINT, minimap: true });
+    const { room } = mount((world) => (world.kind === 'map' && world.mapId === known.id ? known : null));
+    const thumb = () => room.element.querySelector('.network-room__picture .main-menu__map-thumb');
+    const view = lobby();
+    room.update(view, true);
+    expect(thumb()?.childElementCount).toBeGreaterThan(0);
+    const settings = { ...view.settings, world: { kind: 'map', mapId: 'coast' } } as const;
+    room.update({ ...view, mapRevision: 1, settings }, true);
+    expect(thumb()?.childElementCount).toBe(0);
+  });
+
   it('asks a guest to be ready, and says why they have to be again after a change of the map', () => {
     const { room, client, button } = mount();
     const copy = messages().networkRoom;

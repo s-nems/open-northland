@@ -96,7 +96,6 @@
 
 /* ---- The head ---- */
 
-.main-menu__screen.network-menu > .main-menu__screen-head,
 .network-view > .main-menu__screen-head {
   flex-wrap: nowrap;
 }
@@ -375,9 +374,6 @@
   gap: calc(var(--u) * 12);
   min-height: calc(var(--u) * 34);
 }
-.network-field__line > label {
-  font-weight: 500;
-}
 .network-input {
   width: 100%;
   min-width: 0;
@@ -562,6 +558,9 @@
 .network-dialog > form {
   display: contents;
 }
+.network-dialog__news:not(:has(.network-notice:not(:empty))) {
+  display: none;
+}
 .network-dialog .menu-panel__foot {
   flex-direction: row;
   justify-content: flex-end;
@@ -676,7 +675,7 @@
     grid-auto-rows: max-content;
     overflow-y: auto;
   }
-  .main-menu__screen.network-menu > .main-menu__screen-head {
+  .network-view > .main-menu__screen-head {
     flex-wrap: wrap;
   }
 }
