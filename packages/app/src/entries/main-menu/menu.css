@@ -3,8 +3,8 @@
    interface scale (--ui-factor, set by the menu from its settings).
    This file holds the tokens and the controls every sub-screen shares; the backdrop is
    menu-backdrop.css's, the main screen is home/home.css's, and each sub-screen adds its own sheet
-   (map-select.css, lobby.css, settings.css, credits.css), the multiplayer, catalogue and campaign ones
-   over bronze.css.
+   (map-select.css, lobby.css, settings.css, credits.css), those of New Game, multiplayer and the
+   catalogue over bronze.css.
    The typefaces and their tokens come from fonts.css. */
 
 .main-menu {

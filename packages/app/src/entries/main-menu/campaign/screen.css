@@ -1,7 +1,6 @@
 /* The Campaign tab of New Game in the look of bronze.css, in the three columns of the map list: the
    campaigns, the chosen one's map, and the panel of the mission. */
 .campaign-screen {
-  --text-label: var(--muted);
   flex: 1;
   min-height: 0;
   display: grid;
@@ -510,7 +509,7 @@
   height: calc(var(--u) * 42);
   border: 1px solid var(--wood-hi);
   border-radius: 4px;
-  background: radial-gradient(circle at 50% 40%, #8fb8ad38, #08101ae6);
+  background: radial-gradient(circle at 50% 40%, var(--fill), var(--deep));
   cursor: var(--cursor-pointer, pointer);
   transition:
     border-color 120ms ease-out,

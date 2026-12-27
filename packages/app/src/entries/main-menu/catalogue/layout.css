@@ -10,7 +10,6 @@
 /* ---- The main-menu screen ---- */
 
 .catalogue-screen {
-  --text-label: var(--muted);
   width: min(100%, calc(var(--u) * 2400));
 }
 

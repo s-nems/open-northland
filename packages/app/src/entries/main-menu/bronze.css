@@ -1,8 +1,8 @@
 @import "@open-northland/ui/theme.css";
 
-/* The bronze look the New Game, lobby, multiplayer and catalogue screens share: the HUD palette of theme.css
-   in place of the menu's accent, its own scale, and the head, buttons and panels in it. Loaded between
-   menu.css, which it overrides, and the screens' sheets, which override it. */
+/* What the New Game, lobby, multiplayer and catalogue screens share over menu.css: a scale of their own, and
+   the head, buttons and panels at it. Loaded between menu.css, which it overrides, and the screens' sheets,
+   which override it. */
 
 :is(.network-menu, .catalogue-screen, .new-game) {
   --u-unscaled: clamp(1px, 100vh / 1440, 1.3px);
@@ -14,13 +14,6 @@
     var(--ui-factor),
     max(var(--u-dense-cap), var(--u-unscaled))
   );
-  --accent: var(--bronze);
-  --accent-bright: var(--bronze-hi);
-  --accent-rgb: 201 162 98;
-  --text-primary: var(--text-hi);
-  --text-body: var(--text);
-  --text-muted: var(--muted);
-  color: var(--text);
   font: calc(var(--u) * 17) / 1.4 var(--font-body);
 }
 
@@ -64,12 +57,10 @@
   border-radius: 3px;
   background: var(--fill);
   color: var(--text);
-  box-shadow: none;
   font: 500 calc(var(--u) * 16) / 1.25 var(--font-body);
   letter-spacing: 0;
   cursor: var(--cursor-pointer, pointer);
   text-align: center;
-  transform: none;
 }
 
 :is(.network-menu, .catalogue-screen, .new-game) :is(.main-menu__primary, .network-room__button--primary) {
@@ -83,8 +74,6 @@
 :is(.network-menu button, .catalogue-screen :is(button, a)):where(:not(.on-hud *)):hover:not(:disabled) {
   border-color: var(--bronze-hi);
   filter: brightness(1.1);
-  transform: none;
-  box-shadow: none;
 }
 
 :is(.network-menu, .catalogue-screen, .new-game) button:where(:not(.on-hud *)):disabled {
@@ -94,11 +83,11 @@
 
 /* ---- New Game and its lobby ---- */
 
-/* Drawn on a 1280x900 frame: a taller window enlarges it, a wider one gives the maps more columns. */
+/* Drawn on a 1280x900 frame, which is 1080 lines of the menu's own: a taller window enlarges it, a wider one
+   gives the maps more columns. */
 .new-game {
-  --u-unscaled: min(100vh / 900, 100vw / 1280);
+  --u-unscaled: min(var(--u-frame) * 1.2, 100vw / 1280);
   --u-dense-cap: calc(100vw / 1280);
-  --text-label: var(--muted);
 }
 
 .main-menu__screen.new-game {
@@ -120,7 +109,7 @@
 }
 
 .new-game .main-menu__back:is(:hover, :focus-visible) {
-  color: var(--bronze-hi);
+  color: var(--accent-bright);
 }
 
 .new-game .main-menu__primary {
@@ -131,8 +120,6 @@
 .new-game :is(.main-menu__primary, .main-menu__ghost):is(:hover, :focus-visible):not(:disabled) {
   border-color: var(--bronze-hi);
   filter: brightness(1.1);
-  transform: none;
-  box-shadow: none;
 }
 
 .new-game :is(.main-menu__primary, .main-menu__ghost, .main-menu__seg-btn):focus-visible {
@@ -140,33 +127,19 @@
   outline-offset: 2px;
 }
 
-.new-game .main-menu__seg {
-  border: 1px solid var(--bronze-lo);
-  border-radius: 3px;
-  background: var(--deep);
-}
-
 .new-game .main-menu__seg-btn {
   padding: calc(var(--u) * 6) calc(var(--u) * 12);
-  font: 500 calc(var(--u) * 15) / 1.25 var(--font-body);
-  color: var(--muted);
+  font-size: calc(var(--u) * 15);
+  line-height: 1.25;
   text-align: center;
-}
-
-.new-game .main-menu__seg-btn.is-active {
-  background: var(--bronze);
-  color: var(--ink);
-  font-weight: 700;
 }
 
 .new-game .main-menu__dropdown-btn {
   min-width: 0;
   min-height: calc(var(--u) * 36);
   padding: calc(var(--u) * 6) calc(var(--u) * 32) calc(var(--u) * 6) calc(var(--u) * 12);
-  border: 1px solid var(--wood-hi);
-  border-radius: 3px;
-  background: var(--deep);
-  font: 500 calc(var(--u) * 16) / 1.2 var(--font-body);
+  font-size: calc(var(--u) * 16);
+  line-height: 1.2;
 }
 
 .new-game .main-menu__dropdown-btn::after {
@@ -175,19 +148,10 @@
   height: calc(var(--u) * 7);
 }
 
-.new-game .main-menu__dropdown-list {
-  border: 1px solid var(--bronze-lo);
-  border-radius: 3px;
-  background: var(--deep);
-}
-
 .new-game .main-menu__dropdown-option {
   padding: calc(var(--u) * 7) calc(var(--u) * 10);
-  font: 500 calc(var(--u) * 16) / 1.2 var(--font-body);
-}
-
-.new-game .main-menu__dropdown-option[aria-selected="true"] {
-  color: var(--ink);
+  font-size: calc(var(--u) * 16);
+  line-height: 1.2;
 }
 
 .new-game .main-menu__toggle {
@@ -208,9 +172,6 @@
 
 .new-game .main-menu__tip-host[data-tip]::after {
   padding: calc(var(--u) * 8) calc(var(--u) * 12);
-  border: 1px solid var(--bronze-lo);
-  border-radius: 3px;
-  background: var(--deep);
   font-size: calc(var(--u) * 15);
 }
 
