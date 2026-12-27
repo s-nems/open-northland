@@ -12,6 +12,7 @@ import {
   notePlayedJobChange,
   noteSettlerProgress,
   Owner,
+  Palisade,
   PlayerContacts,
   Position,
   Settler,
@@ -598,6 +599,27 @@ describe('first contact - the vision-driven discovery of other players', () => {
     unit(sim, SCOUT_AT.x + 1, SCOUT_AT.y, P1);
     sim.run(VISION_CADENCE_TICKS + 1);
     expect(sim.hasMetPlayer(P0, P1)).toBe(true);
+  });
+
+  it('a wall piece in sight does not introduce its owner', () => {
+    const sim = simOn(FOG_MODE.RECON_FOG_OF_WAR);
+    unit(sim, SCOUT_AT.x, SCOUT_AT.y, P0, { jobType: SCOUT_JOB });
+    const wall = sim.world.create();
+    sim.world.add(wall, Position, { x: fx.fromInt(CIV_AT.x), y: fx.fromInt(CIV_AT.y) });
+    sim.world.add(wall, Owner, { player: P1 });
+    sim.world.add(wall, Palisade, {
+      gfxIndex: 0,
+      tribe: VIKING,
+      built: ONE,
+      walk: [],
+      placementWalk: [],
+      construction: [],
+      repairPerStrike: 0,
+      reservation: null,
+      gate: null,
+    });
+    sim.run(1);
+    expect(sim.hasMetPlayer(P0, P1)).toBe(false);
   });
 
   it('two viewers met in one rebuild enter the contact table in one order, restored or not', () => {

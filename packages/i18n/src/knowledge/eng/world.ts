@@ -337,7 +337,7 @@ export const WORLD: ArticleGroup = {
           h: 'First contact',
         },
         {
-          p: 'Under fog, a tribe enters the Diplomacy window when you see one of its people, buildings, vehicles or stockades, or when it attacks you. After that it stays there for good.',
+          p: 'Under fog, a tribe enters the Diplomacy window when you see one of its people, buildings or vehicles, or when it attacks you. After that it stays there for good.',
         },
         {
           h: 'Tributes',

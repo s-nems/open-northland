@@ -518,10 +518,9 @@ const playerContacts = defineWorldSingleton<{
 }>('PlayerContacts', 'players', () => ({ met: new Map() }), { simOnly: true });
 
 /**
- * Which players each player has ever seen an entity of. The vision system records a contact when an owned
- * entity stands in a cell the viewer's fog reads VISIBLE, and a contact never expires: a nation once met
- * stays known even after fog resets. Approximation: the maps' `noseenfirstmessage` rows prove the original
- * tracks first sighting per pair, but its exact trigger is unobserved.
+ * Which players each player has ever met. The vision system records a contact when a player's settler,
+ * animal, vehicle or building stands on ground the viewer has explored, and a contact never expires: a
+ * nation once met stays known even after fog resets.
  */
 export const PlayerContacts = playerContacts.component;
 

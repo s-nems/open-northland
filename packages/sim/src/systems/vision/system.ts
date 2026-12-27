@@ -10,7 +10,6 @@ import {
   MAX_PLAYERS,
   metContactBits,
   Owner,
-  Palisade,
   Position,
   recordContact,
   Settler,
@@ -108,13 +107,10 @@ export function exploreAround(
   if (fog.stampSight(player, cx, cy, reach)) fog.generation++;
 }
 
-/** The kinds an owned eye can be, in {@link visionRadiusOf}'s order: the passes walk these stores alone,
- *  so owned entities that neither see nor introduce their owner (a signpost, a road site) cost them
- *  nothing. */
+/** The kinds an owned eye can be, in {@link visionRadiusOf}'s order, which are also the kinds whose
+ *  sighting introduces their owner: the passes walk these stores alone, so an owned signpost, wall piece
+ *  or road site (project rule), which does neither, costs them nothing. */
 const EYE_KINDS: readonly Component<unknown>[] = [Settler, Building, Vehicle];
-
-/** The kinds whose sighting introduces their owner: every owned kind but a signpost and a road site. */
-const MET_KINDS: readonly Component<unknown>[] = [Settler, Building, Vehicle, Palisade];
 
 /** The contact pass's viewers plus the owners some viewer other than the owner has yet to meet, so an
  *  entity whose owner everyone has met costs one bit test. */
@@ -201,11 +197,10 @@ export const visionSystem: System = (world, ctx) => {
 
   // Contact pass over the settled masks: a viewer meets every owner whose entity stands on a cell the
   // viewer's group has explored, in sight now or not (reading: the original tests the viewer's once-set
-  // explored bit under the entity every tick). Signposts and road sites do not introduce their owner
-  // (project rule for road sites); every member of a group with a mask views through it. The met bits
-  // are hoisted out of the loop so a saturated world pays per-pair integer tests only, and an entity of
-  // two kinds visited twice meets nobody new; the list is re-read because a stamp may have allocated a group's
-  // first mask.
+  // explored bit under each human, animal, vehicle and house every tick). Every member of a group with a
+  // mask views through it. The met bits are hoisted out of the loop so a saturated world pays per-pair
+  // integer tests only, and an entity of two kinds visited twice meets nobody new; the list is re-read
+  // because a stamp may have allocated a group's first mask.
   const viewers = contactViewers(world, fog);
   const contacts: ContactPass = {
     viewers,
@@ -221,13 +216,13 @@ export const visionSystem: System = (world, ctx) => {
   // viewer that has not met its owner: the changed eyes list every entity whose node, owner or position
   // membership changed, whatever its kind.
   const settled = settledContactsOf(world);
-  if (changedEyes !== null && !changed && settled.holds(world, fog, viewers)) {
+  if (changedEyes !== null && !changed && settled.holds(fog, viewers)) {
     for (let i = 0; i < changedEyes.length; i++) {
       const e = changedEyes[i] as Entity;
-      if (isOwnedMetKind(world, e)) meetOwnerOf(world, contacts, e);
+      if (isOwnedEyeKind(world, e)) meetOwnerOf(world, contacts, e);
     }
   } else {
-    for (const kind of MET_KINDS) {
+    for (const kind of EYE_KINDS) {
       for (const e of world.query(kind, Owner, Position)) meetOwnerOf(world, contacts, e);
     }
   }
@@ -243,7 +238,7 @@ export const visionSystem: System = (world, ctx) => {
   // Only a rebuild that moved a byte or the mode bumps it: every fog consumer, the sim's contested
   // ground among them, re-reads the masks on a bump, and a quiet Classic rebuild writes nothing.
   if (changed) fog.generation++;
-  settled.settle(world, fog, viewers);
+  settled.settle(fog, viewers);
 };
 
 /** The contact pass's viewers over `fog`'s masks, with the players each has met now. */
@@ -279,11 +274,11 @@ function verifySettledContacts(world: World, settled: SettledContacts): string[]
   const fog = settled.fogOf();
   if (fog === undefined) return [];
   const viewers = contactViewers(world, fog);
-  if (!settled.holds(world, fog, viewers)) return [];
+  if (!settled.holds(fog, viewers)) return [];
   const pending = new Set<Entity>();
   if (eyeChangesOf(world).peek((e) => pending.add(e))) return [];
   const violations: string[] = [];
-  for (const kind of MET_KINDS) {
+  for (const kind of EYE_KINDS) {
     for (const e of world.query(kind, Owner, Position)) {
       if (pending.has(e)) continue;
       const owner = world.get(e, Owner).player;
@@ -357,16 +352,7 @@ function verifyEyeMemo(world: World, { fog, content }: EyeMemoSubject): string[]
   return violations;
 }
 
-/** Whether `e` is alive, owned, positioned and of a kind that introduces its owner: one the full contact
- *  pass visits. */
-function isOwnedMetKind(world: World, e: Entity): boolean {
-  if (!world.isAlive(e) || !world.has(e, Owner) || !world.has(e, Position)) return false;
-  for (let i = 0; i < MET_KINDS.length; i++)
-    if (world.has(e, MET_KINDS[i] as Component<unknown>)) return true;
-  return false;
-}
-
-/** Whether `e` is alive, owned, positioned and of an eye kind: one the full stamp pass visits. */
+/** Whether `e` is alive, owned, positioned and of an eye kind: one the full passes visit. */
 function isOwnedEyeKind(world: World, e: Entity): boolean {
   if (!world.isAlive(e) || !world.has(e, Owner) || !world.has(e, Position)) return false;
   for (let i = 0; i < EYE_KINDS.length; i++)

@@ -326,7 +326,7 @@ export const WORLD: ArticleGroup = {
           h: 'Pierwszy kontakt',
         },
         {
-          p: 'Przy mgle plemię pojawi się w oknie Dyplomacja dopiero wtedy, gdy zobaczysz jego człowieka, budynek, pojazd lub palisadę albo gdy cię zaatakuje. Potem zostaje tam na stałe.',
+          p: 'Przy mgle plemię pojawi się w oknie Dyplomacja dopiero wtedy, gdy zobaczysz jego człowieka, budynek lub pojazd albo gdy cię zaatakuje. Potem zostaje tam na stałe.',
         },
         {
           h: 'Trybuty',

@@ -353,7 +353,7 @@ export const WORLD: ArticleGroup = {
           h: 'Primo contatto',
         },
         {
-          p: 'Con la nebbia, una tribù entra nella finestra Diplomazia quando vedi una sua persona, un suo edificio, veicolo o palizzata, oppure quando ti attacca. Da quel momento ci resta per sempre.',
+          p: 'Con la nebbia, una tribù entra nella finestra Diplomazia quando vedi una sua persona, un suo edificio o veicolo, oppure quando ti attacca. Da quel momento ci resta per sempre.',
         },
         {
           h: 'Tributi',
