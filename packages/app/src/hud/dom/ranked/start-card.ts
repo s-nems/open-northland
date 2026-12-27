@@ -1,6 +1,6 @@
 import { messages } from '@open-northland/i18n';
 import { element } from '@open-northland/ui/parts/dom';
-import type { BannerContent } from './banner.js';
+import { type BannerContent, createStateActions } from './banner.js';
 import './ranked.css';
 
 export interface StartCardPlayer {
@@ -50,34 +50,12 @@ export function mountStartCard(): StartCard {
   const count = element('p', 'on-ranked-start__count');
   count.setAttribute('aria-hidden', 'true');
   const detail = element('p', 'on-ranked-start__detail');
-  const actions = element('div', 'on-ranked-start__actions');
-  foot.append(label, count, detail, actions);
+  const actions = createStateActions('on-ranked-start__actions');
+  foot.append(label, count, detail, actions.element);
   for (const spoken of [goal, label]) spoken.setAttribute('role', 'status');
   root.append(kicker, map, players, goal, foot);
   document.body.append(root);
   let shown = '';
-  /** The hold whose buttons stand: they stay while its times move, so a click is not lost to a new one. */
-  let held: string | null = null;
-
-  const holdUp = (hold: BannerContent | null): void => {
-    detail.textContent = hold?.detail ?? '';
-    detail.hidden = hold === null || hold.detail === null;
-    const key = hold?.key ?? null;
-    if (key === held) return;
-    held = key;
-    actions.replaceChildren(
-      ...(hold?.actions ?? []).map(({ label: name, primary, run }) => {
-        const node = element('button', primary ? 'is-primary' : '');
-        node.type = 'button';
-        node.textContent = name;
-        node.addEventListener('click', run);
-        return node;
-      }),
-    );
-    actions.hidden = actions.childElementCount === 0;
-  };
-  holdUp(null);
-  actions.hidden = true;
   const side = (player: StartCardPlayer): HTMLElement => {
     const box = element('div', 'on-ranked-start__player');
     const nick = element('strong', 'on-ranked-start__nick');
@@ -124,7 +102,10 @@ export function mountStartCard(): StartCard {
       if (label.textContent !== line) label.textContent = line;
       count.hidden = content.seconds === null;
       count.textContent = String(content.seconds ?? '');
-      holdUp(content.hold);
+      const why = content.hold?.detail ?? null;
+      detail.textContent = why;
+      detail.hidden = why === null;
+      actions.show(content.hold);
     },
     dispose: () => root.remove(),
   };

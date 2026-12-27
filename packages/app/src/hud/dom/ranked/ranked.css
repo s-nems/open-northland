@@ -109,7 +109,7 @@
   cursor: pointer;
 }
 .on-ranked-start__actions button:hover,
-.on-ranked-start__actions button.is-primary {
+.on-ranked-start__actions .on-button--primary {
   border-color: var(--bronze-hi);
 }
 .on-ranked-start__count {

@@ -5,7 +5,7 @@ import type { RankedHold } from '../../../../src/hud/ranked/model.js';
 
 afterEach(() => document.body.replaceChildren());
 
-const actions = () => ({ resume: vi.fn(), takeWin: vi.fn(), keepWaiting: vi.fn(), showResult: vi.fn() });
+const actions = () => ({ resume: vi.fn(), takeWin: vi.fn(), keepWaiting: vi.fn() });
 
 function press(hold: RankedHold, index: number) {
   const pressed = actions();

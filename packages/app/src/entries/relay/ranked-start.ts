@@ -68,13 +68,11 @@ export function createRankedStart(
       };
     });
   };
-  const nothing = (): void => undefined;
   const actions: RankedBannerActions = {
     takeWin: () => client.claimWin(),
     keepWaiting: () => client.keepWaiting(),
-    // No start is paused, and none has a result to show.
-    resume: nothing,
-    showResult: nothing,
+    // No start is paused.
+    resume: () => undefined,
   };
   const holdOf = (): BannerContent | null => {
     const hold = rankedHold(client.ranked, null, now(), {

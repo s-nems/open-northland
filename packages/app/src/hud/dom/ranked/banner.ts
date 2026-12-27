@@ -1,6 +1,6 @@
 import { formatMessage, messages } from '@open-northland/i18n';
 import { RANKED_PAUSES } from '@open-northland/net-protocol';
-import { element } from '@open-northland/ui/parts/dom';
+import { button, element, setHidden, write } from '@open-northland/ui/parts/dom';
 import { type RankedHold, shortTime } from '../../ranked/model.js';
 import { isolated } from '../../ranked/words.js';
 import './ranked.css';
@@ -9,7 +9,6 @@ export interface RankedBannerActions {
   readonly resume: () => void;
   readonly takeWin: () => void;
   readonly keepWaiting: () => void;
-  readonly showResult: () => void;
 }
 
 export interface BannerContent {
@@ -107,6 +106,36 @@ export function holdBanner(hold: RankedHold, actions: RankedBannerActions): Bann
   }
 }
 
+/** The buttons of a state, which stay while it does: neither the focus on one nor a click is lost to a new one. */
+export function createStateActions(className: string): {
+  readonly element: HTMLElement;
+  /** Whether another state began, or the last one ended. */
+  show(content: BannerContent | null): boolean;
+} {
+  const row = element('div', className);
+  row.hidden = true;
+  let shown: string | null = null;
+  return {
+    element: row,
+    show(content) {
+      const key = content?.key ?? null;
+      if (key === shown) return false;
+      shown = key;
+      const actions = content?.actions ?? [];
+      row.replaceChildren(
+        ...actions.map(({ label, primary, run }) => {
+          const node = button(`on-button${primary ? ' on-button--primary' : ''}`);
+          node.textContent = label;
+          node.addEventListener('click', run);
+          return node;
+        }),
+      );
+      row.hidden = actions.length === 0;
+      return true;
+    },
+  };
+}
+
 /** One line of the match's state under the top bar, with what the player can do about it. */
 export interface RankedBanner {
   show(content: BannerContent | null): void;
@@ -121,44 +150,26 @@ export function createRankedBanner(plane: HTMLElement): RankedBanner {
   const detail = element('p', 'on-ranked-banner__detail');
   text.append(title, detail);
   const count = element('p', 'on-ranked-banner__count');
-  const buttons = element('div', 'on-ranked-banner__actions');
+  const buttons = createStateActions('on-ranked-banner__actions');
   // Its times tick every second, so a screen reader hears each state once, as it begins.
   const spoken = element('p', 'on-ranked-spoken');
   spoken.setAttribute('role', 'status');
   text.setAttribute('aria-hidden', 'true');
   count.setAttribute('aria-hidden', 'true');
-  root.append(text, count, buttons);
+  root.append(text, count, buttons.element);
   plane.append(root, spoken);
-  let key = '';
 
   return {
     show(content) {
-      root.hidden = content === null;
-      if (content === null) {
-        key = '';
-        spoken.textContent = '';
-        return;
-      }
-      if (title.textContent !== content.title) title.textContent = content.title;
-      const line = content.detail ?? '';
-      if (detail.textContent !== line) detail.textContent = line;
-      detail.hidden = content.detail === null;
-      count.hidden = content.seconds === null;
-      const figure = String(content.seconds ?? '');
-      if (count.textContent !== figure) count.textContent = figure;
-      if (content.key === key) return;
-      key = content.key;
-      spoken.textContent = [content.title, content.detail, content.seconds].filter(Boolean).join(' ');
-      buttons.replaceChildren(
-        ...content.actions.map(({ label, primary, run }) => {
-          const button = element('button', `on-button${primary ? ' on-button--primary' : ''}`);
-          button.type = 'button';
-          button.textContent = label;
-          button.addEventListener('click', run);
-          return button;
-        }),
-      );
-      buttons.hidden = content.actions.length === 0;
+      setHidden(root, content === null);
+      if (buttons.show(content))
+        write(spoken, [content?.title, content?.detail, content?.seconds].filter(Boolean).join(' '));
+      if (content === null) return;
+      write(title, content.title);
+      write(detail, content.detail ?? '');
+      setHidden(detail, content.detail === null);
+      write(count, String(content.seconds ?? ''));
+      setHidden(count, content.seconds === null);
     },
     dispose() {
       root.remove();
