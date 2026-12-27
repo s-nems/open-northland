@@ -42,6 +42,8 @@ export {
   type CampaignRefusal,
   campaignAssetUses,
   MAX_CAMPAIGN_MISSIONS,
+  MAX_ROUTE_PLACES,
+  missionPlace,
   readCampaignDocument,
   writeCampaignDocument,
 } from './campaign.js';

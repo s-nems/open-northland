@@ -25,6 +25,8 @@ export const campaigns = {
   drop: '从战役中移除',
   missionName: '任务 {number} 的名称',
   pointTip: '拖动以移动',
+  bendTip: '拖动以弯曲路线',
+  routeTip: '拖动以移动，双击以移除',
   missing: '此设备上没有这张地图',
   picker: {
     title: '添加地图',

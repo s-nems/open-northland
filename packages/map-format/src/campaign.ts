@@ -15,6 +15,8 @@ export const CAMPAIGN_FORMAT_VERSION = 1;
 
 /** The most missions one campaign holds, a design value: six times the longest original campaign. */
 export const MAX_CAMPAIGN_MISSIONS = 64;
+/** The most places one route leads through between two missions, a design value. */
+export const MAX_ROUTE_PLACES = 12;
 /** A mission's place on the campaign map is counted in this many parts of the framed picture's sides. */
 export const CAMPAIGN_PLACE_PARTS = 10_000;
 
@@ -22,15 +24,22 @@ export const CAMPAIGN_PLACE_PARTS = 10_000;
 export const CampaignId = z.string().regex(new RegExp(`^[a-z0-9][a-z0-9_-]{0,${MAP_ID_LENGTH - 1}}$`));
 export type CampaignId = z.infer<typeof CampaignId>;
 
-const Place = z.number().int().min(0).max(CAMPAIGN_PLACE_PARTS);
+const Part = z.number().int().min(0).max(CAMPAIGN_PLACE_PARTS);
 const Title = mapText(MAX_TITLE_CHARS);
 
 export const CampaignMission = z.strictObject({
   map: MapId,
   /** The mission's name on the campaign map; the map's own title when absent. */
   title: Title.optional(),
-  x: Place,
-  y: Place,
+  x: Part,
+  y: Part,
+  /** The places the route from the mission before leads through, in its order; none for the route the game
+   *  bows by itself. */
+  way: z
+    .array(z.strictObject({ x: Part, y: Part }))
+    .min(1)
+    .max(MAX_ROUTE_PLACES)
+    .optional(),
 });
 export type CampaignMission = z.infer<typeof CampaignMission>;
 
@@ -71,6 +80,8 @@ const CampaignShape = z
     const maps = campaign.missions.map((mission) => mission.map);
     if (new Set(maps).size !== maps.length)
       ctx.addIssue({ code: 'custom', path: ['missions'], message: 'a map is a mission twice' });
+    if (campaign.missions[0]?.way !== undefined)
+      ctx.addIssue({ code: 'custom', path: ['missions', 0, 'way'], message: 'no route leads to the first' });
     const pictures = new Set(
       campaign.assets.filter((asset) => asset.type.startsWith('image/')).map((asset) => asset.id),
     );
@@ -89,6 +100,15 @@ export function campaignAssetUses(
 ): ReadonlySet<AssetId> {
   const logos = Object.values(campaign.logo ?? {}).filter((id): id is AssetId => id !== undefined);
   return new Set(campaign.picture.kind === 'own' ? [campaign.picture.asset, ...logos] : logos);
+}
+
+/** Where `mission` and its route stand, as fractions of the framed picture's sides. */
+export function missionPlace({ x, y, way }: Pick<CampaignMission, 'x' | 'y' | 'way'>) {
+  const place = (at: { readonly x: number; readonly y: number }) => ({
+    x: at.x / CAMPAIGN_PLACE_PARTS,
+    y: at.y / CAMPAIGN_PLACE_PARTS,
+  });
+  return { ...place({ x, y }), ...(way === undefined ? {} : { way: way.map(place) }) };
 }
 
 /** Why a campaign's document is not read: made by a newer release of the format, or no campaign. */

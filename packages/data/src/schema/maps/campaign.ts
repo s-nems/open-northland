@@ -92,6 +92,11 @@ export const Campaign = z
           x: z.number().min(0).max(1),
           y: z.number().min(0).max(1),
           route: Route.optional(),
+          /** The places a drawn route leads through from the stage before, where it is not left to the screen. */
+          way: z
+            .array(z.strictObject({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) }))
+            .min(1)
+            .optional(),
         }),
       )
       .min(1),

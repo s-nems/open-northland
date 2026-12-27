@@ -5,6 +5,7 @@ import {
   newCampaign,
   placed,
   reordered,
+  routed,
   saved,
   titled,
   withLogo,
@@ -43,6 +44,24 @@ describe('a campaign under the author’s hand', () => {
 
   it('keeps a dragged point on the picture', () => {
     expect(placed(campaign('a'), 'a', { x: 0.25, y: 1.2 }).missions[0]).toMatchObject({ x: 2500, y: 10_000 });
+  });
+
+  it('leads a route through the author’s places until another mission comes before it', () => {
+    const three = campaign('a', 'b', 'c');
+    const laid = routed(routed(three, 'b', [{ x: 0.5, y: 0.1 }]), 'c', [{ x: 1.4, y: 0.2 }]);
+    expect(laid.missions.map(({ way }) => way)).toEqual([
+      undefined,
+      [{ x: 5000, y: 1000 }],
+      [{ x: 10_000, y: 2000 }],
+    ]);
+    expect(readCampaignDocument(laid)).toEqual({ ok: true, campaign: laid });
+    expect(routed(laid, 'b', []).missions[1]).toEqual(three.missions[1]);
+    const swapped = reordered(laid, 'b', -1);
+    expect(swapped.missions.every(({ way }) => way === undefined)).toBe(true);
+    expect(withoutMission(laid, 'a').missions.map(({ way }) => way)).toEqual([
+      undefined,
+      [{ x: 10_000, y: 2000 }],
+    ]);
   });
 
   it('never loses the title of its own language, and gives a mission its map’s name back', () => {

@@ -39,6 +39,7 @@ import {
   missionTitled,
   placed,
   reordered,
+  routed,
   titled,
   withLogo,
   withMission,
@@ -100,7 +101,10 @@ export function createCampaignForm(deps: CampaignFormDeps): {
     mission.title?.[language] ?? mission.title?.[saver.campaign.language] ?? mapName(mission.map);
 
   const root = element('div', 'editor-campaigns__form');
-  const map = createPictureMap(own.pointTip, (mapId, place) => change(placed(saver.campaign, mapId, place)));
+  const map = createPictureMap(own, {
+    moved: (mapId, place) => change(placed(saver.campaign, mapId, place)),
+    routed: (mapId, way) => change(routed(saver.campaign, mapId, way)),
+  });
   const fields = element('div', 'editor-campaigns__fields');
   root.append(map.element, fields);
 

@@ -16,7 +16,7 @@ const campaign = {
   picture: { kind: 'game', campaign: 'asgard' },
   missions: [
     { map: 'valley', title: { pol: 'Dolina' }, x: 0, y: 10_000 },
-    { map: 'coast', x: 5000, y: 5000 },
+    { map: 'coast', x: 5000, y: 5000, way: [{ x: 2500, y: 4000 }] },
   ],
   assets: [],
 } satisfies CampaignDocument;
@@ -41,6 +41,8 @@ describe('the campaign document', () => {
     expect(refusal({ ...campaign, missions: [{ map: 'valley', x: 10_001, y: 0 }] })).toBe('invalid');
     expect(refusal({ ...campaign, title: { eng: 'The North Sea' } })).toBe('invalid');
     expect(refusal({ ...campaign, missions: [] })).toBe('read');
+    // No route leads to the first mission.
+    expect(refusal({ ...campaign, missions: [campaign.missions[1]] })).toBe('invalid');
   });
 
   it('lists every picture it shows, and pictures alone', () => {

@@ -69,8 +69,32 @@
   cursor: grab;
   transform: translate(-50%, -50%);
 }
-.on-hud .editor-campaigns__point:active {
+.on-hud :is(.editor-campaigns__point, .editor-campaigns__bend):active {
   cursor: grabbing;
+}
+/* A bend of a route; a fresh one is the middle of a stretch, there to be dragged. */
+.on-hud .editor-campaigns__bend {
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  padding: 0;
+  border: 2px solid #2b1a0e;
+  border-radius: 50%;
+  background: var(--bronze-hi);
+  cursor: grab;
+  transform: translate(-50%, -50%);
+}
+.on-hud .editor-campaigns__bend.is-fresh {
+  background: #2b1a0e;
+  border-color: var(--bronze-hi);
+  opacity: 0.7;
+}
+.on-hud .editor-campaigns__bend.is-fresh:is(:hover, :focus-visible, :active) {
+  opacity: 1;
+}
+/* The other stretches' middles would stand off the routes a drag redraws. */
+.on-hud .editor-campaigns__map.is-dragging .is-fresh:not(:active) {
+  visibility: hidden;
 }
 .on-hud .editor-campaigns__fields {
   display: flex;

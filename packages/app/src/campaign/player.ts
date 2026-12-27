@@ -7,7 +7,7 @@ import {
   type MapTextLanguage,
   personTribe,
 } from '@open-northland/data';
-import { CAMPAIGN_PLACE_PARTS, type CampaignDocument } from '@open-northland/map-format';
+import { type CampaignDocument, missionPlace } from '@open-northland/map-format';
 import { diag } from '@open-northland/platform/log';
 import type { ListedCampaign } from './catalog.js';
 
@@ -99,8 +99,7 @@ async function listedCampaign(
     stages: missions.map(({ mission, source }) => ({
       mapId: mission.map,
       title: title(mission.title === undefined ? source?.entry.name : known(mission.title), mission.map),
-      x: mission.x / CAMPAIGN_PLACE_PARTS,
-      y: mission.y / CAMPAIGN_PLACE_PARTS,
+      ...missionPlace(mission),
     })),
     background: background ?? '',
     ...(picture.kind === 'own' || shown?.framed === true

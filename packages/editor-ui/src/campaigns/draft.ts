@@ -7,6 +7,7 @@ import {
   type CampaignMission,
   campaignAssetUses,
   MAX_CAMPAIGN_MISSIONS,
+  MAX_ROUTE_PLACES,
 } from '@open-northland/map-format';
 
 type Asset = CampaignDocument['assets'][number];
@@ -59,7 +60,26 @@ export function withMission(campaign: CampaignDocument, map: string): CampaignDo
 }
 
 export function withoutMission(campaign: CampaignDocument, map: string): CampaignDocument {
-  return { ...campaign, missions: campaign.missions.filter((mission) => mission.map !== map) };
+  return withOrder(
+    campaign,
+    campaign.missions.filter((mission) => mission.map !== map),
+  );
+}
+
+/** `campaign` with its missions as `missions`. A route laid from another mission than the one that now comes
+ *  before is dropped. */
+function withOrder(campaign: CampaignDocument, missions: readonly CampaignMission[]): CampaignDocument {
+  const before = (of: readonly CampaignMission[]) =>
+    new Map(of.map(({ map }, index) => [map, of[index - 1]?.map]));
+  const [was, is] = [before(campaign.missions), before(missions)];
+  return {
+    ...campaign,
+    missions: missions.map((mission) => {
+      if (was.get(mission.map) === is.get(mission.map)) return mission;
+      const { way: _way, ...rest } = mission;
+      return rest;
+    }),
+  };
 }
 
 /** `campaign` with mission `map` one place earlier (-1) or later (1) in play order. */
@@ -71,7 +91,7 @@ export function reordered(campaign: CampaignDocument, map: string, by: -1 | 1): 
   if (from < 0 || moved === undefined || to < 0 || to >= missions.length) return campaign;
   missions.splice(from, 1);
   missions.splice(to, 0, moved);
-  return { ...campaign, missions };
+  return withOrder(campaign, missions);
 }
 
 function changed(
@@ -92,6 +112,18 @@ export function placed(
   place: { readonly x: number; readonly y: number },
 ): CampaignDocument {
   return changed(campaign, map, (mission) => ({ ...mission, ...placeOf(place) }));
+}
+
+/** `campaign` with the route into mission `map` led through `way`, in fractions of the picture's sides; none
+ *  for the route the game bows by itself. */
+export function routed(
+  campaign: CampaignDocument,
+  map: string,
+  way: readonly { readonly x: number; readonly y: number }[],
+): CampaignDocument {
+  return changed(campaign, map, ({ way: _way, ...mission }) =>
+    way.length === 0 ? mission : { ...mission, way: way.slice(0, MAX_ROUTE_PLACES).map(placeOf) },
+  );
 }
 
 /** `text` with `written` in `language`, none for blank words; undefined once no language holds any. */

@@ -35,7 +35,7 @@ const campaign: CampaignDocument = {
   logo: { pol: PICTURE },
   missions: [
     { map: 'saracen_1', title: { pol: 'Pustynia' }, x: 2500, y: 5000 },
-    { map: 'saracen_2', x: 7500, y: 5000 },
+    { map: 'saracen_2', x: 7500, y: 5000, way: [{ x: 5000, y: 1000 }] },
   ],
   assets: [{ id: PICTURE, type: 'image/png', bytes: PNG.length, width: 1, height: 1 }],
 };
@@ -91,7 +91,13 @@ describe('campaigns the pack carries in the campaign format', () => {
         maps: [{ id: 'saracen_1' }, { id: 'saracen_2' }],
         stages: [
           { mapId: 'saracen_1', title: { pol: 'Pustynia' }, x: 0.25, y: 0.5 },
-          { mapId: 'saracen_2', title: { pol: 'Oaza', eng: 'Oasis' }, x: 0.75, y: 0.5 },
+          {
+            mapId: 'saracen_2',
+            title: { pol: 'Oaza', eng: 'Oasis' },
+            x: 0.75,
+            y: 0.5,
+            way: [{ x: 0.5, y: 0.1 }],
+          },
         ],
         background: picture,
         framed: true,

@@ -25,6 +25,8 @@ export const campaigns = {
   drop: 'Take out of the campaign',
   missionName: 'Name of mission {number}',
   pointTip: 'Drag to move',
+  bendTip: 'Drag to bend the route',
+  routeTip: 'Drag to move, double-click to remove',
   missing: 'No such map on this device',
   picker: {
     title: 'Add a map',

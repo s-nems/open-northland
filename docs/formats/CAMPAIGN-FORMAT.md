@@ -20,12 +20,13 @@ original games' campaigns have a manifest of their own
 | `language` | the language the campaign is written in |
 | `picture` | the campaign map: `{ kind: "game", campaign }` for the picture of a campaign the game ships, `{ kind: "own", asset }` for one of its own |
 | `logo` | optional picture per language, shown in place of the written title |
-| `missions[]` | up to 64, in play order: `map`, an optional `title` per language in place of the map's own, and the place `x`, `y`. A map is a mission once |
+| `missions[]` | up to 64, in play order: `map`, an optional `title` per language in place of the map's own, the place `x`, `y`, and an optional `way`: up to 12 places the route from the mission before leads through, for any but the first. A map is a mission once |
 | `assets` | the pictures it brings, listed as a map lists its assets ([Assets](MAP-FORMAT.md#assets)); no other file kind, and every picture shown is listed |
 
 A place is counted in 1/10,000 of the sides of the framed picture, from its top left corner. The game lays
 its frame over an own picture, so the picture is a bare square; the frame's opening takes the middle 76% of the width and
-72% of the height. The game draws the dashed route between two places itself.
+72% of the height. The game draws the dashed route between two missions itself: smoothly through the `way`, or
+without one in a bow that keeps clear of the other missions.
 
 ## Playing
 

@@ -9,11 +9,11 @@ import {
 } from '@open-northland/data';
 import {
   assetSuffix,
-  CAMPAIGN_PLACE_PARTS,
   type CampaignDocument,
   isEditorMapId,
   LISTING_TYPE_CODES,
   type ListingType,
+  missionPlace,
 } from '@open-northland/map-format';
 import type { ServedMapParts } from '@open-northland/map-import';
 import { type CampaignFiles, readCampaignZip } from '@open-northland/map-import/campaign-zip';
@@ -149,8 +149,7 @@ export async function writePackCampaigns(
       stages: missions.map(({ mission, row }) => ({
         mapId: row.id,
         title: titleIn(mission.title ?? row.name ?? {}),
-        x: mission.x / CAMPAIGN_PLACE_PARTS,
-        y: mission.y / CAMPAIGN_PLACE_PARTS,
+        ...missionPlace(mission),
       })),
       ...pictureOf(campaign, originals, urls),
       ...(campaign.logo === undefined

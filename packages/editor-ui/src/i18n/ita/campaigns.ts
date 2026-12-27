@@ -25,6 +25,8 @@ export const campaigns = {
   drop: 'Togli dalla campagna',
   missionName: 'Nome della missione {number}',
   pointTip: 'Trascina per spostare',
+  bendTip: 'Trascina per piegare il percorso',
+  routeTip: 'Trascina per spostare, doppio clic per rimuovere',
   missing: 'Questa mappa non è su questo dispositivo',
   picker: {
     title: 'Aggiungi una mappa',
