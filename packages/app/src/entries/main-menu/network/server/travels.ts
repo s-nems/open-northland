@@ -19,7 +19,8 @@ interface PlayerTravelsDeps {
   readonly entryTicket: (address: string) => Promise<EntryTicket>;
 }
 
-/** The player's way onto an official relay, from the entry or to the region of a room, by their account or by a nick. */
+/** The player's way onto an official relay, by their account or by a nick: from the entry, or to the region of a
+ *  room. */
 export function playerTravels({ player, nick, connect, entryTicket }: PlayerTravelsDeps) {
   let underWay: { readonly journey: Journey; readonly byAccount: boolean } | null = null;
 

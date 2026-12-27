@@ -63,7 +63,7 @@ export interface RankedPlayDeps {
 }
 
 /** What the multiplayer screen knows of ranked play beside the relay's word: the season, its maps and
- *  nations, and where the player stands. Asked for as the hall shows. */
+ *  nations, and where the player stands. Asked for as the hall shows, and by a ranked room that waits. */
 export function rankedPlay({ api, account, relay, onChanged }: RankedPlayDeps) {
   let heard: Heard = { kind: 'asking' };
   let config: RankedConfigAnswer | null = null;
