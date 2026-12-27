@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import {
   ACCOUNT_ID,
   checkAccountName,
+  emailAddress,
   instant,
   RANKED_MATCH_STATES,
   type RankedSettingsFile,
@@ -230,7 +231,7 @@ export const COMMANDS: Readonly<Record<string, Command>> = {
   'player show': {
     usage: '<player>',
     about:
-      'an account with its id, the time it was made and its former names, its standing and its latest matches; a player is a name, here a former one too, or an account id, which a deleted account keeps',
+      'an account with its id, the time it was made and its former names, its standing and its latest matches; a player is a name, here a former one or an e-mail address too, or an account id, which a deleted account keeps',
     takes: [1, 1],
     read: (desk, { args: [player = ''] }) => aboutPlayersCalled(desk, player),
   },
@@ -391,10 +392,17 @@ function aboutMatch(desk: Desk, match: Match): string[] {
   ];
 }
 
-/** The player of an id or a name, after everybody else who had that name: whoever writes to the operator may
- *  mean the one they gave up. */
+/** The player of an id, a mail address or a name, there after everybody else who had that name: whoever writes to
+ *  the operator may mean the one they gave up, and the address they write from tells whose account it is. */
 function aboutPlayersCalled(desk: Desk, player: string): string[] {
   const { database, accounts } = desk;
+  const address = emailAddress(player);
+  if (address !== null) {
+    const sql = 'SELECT account_id AS id FROM account_emails WHERE address = ?';
+    const reader = database.get<{ id: string }>(sql, address);
+    if (reader === undefined) throw noAccount(player);
+    return aboutPlayer(desk, reader.id);
+  }
   const holder = accounts.isDeleted(player) ? player : (findAccount(desk, player)?.id ?? null);
   const former = database.all<{ id: string; name: string; old: string; until: number }>(
     `SELECT accounts.id, accounts.name, name_history.name AS old, max(replaced_at) AS until

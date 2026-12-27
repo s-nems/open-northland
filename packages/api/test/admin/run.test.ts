@@ -150,6 +150,9 @@ describe('operator commands', () => {
       new RegExp(`^nobody is called "Ann" now\\nAnna .* ${until}\\n${about(ann, 'Anna')}`),
     );
     expect(await run('player', 'show', 'mia')).toMatch(new RegExp(`^name +Mia\\naccount +${mia}`));
+    world.database.run("INSERT INTO account_emails VALUES (?, 'mia@mail.example', 'pol', 0)", mia);
+    expect(await run('player', 'show', 'Mia@mail.example')).toBe(await run('player', 'show', mia));
+    await expect(run('player', 'show', 'ann@mail.example')).rejects.toThrow(/no account/);
   });
 
   it('deletes the accounts of a list that are there, and tells of a line that is no id', async () => {

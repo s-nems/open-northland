@@ -651,7 +651,8 @@ docker exec <container> node packages/api/dist/admin/main.js accounts count
 
 `help` explains every command. The commands work on the database in `ON_API_DB_DIR` beside the running server, which sees
 a change with the next request. A player is a name or an account id. `player delete` takes the id alone, as a name may be
-somebody else's by now: `player show <name>` tells whose it is and was, with their ids.
+somebody else's by now: `player show <name>` tells whose it is and was, with their ids, and
+`player show <address>` whose account the writer of a mail has.
 
 A change to a match or a player needs `--why`. `log` lists the changes with their reason and who made them: `--by <name>`,
 else the user of the system. Leave names out of a reason, because it outlives a deleted account.
