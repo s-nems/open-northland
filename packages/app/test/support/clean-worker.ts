@@ -11,8 +11,22 @@ if (typeof document !== 'undefined') {
   window.history.replaceState(null, '', '/');
 }
 
+/** A little over a sixtieth of a second. */
+const FRAME_MS = 17;
+
+/** jsdom draws a frame on the `setTimeout` of the moment and asks for no other until it is drawn. One that a removed
+ *  focus asked for under fake timers is drawn before they go, or the page stands still for the worker's later
+ *  files. */
+const { useRealTimers } = vi;
+if (typeof document !== 'undefined')
+  vi.useRealTimers = () => {
+    if (vi.isFakeTimers()) vi.advanceTimersByTime(FRAME_MS);
+    return useRealTimers();
+  };
+
 afterAll(() => {
   vi.useRealTimers();
+  vi.useRealTimers = useRealTimers;
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });
@@ -33,21 +47,6 @@ if (typeof document !== 'undefined')
     if (!escapeIsHeard()) throw new Error('This file leaves something open that takes Esc: dispose it');
   });
 
-/** Far longer than a frame takes on a busy machine. */
-const FRAME_LIMIT_MS = 5000;
-
-/** Whether the page still draws. jsdom starts its frame clock with the `setInterval` of the moment, so one
- *  that a removed focus started under fake timers stands still for the worker's later files. */
-function framesCome(): Promise<boolean> {
-  return new Promise((resolve) => {
-    const limit = setTimeout(resolve, FRAME_LIMIT_MS, false);
-    window.requestAnimationFrame(() => {
-      clearTimeout(limit);
-      resolve(true);
-    });
-  });
-}
-
 const { testPath } = expect.getState();
 if (testPath === undefined) throw new Error('clean-worker.ts: Vitest named no test file');
 const source = readFileSync(testPath, 'utf8');
@@ -57,10 +56,3 @@ if (/vi\.(mock|doMock|resetModules)\(/.test(source)) {
     vi.resetModules();
   });
 }
-if (typeof document !== 'undefined' && /useFakeTimers\(/.test(source))
-  afterAll(async () => {
-    if (!(await framesCome()))
-      throw new Error(
-        "This file's fake timers hold the page's frames: call finishFakeFrame before the real ones",
-      );
-  });

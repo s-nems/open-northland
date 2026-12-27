@@ -8,7 +8,6 @@ import { rankedResultActions } from '../../../src/entries/relay/ranked-match.js'
 import { showRankedResult } from '../../../src/entries/relay/ranked-result.js';
 import type { NetworkConnection } from '../../../src/net/connection.js';
 import { rankedSession } from '../../hud/ranked/session.js';
-import { finishFakeFrame } from '../../support/fake-frames.js';
 
 const mocks = vi.hoisted(() => ({
   returnToHall: vi.fn(async (_connection: unknown, _teardown: (link: 'keep' | 'leave') => void) => undefined),
@@ -133,7 +132,6 @@ beforeEach(() => {
 });
 afterEach(() => {
   if (screens() > 0) leave('keep');
-  finishFakeFrame();
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });

@@ -21,7 +21,6 @@ import type { RankedPlay } from '../../../../src/entries/main-menu/network/ranke
 import { RELAY_REGIONS } from '../../../../src/entries/main-menu/network/server/regions.js';
 import type { NetworkScreenServices } from '../../../../src/entries/main-menu/network/services.js';
 import type { ConnectionEvent, NetworkConnection, TimedLinkReport } from '../../../../src/net/connection.js';
-import { finishFakeFrame } from '../../../support/fake-frames.js';
 import { OGAR, ok, playerOver } from '../account/support.js';
 import { NICK, room } from './rooms.js';
 
@@ -53,7 +52,6 @@ export function freshPage(): void {
     });
   });
   afterEach(() => {
-    if (vi.isFakeTimers()) finishFakeFrame();
     vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();

@@ -17,7 +17,6 @@ import {
 } from '../../../../../content/test/support/catalog-maps.js';
 import { CARDS_PER_BATCH } from '../../../../src/entries/main-menu/catalogue/card-batches.js';
 import { catalogueView, initialCatalogueMemory } from '../../../../src/entries/main-menu/catalogue/view.js';
-import { finishFakeFrame } from '../../../support/fake-frames.js';
 
 const entries = Array.from({ length: 40 }, (_, i) => catalogEntry(`cn-${String(i).padStart(2, '0')}`));
 const disposals: (() => void)[] = [];
@@ -41,7 +40,6 @@ beforeEach(() => {
 afterEach(() => {
   for (const dispose of disposals.splice(0)) dispose();
   document.body.replaceChildren();
-  finishFakeFrame();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.useRealTimers();

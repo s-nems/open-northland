@@ -19,7 +19,6 @@ import {
 } from '../../../../../../src/entries/main-menu/network/ranked/room/index.js';
 import type { RoomNews } from '../../../../../../src/entries/main-menu/network/ranked/room/news.js';
 import type { RoomScreen } from '../../../../../../src/entries/main-menu/network/room/types.js';
-import { finishFakeFrame } from '../../../../../support/fake-frames.js';
 import { rankedPlayer } from '../../rooms.js';
 
 const NO_RANKED_SESSION = new RelayClientMirror('Astrid', () => undefined).ranked;
@@ -48,7 +47,6 @@ afterEach(() => {
   for (const screen of screens) screen.dispose();
   screens = [];
   document.body.replaceChildren();
-  finishFakeFrame();
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
