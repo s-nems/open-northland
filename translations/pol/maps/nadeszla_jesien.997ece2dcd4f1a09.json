@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "map": "nadeszla_jesien",
+  "basis": {
+    "lang": "pol",
+    "digest": "d89bce6fecbc910e47793e72584097f17dc290ef46d7b09b9fc48a6a4b635533"
+  },
+  "strings": {
+    "0": "NADESZŁA JESIEŃ"
+  },
+  "briefings": {}
+}

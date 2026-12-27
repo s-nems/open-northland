@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "map": "dolina_pelna_niespodzianek_sub2",
+  "basis": {
+    "lang": "pol",
+    "digest": "fecccf1e9ce5e0d2ae1e51bbdb624c92880e4e43a98312d4e56cd2d999f1961f"
+  },
+  "strings": {
+    "0": "驚奇山谷 - 秘密倉庫",
+    "1": "伊瓦爾鑽進那座不起眼的地窩子，才發現裡面的隧道大得嚇人……",
+    "4": "赫林",
+    "5": "伊瓦爾",
+    "50": "維京人",
+    "51": "倉庫守衛",
+    "52": "囚犯",
+    "53": "法蘭克人",
+    "100": "找到赫林！",
+    "101": "帶所有英雄前往出口"
+  },
+  "briefings": {
+    "500": "<font:$local$\\fonts\\fonthead16bld.fnt>\n秘密隧道\n<font:$local$\\fonts\\font12.fnt>\n\n我終於帶著手下來到了一處地方。藏在地窩子裡的這些隧道，簡直不可思議！\n\n<usericon:2,25>\n\n我，伊瓦爾，正在執行營救赫林叔叔的任務。前面大概就是隧道的最後一段了，據說瓦爾馬爾的倉庫就在那裡……而赫林應該就關在倉庫後面的主地牢裡。沒工夫閒聊了，越快辦完越好！\n\n提示：這次任務裡並非一切都一目瞭然，有時候你得動動腦筋……",
+    "501": "\n按下按鈕後，我們聽見一陣刺耳的嘎吱聲……\n\n……緊接著是一聲巨響！\n\n這一定意味著什麼……\n",
+    "502": "<font:$local$\\fonts\\fonthead16bld.fnt>\n巨大的倉庫\n<font:$local$\\fonts\\font12.fnt>\n\n走到這條狹窄隧道的盡頭，眼前的景象遠遠超出了我的預料！\n\n<usericon:1,126,177>\n\n那是一條條寬大的走廊，兩旁全是倉庫，守衛森嚴，活脫脫一座迷宮……而且到處都是瓦爾馬爾的兵……看來要有一場惡戰了！\n",
+    "503": "<font:$local$\\fonts\\fonthead16bld.fnt>\n囚犯\n<font:$local$\\fonts\\font12.fnt>\n\n<usericon:1,69,179>\n\n「有人來救我們了！太好了！大人，您放了我們，我們就跟著您幹！」\n",
+    "504": "<font:$local$\\fonts\\fonthead16bld.fnt>\n法蘭克人\n<font:$local$\\fonts\\font12.fnt>\n\n我什麼都想到了，就是沒想到這個！看樣子他們也吃了一驚……\n\n<usericon:1,230,143>\n\n「尊主的敵人？！你們在這兒幹什麼？！」\n\n「法蘭克人？！那你們又在這兒幹什麼？！」\n\n「我們是受僱來的！」\n\n「這麼說，這是個埋伏！來吧，接招！」\n",
+    "505": "<font:$local$\\fonts\\fonthead16bld.fnt>\n赫林\n<font:$local$\\fonts\\font12.fnt>\n\n「赫林！？你好啊！」我怎麼也藏不住見到他的高興勁兒。\n\n<usericon:2,4>\n\n「伊瓦爾！我的孩子！多虧了你，我又自由了！諾德哈夫怎麼樣了？成了殖民地，還是給夷平了？」\n\n「你那位了不起的鐵匠在他們進攻時逃了出去，後來籌劃了反攻……把它解放了！」\n\n「什麼！？這人真了不得！等咱們出了這地牢，我可得好好賞他。這鬼地方我受夠了。」\n\n帶英雄們返回起點。",
+    "506": "<font:$local$\\fonts\\fonthead16bld.fnt>\n任務失敗\n<font:$local$\\fonts\\font12.fnt>\n\n伊瓦爾死了！現在誰來救出赫林？\n\n<picture:$local$\\graphics\\Hero_Dead_F.pcx>",
+    "507": "鬆開按鈕後，我們聽見一陣刺耳的嘎吱聲……\n\n……緊接著是一聲巨響！\n\n這一定意味著什麼……",
+    "508": "<font:$local$\\fonts\\fonthead16bld.fnt>\n任務失敗\n<font:$local$\\fonts\\font12.fnt>\n\n赫林死了！我們的營救行動失敗了！\n\n<picture:$local$\\graphics\\Hero_Dead_F.pcx>"
+  },
+  "derived": "chs"
+}

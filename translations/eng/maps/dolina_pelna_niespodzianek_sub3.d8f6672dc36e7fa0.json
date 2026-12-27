@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "map": "dolina_pelna_niespodzianek_sub3",
+  "basis": {
+    "lang": "pol",
+    "digest": "80e2f940bccc5b21a9d60572c80f44084225ce803e7d83cad25013e18d3a8ac7"
+  },
+  "strings": {
+    "0": "VFS - CELLARS",
+    "1": "The time has come to deal with Thorstar",
+    "3": "Hring",
+    "4": "Ivar",
+    "6": "Thorstar",
+    "50": "Vikings",
+    "51": "Guards",
+    "52": "Thorstar",
+    "100": "Defeat Thorstar.",
+    "101": "Take all the heroes to the exit."
+  },
+  "briefings": {
+    "500": "<font:$local$\\fonts\\fonthead16bld.fnt>\nTHE CELLARS OF ULVHUS\n<font:$local$\\fonts\\font12.fnt>\n\nThe final day of reckoning has come!\n\n<usericon:0,3><usericon:0,4>\n\nOur leaders, Hring and Ivar, have just entered the cellars in the ruins of the Ulvhus headquarters.\n\n\"It's dark in here... and stuffy,\" said Ivar.\n\n\"Easy, everything's under control. The great dining hall is just ahead, and that must be where Thorstar is. We'll have a *very* German conversation with him.\"\n\n\"That would all be fine... but why are there so many guards here?\"\n\n\"I don't know, Leif never used to keep that many soldiers in his cellars. He must be hiding something.\"\n\n\"Hring, they're getting restless...\"\n\n\"I can see that. Let's hurry before they attack us.\"\n\nDEFEAT THORSTAR!\n",
+    "501": "\nWhen we pressed the button we heard a loud grinding...\n\n... and then a crack!\n\nThat must mean something...\n",
+    "502": "<font:$local$\\fonts\\fonthead16bld.fnt>\nTHORSTAR\n<font:$local$\\fonts\\font12.fnt>\n\nIn the dining hall we met Thorstar, who'd surrounded himself with a few women...\n\n<usericon:2,6>\n\n\"Hello, Thorstar. Your city is destroyed. What have you got to say for yourself?\" That was their greeting.\n\n\"Ahhh, Ivar and Hring, I knew you'd get here one day. I've prepared for it. I'll leave this place and found a new city, and I'll call it New City. I have people loyal to me here, it'll be no trouble at all.\n\nI won't let my rule end this soon!\"\n\n\"Pfff. You attacked Stjerngard for your own wealth and ambition, and when Nordhav fell under Wallmar's occupation, you didn't give a damn and went right on fighting Stjerngard... pathetic. If you'd at least said sorry and helped us fight that sick invader, we wouldn't have had to raze Ulvhus to the ground. Now you'll face the consequences,\" replied Hring.\n\n\"What consequences? Watch this, uncle! Ha!\"\n\nThorstar got away from us! But he can't be far...\n\n\"He's trapped anyway, we'll catch him. We're not leaving until we get our hands on him,\" said Ivar.\n",
+    "503": "\"Oh dear, oh dear, how much you still have to learn!\"\n\n<usericon:2,6>\n\n\"Say what you like. You're locked in the cellars and there's no way out. Give up, and maybe we'll spare your life...\"\n\n\"Locked in? Ha, ha, ha!\n\nI have an emergency exit from this situation. Literally! Do you think that when we extended the cellars, we only made a way out through the headquarters? We made one more, deep in the forest... farewell!\"\n\nThorstar started running! He's faster than us, but we have to stop him somehow before it's too late!",
+    "504": "<font:$local$\\fonts\\fonthead16bld.fnt>\nAMBUSH\n<font:$local$\\fonts\\font12.fnt>\n\n\"Well, well, what a nice surprise!\" said Hring.\n\n<usericon:2,6>\n\n\"You... you're the worst creatures in the world, true sons of Loki. A man decides he's lost, so he wants to leave and try a new life somewhere completely different? The Emperor in the east would gladly take on another Varangian Guard, I'd never have to come back to the Rado at all... And you louts go and shut that gate... what harm would I have done you then?\"\n\n\"You wimp. You don't even want to fight us after the hell you put us through... what the devil kind of warrior are you if you can't kill a hedgehog with your bare arse? Oh! I see you've got a dagger. Draw it and fight, hold on to your last shred of honour...\"\n\n\"If you want it that badly! I'm not afraid of you!\"",
+    "505": "<font:$local$\\fonts\\fonthead16bld.fnt>\nTHORSTAR DEFEATED\n<font:$local$\\fonts\\font12.fnt>\nAlthough Thorstar did fight us like a brave warrior in the end, it was too late to give him a chance to live. Hring and Ivar had no mercy left for their old kinsman.\n\n<picture:$local$\\graphics\\People_Dead_F.pcx>\n\n\"Hring, I can't help feeling we could have sent him off to that Byzantium after all. For life. And told the Emperor about his antics,\" said Ivar.\n\n\"No chance. For what he did to us he had to die. He showed neither brotherhood nor honour after Wallmar's raid.\"\n\n\"Maybe you're right... oh well, the Thorstar matter is closed. We've won. All that's left is to go back up to the surface and celebrate the return of peace.\"\n\nReturn to the exit with the heroes.",
+    "506": "<font:$local$\\fonts\\fonthead16bld.fnt>\nMISSION FAILED\n<font:$local$\\fonts\\font12.fnt>\n\nHring is dead! Who will rule Nordhav now?\n\n<picture:$local$\\graphics\\Hero_Dead_F.pcx>",
+    "507": "<font:$local$\\fonts\\fonthead16bld.fnt>\nMISSION FAILED\n<font:$local$\\fonts\\font12.fnt>\n\nIvar is dead! Who will rule Stjerngard now?\n\n<picture:$local$\\graphics\\Hero_Dead_F.pcx>",
+    "508": "<font:$local$\\fonts\\fonthead16bld.fnt>\nMISSION FAILED\n<font:$local$\\fonts\\font12.fnt>\n\nThorstar has escaped from the cellars! We'll never catch him now...",
+    "509": "<font:$local$\\fonts\\fonthead16bld.fnt>\nTHE CHASE IS OVER\n<font:$local$\\fonts\\font12.fnt>\n\nWe managed to catch up with Thorstar, who was waiting by the gate and smelling the poppies before his final getaway!\n\n<usericon:2,6>\n\n\"You... you're the worst creatures in the world, true sons of Loki. A man decides he's lost, so he wants to leave and try a new life somewhere completely different? The Emperor in the east would gladly take on another Varangian Guard, I'd never have to come back to the Rado at all... And you louts won't let me go... what harm would I have done you then?\"\n\n\"You wimp. You don't even want to fight us after the hell you put us through... what the devil kind of warrior are you if you can't kill a hedgehog with your bare arse? Oh! I see you've got a dagger. Draw it and fight, hold on to your last shred of honour...\"\n\n\"If you want it that badly! I'm not afraid of you!\""
+  }
+}

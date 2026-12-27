@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "map": "dolina_pelna_niespodzianek_sub1",
+  "basis": {
+    "lang": "pol",
+    "digest": "286ea216269a4d858b8d702a3f1c515eaab276614c739c0fbeabfb81258506e9"
+  },
+  "strings": {
+    "0": "VFS - HEXAGON",
+    "1": "Björn has to beat his wife in a fist fight... or is there more to it?",
+    "3": "Björn",
+    "4": "Wife",
+    "5": "Simon",
+    "6": "Mord",
+    "7": "Peter",
+    "100": "Beat your wife in the duel"
+  },
+  "briefings": {
+    "500": "<font:$local$\\fonts\\fonthead16bld.fnt>\nHEXAGON\n<font:$local$\\fonts\\font12.fnt>\n\nDown in the cellars of the headquarters the hexagon had been made ready for our duel... I put on my helmet and was all set for a fist fight, but my now ex-wife must be out of her mind! She's brought some armed thugs along!\n\n<usericon:2,4>\n\n\"These are my new friends, Simon, Mord and Peter! While you were fooling around with whores, they were looking after me and keeping me safe! Now these are real men, and they're about to deal with trash like you!\"\n\nI have to think of something fast, or they'll beat me to death! For an honourable fist fight I'm going to need some equipment...",
+    "501": "<font:$local$\\fonts\\fonthead16bld.fnt>\nDUEL WON\n<font:$local$\\fonts\\font12.fnt>\n\n<usericon:2,3>\n\nI dealt my ex-wife the final blow. As she lay dying, she said to me:\n\n\"You're still a son of a bitch, nobody will ever want you, nobody will write stories about you, and you'll never be the hero of any map!\"\n\nOutraged, I finished her off and left the headquarters. There's more to be done...\n",
+    "502": "<font:$local$\\fonts\\fonthead16bld.fnt>\nDUEL LOST\n<font:$local$\\fonts\\font12.fnt>\n\nBjörn lost the duel! Mission failed!\n\n<picture:$local$\\graphics\\Hero_Dead_F.pcx>"
+  }
+}

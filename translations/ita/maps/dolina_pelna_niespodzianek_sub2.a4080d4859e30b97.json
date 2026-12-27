@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "map": "dolina_pelna_niespodzianek_sub2",
+  "basis": {
+    "lang": "pol",
+    "digest": "fecccf1e9ce5e0d2ae1e51bbdb624c92880e4e43a98312d4e56cd2d999f1961f"
+  },
+  "strings": {
+    "0": "VPS - MAGAZZINO SEGRETO",
+    "1": "Quando Ivar si addentrò in quella modesta capanna interrata, scoprì che le gallerie erano di una grandezza impressionante...",
+    "4": "Hring",
+    "5": "Ivar",
+    "50": "Vichinghi",
+    "51": "Guardie dei magazzini",
+    "52": "Prigionieri",
+    "53": "Franchi",
+    "100": "Trova Hring!",
+    "101": "Porta tutti gli eroi all'uscita"
+  },
+  "briefings": {
+    "500": "<font:$local$\\fonts\\fonthead16bld.fnt>\nGALLERIE SEGRETE\n<font:$local$\\fonts\\font12.fnt>\n\nAlla fine, con i miei uomini, arrivai in un certo posto. Le gallerie nascoste sotto quella capanna erano incredibili!\n\n<usericon:2,25>\n\nTocca a me, Ivar, portare a termine la missione: liberare mio zio Hring. Davanti a me si nasconde quello che dovrebbe essere l'ultimo tratto di galleria, dove a quanto pare ci sono i magazzini di Wallmar... e Hring dovrebbe trovarsi subito dietro, nella segreta principale. Non c'è tempo per le chiacchiere, prima lo faccio e meglio è!\n\nCONSIGLIO: in questa missione non tutto è chiaro, a volte dovrai spremerti le meningi per trovare la soluzione...",
+    "501": "\nDopo aver premuto l'interruttore, sentimmo un forte stridore...\n\n... e poi uno schianto!\n\nDeve pur significare qualcosa...\n",
+    "502": "<font:$local$\\fonts\\fonthead16bld.fnt>\nI GRANDI MAGAZZINI\n<font:$local$\\fonts\\font12.fnt>\n\nQuello che vidi alla fine di quella stretta galleria superò ogni mia aspettativa!\n\n<usericon:1,126,177>\n\nCorridoi immensi pieni di magazzini, ben protetti e disposti come un gran bel labirinto... e tutto pullula di truppe di Wallmar... Ci aspetta una dura battaglia!\n",
+    "503": "<font:$local$\\fonts\\fonthead16bld.fnt>\nPRIGIONIERI\n<font:$local$\\fonts\\font12.fnt>\n\n<usericon:1,69,179>\n\n\"La salvezza! Urrà! Signore, visto che ci avete liberati, passiamo dalla vostra parte!\"\n",
+    "504": "<font:$local$\\fonts\\fonthead16bld.fnt>\nFRANCHI\n<font:$local$\\fonts\\font12.fnt>\n\nMi aspettavo di tutto, ma non questo! E a quanto pare erano sorpresi anche loro...\n\n<usericon:1,230,143>\n\n\"NEMICI DEL MAESTRO?! E voi che ci fate qui?!\"\n\n\"FRANCHI?! E voi, che ci fate qui?!\"\n\n\"Ci hanno ingaggiati!\"\n\n\"Allora è un'imboscata! In guardia!\"\n",
+    "505": "<font:$local$\\fonts\\fonthead16bld.fnt>\nHRING\n<font:$local$\\fonts\\font12.fnt>\n\n\"HRING!? SALUTE A TE!\" Non riuscii a trattenere la gioia.\n\n<usericon:2,4>\n\n\"Ivar! Figliolo! Grazie a te sono di nuovo libero! E Nordhav com'è messa? È una colonia o l'hanno rasa al suolo?\"\n\n\"Il tuo bravissimo fabbro è scappato durante l'attacco, abbiamo preparato la rivincita... e lui l'ha liberata!\"\n\n\"COSA!? Che uomo incredibile! Appena usciamo da queste segrete lo ricompenso. Io qui dentro non ne posso più.\"\n\nRiporta gli eroi al punto di partenza.",
+    "506": "<font:$local$\\fonts\\fonthead16bld.fnt>\nMISSIONE FALLITA\n<font:$local$\\fonts\\font12.fnt>\n\nIvar è morto! Chi libererà adesso Hring?\n\n<picture:$local$\\graphics\\Hero_Dead_F.pcx>",
+    "507": "Quando lasciammo l'interruttore, sentimmo un forte stridore...\n\n... e poi uno schianto!\n\nDeve pur significare qualcosa...",
+    "508": "<font:$local$\\fonts\\fonthead16bld.fnt>\nMISSIONE FALLITA\n<font:$local$\\fonts\\font12.fnt>\n\nHring è morto! Il nostro tentativo di salvarlo è fallito!\n\n<picture:$local$\\graphics\\Hero_Dead_F.pcx>"
+  }
+}

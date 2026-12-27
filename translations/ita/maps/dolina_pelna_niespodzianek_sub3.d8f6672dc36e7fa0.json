@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "map": "dolina_pelna_niespodzianek_sub3",
+  "basis": {
+    "lang": "pol",
+    "digest": "80e2f940bccc5b21a9d60572c80f44084225ce803e7d83cad25013e18d3a8ac7"
+  },
+  "strings": {
+    "0": "VPS - CANTINE",
+    "1": "È giunta l'ora di fare i conti con Thorstar",
+    "3": "Hring",
+    "4": "Ivar",
+    "6": "Thorstar",
+    "50": "Vichinghi",
+    "51": "Guardie",
+    "52": "Thorstar",
+    "100": "Sconfiggi Thorstar.",
+    "101": "Porta tutti gli eroi all'uscita."
+  },
+  "briefings": {
+    "500": "<font:$local$\\fonts\\fonthead16bld.fnt>\nLE CANTINE DI ULVHUS\n<font:$local$\\fonts\\font12.fnt>\n\nÈ giunta l'ora della resa dei conti!\n\n<usericon:0,3><usericon:0,4>\n\nI nostri capi, Hring e Ivar, sono appena scesi nelle cantine, sotto le rovine del quartier generale di Ulvhus.\n\n\"È buio qui... e si soffoca\", disse Ivar.\n\n\"Tranquillo, è tutto sotto controllo. Tra poco arriviamo alla grande sala da pranzo, e Thorstar sarà di sicuro lì. Gli facciamo un bel discorsetto alla tedesca.\"\n\n\"Sarebbe bello... ma perché ci sono tutte queste guardie?\"\n\n\"Non lo so, Leif non aveva l'abitudine di tenere tanti soldati in cantina. Deve nascondere qualcosa.\"\n\n\"Hring, quelli si stanno spazientendo...\"\n\n\"Lo vedo. Sbrighiamoci, prima che ci attacchino.\"\n\nSCONFIGGI THORSTAR!\n",
+    "501": "\nDopo aver premuto l'interruttore, sentimmo un forte stridore...\n\n... e poi uno schianto!\n\nDeve pur significare qualcosa...\n",
+    "502": "<font:$local$\\fonts\\fonthead16bld.fnt>\nTHORSTAR\n<font:$local$\\fonts\\font12.fnt>\n\nNella sala da pranzo trovammo Thorstar, circondato da un po' di donne...\n\n<usericon:2,6>\n\n\"Ciao, Thorstar. La tua città è distrutta. Che cos'hai da dire?\" Fu questo il loro saluto.\n\n\"Ahhh, Ivar e Hring, sapevo che un giorno sareste arrivati fin qui. Mi sono preparato. Me ne andrò e fonderò una nuova città, che chiamerò Città Nuova. Ho qui la mia gente fedele, non sarà un problema.\n\nNon permetterò che il mio potere finisca così presto!\"\n\n\"Pfff. Hai attaccato Stjerngard per la tua ricchezza e la tua ambizione, e quando Nordhav è finita sotto l'occupazione di Wallmar te ne sei fregato e hai preferito continuare a combattere contro Stjerngard... patetico. Se almeno avessi chiesto scusa e ci avessi aiutati contro quell'invasore malato, non avremmo dovuto radere al suolo Ulvhus. Adesso ne paghi le conseguenze\", rispose Hring.\n\n\"Quali conseguenze? Guarda qua, zio! Ah!\"\n\nThorstar ci è scappato! Ma non può essere lontano...\n\n\"Tanto è in trappola, lo prendiamo. Non usciamo di qui finché non l'abbiamo acciuffato\", dichiarò Ivar.\n",
+    "503": "\"Eh, eh, quante cose avete ancora da imparare!\"\n\n<usericon:2,6>\n\n\"Di' quello che ti pare. Sei chiuso in cantina e non hai via di scampo. Arrenditi, e magari ti risparmiamo la vita...\"\n\n\"Chiuso? Ah, ah, ah!\n\nPer questa situazione ho un'uscita d'emergenza. Letteralmente! Credi che, quando abbiamo ingrandito le cantine, abbiamo fatto soltanto l'uscita nel quartier generale? Ne abbiamo fatta un'altra, nel folto del bosco... addio!\"\n\nThorstar si è dato alla fuga! È più veloce di noi, ma dobbiamo fermarlo in qualche modo, prima che sia troppo tardi!",
+    "504": "<font:$local$\\fonts\\fonthead16bld.fnt>\nIMBOSCATA\n<font:$local$\\fonts\\font12.fnt>\n\n\"Ma guarda, che bella sorpresa!\" disse Hring.\n\n<usericon:2,6>\n\n\"Voi... siete la feccia peggiore del mondo, veri figli di Loki. Uno riconosce di aver perso, vuole andarsene e rifarsi una vita in tutt'altro posto... L'imperatore, in oriente, sarebbe ben lieto di accogliere un'altra Guardia variaga, sul Rado non ci sarei nemmeno più dovuto tornare... E voi, cafoni, mi chiudete questo cancello... ma che fastidio vi davo?\"\n\n\"Smidollato. Non vuoi nemmeno batterti con noi, dopo l'inferno che ci hai fatto passare... che razza di guerriero sei, per la miseria, se non sai ammazzare un riccio a chiappe nude? Oh! Vedo che hai un pugnale. Tiralo fuori e combatti, salva quel briciolo d'onore che ti resta...\"\n\n\"Se ci tenete tanto! Non ho paura di voi!\"",
+    "505": "<font:$local$\\fonts\\fonthead16bld.fnt>\nTHORSTAR SCONFITTO\n<font:$local$\\fonts\\font12.fnt>\nAlla fine Thorstar si batté con noi da guerriero valoroso, ma ormai era troppo tardi per lasciargli una possibilità di salvarsi. Hring e Ivar non avevano più pietà per quel vecchio membro della famiglia.\n\n<picture:$local$\\graphics\\People_Dead_F.pcx>\n\n\"Hring, ho l'impressione che a Bisanzio avremmo potuto mandarcelo lo stesso. A vita. E informare l'imperatore delle sue bravate\", disse Ivar.\n\n\"Non c'era verso. Per quello che ci ha fatto, doveva morire. Dopo l'invasione di Wallmar non ha rispettato né la fratellanza né l'onore.\"\n\n\"Forse hai ragione... e va bene, con Thorstar il discorso è chiuso. Abbiamo vinto. Non ci resta che tornare in superficie e festeggiare la pace ritrovata.\"\n\nRiporta gli eroi all'uscita.",
+    "506": "<font:$local$\\fonts\\fonthead16bld.fnt>\nMISSIONE FALLITA\n<font:$local$\\fonts\\font12.fnt>\n\nHring è morto! Chi governerà adesso Nordhav?\n\n<picture:$local$\\graphics\\Hero_Dead_F.pcx>",
+    "507": "<font:$local$\\fonts\\fonthead16bld.fnt>\nMISSIONE FALLITA\n<font:$local$\\fonts\\font12.fnt>\n\nIvar è morto! Chi governerà adesso Stjerngard?\n\n<picture:$local$\\graphics\\Hero_Dead_F.pcx>",
+    "508": "<font:$local$\\fonts\\fonthead16bld.fnt>\nMISSIONE FALLITA\n<font:$local$\\fonts\\font12.fnt>\n\nThorstar è scappato dalle cantine! Ormai non lo prendiamo più...",
+    "509": "<font:$local$\\fonts\\fonthead16bld.fnt>\nINSEGUIMENTO FINITO\n<font:$local$\\fonts\\font12.fnt>\n\nSiamo riusciti a raggiungere Thorstar, che se ne stava davanti al cancello ad annusare i papaveri prima della fuga definitiva!\n\n<usericon:2,6>\n\n\"Voi... siete la feccia peggiore del mondo, veri figli di Loki. Uno riconosce di aver perso, vuole andarsene e rifarsi una vita in tutt'altro posto... L'imperatore, in oriente, sarebbe ben lieto di accogliere un'altra Guardia variaga, sul Rado non ci sarei nemmeno più dovuto tornare... E voi, cafoni, non mi lasciate andare via... ma che fastidio vi davo?\"\n\n\"Smidollato. Non vuoi nemmeno batterti con noi, dopo l'inferno che ci hai fatto passare... che razza di guerriero sei, per la miseria, se non sai ammazzare un riccio a chiappe nude? Oh! Vedo che hai un pugnale. Tiralo fuori e combatti, salva quel briciolo d'onore che ti resta...\"\n\n\"Se ci tenete tanto! Non ho paura di voi!\""
+  }
+}

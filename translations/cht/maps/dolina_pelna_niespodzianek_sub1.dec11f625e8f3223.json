@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "map": "dolina_pelna_niespodzianek_sub1",
+  "basis": {
+    "lang": "pol",
+    "digest": "286ea216269a4d858b8d702a3f1c515eaab276614c739c0fbeabfb81258506e9"
+  },
+  "strings": {
+    "0": "驚奇山谷 - 六角籠",
+    "1": "比約恩得用拳頭打敗自己的老婆……可真的只用拳頭嗎？",
+    "3": "比約恩",
+    "4": "老婆",
+    "5": "西蒙",
+    "6": "莫德",
+    "7": "彼得",
+    "100": "打敗老婆"
+  },
+  "briefings": {
+    "500": "<font:$local$\\fonts\\fonthead16bld.fnt>\n六角籠\n<font:$local$\\fonts\\font12.fnt>\n\n一番準備之後，大本營的地窖裡搭起了一座六角籠，專供我們決鬥用……我戴上頭盔，準備好用拳頭開打，可我這前妻八成是腦子不正常！她居然帶了幾個全副武裝的傢伙來！\n\n<usericon:2,4>\n\n「這幾位是我的新朋友，西蒙、莫德和彼得！你跟婊子們鬼混的時候，是他們在照顧我、保護我！這才叫真正的男人，他們馬上就要收拾你這種垃圾！」\n\n我得趕緊想個法子，不然非被他們打死不可！要打一場體面的拳賽，看來還得有點裝備……",
+    "501": "<font:$local$\\fonts\\fonthead16bld.fnt>\n決鬥獲勝\n<font:$local$\\fonts\\font12.fnt>\n\n<usericon:2,3>\n\n我給了前妻最後一擊。她臨死前對我說：\n\n「你到死都是個狗雜種，誰都不會要你，沒人會把你的故事寫下來，你也當不成任何一張地圖的主角！」\n\n我氣不過，給她補了一下，然後走出了大本營。日子還得繼續……\n",
+    "502": "<font:$local$\\fonts\\fonthead16bld.fnt>\n決鬥失敗\n<font:$local$\\fonts\\font12.fnt>\n\n比約恩輸掉了決鬥！任務失敗！\n\n<picture:$local$\\graphics\\Hero_Dead_F.pcx>"
+  },
+  "derived": "chs"
+}
