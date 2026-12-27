@@ -95,8 +95,7 @@ export function closingOf(link: TimedLinkReport): Closing {
 }
 
 type Attempt =
-  | { readonly connection: NetworkConnection }
-  | { readonly connection: null; readonly why: Failure };
+  { readonly connection: NetworkConnection } | { readonly connection: null; readonly why: Failure };
 /** Null for a relay that did not answer; `broken` when this page reaches none at all. */
 type Failure = Closing | { readonly broken: Refusal } | null;
 

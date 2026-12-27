@@ -1,7 +1,8 @@
 @import "@open-northland/ui/theme.css";
 
-/* What the New Game, lobby, multiplayer and catalogue screens and the account windows share over menu.css: a scale of their own, and the head, buttons and panels at it. Loaded between menu.css, which it
-   overrides, and the screens' sheets, which override it. */
+/* What the New Game, lobby, multiplayer and catalogue screens and the account windows share over menu.css: a
+   scale of their own, and the head, buttons and panels at it. Loaded between menu.css, which it overrides, and
+   the screens' sheets, which override it. */
 
 :is(.network-menu, .catalogue-screen, .new-game, .account-window) {
   --u-unscaled: clamp(1px, 100vh / 1440, 1.3px);

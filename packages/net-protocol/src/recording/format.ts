@@ -153,11 +153,7 @@ export type RecordedEvidence = RecordedDivergence | RecordedCopy | RecordedRepor
 
 /** What happened in the game; their ticks never go back. */
 export type RecordedEntry =
-  | RecordedFrame
-  | RecordedChatLine
-  | RecordedPause
-  | RecordedWait
-  | RecordedEvidence;
+  RecordedFrame | RecordedChatLine | RecordedPause | RecordedWait | RecordedEvidence;
 
 export interface RecordingFooter {
   readonly kind: 'footer';

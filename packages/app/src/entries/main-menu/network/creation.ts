@@ -29,8 +29,7 @@ import { restoreSavedSeats, savedMapOptions, savedMapWorld, savedRoster } from '
 
 /** What a room plays: a map from its start, a mode being a map of its own, or a saved game. */
 export type RoomGame =
-  | { readonly kind: 'map'; readonly mapId: string }
-  | { readonly kind: 'save'; readonly save: RoomSave };
+  { readonly kind: 'map'; readonly mapId: string } | { readonly kind: 'save'; readonly save: RoomSave };
 
 /** A game's files read and checked, ready for a room to be created with or changed to. */
 export interface PreparedRoomGame {

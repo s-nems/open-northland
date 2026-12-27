@@ -64,7 +64,4 @@ interface PauseRecord {
 
 /** What the recording has to say of what the players did, without the moment. */
 export type JudgeRecord =
-  | PauseRecord
-  | Unstamped<RecordedCopy>
-  | Unstamped<RecordedReport>
-  | Unstamped<RecordedFault>;
+  PauseRecord | Unstamped<RecordedCopy> | Unstamped<RecordedReport> | Unstamped<RecordedFault>;

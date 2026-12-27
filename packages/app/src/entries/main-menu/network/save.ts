@@ -46,8 +46,7 @@ import {
 
 /** The save a room starts from: a stored one, by its slot, or a file the creator picked. */
 export type RoomSave =
-  | { readonly kind: 'slot'; readonly id: string }
-  | { readonly kind: 'file'; readonly bytes: SaveBytes };
+  { readonly kind: 'slot'; readonly id: string } | { readonly kind: 'file'; readonly bytes: SaveBytes };
 
 export async function readNetworkSave(save: RoomSave): Promise<SaveGame> {
   const bytes = save.kind === 'file' ? save.bytes : await browserSaveStore().read(save.id);

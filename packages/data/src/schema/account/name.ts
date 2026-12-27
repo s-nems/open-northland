@@ -78,8 +78,7 @@ const MARK_PILE = /(\p{M})\1|\p{M}{5}/u;
 const NOT_AM = /[^\u0e33\u0eb3]+/g;
 
 export type AccountNameCheck =
-  | { readonly ok: true; readonly name: string }
-  | { readonly ok: false; readonly problem: AccountNameProblem };
+  { readonly ok: true; readonly name: string } | { readonly ok: false; readonly problem: AccountNameProblem };
 
 /**
  * The name as the server stores it, or why it cannot: compatibility forms such as full-width letters

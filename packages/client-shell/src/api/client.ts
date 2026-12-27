@@ -57,13 +57,9 @@ export class ForeignServerError extends Error {
 }
 
 export type ApiRefusal<Refusal> =
-  | Refusal
-  | Unreachable
-  | ForeignServer
-  | Extract<RequestError, { error: 'internal' }>;
+  Refusal | Unreachable | ForeignServer | Extract<RequestError, { error: 'internal' }>;
 export type ApiResult<Answer, Refusal = RequestError> =
-  | { readonly ok: true; readonly value: Answer }
-  | { readonly ok: false; readonly error: ApiRefusal<Refusal> };
+  { readonly ok: true; readonly value: Answer } | { readonly ok: false; readonly error: ApiRefusal<Refusal> };
 
 /** The answer of a route that has nothing to say. */
 export const NO_ANSWER: Schema<undefined> = {

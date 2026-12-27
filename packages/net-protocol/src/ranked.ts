@@ -26,14 +26,7 @@ export type RankedPhase = 'open' | 'setup' | 'playing' | 'decided';
  *  did to it. `aborted` is one that never came about, by no player's choice, and `review` a result that
  *  waits for a re-run of the match. */
 export type RankedReason =
-  | 'map'
-  | 'defeat'
-  | 'resigned'
-  | 'left'
-  | 'absent'
-  | 'aborted'
-  | 'server'
-  | 'review';
+  'map' | 'defeat' | 'resigned' | 'left' | 'absent' | 'aborted' | 'server' | 'review';
 
 /** How a duel ended in one player's world. */
 export interface DuelEnd {
