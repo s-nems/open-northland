@@ -159,6 +159,18 @@ describe('the relayed network panel feed', () => {
     expect(notice).not.toBe('');
   });
 
+  it('sends the player of a ranked match that a restarted relay forgot to the ranking', () => {
+    const lossIn = (room: RoomView) => {
+      const { feed } = setup([{ kind: 'room', room }]);
+      feed.link({ state: 'closed', reason: 'ticketUsed' });
+      return feed.model().link.loss;
+    };
+    const { net, rankedGame } = messages();
+    const ranked = { ...ROOM, ranked: { phase: 'playing', players: [] } } as unknown as RoomView;
+    expect(lossIn(ranked)).toEqual({ kind: 'closed', reason: rankedGame.away.roomGone });
+    expect(lossIn(ROOM)).toEqual({ kind: 'closed', reason: net.roomGoneWhileAway });
+  });
+
   it('reads each row’s status, link and tick cost off the room view and the clock', () => {
     const { feed, send } = setup();
     send({ kind: 'waiting', for: [{ nick: 'Bartek', reason: 'silent', voteAfterMs: VOTE_AFTER_MS }] });

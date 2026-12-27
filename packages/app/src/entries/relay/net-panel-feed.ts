@@ -45,7 +45,12 @@ function waitedSince(report: LinkReport, atMs: number): number {
 
 /** The link's loss after the worker's report. The first loss keeps its moment and its identity: a drop
  *  after a quiet, or a retry after a retry, moves nothing. */
-function linkLoss(current: NetLinkLoss | null, report: LinkReport, atMs: number): NetLinkLoss | null {
+function linkLoss(
+  current: NetLinkLoss | null,
+  report: LinkReport,
+  atMs: number,
+  ranked: boolean,
+): NetLinkLoss | null {
   switch (report.state) {
     case 'ok':
       return null;
@@ -55,7 +60,7 @@ function linkLoss(current: NetLinkLoss | null, report: LinkReport, atMs: number)
         ? current
         : { kind: 'dropped', waitedSinceMs: waitedSince(report, atMs) };
     case 'closed':
-      return { kind: 'closed', reason: gameCloseText(report, false) };
+      return { kind: 'closed', reason: gameCloseText(report, ranked) };
   }
 }
 
@@ -363,7 +368,7 @@ export function createRelayPanelFeed(deps: RelayPanelFeedDeps): RelayPanelFeed {
       worldNotice = notice;
     },
     link(report, atMs = now()): void {
-      loss = linkLoss(loss, report, atMs);
+      loss = linkLoss(loss, report, atMs, client.room?.ranked !== undefined);
       linkNoticeText =
         loss === null ? null : loss.kind === 'closed' ? loss.reason : messages().net.reconnecting;
     },
