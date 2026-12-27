@@ -1,6 +1,6 @@
 import type { ApiResult } from '@open-northland/client-shell/api/client';
 import { messages } from '@open-northland/i18n';
-import { node } from '../dom.js';
+import { node, textButton } from '../dom.js';
 
 interface NoticeAction {
   readonly label: string;
@@ -13,12 +13,7 @@ export function notice(title: string, hint = '', action?: NoticeAction): HTMLEle
   box.setAttribute('role', 'status');
   box.append(node('p', 'ranking-notice__title', title));
   if (hint !== '') box.append(node('p', 'network-menu__muted', hint));
-  if (action !== undefined) {
-    const button = node('button', 'main-menu__ghost', action.label);
-    button.type = 'button';
-    button.addEventListener('click', action.run);
-    box.append(button);
-  }
+  if (action !== undefined) box.append(textButton('main-menu__ghost', action.label, action.run));
   return box;
 }
 

@@ -4,7 +4,6 @@ import { nickColor, seatColorOf } from '../../../../net/nick-color.js';
 import { node } from '../../dom.js';
 import { chatPanel } from '../chat-panel.js';
 import { nickWithFlag } from '../flags/catalog.js';
-import { button } from './controls.js';
 import type { NetworkRoomCopy, RoomClient } from './types.js';
 
 /** Chat lines kept on screen. */
@@ -23,7 +22,7 @@ export function roomChat({ client, copy, room }: RoomChatDeps) {
     block: 'network-room',
     head: node('h3', '', copy.chat),
     empty: node('p', 'network-room__muted', copy.chatEmpty),
-    send: button(copy.send, () => undefined),
+    send: node('button', 'network-room__button', copy.send),
     texts: { title: copy.chat, placeholder: copy.chatPlaceholder },
     lines: CHAT_LOG_LINES,
     say(text) {

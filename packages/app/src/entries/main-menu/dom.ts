@@ -9,6 +9,14 @@ export function node<K extends keyof HTMLElementTagNameMap>(
   return element;
 }
 
+/** A button that does `action`, which hears nothing of the click. */
+export function textButton(className: string, text: string, action: () => void): HTMLButtonElement {
+  const button = node('button', className, text);
+  button.type = 'button';
+  button.addEventListener('click', () => action());
+  return button;
+}
+
 const TEXT_FIELD_TYPES: ReadonlySet<string> = new Set(['text', 'search', 'password']);
 
 /** Whether `target` is a text field holding text: Esc there is the field's own, never the screen's. */

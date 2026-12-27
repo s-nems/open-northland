@@ -2,7 +2,7 @@ import type { MailedCode, PlayerAccount } from '@open-northland/client-shell/api
 import type { OutsideDoor, OutsideSignIn } from '@open-northland/client-shell/api/outside';
 import type { Account, AuthFeatures, OutsideLogin } from '@open-northland/data';
 import { currentLocale, messages } from '@open-northland/i18n';
-import { node } from '../dom.js';
+import { node, textButton } from '../dom.js';
 import {
   accountForm,
   emailField,
@@ -56,9 +56,7 @@ export function whenReady<T>(
       win.show({ title, body: [alert, link], focus: link, leave: 'close' });
       return;
     }
-    const retry = node('button', 'main-menu__primary', copy.retry);
-    retry.type = 'button';
-    retry.addEventListener('click', () => void start());
+    const retry = textButton('main-menu__primary', copy.retry, () => void start());
     win.show({ title, body: [alert, retry], leave: 'close' });
   };
   void start();

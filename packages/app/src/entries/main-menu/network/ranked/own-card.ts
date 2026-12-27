@@ -1,7 +1,7 @@
 import { RANKED_START_RATING } from '@open-northland/data';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { isolated } from '../../../../hud/ranked/words.js';
-import { node } from '../../dom.js';
+import { node, textButton } from '../../dom.js';
 import { formatPoints, formatRecord } from '../../ranked/format.js';
 import { button } from '../parts.js';
 import type { RankedPlay } from './play.js';
@@ -27,17 +27,15 @@ export function ownRankingCard({ play, signIn, openProfile }: OwnCardDeps) {
   const signedIn = node('div', 'network-own__line');
   const points = node('strong', 'network-own__points');
   const name = node('bdi');
-  const profile = node('button', 'network-link network-own__name');
-  profile.type = 'button';
+  let account: string | null = null;
+  const profile = textButton('network-link network-own__name', '', () => {
+    if (account !== null) openProfile(account);
+  });
   profile.append(name);
   const place = node('p', 'network-menu__muted');
   const who = node('div', 'network-own__who');
   who.append(profile, place);
   signedIn.append(who, points);
-  let account: string | null = null;
-  profile.addEventListener('click', () => {
-    if (account !== null) openProfile(account);
-  });
   element.append(head, signedOut, signedIn, status);
   return {
     element,

@@ -7,7 +7,7 @@ import {
   PASSWORD_LENGTH,
 } from '@open-northland/data';
 import { formatMessage, messages } from '@open-northland/i18n';
-import { node } from '../dom.js';
+import { node, textButton } from '../dom.js';
 import { type FieldId, nameProblem, type Problem, passwordProblem } from './problems.js';
 import type { AccountWindow } from './window.js';
 
@@ -96,17 +96,15 @@ function withShowButton(password: Field): Field {
   const copy = messages().account;
   const { input } = password;
   input.type = 'password';
-  const show = node('button', 'account-field__show', copy.showPassword);
-  show.type = 'button';
-  show.setAttribute('aria-controls', input.id);
-  show.setAttribute('aria-pressed', 'false');
-  show.addEventListener('click', () => {
+  const show = textButton('account-field__show', copy.showPassword, () => {
     const shown = input.type === 'password';
     input.type = shown ? 'text' : 'password';
     show.textContent = shown ? copy.hidePassword : copy.showPassword;
     show.setAttribute('aria-pressed', String(shown));
     input.focus();
   });
+  show.setAttribute('aria-controls', input.id);
+  show.setAttribute('aria-pressed', 'false');
   input.after(show);
   return password;
 }
@@ -168,12 +166,8 @@ export function emailField(hint: string, value = ''): Field {
 }
 
 /** A way to another step. */
-export function linkButton(text: string, action: () => void): HTMLButtonElement {
-  const button = node('button', 'account-link', text);
-  button.type = 'button';
-  button.addEventListener('click', () => action());
-  return button;
-}
+export const linkButton = (text: string, action: () => void): HTMLButtonElement =>
+  textButton('account-link', text, action);
 
 export interface FormParts {
   readonly fields: readonly Field[];

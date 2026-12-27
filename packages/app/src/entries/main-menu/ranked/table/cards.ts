@@ -1,7 +1,7 @@
 import type { RankedSeason, RankedStanding } from '@open-northland/data';
 import { countText, formatMessage, messages } from '@open-northland/i18n';
 import { type DropdownChoice, dropdownControl } from '@open-northland/ui/parts/dropdown';
-import { node } from '../../dom.js';
+import { node, textButton } from '../../dom.js';
 import { formatDay, formatDays } from '../format.js';
 import { card, standingFigures } from '../parts.js';
 
@@ -72,15 +72,9 @@ export function ownCard({ showInTable, openProfile }: OwnCardDeps) {
   const { own } = messages().networkRanked;
   const element = card(own.title, 'network-own');
   element.hidden = true;
-  const button = (label: string, run: () => void): HTMLButtonElement => {
-    const made = node('button', 'main-menu__ghost', label);
-    made.type = 'button';
-    made.addEventListener('click', run);
-    return made;
-  };
-  const row = button(copy.inTable, showInTable);
+  const row = textButton('main-menu__ghost', copy.inTable, showInTable);
   const actions = node('div', 'ranking-actions');
-  actions.append(row, button(copy.ownProfile, openProfile));
+  actions.append(row, textButton('main-menu__ghost', copy.ownProfile, openProfile));
   let body: readonly HTMLElement[] = [];
   return {
     element,

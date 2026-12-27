@@ -1,5 +1,5 @@
 import { messages } from '@open-northland/i18n';
-import { node, onWayBack } from '../dom.js';
+import { node, onWayBack, textButton } from '../dom.js';
 
 export interface Step {
   readonly title: string;
@@ -25,8 +25,6 @@ const FIELD = 'input:not([type="hidden"]):not([readonly])';
 export function accountWindow(anchor: HTMLElement, wide: boolean, closed: () => void): AccountWindow {
   const dialog = node('dialog', wide ? 'account-window is-wide' : 'account-window');
   const steps = stepFrame(dialog, 'account-window-title');
-  const exit = headButton('✕', messages().account.close);
-  steps.head.append(exit);
   dialog.append(steps.head, steps.body);
 
   const close = (): void => {
@@ -39,7 +37,7 @@ export function accountWindow(anchor: HTMLElement, wide: boolean, closed: () => 
   const closeUnheld = (): void => {
     if (!steps.held()) close();
   };
-  exit.addEventListener('click', closeUnheld);
+  steps.head.append(headButton('✕', messages().account.close, closeUnheld));
   onWayBack(dialog, () => {
     if (!steps.stepBack()) closeUnheld();
   });
@@ -63,9 +61,6 @@ export function stepFrame(element: HTMLElement, titleId: string) {
   const title = node('h2', 'account-window__title');
   title.id = titleId;
   element.setAttribute('aria-labelledby', titleId);
-  const back = headButton('←', messages().account.back);
-  const head = node('header', 'account-window__head');
-  head.append(back, title);
   const body = node('div', 'account-window__body');
 
   let current: Step | null = null;
@@ -76,7 +71,9 @@ export function stepFrame(element: HTMLElement, titleId: string) {
     if (held === 0) current.leave();
     return true;
   };
-  back.addEventListener('click', stepBack);
+  const back = headButton('←', messages().account.back, stepBack);
+  const head = node('header', 'account-window__head');
+  head.append(back, title);
   return {
     head,
     back,
@@ -116,9 +113,8 @@ export function stepFrame(element: HTMLElement, titleId: string) {
   };
 }
 
-function headButton(sign: string, label: string): HTMLButtonElement {
-  const button = node('button', 'account-window__head-button', sign);
-  button.type = 'button';
+function headButton(sign: string, label: string, action: () => void): HTMLButtonElement {
+  const button = textButton('account-window__head-button', sign, action);
   button.setAttribute('aria-label', label);
   button.title = label;
   return button;

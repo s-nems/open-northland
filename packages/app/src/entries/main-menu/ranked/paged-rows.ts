@@ -1,7 +1,7 @@
 import type { ApiResult } from '@open-northland/client-shell/api/client';
 import { RANKED_PAGE } from '@open-northland/data';
 import { messages } from '@open-northland/i18n';
-import { node } from '../dom.js';
+import { node, textButton } from '../dom.js';
 
 /** One answer of a list the server gives a page at a time. */
 export interface RowPage<Row> {
@@ -96,13 +96,11 @@ export function pagedRows<Row>(spec: PagedRowsSpec<Row>): PagedRows<Row> {
     part.state = 'failed';
     const copy = messages().ranking.failures;
     const failed = node('div', 'ranking-gap__failed', copy.part);
-    const retry = node('button', 'main-menu__ghost', copy.retry);
-    retry.type = 'button';
-    retry.addEventListener('click', () => {
+    const retry = (): void => {
       gap(part, null);
       void load(part);
-    });
-    failed.append(retry);
+    };
+    failed.append(textButton('main-menu__ghost', copy.retry, retry));
     gap(part, failed);
   };
 

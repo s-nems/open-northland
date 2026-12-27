@@ -5,7 +5,6 @@ import { node } from '../../dom.js';
 import { nameOf } from '../../ranked/player.js';
 import { chatPanel } from '../chat-panel.js';
 import { nickWithFlag } from '../flags/catalog.js';
-import { button } from '../parts.js';
 import { regionName } from '../server/regions.js';
 import { formatChatStamp, isOwnLine, type OnlineRow, type OwnNames, onlineRows } from './model.js';
 import { hallGames, subhead } from './rooms.js';
@@ -65,7 +64,7 @@ export function networkHall(deps: HallDeps) {
     block: 'network-hall',
     head: chatHead,
     empty: node('p', 'network-hall__chat-empty', copy.hallChatEmpty),
-    send: button(copy.send, () => undefined),
+    send: node('button', 'main-menu__ghost', copy.send),
     texts: { title: copy.hallChat, placeholder: copy.hallChatPlaceholder },
     lines: CHAT_LOG_LINES,
     say(text) {

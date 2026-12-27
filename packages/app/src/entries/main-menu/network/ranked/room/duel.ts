@@ -3,7 +3,7 @@ import { formatMessage, messages, tribeName } from '@open-northland/i18n';
 import type { RankedPhase, RankedPlayerView, RankedStake } from '@open-northland/net-protocol';
 import { bonusOfNext, type RankedResultRow } from '../../../../../hud/ranked/model.js';
 import { isolated, signedPoints } from '../../../../../hud/ranked/words.js';
-import { node } from '../../../dom.js';
+import { node, textButton } from '../../../dom.js';
 import { formatChange, formatPoints, formatRecord, formatShare } from '../../../ranked/format.js';
 import { isLongName, playerLabel, verifiedMark } from '../../../ranked/player.js';
 import { stakeTexts } from './model.js';
@@ -104,16 +104,14 @@ function side(own: boolean, openProfile: (account: string) => void) {
   const copy = messages().networkRanked;
   const root = node('div', `network-duel__side${own ? ' is-own' : ''}`);
   const heading = node('h3', 'network-duel__name');
-  const profile = node('button', 'network-link');
-  profile.type = 'button';
+  let shown = { account: '', name: '' };
+  const profile = textButton('network-link', '', () => openProfile(shown.account));
   heading.append(profile);
   const points = node('strong', 'network-duel__points');
   const about = node('p', 'network-room__muted network-duel__about');
   const status = node('p', 'network-duel__status');
   status.setAttribute('role', 'status');
   root.append(heading, points, about, status);
-  let shown = { account: '', name: '' };
-  profile.addEventListener('click', () => openProfile(shown.account));
 
   return {
     root,

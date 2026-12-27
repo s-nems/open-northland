@@ -31,7 +31,6 @@ export function chatPanel<Line>({ block, head, empty, send, texts, lines, say, r
   const input = quietTextField(node('input'));
   input.type = 'text';
   input.maxLength = MAX_CHAT_LENGTH;
-  send.type = 'submit';
   form.append(input, send);
   form.addEventListener('submit', (event) => {
     event.preventDefault();

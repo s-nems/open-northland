@@ -80,8 +80,7 @@ export function hallGames(deps: HallDeps) {
     input.maxLength = MAX_ROOM_PASSWORD_LENGTH;
     input.placeholder = copy.joinPassword;
     input.setAttribute('aria-label', copy.joinPassword);
-    const confirm = button(copy.joinConfirm, () => undefined);
-    confirm.type = 'submit';
+    const confirm = node('button', 'main-menu__ghost', copy.joinConfirm);
     confirm.disabled = !enabled;
     const refusal = node('p', 'network-hall__password-refusal');
     refusal.setAttribute('role', 'status');

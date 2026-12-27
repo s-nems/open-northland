@@ -1,6 +1,6 @@
 import type { RankedMatch } from '@open-northland/data';
 import { messages } from '@open-northland/i18n';
-import { node } from '../../dom.js';
+import { node, textButton } from '../../dom.js';
 import type { RankingContext } from '../context.js';
 import { formatAge } from '../format.js';
 import { nameOf } from '../player.js';
@@ -41,10 +41,10 @@ export function recentCard(context: RankingContext) {
       'ranking-recent__when',
       match.state === 'settled' ? formatAge(match.endedAt ?? match.startedAt) : endingShort(match),
     );
-    const open = node('button', 'ranking-open');
-    open.type = 'button';
+    const open = textButton('ranking-open', '', () =>
+      context.go({ kind: 'match', id: match.id, known: match }),
+    );
     open.append(names, told === undefined ? node('span') : changeOf(told), when);
-    open.addEventListener('click', () => context.go({ kind: 'match', id: match.id, known: match }));
     const line = node('li');
     line.append(open);
     return line;

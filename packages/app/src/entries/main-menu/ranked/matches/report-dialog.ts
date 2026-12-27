@@ -7,7 +7,7 @@ import {
 } from '@open-northland/data';
 import { messages } from '@open-northland/i18n';
 import { FIELD_KEYS_ATTRIBUTE } from '@open-northland/ui/hotkeys';
-import { node, onWayBack } from '../../dom.js';
+import { node, onWayBack, textButton } from '../../dom.js';
 import { menuSettings } from '../../settings/state.js';
 import type { Failure } from '../notice.js';
 import { nameOf } from '../player.js';
@@ -95,10 +95,10 @@ export function reportDialog(
   status.setAttribute('role', 'status');
   const actions = node('div', 'ranking-report__actions');
   const send = node('button', 'main-menu__primary', copy.send);
-  const cancel = node('button', 'main-menu__ghost', copy.cancel);
-  cancel.type = 'button';
-  cancel.addEventListener('click', () => close());
-  actions.append(send, cancel);
+  actions.append(
+    send,
+    textButton('main-menu__ghost', copy.cancel, () => close()),
+  );
   form.append(...(only === undefined ? [who.field] : []), why.field, noteField, status, actions);
   dialog.append(head, form);
   host.append(dialog);

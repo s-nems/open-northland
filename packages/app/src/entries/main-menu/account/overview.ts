@@ -2,7 +2,7 @@ import type { PlayerAccount } from '@open-northland/client-shell/api/account';
 import type { Account, AccountSession, AuthFeatures, OutsideLogin } from '@open-northland/data';
 import { bcp47Tag, formatMessage, messages } from '@open-northland/i18n';
 import { formatAgo } from '../age.js';
-import { node } from '../dom.js';
+import { node, textButton } from '../dom.js';
 import { offeredServices, SERVICE_NAMES } from './outside.js';
 import { longDate, problemOf } from './problems.js';
 
@@ -19,10 +19,8 @@ export interface OverviewActions {
 }
 
 function smallButton(text: string, action: () => void, label = text): HTMLButtonElement {
-  const button = node('button', 'main-menu__ghost account-row__button', text);
-  button.type = 'button';
+  const button = textButton('main-menu__ghost account-row__button', text, action);
   button.setAttribute('aria-label', label);
-  button.addEventListener('click', action);
   return button;
 }
 
@@ -94,13 +92,10 @@ export function accountOverview(
   void showDevices(player, devices);
 
   const end = node('div', 'account-window__end');
-  const erase = node('button', 'account-link is-danger', copy.delete.open);
-  erase.type = 'button';
-  erase.addEventListener('click', actions.delete);
-  const leave = node('button', 'main-menu__ghost', copy.signOut);
-  leave.type = 'button';
-  leave.addEventListener('click', actions.signOut);
-  end.append(leave, erase);
+  end.append(
+    textButton('main-menu__ghost', copy.signOut, actions.signOut),
+    textButton('account-link is-danger', copy.delete.open, actions.delete),
+  );
   const waysIn = section(
     manage.waysIn,
     [...emailRows(account, features, actions), password, ...services],

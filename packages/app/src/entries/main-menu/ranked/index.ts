@@ -3,7 +3,7 @@ import { RankedApi } from '@open-northland/client-shell/api/ranked';
 import { apiBaseUrl, loadMapSources } from '@open-northland/content/map-source/index';
 import { type MapSelectItem, mapSourceItem } from '@open-northland/content/map-source/listing';
 import { messages } from '@open-northland/i18n';
-import { node } from '../dom.js';
+import { textButton } from '../dom.js';
 import type { RankingPlace } from './context.js';
 import { openRankingWindow, type RankingWindow } from './window.js';
 
@@ -20,12 +20,8 @@ export function openProfile(account: string): RankingWindow {
 }
 
 /** The way in from a screen of the menu. */
-export function rankingButton(): HTMLButtonElement {
-  const button = node('button', 'main-menu__ghost', messages().ranking.title);
-  button.type = 'button';
-  button.addEventListener('click', () => openRanking());
-  return button;
-}
+export const rankingButton = (): HTMLButtonElement =>
+  textButton('main-menu__ghost', messages().ranking.title, openRanking);
 
 function open(place: RankingPlace): RankingWindow {
   const { client, account } = pageApi();

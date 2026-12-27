@@ -1,5 +1,5 @@
 import { messages } from '@open-northland/i18n';
-import { holdsText, node, onWayBack } from '../dom.js';
+import { holdsText, node, onWayBack, textButton } from '../dom.js';
 import type { RankingContext, RankingPage, RankingPlace } from './context.js';
 import { matchPage } from './matches/page.js';
 import { profilePage } from './profile/page.js';
@@ -37,9 +37,7 @@ export function openRankingWindow(
   const dialog = node('dialog', 'ranking-window');
   const root = node('div', 'main-menu__screen network-menu ranking');
   const head = node('header', 'main-menu__screen-head');
-  const back = node('button', 'main-menu__back');
-  back.type = 'button';
-  back.addEventListener('click', () => goBack());
+  const back = textButton('main-menu__back', '', goBack);
   const title = node('h1', 'main-menu__screen-title');
   title.id = `ranking-title-${++windows}`;
   title.tabIndex = -1;

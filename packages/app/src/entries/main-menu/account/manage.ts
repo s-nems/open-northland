@@ -9,7 +9,7 @@ import {
   type OutsideLogin,
 } from '@open-northland/data';
 import { currentLocale, formatMessage, messages } from '@open-northland/i18n';
-import { node } from '../dom.js';
+import { node, textButton } from '../dom.js';
 import {
   accountForm,
   emailField,
@@ -67,9 +67,7 @@ export function openAccount(anchor: HTMLElement, player: PlayerAccount): void {
 
     /** The session ended meanwhile: its owner ended it elsewhere, or it grew old. */
     const signedOut = (): void => {
-      const again = node('button', 'main-menu__primary', copy.signIn);
-      again.type = 'button';
-      again.addEventListener('click', () => {
+      const again = textButton('main-menu__primary', copy.signIn, () => {
         win.close();
         void openSignIn(anchor, player);
       });
@@ -149,9 +147,7 @@ export function openAccount(anchor: HTMLElement, player: PlayerAccount): void {
         return;
       }
       const named = { service: SERVICE_NAMES[service] };
-      const go = node('button', 'main-menu__primary', formatMessage(copy.continueWith, named));
-      go.type = 'button';
-      go.addEventListener('click', () =>
+      const go = textButton('main-menu__primary', formatMessage(copy.continueWith, named), () =>
         visitOutside({
           win,
           account: player,
@@ -339,9 +335,7 @@ export function openAccount(anchor: HTMLElement, player: PlayerAccount): void {
     const erased = (): void => {
       const gone = node('p', '', copy.delete.done);
       gone.setAttribute('role', 'status');
-      const close = node('button', 'main-menu__primary', copy.close);
-      close.type = 'button';
-      close.addEventListener('click', win.close);
+      const close = textButton('main-menu__primary', copy.close, win.close);
       win.show({ title: copy.delete.doneTitle, body: [gone, close], leave: 'close' });
     };
 

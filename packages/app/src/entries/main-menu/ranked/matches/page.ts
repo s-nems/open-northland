@@ -3,7 +3,7 @@ import type { RankedMatch, RankedMatchPlayer } from '@open-northland/data';
 import { formatMessage, messages, tribeName } from '@open-northland/i18n';
 import { bonusText } from '../../../../hud/ranked/words.js';
 import { formatSimClock } from '../../../../hud/summary/model.js';
-import { node } from '../../dom.js';
+import { node, textButton } from '../../dom.js';
 import { paintMapThumb } from '../../map-select/card.js';
 import { mapPreviewUrl, mapPreviewViews } from '../../map-select/model.js';
 import { regionName } from '../../network/server/regions.js';
@@ -48,12 +48,10 @@ export function matchPage(context: RankingContext, id: string, known?: RankedMat
     const won = player.id === match.winner;
     const box = node('div', `network-duel__side${won ? ' is-lit' : ''}`);
     const name = node('h2', 'network-duel__name');
-    const open = node('button', `network-link${isLongName(nameOf(player)) ? ' is-long' : ''}`);
-    open.type = 'button';
-    open.append(playerLabel(player, viewer));
-    open.addEventListener('click', () =>
+    const open = textButton(`network-link${isLongName(nameOf(player)) ? ' is-long' : ''}`, '', () =>
       context.go({ kind: 'profile', account: player.id, season: match.season }),
     );
+    open.append(playerLabel(player, viewer));
     name.append(open);
     const about = node('p', 'network-duel__about', tribeName(player.nation));
     if (won) about.append(' · ', node('strong', '', copy.match.winner));
@@ -88,19 +86,17 @@ export function matchPage(context: RankingContext, id: string, known?: RankedMat
   const reporting = (match: RankedMatch): readonly HTMLElement[] => {
     const players = reportable(match, viewer);
     if (players.length === 0) return [];
-    const open = node('button', 'main-menu__ghost', copy.report.open);
-    open.type = 'button';
     const status = node('p', 'ranking-sent');
     status.setAttribute('role', 'status');
     status.tabIndex = -1;
-    const { open: show, close } = reportDialog(context.api, match.id, players, () => {
+    const dialog = reportDialog(context.api, match.id, players, () => {
       open.disabled = true;
       status.textContent = copy.report.sent;
       // The button that held the keyboard can not be pressed again.
       status.focus();
     });
-    closeReport = close;
-    open.addEventListener('click', show);
+    closeReport = dialog.close;
+    const open = textButton('main-menu__ghost', copy.report.open, dialog.open);
     return [open, status];
   };
   const paint = (match: RankedMatch, maps: ReadonlyMap<string, MapSelectItem>): void => {

@@ -1,5 +1,5 @@
 import type { MapSelectItem } from '@open-northland/content/map-source/listing';
-import { node } from '../../../dom.js';
+import { node, textButton } from '../../../dom.js';
 import { paintMapThumb } from '../../../map-select/card.js';
 
 /** The maps of the pool as the room knows them. */
@@ -52,14 +52,12 @@ export function mapTiles(maps: PoolMaps, onClick: (mapId: string) => void) {
     const held = [...tiles].find(([, tile]) => tile === document.activeElement)?.[0];
     tiles = new Map(
       pool.map((mapId, place) => {
-        const tile = node('button', 'network-pool__tile');
-        tile.type = 'button';
+        const tile = textButton('network-pool__tile', '', () => onClick(mapId));
         tile.style.setProperty('--pass-delay', `${(DRAW_PASS_MS / pool.length) * place}ms`);
         const picture = node('span', 'main-menu__map-thumb network-pool__picture');
         const item = maps.item(mapId);
         if (item !== null) paintMapThumb(picture, item);
         tile.append(picture, node('strong', 'network-pool__name', maps.title(mapId)));
-        tile.addEventListener('click', () => onClick(mapId));
         return [mapId, tile];
       }),
     );

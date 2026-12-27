@@ -3,7 +3,7 @@ import type { ApiRefusal } from '@open-northland/client-shell/api/client';
 import type { OutsideDoor, OutsideReturn, OutsideSignIn } from '@open-northland/client-shell/api/outside';
 import type { AccountError, AuthFeatures, OutsideLogin } from '@open-northland/data';
 import { formatMessage, messages } from '@open-northland/i18n';
-import { node } from '../dom.js';
+import { node, textButton } from '../dom.js';
 import type { AccountWindow } from './window.js';
 
 /** What the services call themselves, in every language. */
@@ -60,13 +60,11 @@ export function visitOutside({ win, account, door, service, linking, returned, f
     over = true;
     signIn.cancel();
   };
-  const cancel = node('button', 'main-menu__ghost', copy.cancel);
-  cancel.type = 'button';
   const giveUp = (): void => {
     stop();
     failed(null);
   };
-  cancel.addEventListener('click', giveUp);
+  const cancel = textButton('main-menu__ghost', copy.cancel, giveUp);
   win.show({ title: named(copy.title), body: [status, cancel], leave: giveUp, dispose: stop });
   void signIn.returned.then((result) => {
     if (over) return;
@@ -85,11 +83,9 @@ export function waysOutside(
   if (services.length === 0) return [];
   const copy = messages().account;
   const buttons = services.map((service) => {
-    const button = node('button', 'main-menu__ghost account-service');
-    button.type = 'button';
+    const button = textButton('main-menu__ghost account-service', '', () => go(service));
     button.innerHTML = SERVICE_MARKS[service];
     button.append(node('span', '', formatMessage(copy.signInWith, { service: SERVICE_NAMES[service] })));
-    button.addEventListener('click', () => go(service));
     return button;
   });
   const list = node('div', 'account-services');

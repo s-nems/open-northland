@@ -3,7 +3,7 @@ import { installedMapStore } from '@open-northland/content/map-source/store';
 import { messages } from '@open-northland/i18n';
 import { localImportControls } from '../catalogue/local-import.js';
 import { type CatalogueView, catalogueView, initialCatalogueMemory } from '../catalogue/view.js';
-import { node } from '../dom.js';
+import { node, textButton } from '../dom.js';
 import { hasClaimableSeat } from '../lobby/roster-state.js';
 import { mapModePanel } from '../lobby-controls/mode.js';
 import { filterItems, type MapSelectMemory, ROOM_TABS } from '../map-select/model.js';
@@ -50,8 +50,9 @@ export function roomMapPick(options: MapPickOptions) {
   const copy = messages();
   const element = node('div', 'network-menu__pick');
   const head = node('div', 'main-menu__screen-head');
-  const back = node('button', 'main-menu__back', `← ${copy.networkRoom.title}`);
-  back.type = 'button';
+  const back = textButton('main-menu__back', `← ${copy.networkRoom.title}`, () => {
+    if (!closeCatalogue()) options.onBack();
+  });
   const title = node('h1', 'main-menu__screen-title', copy.network.chooseMap);
   const tools = node('div', 'main-menu__head-tools');
   /** The mode picked on the selected map; it goes with the selection. */
@@ -85,8 +86,7 @@ export function roomMapPick(options: MapPickOptions) {
   const catalogueMemory = initialCatalogueMemory();
   catalogueMemory.query = { ...catalogueMemory.query, kind: 'multi' };
   let catalogue: CatalogueView | null = null;
-  const openButton = node('button', 'main-menu__ghost catalogue__open', copy.mapCatalogue.open);
-  openButton.type = 'button';
+  const openButton = textButton('main-menu__ghost catalogue__open', copy.mapCatalogue.open, openCatalogue);
   const importArea = node('div', 'network-menu__import');
   const store = installedMapStore();
   const imports =
@@ -151,10 +151,6 @@ export function roomMapPick(options: MapPickOptions) {
     element.append(catalogue.body);
     back.focus();
   }
-  back.addEventListener('click', () => {
-    if (!closeCatalogue()) options.onBack();
-  });
-  openButton.addEventListener('click', openCatalogue);
   tools.append(openButton);
   if (imports !== null) tools.append(imports.pickers);
   tools.append(options.sources);
