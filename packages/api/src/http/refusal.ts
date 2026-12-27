@@ -31,3 +31,15 @@ export function refused(body: RequestError, headers: OutgoingHttpHeaders = {}): 
   const retry = 'retryAfterSeconds' in body ? { 'retry-after': String(body.retryAfterSeconds) } : {};
   return new RefusedError(REQUEST_ERROR_STATUS[body.error], body, { ...retry, ...headers });
 }
+
+/** A schema of `packages/data`, as far as a route uses it. */
+export interface Schema<Value> {
+  safeParse(raw: unknown): { readonly success: true; readonly data: Value } | { readonly success: false };
+}
+
+/** What `schema` makes of `raw`; refuses what it does not accept. */
+export function accepted<Value>(schema: Schema<Value>, raw: unknown): Value {
+  const result = schema.safeParse(raw);
+  if (!result.success) throw refused({ error: 'badRequest' });
+  return result.data;
+}

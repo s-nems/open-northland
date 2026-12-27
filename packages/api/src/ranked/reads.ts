@@ -17,7 +17,7 @@ import {
 } from '@open-northland/data';
 import { accountNameKey } from '../auth/name-key.js';
 import type { PublicRead } from '../http/public-reads.js';
-import { refused } from '../http/refusal.js';
+import { accepted, refused, type Schema } from '../http/refusal.js';
 import { counts, type Match, type MatchFilter } from './matches.js';
 import { shownRating } from './players.js';
 import type { Ranked } from './ranked.js';
@@ -152,15 +152,8 @@ const NEVER_PLAYED: Omit<RankedProfileAnswer, 'player' | 'seasons'> = {
   against: null,
 };
 
-/** A schema of `packages/data`, as far as a read uses it. */
-interface QuerySchema<Query> {
-  safeParse(raw: unknown): { readonly success: true; readonly data: Query } | { readonly success: false };
-}
-
-function parsed<Query>(schema: QuerySchema<Query>, query: URLSearchParams): Query {
-  const result = schema.safeParse(Object.fromEntries(query));
-  if (!result.success) throw refused({ error: 'badRequest' });
-  return result.data;
+function parsed<Query>(schema: Schema<Query>, query: URLSearchParams): Query {
+  return accepted(schema, Object.fromEntries(query));
 }
 
 function iso(time: number): string {

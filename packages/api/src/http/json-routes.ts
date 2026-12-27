@@ -5,7 +5,7 @@ import { clientAddress } from './client-address.js';
 import { ClientLimits } from './client-limits.js';
 import { AllowedOrigins } from './origins.js';
 import type { Budget } from './rate-limiter.js';
-import { refused } from './refusal.js';
+import { accepted, refused, type Schema } from './refusal.js';
 import { pathOf } from './response.js';
 
 const JSON_TYPE = 'application/json';
@@ -23,11 +23,6 @@ export interface JsonRequest<Body> {
   readonly body: Body;
   /** The client's address, for rate limits only: never stored or logged. */
   readonly address: string;
-}
-
-/** A schema of `packages/data`, as far as a route uses it. */
-interface BodySchema<Body> {
-  safeParse(raw: unknown): { readonly success: true; readonly data: Body } | { readonly success: false };
 }
 
 type Method = 'GET' | 'POST' | 'DELETE';
@@ -57,18 +52,14 @@ export function plainRoute(method: Method, path: RegExp, handle: Handler<undefin
 export function bodyRoute<Body>(
   method: Method,
   path: RegExp,
-  schema: BodySchema<Body>,
+  schema: Schema<Body>,
   handle: Handler<Body>,
 ): JsonRoute {
   return {
     method,
     path,
     takesBody: true,
-    handle: (request) => {
-      const parsed = schema.safeParse(request.body);
-      if (!parsed.success) throw refused({ error: 'badRequest' });
-      return handle({ ...request, body: parsed.data });
-    },
+    handle: (request) => handle({ ...request, body: accepted(schema, request.body) }),
   };
 }
 
