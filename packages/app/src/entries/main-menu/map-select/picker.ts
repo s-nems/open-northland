@@ -294,9 +294,7 @@ export function mapPicker(options: MapPickerOptions): MapPicker {
     const current =
       selected !== null && rows.includes(selected)
         ? selected
-        : (rows.find(({ id, modes }) =>
-            [id, ...modes.map((mode) => mode.id)].includes(memory.selectedId ?? ''),
-          ) ?? rows[0]);
+        : (rows.find((row) => [row, ...row.modes].some(({ id }) => id === memory.selectedId)) ?? rows[0]);
     if (current !== undefined) selectItem(current);
   };
 

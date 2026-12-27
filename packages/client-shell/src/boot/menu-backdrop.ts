@@ -79,7 +79,7 @@ async function rotate(
 ): Promise<boolean> {
   if (STILLS.length === 0) return false;
   const order = rotationOrder(STILLS, opening, Math.random);
-  /** Where in the order the still on screen stands. */
+  /** Where in the order the last still asked for stands. */
   let position = opening === null ? -1 : 0;
   /** The next still that loads, so one failed fetch neither blanks the menu nor holds the last still past
    *  its pan; null when none does. */
