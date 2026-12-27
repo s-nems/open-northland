@@ -1,9 +1,15 @@
-import { dismissBootProgress, mountBootProgress } from '@open-northland/client-shell/boot/progress';
+import {
+  dismissBootProgress,
+  mountBootNotice,
+  mountBootProgress,
+} from '@open-northland/client-shell/boot/progress';
 import { releaseDocument } from '@open-northland/client-shell/page/navigation-guard';
 import { loadLobbyCompatibility } from '@open-northland/content/lobby-identity';
 import { loadRoomMapDocuments } from '@open-northland/content/transfer/index';
 import { messages } from '@open-northland/i18n';
 import { compatibilityIssues, type ServerMessage } from '@open-northland/net-protocol';
+import { menuSearch } from '@open-northland/platform/url-params';
+import { swapToEntry } from '../../launch.js';
 import { NetworkConnection } from '../../net/connection.js';
 import { relayMapRequest } from '../../net/map-request.js';
 import {
@@ -28,17 +34,21 @@ export async function renderNetworkReload(canvas: HTMLCanvasElement, params: URL
   const url = params.get('relay');
   const roomId = params.get('room');
   if (url === null || roomId === null) throw new Error('Missing multiplayer reconnect address');
+  const card = mountBootProgress(['verify']);
   const identity = await reloadedIdentity(url, params.get('nick'));
   if (identity === null) {
     dismissBootProgress();
     releaseDocument();
-    mountReturnToMenuNotice(messages().networkRelay.openFailed, messages().networkRelay.playedElsewhere);
+    const { openFailed, playedElsewhere } = messages().networkRelay;
+    mountReturnToMenuNotice(openFailed, playedElsewhere, true);
     return;
   }
   const connection = new NetworkConnection(url, identity);
   let closed = false;
   let opening = false;
   let handedOff = false;
+  /** Takes the word of the lost link off the card; null while it is not there. */
+  let hideLost: (() => void) | null = null;
   const mapRequest = relayMapRequest(connection.client);
   // Nothing here gives the seat up: the halt notice's Leave is the player's own way to.
   const dispose = () => {
@@ -46,6 +56,7 @@ export async function renderNetworkReload(canvas: HTMLCanvasElement, params: URL
     closed = true;
     unsubscribe();
     mapRequest.cancel();
+    hideLost?.();
     if (!handedOff) connection.dispose(false);
   };
   /** `seatKept` says the relay may still hold this client's seat, which the notice then offers back. */
@@ -56,17 +67,35 @@ export async function renderNetworkReload(canvas: HTMLCanvasElement, params: URL
     // Nothing is running any more; closing the tab on the notice loses nothing.
     releaseDocument();
     mountHaltNotice(messages().networkRelay.openFailed, relayFailureText(error), {
-      onCard: false,
+      onCard: true,
       seat: seatKept ? keptSeat(url, connection.identity, roomId) : null,
       view: keptView(url, roomId),
       ranked: connection.client.room?.ranked !== undefined,
     });
   };
+  /** The way to the menu keeps the seat, as the player may come back from there. */
+  const showLost = (): void => {
+    const { linkLost, returnToMenu } = messages().hud;
+    const toMenu = (): void => {
+      swapToEntry(menuSearch(), () => {
+        dispose();
+        dismissBootProgress();
+      }).catch((error: unknown) => fail(error));
+    };
+    hideLost ??= mountBootNotice(linkLost.title, linkLost.dropped, [
+      { label: returnToMenu, onClick: toMenu },
+    ]);
+  };
   // An `error` says why the relay ends the room or the link; the `left` or the close after it decides.
   const exit = roomExitObserver((reason) => fail(roomEndText(reason), false));
   const unsubscribe = connection.subscribe((event) => {
-    if (event.kind === 'link' && event.state === 'closed') {
-      fail(gameCloseText(event, false), closeKeepsSeat(event.reason));
+    if (event.kind === 'link') {
+      if (event.state === 'closed') fail(gameCloseText(event, false), closeKeepsSeat(event.reason));
+      else if (event.state === 'reconnecting') showLost();
+      else if (event.state === 'ok') {
+        hideLost?.();
+        hideLost = null;
+      }
       return;
     }
     if (event.kind === 'failure') {
@@ -74,7 +103,6 @@ export async function renderNetworkReload(canvas: HTMLCanvasElement, params: URL
       fail(event.error, event.what !== 'room');
       return;
     }
-    if (event.kind !== 'message') return;
     const message = event.message;
     if (wrongReconnectRoom(message, roomId)) {
       fail(messages().networkRelay.reconnectOtherRoom, false);
@@ -110,7 +138,7 @@ export async function renderNetworkReload(canvas: HTMLCanvasElement, params: URL
       const room = connection.client.room;
       if (room === null) throw new Error('Missing reconnect room');
       // The verify blocks the page; the world's boot then mounts its own steps over this card.
-      await mountBootProgress(['verify']).begin('verify');
+      await card.begin('verify');
       if (closed) return;
       const map = await loadRoomMapDocuments(room, { delivered: mapRequest.request });
       if (closed) return;

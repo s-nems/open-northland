@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { dismissBootProgress } from '@open-northland/client-shell/boot/progress';
 import { messages } from '@open-northland/i18n';
 import { PROTOCOL_VERSION, type RoomView, type ServerMessage } from '@open-northland/net-protocol';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -86,6 +87,7 @@ import { goBy, pageIdentity } from '../../../src/entries/relay/identity.js';
 import { renderNetworkGame } from '../../../src/entries/relay/network-game.js';
 import { renderNetworkReload } from '../../../src/entries/relay/network-reload.js';
 import { showRankedResult } from '../../../src/entries/relay/ranked-result.js';
+import { swapToEntry } from '../../support/swap-to-entry.js';
 
 /** The session-storage entry holding this room's control groups across a reload. */
 const KEPT_VIEW_KEY = `open-northland.relay-view:ws://relay.test/#${ROOM_ID}`;
@@ -96,6 +98,7 @@ beforeEach(() => {
   window.sessionStorage.setItem(KEPT_VIEW_KEY, '{}');
 });
 afterEach(() => {
+  dismissBootProgress();
   document.body.replaceChildren();
   window.sessionStorage.clear();
   fake.dispose.mockClear();
@@ -103,6 +106,7 @@ afterEach(() => {
   vi.mocked(renderNetworkGame).mockClear();
   fake.retry.mockClear();
   fake.leave.mockClear();
+  swapToEntry.mockClear();
   fake.mapLost = false;
   fake.mapGone = false;
   fake.delivered = null;
@@ -126,6 +130,32 @@ const STARTED_ROOM = {
 const relay = (message: ServerMessage) =>
   fake.listener?.({ kind: 'message', message } satisfies ConnectionEvent);
 const params = () => new URLSearchParams({ relay: 'ws://relay.test/', room: ROOM_ID, network: '1' });
+
+const lostText = () => messages().hud.linkLost.dropped;
+const link = (state: 'ok' | 'reconnecting') =>
+  fake.listener?.({ kind: 'link', state, atMs: 0 } satisfies ConnectionEvent);
+
+it('shows the loading card at once, and over it that the connection is lost, as long as it is', async () => {
+  await renderNetworkReload({} as HTMLCanvasElement, params());
+  expect(document.querySelectorAll('.boot-card')).toHaveLength(1);
+  link('reconnecting');
+  link('reconnecting');
+  expect(document.body.textContent?.split(lostText())).toHaveLength(2);
+  link('ok');
+  expect(document.body.textContent).not.toContain(lostText());
+  expect(document.querySelectorAll('.boot-card')).toHaveLength(1);
+});
+
+it('leads from a lost connection to the menu, and gives neither the seat nor the kept groups up', async () => {
+  await renderNetworkReload({} as HTMLCanvasElement, params());
+  link('reconnecting');
+  expect(buttonLabels()).toEqual([messages().hud.returnToMenu]);
+  document.querySelector('button')?.click();
+  expect(swapToEntry).toHaveBeenCalledOnce();
+  expect(document.querySelector('.boot-card')).toBeNull();
+  expect(fake.dispose).toHaveBeenCalledExactlyOnceWith(false);
+  expect(window.sessionStorage.getItem(KEPT_VIEW_KEY)).not.toBeNull();
+});
 
 it('names the differing client build instead of blaming the game files, and keeps the seat', async () => {
   await renderNetworkReload({} as HTMLCanvasElement, params());
@@ -238,7 +268,7 @@ it('asks for the map again on the socket that replaced the one the request went 
   relay({ kind: 'room', room: MATCHING_ROOM });
   relay({ kind: 'start' } as ServerMessage);
   await vi.waitFor(() => expect(fake.requestMap).toHaveBeenCalledOnce());
-  fake.listener?.({ kind: 'link', state: 'reconnecting', atMs: 0 } as ConnectionEvent);
+  link('reconnecting');
   relay({ kind: 'welcome', nick: 'Ania' } as ServerMessage);
   // The relay put the member back and starts it again; the load under way takes that start.
   relay({ kind: 'room', room: MATCHING_ROOM });

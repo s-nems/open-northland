@@ -10,8 +10,8 @@ import type { KeptSeat } from './seat-surrender.js';
 const SENTENCE_END = /[.。]$/u;
 
 /** The notice a relayed entry ends on, with a way back to the menu that takes the notice with it. */
-export function mountReturnToMenuNotice(title: string, detail: string): void {
-  mountHaltNotice(title, detail, { onCard: false, seat: null, view: null, ranked: false });
+export function mountReturnToMenuNotice(title: string, detail: string, onCard = false): void {
+  mountHaltNotice(title, detail, { onCard, seat: null, view: null, ranked: false });
 }
 
 export interface HaltNoticeOptions {
