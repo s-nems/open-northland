@@ -405,7 +405,6 @@ export function networkScreen(
     repaint();
   }
   function rankedRoomOn({ client, assets }: RelayVisit): RoomScreen {
-    play.learn();
     return mountRankedRoom({
       client,
       regionLine,

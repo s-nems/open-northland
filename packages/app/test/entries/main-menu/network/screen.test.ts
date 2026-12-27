@@ -4,9 +4,9 @@ import { RankedApi } from '@open-northland/client-shell/api/ranked';
 import * as storeBrowser from '@open-northland/client-shell/runtime/save-load/store-browser';
 import * as mapSources from '@open-northland/content/map-source/index';
 import { verifiedMapListing, verifyMapDocuments } from '@open-northland/content/transfer/index';
-import { messages } from '@open-northland/i18n';
+import { formatMessage, messages } from '@open-northland/i18n';
 import { encodeTerrain } from '@open-northland/map-format';
-import type { RoomSummary, RoomView, ServerMessage } from '@open-northland/net-protocol';
+import type { RankedPlayerView, RoomSummary, RoomView, ServerMessage } from '@open-northland/net-protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   briefingDocument,
@@ -18,18 +18,23 @@ import { decodedTerrain } from '../../../../../content/test/support/world-maps.j
 import { entryTicketFor } from '../../../../src/entries/main-menu/network/entry/ticket.js';
 import type { networkScreen } from '../../../../src/entries/main-menu/network/index.js';
 import { type RankedPlay, rankedPlay } from '../../../../src/entries/main-menu/network/ranked/play.js';
+import { NEWS_EVERY_MS } from '../../../../src/entries/main-menu/network/ranked/room/news.js';
 import type { NetworkScreenServices } from '../../../../src/entries/main-menu/network/services.js';
 import * as worldNames from '../../../../src/view/runtime/save-load/world-names.js';
+import { finishFakeFrame } from '../../../support/fake-frames.js';
 import { OGAR, ok, playerOver, refuse } from '../account/support.js';
+import { SEASON } from '../ranked/server.js';
 import {
   assetsWith,
   button,
   connectedScreen,
   connecting,
   cue,
+  duel,
   EU,
   enter,
   fakeConnection,
+  lobby,
   NA,
   NICK,
   NO_RANKED,
@@ -57,6 +62,8 @@ beforeEach(() => {
   );
 });
 afterEach(() => {
+  if (vi.isFakeTimers()) finishFakeFrame();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   document.body.replaceChildren();
@@ -410,6 +417,40 @@ it('makes a ranked room with the ticket of this relay, and says a refused one wi
     }),
   );
   expect(ticket).toHaveBeenLastCalledWith(EU, undefined);
+  screen.dispose();
+});
+
+it('tells the peace of the settings as they are by now to a player who waits in a ranked room', async () => {
+  vi.useFakeTimers();
+  const settings = { ...POOL };
+  const { account: player, client } = playerOver(
+    {
+      '/v1/auth/me': () => ok({ account: OGAR }),
+      '/v1/ranked/config': () =>
+        ok({ open: true, season: SEASON, settings: { ...settings }, relays: RELAYS }),
+      [`/v1/ranked/players/${OGAR.id}`]: () => refuse('notFound'),
+      '/v1/ranked/matches': () => ok({ total: 0, offset: 0, matches: [] }),
+    },
+    null,
+    OGAR,
+  );
+  const europe = fakeConnection(EU);
+  const { screen, text } = lobby([europe], {
+    account: () => player,
+    ranked: (relay, onChanged) =>
+      rankedPlay({ api: new RankedApi(client), account: player, relay, onChanged }),
+  });
+  await enter(screen);
+  await vi.waitFor(() => expect(europe.listened()).toBe(true));
+  await europe.letIn({ relay: 'eu' });
+  const self = { account: OGAR.id, name: OGAR.name, nick: NICK } as RankedPlayerView;
+  europe.client.ranked = { ...europe.client.ranked, self };
+  europe.relay({ kind: 'room', room: duel('open') });
+  const { peace } = messages().networkRanked.room;
+  expect(text()).toContain(formatMessage(peace, { minutes: POOL.peaceMinutes }));
+  settings.peaceMinutes = 45;
+  await vi.advanceTimersByTimeAsync(NEWS_EVERY_MS);
+  expect(text()).toContain(formatMessage(peace, { minutes: 45 }));
   screen.dispose();
 });
 

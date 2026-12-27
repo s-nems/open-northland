@@ -39,11 +39,15 @@ const met = (hours: number, change: Partial<RankedMatch> = {}): RankedMatch => (
 
 function server(season: RankedSeason | null, played: readonly RankedMatch[] = []) {
   const says = { season, played };
-  const api = {
-    config: vi.fn(async () => {
-      const value: RankedConfigAnswer = { open: true, season: says.season, settings: null, relays: [] };
-      return { ok: true, value } as const;
+  const askConfig = vi.fn(
+    async (): Promise<RankedConfigAnswer> => ({
+      open: true,
+      season: says.season,
+      settings: null,
+      relays: [],
     }),
+  );
+  const api = {
     matches: vi.fn(async () => {
       const value = { total: says.played.length, offset: 0, matches: [...says.played] };
       return { ok: true, value } as const;
@@ -54,9 +58,9 @@ function server(season: RankedSeason | null, played: readonly RankedMatch[] = []
     }),
   };
   const onChanged = vi.fn();
-  const news = roomNews(api, onChanged);
+  const news = roomNews({ api, askConfig, onChanged });
   shown = news;
-  return { says, api, news, onChanged };
+  return { says, api, askConfig, news, onChanged };
 }
 const heard = () => vi.advanceTimersByTimeAsync(0);
 const later = () => vi.advanceTimersByTimeAsync(NEWS_EVERY_MS);
@@ -117,18 +121,18 @@ it('knows where the two stand in the season, each asked for once', async () => {
 });
 
 it('asks nothing while the room is not open, nor after it closed', async () => {
-  const { api, news } = server(SEASON);
+  const { askConfig, news } = server(SEASON);
   await later();
-  expect(api.config).not.toHaveBeenCalled();
+  expect(askConfig).not.toHaveBeenCalled();
   news.follow({ self: ASTRID, opponent: OGAR });
   news.follow({ self: ASTRID, opponent: OGAR });
   await heard();
-  expect(api.config).toHaveBeenCalledOnce();
+  expect(askConfig).toHaveBeenCalledOnce();
   news.follow(null);
   await later();
-  expect(api.config).toHaveBeenCalledOnce();
+  expect(askConfig).toHaveBeenCalledOnce();
   news.follow({ self: ASTRID, opponent: OGAR });
   news.dispose();
   await later();
-  expect(api.config).toHaveBeenCalledTimes(2);
+  expect(askConfig).toHaveBeenCalledTimes(2);
 });

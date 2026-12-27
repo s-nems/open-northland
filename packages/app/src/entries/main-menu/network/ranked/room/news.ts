@@ -1,6 +1,7 @@
 import type { RankedApi } from '@open-northland/client-shell/api/ranked';
 import {
   RANKED_REPEAT_WINDOW_MS,
+  type RankedConfigAnswer,
   type RankedMatch,
   type RankedSeason,
   rankedRepeatWeight,
@@ -30,10 +31,14 @@ export interface RoomNews {
 
 export type RoomNewsSource = (onChanged: () => void) => RoomNews;
 
-export function roomNews(
-  api: Pick<RankedApi, 'config' | 'matches' | 'profile'>,
-  onChanged: () => void,
-): RoomNews {
+export interface RoomNewsDeps {
+  readonly api: Pick<RankedApi, 'matches' | 'profile'>;
+  /** The config as it is now, null when no answer came. */
+  readonly askConfig: () => Promise<RankedConfigAnswer | null>;
+  readonly onChanged: () => void;
+}
+
+export function roomNews({ api, askConfig, onChanged }: RoomNewsDeps): RoomNews {
   let pair: RoomPair | null = null;
   let entered: number | null = null;
   let season: RankedSeason | null = null;
@@ -46,9 +51,9 @@ export function roomNews(
 
   async function ask(): Promise<void> {
     const mine = ++turn;
-    const config = await api.config();
-    if (mine !== turn || !config.ok || config.value.season === null) return;
-    season = config.value.season;
+    const config = await askConfig();
+    if (mine !== turn || config === null || config.season === null) return;
+    season = config.season;
     entered ??= season.id;
     onChanged();
     await askPlaces(mine, season.id);

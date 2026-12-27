@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 
 import { messages } from '@open-northland/i18n';
-import type { RankedPhase, RoomView, ServerMessage } from '@open-northland/net-protocol';
+import type { RoomView, ServerMessage } from '@open-northland/net-protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { networkScreen } from '../../../../src/entries/main-menu/network/index.js';
-import { button, connectedScreen, fakeConnection, room, settle } from './screen-support.js';
+import { button, connectedScreen, duel, fakeConnection, room, settle } from './screen-support.js';
 
 beforeEach(() => {
   vi.stubGlobal('fetch', async () => {
@@ -46,22 +46,6 @@ it('asks before Esc leaves a room, wherever the focus is, and a second Esc keeps
 
 describe('the question whether to leave a room', () => {
   const { network } = messages();
-  const duel = (phase: RankedPhase): RoomView => ({
-    ...room(phase === 'open' ? 'lobby' : 'running'),
-    ranked: {
-      phase,
-      choice: { kind: 'veto' },
-      rulesRevision: 0,
-      mapId: null,
-      mapPool: ['forest'],
-      speeds: [3],
-      nationPool: [1],
-      vetoes: 0,
-      players: [],
-      stakes: null,
-      setback: null,
-    },
-  });
   const starts = (fake: ReturnType<typeof fakeConnection>, view: RoomView): void => {
     fake.relay({ kind: 'room', room: view });
     fake.relay({ kind: 'start' } as ServerMessage);

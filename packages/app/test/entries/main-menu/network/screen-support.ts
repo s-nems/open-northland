@@ -9,6 +9,7 @@ import {
   type HallChatLine,
   type OnlinePlayer,
   PROTOCOL_VERSION,
+  type RankedPhase,
   type RecentPlayer,
   type RemoteRoom,
   type RoomSummary,
@@ -60,6 +61,24 @@ export function room(state: RoomView['state']): RoomView {
   };
 }
 
+/** A ranked room that waits for nobody yet known. */
+export const duel = (phase: RankedPhase): RoomView => ({
+  ...room(phase === 'open' ? 'lobby' : 'running'),
+  ranked: {
+    phase,
+    choice: { kind: 'veto' },
+    rulesRevision: 0,
+    mapId: null,
+    mapPool: ['forest'],
+    speeds: [3],
+    nationPool: [1],
+    vetoes: 0,
+    players: [],
+    stakes: null,
+    setback: null,
+  },
+});
+
 /** What a relay lets the player in with. */
 export interface LetIn {
   readonly relay?: string;
@@ -102,6 +121,8 @@ export function fakeConnection(url = OWN_SERVER) {
     createRoom: vi.fn(),
     createRankedRoom: vi.fn(),
     requestMap: vi.fn(),
+    setNations: vi.fn(),
+    veto: vi.fn(),
   };
   const connection = {
     url,
@@ -213,7 +234,6 @@ export const NO_RANKED: RankedPlay = {
     follow: () => undefined,
     dispose: () => undefined,
   }),
-  learn: () => undefined,
   show: () => undefined,
   heardShut: () => undefined,
   relayChanged: () => undefined,

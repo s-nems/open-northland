@@ -80,9 +80,13 @@ export function rankedPlay({ api, account, relay, onChanged }: RankedPlayDeps) {
   let later: ReturnType<typeof setTimeout> | undefined;
   const status = (): RankedStatus => rankedStatus(relay(), heard, config?.relays ?? null);
 
-  async function askConfig(mine: number): Promise<void> {
+  /** Asks for the config, for the hall or a room, and keeps the answer unless it was asked for again meanwhile.
+   *  Null when none came. */
+  async function askConfig(): Promise<RankedConfigAnswer | null> {
+    const mine = ++turn;
     const answer = await api.config();
-    if (mine !== turn) return;
+    const told = answer.ok ? answer.value : null;
+    if (mine !== turn) return told;
     answered = true;
     if (answer.ok) {
       config = answer.value;
@@ -91,6 +95,7 @@ export function rankedPlay({ api, account, relay, onChanged }: RankedPlayDeps) {
       heard = { kind: 'silent' };
     // Told to ask less often, the page goes on with what it knew.
     onChanged();
+    return told;
   }
   const whoseOwn = (): string => `${account.id} ${account.name}`;
   async function askOwn(): Promise<void> {
@@ -121,7 +126,7 @@ export function rankedPlay({ api, account, relay, onChanged }: RankedPlayDeps) {
   /** Asks for the config, and for where the player stands, which is left as it is known unless `afresh`. */
   async function ask(afresh = true): Promise<void> {
     asking++;
-    await Promise.all([askConfig(++turn), afresh || own === undefined ? askOwn() : null]);
+    await Promise.all([askConfig(), afresh || own === undefined ? askOwn() : null]);
     asking--;
   }
   /** Where the player stands is missing, or whether there are games; at the entry the list of the official relays
@@ -158,11 +163,7 @@ export function rankedPlay({ api, account, relay, onChanged }: RankedPlayDeps) {
     },
     peaceMinutes,
     /** What to follow beside a room this player waits in. */
-    news: (onNews: () => void): RoomNews => roomNews(api, onNews),
-    /** Learns the season's settings for a room entered past the hall. */
-    learn(): void {
-      if (config === null) void askConfig(turn);
-    },
+    news: (onNews: () => void): RoomNews => roomNews({ api, askConfig, onChanged: onNews }),
     /** The hall is on the screen, with the points as they are after whatever was played, or it is not. */
     show(on: boolean): void {
       if (on && !shown) {
