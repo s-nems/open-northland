@@ -7,6 +7,7 @@ afterEach(() => vi.restoreAllMocks());
 const stage = (): Promise<void> => Promise.resolve();
 
 it('takes a save again once the entry the last one went to did not load', async () => {
+  const cleared = vi.spyOn(pendingStore, 'clearPendingLoad').mockResolvedValue(undefined);
   const launched: string[] = [];
   let failed = (): void => undefined;
   const handOff = createSaveHandoff((search, onFailed) => {
@@ -18,7 +19,10 @@ it('takes a save again once the entry the last one went to did not load', async 
   await handOff(stage, '?map=forest');
   expect(launched).toEqual(['?map=fjord']);
 
+  expect(cleared).not.toHaveBeenCalled();
+
   failed();
+  expect(cleared).toHaveBeenCalledOnce();
   await handOff(stage, '?map=forest');
   expect(launched).toEqual(['?map=fjord', '?map=forest']);
 });

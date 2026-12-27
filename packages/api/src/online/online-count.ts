@@ -7,7 +7,7 @@ import { discardBody, type Fetch, requestUpstream } from '../upstream/request.js
 const MS_PER_SECOND = 1000;
 /** How long one count serves, here and in a browser's cache. */
 export const ONLINE_MAX_AGE_SECONDS = 30;
-/** A relay on another continent answers within a second; a dead one holds the first request this long. */
+/** A relay on another continent answers within a second; a dead one holds each new count this long. */
 const RELAY_TIMEOUT_MS = 3000;
 const RELAY_HEALTH_MAX_BYTES = 4096;
 

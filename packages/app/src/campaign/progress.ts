@@ -7,6 +7,8 @@ export interface CampaignProgress {
 }
 
 type ProgressStorage = Pick<Storage, 'getItem' | 'setItem'>;
+/** Reads as no saved progress: the first stage alone. */
+export const NO_PROGRESS: ProgressStorage = { getItem: () => null, setItem: () => undefined };
 const PREFIX = 'open-northland:campaign:v2:';
 const MAX_PROGRESS_BYTES = 65536;
 

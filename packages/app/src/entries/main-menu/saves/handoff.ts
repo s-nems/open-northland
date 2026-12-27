@@ -23,6 +23,8 @@ export function createSaveHandoff(launch: LaunchEntry, left: AbortSignal): SaveH
     handedOff = true;
     launch(search, () => {
       handedOff = false;
+      // Another entry is loading, or this one failed: no boot may claim the bytes.
+      void clearPendingLoad();
     });
     return null;
   };

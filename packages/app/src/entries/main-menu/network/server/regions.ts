@@ -5,6 +5,7 @@ export interface RelayRegion {
   readonly url: string;
 }
 
+/* The API counts the players of the same relays: `DEFAULT_RELAYS` in `packages/api/src/config.ts`. */
 const EUROPE: RelayRegion = { id: 'eu', url: 'wss://relay-eu.opennorthland.org' };
 const NORTH_AMERICA: RelayRegion = { id: 'na', url: 'wss://relay-na.opennorthland.org' };
 const ASIA: RelayRegion = { id: 'ap', url: 'wss://relay-ap.opennorthland.org' };

@@ -23,13 +23,15 @@ const slot = (id: string, writtenBy: SaveSlotInfo['writtenBy']): SaveSlotInfo =>
 const CURRENT = { formatVersion: SAVE_FORMAT_VERSION, irVersion: IR_VERSION };
 
 describe('newestLoadable', () => {
-  it('passes over saves another save format or other content wrote', () => {
+  it('passes over saves another save format, other content or an unnamed build wrote', () => {
     const older = slot('older', { ...CURRENT, formatVersion: SAVE_FORMAT_VERSION - 1 });
     const otherContent = slot('content', { ...CURRENT, irVersion: IR_VERSION - 1 });
     const loadable = slot('loadable', CURRENT);
     expect(newestLoadable([older, otherContent, loadable])?.id).toBe('loadable');
     expect(newestLoadable([older, otherContent])).toBeUndefined();
-    expect(newestLoadable([older, slot('unknown', null), loadable])?.id).toBe('unknown');
+    expect(newestLoadable([slot('unknown', null), slot('unrecorded', undefined), loadable])?.id).toBe(
+      'loadable',
+    );
   });
 });
 

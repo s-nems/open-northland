@@ -43,7 +43,7 @@ function cardText(lead: Lead, nowMs: number): CardText {
   };
 }
 
-/** The save's own picture, else its map's; null for a world without either. */
+/** The save's own picture, else the minimap of a shipped map; null for a scene. */
 function pictureUrl(lead: Lead, signal: AbortSignal): string | null {
   if (lead.kind === 'mission') return minimapUrl(lead.mapId);
   const { thumbnail, mapId } = lead.slot;
@@ -58,9 +58,14 @@ function pictureUrl(lead: Lead, signal: AbortSignal): string | null {
 /** The main screen's first action: the last game, or the campaign for a player without one. It keeps its
  *  place while the saves are read, and goes when there is nothing to offer. */
 export function leadCard(launch: LaunchEntry, signal: AbortSignal): HTMLElement {
+  const place = node('div', 'main-menu__lead-place');
   const card = node('button', 'main-menu__lead');
   card.type = 'button';
   card.disabled = true;
+  // A screen reader hears no change inside a button.
+  const spoken = node('p', 'main-menu__lead-spoken');
+  spoken.setAttribute('role', 'status');
+  place.append(card, spoken);
   const store = browserSaveStore();
   const storage = viewerStorage();
 
@@ -76,7 +81,6 @@ export function leadCard(launch: LaunchEntry, signal: AbortSignal): HTMLElement 
       picture.append(image);
     }
     const detail = node('span', 'main-menu__lead-detail', text.detail);
-    detail.setAttribute('role', 'status');
     const words = node('span', 'main-menu__lead-words');
     words.append(
       node('span', 'main-menu__lead-title', text.title),
@@ -98,6 +102,7 @@ export function leadCard(launch: LaunchEntry, signal: AbortSignal): HTMLElement 
     const handOff = createSaveHandoff(launch, signal);
     const run = flowRunner((status) => {
       detail.textContent = status ?? text.detail;
+      spoken.textContent = status ?? '';
       card.classList.toggle('is-refused', status !== null && status !== copy.loading);
     }, copy.actionFailed);
     card.addEventListener('click', () =>
@@ -106,8 +111,8 @@ export function leadCard(launch: LaunchEntry, signal: AbortSignal): HTMLElement 
   };
   void findLead(store, storage).then((lead) => {
     if (signal.aborted) return;
-    if (lead === null) card.remove();
+    if (lead === null) place.remove();
     else show(lead);
   });
-  return card;
+  return place;
 }

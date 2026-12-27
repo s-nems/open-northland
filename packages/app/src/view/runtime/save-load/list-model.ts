@@ -20,7 +20,7 @@ export function formatPlaytime(tick: number): string {
     : mmss;
 }
 
-/** The same playtime as a label reads it: "47 min", "2 h 14 min". */
+/** The same playtime in hours and minutes with the units of the reader's language, for a label. */
 export function formatPlayedFor(tick: number, localeTag: string): string {
   const totalMinutes = Math.floor(tick / TICKS_PER_SECOND / SECONDS_PER_MINUTE);
   const hours = Math.floor(totalMinutes / MINUTES_PER_HOUR);
