@@ -1,3 +1,5 @@
+import type { Landing, TakeIn } from '@open-northland/platform/port-sign-in';
+
 /** A sign-in through another service that comes back to a page on the player's own machine. The service's window
  *  lands on the page's own address with a code, which it hands to the page that waits for it. */
 
@@ -9,13 +11,6 @@ const LANDING_HOST = '127.0.0.1';
 const OTHER_HOST = 'localhost';
 /** For a waiting page to say that it is there. */
 const HEARD_WITHIN_MS = 1000;
-
-export interface Landing {
-  /** Null when the player came back without one: they gave up there, or the service failed. */
-  readonly code: string | null;
-  /** Names the sign-in, as the address of the service's page did. */
-  readonly state: string;
-}
 
 type Said = ({ readonly kind: 'landed' } & Landing) | { readonly kind: 'heard'; readonly state: string };
 
@@ -48,11 +43,6 @@ export function landingAt(page: string): Landing | null {
   return name === 'error' ? { code: null, state } : null;
 }
 
-/** By what the window that went to the service's page at `url` is known when it comes back. */
-export function landingState(url: string): string {
-  return new URL(url).searchParams.get('state') ?? '';
-}
-
 /** Where the page that waits may be, if none is at the address `page` landed on. */
 export function otherLanding(page: string): string | null {
   const url = new URL(page);
@@ -79,45 +69,15 @@ export function handOver({ code, state }: Landing, within = HEARD_WITHIN_MS): Pr
   });
 }
 
-/** The windows of one sign-in that come back to this address, one after another. */
-export interface Landings {
-  /** Settles with the next one, or with null once closed. */
-  next(): Promise<Landing | null>;
-  close(): void;
-}
-
-/** Leaves the window of any other sign-in to the page that began it, which may stand under the machine's other
- *  name. */
-export function waitForLandings(state: string): Landings {
+/** Gives the windows that come back to this address to `takeIn`, until the call it returns. One it does not take is
+ *  left to the page that began that sign-in, which may stand under the machine's other name. */
+export function waitForLandings(takeIn: TakeIn): () => void {
   const channel = new BroadcastChannel(CHANNEL);
-  const arrived: Landing[] = [];
-  let waiting: ((landing: Landing | null) => void) | null = null;
-  let closed = false;
-  const settle = (landing: Landing | null): void => {
-    const resolve = waiting;
-    waiting = null;
-    resolve?.(landing);
-  };
   channel.onmessage = ({ data }) => {
     const said = parseSaid(data);
-    if (said?.kind !== 'landed' || said.state !== state) return;
-    channel.postMessage({ kind: 'heard', state } satisfies Said);
-    const landing = { code: said.code, state };
-    if (waiting === null) arrived.push(landing);
-    else settle(landing);
+    if (said?.kind !== 'landed') return;
+    const { code, state } = said;
+    if (takeIn({ code, state })) channel.postMessage({ kind: 'heard', state } satisfies Said);
   };
-  return {
-    next: () =>
-      new Promise((resolve) => {
-        const first = arrived.shift();
-        if (first !== undefined || closed) resolve(first ?? null);
-        else waiting = resolve;
-      }),
-    close() {
-      closed = true;
-      arrived.length = 0;
-      channel.close();
-      settle(null);
-    },
-  };
+  return () => channel.close();
 }

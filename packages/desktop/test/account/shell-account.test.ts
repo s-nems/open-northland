@@ -144,6 +144,30 @@ describe('signing in through the browser', () => {
     await expect(signedIn).resolves.toMatchObject({ status: 200 });
   });
 
+  it('keeps the browser waiting while a busy server says nothing of its code', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      let busy = true;
+      const done = { state: 'done', account: ACCOUNT, token: 'from-google' };
+      const { account, asked, opened, showGame, stored } = shell(({ url }) => {
+        if (url.endsWith('/begin')) return [200, { url: SIGN_IN_PAGE, attempt: 'attempt-1' }];
+        return busy ? [503, { error: 'busy', retryAfterSeconds: 1 }] : [200, done];
+      });
+      const signedIn = account.signInOutside(SERVER, 'google', null);
+      await opened;
+      const page = knock(asked[0]?.body.redirectPort, 'code=right');
+      await vi.waitFor(() => expect(asked).toHaveLength(2));
+      expect(showGame).not.toHaveBeenCalled();
+      busy = false;
+      await vi.advanceTimersByTimeAsync(1000);
+      await expect(page).resolves.toBe('done');
+      await expect(signedIn).resolves.toEqual({ status: 200, body: { state: 'done', account: ACCOUNT } });
+      expect(stored()?.token).toBe('from-google');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('makes the account of a first sign-in under the name the page sends', async () => {
     const { account, asked, opened, stored } = outside({ state: 'needsName' });
     const back = account.signInOutside(SERVER, 'google', null);

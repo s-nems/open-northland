@@ -43,7 +43,8 @@
 - `account.json` holds it, encrypted where the system can. Read it at the first request, not before: a keychain may
   ask the player.
 - A sign-in through another service comes back from the system browser to a loopback port. Any web page can knock
-  there, so only the server's answer to the code counts.
+  there, so only the server's answer to the code counts. `packages/platform/src/port-sign-in.ts` holds the steps, and
+  the web page under `npm run dev` takes the same ones: a change there is a change of both.
 - Do not log requests, answers or addresses with a query.
 
 ## Editor agent server

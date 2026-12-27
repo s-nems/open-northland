@@ -1,10 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   handOver,
-  type Landings,
   landingAt,
   landingPort,
-  landingState,
   otherLanding,
   waitForLandings,
 } from '../../src/api/sign-in-landing.js';
@@ -34,10 +32,6 @@ describe('the page a sign-in comes back to', () => {
     expect(landingAt('https://game.example.org/?code=abc&state=s')).toBeNull();
   });
 
-  it('is known by the state the service was given', () => {
-    expect(landingState('https://service.example/authorize?client_id=c&state=s')).toBe('s');
-  });
-
   it('may wait under the other name of this machine', () => {
     expect(otherLanding('http://127.0.0.1:5173/?code=abc')).toBe('http://localhost:5173/?code=abc');
     expect(otherLanding('http://localhost:5173/?code=abc')).toBeNull();
@@ -45,40 +39,38 @@ describe('the page a sign-in comes back to', () => {
 });
 
 describe('a landing', () => {
-  const open: Landings[] = [];
-  const waiting = (state: string): Landings => {
-    const landings = waitForLandings(state);
-    open.push(landings);
-    return landings;
+  const stops: (() => void)[] = [];
+  /** What the page that waits for the sign-in `own` took in. */
+  const waiting = (own: string): readonly unknown[] => {
+    const taken: unknown[] = [];
+    const stop = waitForLandings((landing) => landing.state === own && taken.push(landing) > 0);
+    stops.push(stop);
+    return taken;
   };
-  afterEach(() => {
-    for (const landings of open.splice(0)) landings.close();
-  });
+  const stopAll = (): void => {
+    for (const stop of stops.splice(0)) stop();
+  };
+  afterEach(stopAll);
 
-  it('reaches the page that began the sign-in, also one that is busy with the one before', async () => {
+  it('reaches the page that began the sign-in and no other', async () => {
     const [here, there] = [waiting('here'), waiting('there')];
-    const first = here.next();
-    await expect(handOver({ code: 'one', state: 'here' })).resolves.toBe(true);
-    await expect(handOver({ code: null, state: 'here' })).resolves.toBe(true);
-    await expect(handOver({ code: 'two', state: 'there' })).resolves.toBe(true);
-    await expect(first).resolves.toEqual({ code: 'one', state: 'here' });
-    await expect(here.next()).resolves.toEqual({ code: null, state: 'here' });
-    await expect(there.next()).resolves.toEqual({ code: 'two', state: 'there' });
+    const landings = [
+      { code: 'one', state: 'here' },
+      { code: null, state: 'here' },
+      { code: 'two', state: 'there' },
+    ];
+    for (const landing of landings) await expect(handOver(landing)).resolves.toBe(true);
+    expect(here).toEqual(landings.slice(0, 2));
+    expect(there).toEqual(landings.slice(2));
   });
 
-  it('is not taken by a page that waits for another', async () => {
-    waiting('here');
-    await expect(handOver({ code: 'one', state: 'there' }, 20)).resolves.toBe(false);
-  });
-
-  it('is told that nobody waits, or not any more', async () => {
+  it('is told that nobody waits, only another page does, or none any more', async () => {
     const landing = { code: 'one', state: 'here' };
     await expect(handOver(landing, 20)).resolves.toBe(false);
-    const landings = waiting('here');
-    const next = landings.next();
-    landings.close();
-    await expect(next).resolves.toBeNull();
-    await expect(landings.next()).resolves.toBeNull();
+    waiting('there');
+    await expect(handOver(landing, 20)).resolves.toBe(false);
+    waiting('here');
+    stopAll();
     await expect(handOver(landing, 20)).resolves.toBe(false);
   });
 });

@@ -8,10 +8,10 @@ import {
   SignedInAnswer as SignedInSchema,
 } from '@open-northland/data';
 import { fastestApi } from '@open-northland/platform/api-address';
-import type { DesktopAccount } from '@open-northland/platform/desktop-account';
-import type { ApiClient, ApiResult } from './client.js';
+import { createPortSignIn, PASSING_REFUSALS, type PortSignIn } from '@open-northland/platform/port-sign-in';
+import type { ApiClient, ApiLink, ApiResult } from './client.js';
 import { answered } from './desktop-link.js';
-import { type Landings, landingState, waitForLandings } from './sign-in-landing.js';
+import { waitForLandings } from './sign-in-landing.js';
 
 /** Signing in through another service, whose page never opens inside the game. */
 
@@ -43,10 +43,6 @@ const COMPLETE_PATH = '/v1/auth/oauth/complete';
 type Returned = ApiResult<OutsideReturn, AccountError>;
 const ENDED: Returned = { ok: false, error: { error: 'attemptEnded' } };
 
-/** What is asked of the server to begin, beside the way back. */
-const linkRequest = (linking: OutsideOptions['linking']): object =>
-  linking === undefined ? {} : { link: true, ...linking };
-
 /** Null while the player is still at the service. */
 function returnedOf(asked: ApiResult<OAuthAttemptAnswer, AccountError>): Returned | null {
   if (!asked.ok) return asked;
@@ -54,7 +50,8 @@ function returnedOf(asked: ApiResult<OAuthAttemptAnswer, AccountError>): Returne
   return value.state === 'pending' ? null : { ok: true, value };
 }
 
-export function desktopDoor(client: ApiClient, shell: DesktopAccount): OutsideDoor {
+/** Back to a port of this machine, as the desktop shell and `landingDoor` do it. */
+export function portDoor(client: ApiClient, port: PortSignIn): OutsideDoor {
   return (provider, { linking }) => {
     let cancelled = false;
     const come = async (): Promise<Returned> => {
@@ -62,7 +59,7 @@ export function desktopDoor(client: ApiClient, shell: DesktopAccount): OutsideDo
       const base = await fastestApi();
       if (cancelled) return ENDED;
       const asked = await client.readAnswer(route, async () =>
-        answered(base, await shell.signInOutside(base, provider, linking ?? null)),
+        answered(base, await port.signInOutside(base, provider, linking ?? null)),
       );
       return returnedOf(asked) ?? ENDED;
     };
@@ -70,11 +67,11 @@ export function desktopDoor(client: ApiClient, shell: DesktopAccount): OutsideDo
       returned: come(),
       complete: (name, terms) =>
         client.readAnswer({ path: COMPLETE_PATH, answer: SignedInSchema, refusal: AccountError }, async () =>
-          answered(await fastestApi(), await shell.completeOutside(name, terms)),
+          answered(await fastestApi(), await port.completeOutside(name, terms)),
         ),
       cancel() {
         cancelled = true;
-        void shell.cancelOutside();
+        void port.cancelOutside();
       },
     };
   };
@@ -98,7 +95,7 @@ const WINDOW_FEATURES = 'popup,width=520,height=720';
 const ASK_EVERY_MS = 2000;
 /** Answers in a row that said nothing of the attempt, such as a lost link. */
 const MAX_FAILED_ASKS = 5;
-const PASSING_TROUBLE: readonly string[] = ['unreachable', 'internal', 'busy', 'rateLimited'];
+const PASSING_TROUBLE: readonly string[] = ['unreachable', ...PASSING_REFUSALS];
 
 function openWindow(): SignInWindow | null {
   const opened = window.open('about:blank', WINDOW_NAME, WINDOW_FEATURES);
@@ -139,7 +136,7 @@ export function browserDoor(
       const begun = await client.call({
         method: 'POST',
         path: `/v1/auth/oauth/${provider}/begin`,
-        body: { transport: 'cookie', ...linkRequest(linking) },
+        body: { transport: 'cookie', ...(linking === undefined ? {} : { link: true, ...linking }) },
         answer: OAuthBegunAnswer,
         refusal: AccountError,
       });
@@ -182,105 +179,29 @@ export function browserDoor(
   };
 }
 
-/** As long as the server keeps an attempt. */
-const ATTEMPT_LIFETIME_MS = 10 * 60_000;
-const VERIFIER_BYTES = 32;
-/** A window brings its code once, so a lost answer to it is asked for again. */
-const CODE_TRIES = 3;
-const CODE_RETRY_MS = 1000;
-
-export interface LandingDoorEnv {
-  readonly open: () => SignInWindow | null;
-  readonly landings: (state: string) => Landings;
-  readonly pause: (ms: number) => Promise<void>;
-}
-
-const landingEnv: LandingDoorEnv = {
-  open: openWindow,
-  landings: waitForLandings,
-  pause: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-};
-
-const base64Url = (bytes: Uint8Array): string =>
-  btoa(String.fromCharCode(...bytes))
-    .replaceAll('+', '-')
-    .replaceAll('/', '_')
-    .replace(/=+$/, '');
-
-/** A secret of this page, and what shows the server later that a code came to who has it. */
-async function newProof(): Promise<{ readonly verifier: string; readonly challenge: string }> {
-  const verifier = base64Url(crypto.getRandomValues(new Uint8Array(VERIFIER_BYTES)));
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
-  return { verifier, challenge: base64Url(new Uint8Array(digest)) };
-}
-
 /** From a page on the player's own machine to a server on another site, whose cookies do not reach it: the window
  *  comes back to `port` of this machine, where the page itself stands. */
-export function landingDoor(client: ApiClient, port: number, env: LandingDoorEnv = landingEnv): OutsideDoor {
-  return (provider, { linking, blocked }) => {
-    const shown = env.open();
-    let landings: Landings | null = null;
-    let limit: ReturnType<typeof setTimeout> | undefined;
-    let own = { attempt: '', verifier: '' };
-    let cancelled = false;
-    /** What the server says of the attempt to who brings `code`. */
-    const redeem = async (code: string | null): Promise<ApiResult<OAuthAttemptAnswer, AccountError>> => {
-      for (let left = CODE_TRIES; ; left--) {
-        const asked = await client.call({
-          method: 'POST',
-          path: ATTEMPT_PATH,
-          body: { ...own, ...(code === null ? {} : { code }) },
-          answer: OAuthAttemptSchema,
-          refusal: AccountError,
-        });
-        if (asked.ok || !PASSING_TROUBLE.includes(asked.error.error) || left === 1) return asked;
-        await env.pause(CODE_RETRY_MS);
-      }
-    };
-    const come = async (): Promise<Returned> => {
-      const { verifier, challenge } = await newProof();
-      const begun = await client.call({
-        method: 'POST',
-        path: `/v1/auth/oauth/${provider}/begin`,
-        body: { transport: 'token', redirectPort: port, challenge, ...linkRequest(linking) },
-        answer: OAuthBegunAnswer,
-        refusal: AccountError,
-      });
-      if (!begun.ok) return begun;
-      if (cancelled) return ENDED;
-      const { attempt, url } = begun.value;
-      own = { attempt, verifier };
-      const awaited = env.landings(landingState(url));
-      landings = awaited;
-      limit = setTimeout(() => awaited.close(), ATTEMPT_LIFETIME_MS);
-      if (shown === null) blocked(url);
-      else shown.go(url);
-      for (;;) {
-        const landing = await awaited.next();
-        if (landing === null) return ENDED;
-        const returned = returnedOf(await redeem(landing.code));
-        // Null for a code some page made up: the true one is still to come.
-        if (returned !== null) return returned;
-      }
-    };
-    const end = (): void => {
-      clearTimeout(limit);
-      landings?.close();
-      shown?.close();
-    };
+export function landingDoor(
+  client: ApiClient,
+  link: ApiLink,
+  port: number,
+  open: () => SignInWindow | null = openWindow,
+): OutsideDoor {
+  return (provider, options) => {
+    const shown = open();
+    const signIn = createPortSignIn({
+      // The link knows the server itself, and whether it may learn who the player is.
+      request: (_server, request) => link.send(request).catch(() => null),
+      landings: async (takeIn) => ({ port, close: waitForLandings(takeIn) }),
+      open: (url) => (shown === null ? options.blocked(url) : shown.go(url)),
+    });
+    const { returned, complete, cancel } = portDoor(client, signIn)(provider, options);
     return {
-      returned: come().finally(end),
-      complete: (name, terms) =>
-        client.call({
-          method: 'POST',
-          path: COMPLETE_PATH,
-          body: { ...own, name, terms },
-          answer: SignedInSchema,
-          refusal: AccountError,
-        }),
+      returned: returned.finally(() => shown?.close()),
+      complete,
       cancel() {
-        cancelled = true;
-        end();
+        cancel();
+        shown?.close();
       },
     };
   };

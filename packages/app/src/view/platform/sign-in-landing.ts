@@ -1,5 +1,6 @@
-import { handOver, type Landing, otherLanding } from '@open-northland/client-shell/api/sign-in-landing';
+import { handOver, otherLanding } from '@open-northland/client-shell/api/sign-in-landing';
 import { bcp47Tag, messages } from '@open-northland/i18n';
+import type { Landing } from '@open-northland/platform/port-sign-in';
 
 /** The window of a sign-in through another service, back on this machine: hands what it brought to the page that
  *  waits and goes. It stands in place of the game. */

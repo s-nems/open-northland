@@ -3,7 +3,7 @@ import { browserLink } from './browser-link.js';
 import { ApiClient } from './client.js';
 import { desktopLink } from './desktop-link.js';
 import { awaitedCode as awaited, rememberedAccount as remembered } from './kept.js';
-import { browserDoor, desktopDoor, landingDoor } from './outside.js';
+import { browserDoor, landingDoor, portDoor } from './outside.js';
 import { landingPort } from './sign-in-landing.js';
 
 /** The one connection of a page, in the menu and in a game alike. */
@@ -17,7 +17,7 @@ function openPageApi(): PageApi {
   const shell = window.desktop?.account;
   if (shell !== undefined) {
     const client = new ApiClient(desktopLink(shell));
-    const door = desktopDoor(client, shell);
+    const door = portDoor(client, shell);
     return {
       client,
       account: new PlayerAccount({ client, remembered, awaited, outside: async () => door }),
@@ -31,7 +31,7 @@ function openPageApi(): PageApi {
     const transport = await link.transport().catch(() => null);
     if (transport === 'cookie') return browserDoor(client);
     const port = landingPort(window.location.href);
-    return transport === 'token' && port !== null ? landingDoor(client, port) : null;
+    return transport === 'token' && port !== null ? landingDoor(client, link, port) : null;
   };
   return { client, account: new PlayerAccount({ client, remembered, awaited, outside }) };
 }

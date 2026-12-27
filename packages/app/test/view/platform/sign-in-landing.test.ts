@@ -15,10 +15,10 @@ function windowAt(href: string) {
 afterEach(() => document.body.replaceChildren());
 
 it('goes once a page of the game took what it brought', async () => {
-  const landings = waitForLandings('s');
+  const stop = waitForLandings(({ state }) => state === 's');
   const { land, close, location } = windowAt('http://127.0.0.1:5173/?code=c&state=s');
   await land();
-  landings.close();
+  stop();
   expect(close).toHaveBeenCalledOnce();
   expect(location.replace).not.toHaveBeenCalled();
   expect(document.body.textContent).toBe(copy.landed);
@@ -26,10 +26,10 @@ it('goes once a page of the game took what it brought', async () => {
 
 it('looks for the page under the other name of the machine, and says so when nobody waits there either', async () => {
   // It waits for a sign-in of its own.
-  const other = waitForLandings('of another page');
+  const stop = waitForLandings(({ state }) => state === 'of another page');
   const first = windowAt('http://127.0.0.1:5173/?code=c&state=s');
   await first.land();
-  other.close();
+  stop();
   expect(first.location.replace).toHaveBeenCalledExactlyOnceWith('http://localhost:5173/?code=c&state=s');
   const second = windowAt('http://localhost:5173/?code=c&state=s');
   await second.land();
