@@ -67,8 +67,7 @@ export interface Renaming {
  */
 export class Hall {
   private lines: KeptLine[];
-  /** Lines said since the hall began, kept ones included: the count a listener has heard up to. It skips
-   *  ahead when lines went between those a listener heard. */
+  /** Lines said since the hall began, kept ones included: the count a listener has heard up to. */
   said: number;
   /** Oldest first; one of each account and of each mere nick. */
   private seen: readonly KeptVisit[];
@@ -165,7 +164,6 @@ export class Hall {
         players.set(by, { was, name });
       }
     }
-    if (chatChanged) this.said += MAX_HALL_CHAT_LINES;
     if (chatChanged || seenChanged) this.changed();
     return { chat: chatChanged, players };
   }
@@ -195,10 +193,7 @@ export class Hall {
     if (!news) return [];
     const all = [...kept.values()];
     this.said += fresh.length;
-    if (!follow) {
-      all.sort((a, b) => a.at - b.at);
-      this.said += MAX_HALL_CHAT_LINES;
-    }
+    if (!follow) all.sort((a, b) => a.at - b.at);
     this.lines = all.slice(-MAX_HALL_CHAT_LINES);
     this.changed();
     return follow ? fresh.map(shown) : null;

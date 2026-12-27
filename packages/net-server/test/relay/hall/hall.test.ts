@@ -45,10 +45,11 @@ describe('hall', () => {
     expect(hall.history(NOW, heard)).toMatchObject({ lines: [{ text: 'hello' }], replaces: false });
 
     expect(hall.hear([from('na', 'an hour ago', NOW - 60 * 60_000)])).toBeNull();
-    expect(hall.history(NOW, heard)).toMatchObject({
-      lines: [{ text: 'an hour ago', relay: 'na' }, { text: 'hello' }, { text: 'dzień dobry' }],
-      replaces: true,
-    });
+    expect(hall.history(NOW, null).lines).toMatchObject([
+      { text: 'an hour ago', relay: 'na' },
+      { text: 'hello' },
+      { text: 'dzień dobry' },
+    ]);
     expect(hall.ownLines(NOW).map(({ text }) => text)).toEqual(['dzień dobry']);
   });
 

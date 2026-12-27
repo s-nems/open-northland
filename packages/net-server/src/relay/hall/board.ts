@@ -52,7 +52,7 @@ export class HallHeard {
   roomsKey = '';
   onlineKey = '';
   recentKey = '';
-  /** How many lines of the chat (`Hall.said`). */
+  /** How many lines of the chat (`Hall.said`); null for one who has yet to hear the whole of it. */
   said: number | null = null;
 }
 
@@ -245,9 +245,13 @@ export class HallBoard {
     }
   }
 
-  /** The next poll greets everybody as an arrival, with the whole chat. */
+  /** What anybody heard of the chat is no longer how it reads: the next poll greets everybody as an arrival,
+   *  with the whole of it. */
   private replay(): void {
-    for (const { hallHeard } of this.clients) hallHeard.synced = false;
+    for (const { hallHeard: heard } of this.clients) {
+      heard.synced = false;
+      heard.said = null;
+    }
   }
 
   /** The rooms the hall lists: not one whose ranked match is decided, where nobody plays and nobody can come in. */
