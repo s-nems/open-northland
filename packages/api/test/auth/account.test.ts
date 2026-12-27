@@ -1,7 +1,14 @@
 import { AccountAnswer, SessionsAnswer, SignedInAnswer } from '@open-northland/data';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PasswordHasher } from '../../src/auth/passwords.js';
-import { type AuthServer, bearer, cookieOf, PASSWORD, startAuthServer } from '../support/auth-fixture.js';
+import {
+  type AuthServer,
+  bearer,
+  cookieOf,
+  everyRow,
+  PASSWORD,
+  startAuthServer,
+} from '../support/auth-fixture.js';
 
 const DAY = 86_400_000;
 const MINUTE = 60_000;
@@ -229,18 +236,17 @@ describe('an account of somebody signed in', () => {
     const other = await login(PASSWORD);
     expect(await signedIn(other)).toBe(true);
     await post('name', { name: 'Anna' });
+    server.auth.emails.confirm(id, { address: 'anna@mail.example', language: 'eng' });
     expect((await post('delete', {})).status).toBe(403);
     expect((await post('delete', { password: PASSWORD })).status).toBe(204);
     expect([await signedIn(mine), await signedIn(other)]).toEqual([false, false]);
-    const [row] = server.database.all<Record<string, unknown>>('SELECT * FROM accounts');
-    const kept = Object.entries(row ?? {}).filter(([, value]) => value !== null);
+    const { accounts, ...others } = everyRow(server.database);
+    const kept = Object.entries(accounts?.[0] ?? {}).filter(([, value]) => value !== null);
     expect(kept).toEqual([
       ['id', id],
       ['deleted_at', Date.UTC(2030, 0, 1)],
     ]);
-    for (const table of ['sessions', 'outside_logins', 'name_history', 'account_emails']) {
-      expect(server.database.all(`SELECT * FROM ${table}`), table).toEqual([]);
-    }
+    expect(JSON.stringify(others)).not.toMatch(new RegExp(`${id}|snems|anna|mail\\.example`, 'i'));
     expect((await server.register('Anna')).id).not.toBe(id);
   });
 

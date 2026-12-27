@@ -119,6 +119,12 @@ export async function startAuthServer(options: Partial<AuthOptions> = {}): Promi
 
 export const bearer = (token: string): Record<string, string> => ({ authorization: `Bearer ${token}` });
 
+/** Every row the database holds, by its table. */
+export function everyRow(database: Database): Record<string, readonly unknown[]> {
+  const tables = database.all<{ name: string }>("SELECT name FROM sqlite_schema WHERE type = 'table'");
+  return Object.fromEntries(tables.map(({ name }) => [name, database.all(`SELECT * FROM ${name}`)]));
+}
+
 /** The code a mail brings. */
 export const codeOf = (mail: Mail | undefined): string => /^\d{6}$/m.exec(mail?.text ?? '')?.[0] ?? '';
 /** Another code than the right one. */

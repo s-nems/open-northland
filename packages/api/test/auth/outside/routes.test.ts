@@ -5,6 +5,7 @@ import {
   type Answer,
   type AuthServer,
   bearer,
+  everyRow,
   PASSWORD,
   startAuthServer,
 } from '../../support/auth-fixture.js';
@@ -127,11 +128,7 @@ describe('signing in through another service', () => {
     await join(browser, ANNA, 'Snems');
     const [login] = server.database.all('SELECT provider, subject FROM outside_logins');
     expect(login).toEqual({ provider: 'google', subject: ANNA.id });
-    const tables = server.database.all<{ name: string }>(
-      "SELECT name FROM sqlite_schema WHERE type = 'table'",
-    );
-    const rows = tables.flatMap(({ name }) => server.database.all(`SELECT * FROM ${name}`));
-    expect(JSON.stringify(rows)).not.toMatch(/Anna|mail\.example/);
+    expect(JSON.stringify(everyRow(server.database))).not.toMatch(/Anna|mail\.example/);
   });
 
   it('offers the person their name there when it is free here', async () => {
