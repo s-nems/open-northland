@@ -10,6 +10,10 @@ const DASH_WIDTH = 2.6;
 const EDGE_WIDTH = 4.6;
 /** How far a route bows out from the straight line, as a share of its length. */
 const BOW = 0.14;
+/** How near a route may come to a mission it does not join before it bows to its other side, as a share of
+ *  the picture's width: a mission's point and a gap beside it. */
+const POINT_CLEARANCE = 0.05;
+const CLEARANCE_SAMPLES = 24;
 
 /** A place on a campaign's picture as fractions of its sides. */
 export interface PicturePlace {
@@ -45,6 +49,12 @@ export function campaignPicture(
   return root;
 }
 
+/** The point a route on a picture `width` by `height` bends towards, on the side `turn` names. */
+function bowed(from: PicturePlace, to: PicturePlace, width: number, height: number, turn: 1 | -1) {
+  const [ax, ay, bx, by] = [from.x * width, from.y * height, to.x * width, to.y * height];
+  return { x: (ax + bx) / 2 - (by - ay) * BOW * turn, y: (ay + by) / 2 + (bx - ax) * BOW * turn };
+}
+
 /** The path from one place to another on a picture `width` by `height`, bowed to the side `turn` names. */
 export function routePath(
   from: PicturePlace,
@@ -53,17 +63,43 @@ export function routePath(
   height: number,
   turn: 1 | -1,
 ): string {
-  const [ax, ay, bx, by] = [from.x * width, from.y * height, to.x * width, to.y * height];
-  const middleX = (ax + bx) / 2 - (by - ay) * BOW * turn;
-  const middleY = (ay + by) / 2 + (bx - ax) * BOW * turn;
-  const at = (value: number): string => value.toFixed(1);
-  return `M${at(ax)} ${at(ay)}Q${at(middleX)} ${at(middleY)} ${at(bx)} ${at(by)}`;
+  const bend = bowed(from, to, width, height, turn);
+  const at = (x: number, y: number): string => `${x.toFixed(1)} ${y.toFixed(1)}`;
+  return `M${at(from.x * width, from.y * height)}Q${at(bend.x, bend.y)} ${at(to.x * width, to.y * height)}`;
+}
+
+/** The side the route from `places[leg]` to the next place bows to: they alternate, unless that leads the
+ *  route over another of the places and the other side keeps clearer of them. */
+export function routeTurn(places: readonly PicturePlace[], leg: number, aspect: number): 1 | -1 {
+  const usual = leg % 2 === 0 ? 1 : -1;
+  const other = usual === 1 ? -1 : 1;
+  const from = places[leg];
+  const to = places[leg + 1];
+  if (from === undefined || to === undefined) return usual;
+  const height = 1 / aspect;
+  const clearance = (turn: 1 | -1): number => {
+    const bend = bowed(from, to, 1, height, turn);
+    let nearest = Number.POSITIVE_INFINITY;
+    for (let sample = 1; sample < CLEARANCE_SAMPLES; sample++) {
+      const t = sample / CLEARANCE_SAMPLES;
+      const [a, b, c] = [(1 - t) ** 2, 2 * t * (1 - t), t ** 2];
+      const x = a * from.x + b * bend.x + c * to.x;
+      const y = (a * from.y + c * to.y) * height + b * bend.y;
+      for (const [index, place] of places.entries()) {
+        if (index === leg || index === leg + 1) continue;
+        nearest = Math.min(nearest, Math.hypot(place.x - x, place.y * height - y));
+      }
+    }
+    return nearest;
+  };
+  const kept = clearance(usual);
+  return kept < POINT_CLEARANCE && clearance(other) > kept ? other : usual;
 }
 
 let drawnRoutes = 0;
 
-/** The dashed route between two places, for a campaign whose picture brings none; `turn` alternates from
- *  route to route, and `reveal` draws it in from its start. */
+/** The dashed route between two places, for a campaign whose picture brings none; `turn` is its side
+ *  ({@link routeTurn}), and `reveal` draws it in from its start. */
 export function drawnRoute(
   from: PicturePlace,
   to: PicturePlace,

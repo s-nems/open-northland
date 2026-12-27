@@ -2,6 +2,8 @@ export const enCampaign = {
   title: 'Campaign',
   empty: 'No campaign is installed.',
   campaigns: 'Campaigns',
+  original: 'Original campaigns',
+  community: 'Community campaigns',
   missions: 'Missions',
   start: 'Start mission',
   tribeNote: 'recommended',

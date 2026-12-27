@@ -1,4 +1,4 @@
-import { campaignPicture, drawnRoute } from '@open-northland/client-shell/campaign/picture';
+import { campaignPicture, drawnRoute, routeTurn } from '@open-northland/client-shell/campaign/picture';
 import { campaignPictureUrl } from '@open-northland/content/campaign/shipped';
 import { contentUrl } from '@open-northland/content/url';
 import type { CampaignRoute, MapTextLanguage } from '@open-northland/data';
@@ -107,7 +107,7 @@ export function campaignMap(
       ...stages.flatMap(({ stage, number }) => {
         const previous = campaign.stages[number - 2];
         if (stage.route !== undefined || previous === undefined) return [];
-        const turn = number % 2 === 0 ? 1 : -1;
+        const turn = routeTurn(campaign.stages, number - 2, aspect);
         return [drawnRoute(previous, stage, { aspect, turn, reveal: stage.mapId === reveal })];
       }),
     );

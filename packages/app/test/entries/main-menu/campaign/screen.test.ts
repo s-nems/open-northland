@@ -10,7 +10,7 @@ import {
 } from '../../../../src/campaign/progress.js';
 import { campaignTabBody } from '../../../../src/entries/main-menu/campaign/screen.js';
 import type { MountedScreen } from '../../../../src/entries/main-menu/model.js';
-import { campaignFixture } from '../../../support/campaign.js';
+import { campaignFixture, madeCampaignFixture } from '../../../support/campaign.js';
 
 const INDEX_VERSION = 4;
 const OTHER_ORDER = 1;
@@ -133,6 +133,20 @@ describe('campaign tab', () => {
       .find((row) => row.textContent === 'five')
       ?.click();
     expect(started()).toBe('ct1:5');
+  });
+
+  it('sets the community campaigns apart from the original ones, and one kind alone without a heading', async () => {
+    const column = (root: HTMLElement) =>
+      [...q(root, '.campaign-screen__campaigns').children].map((child) =>
+        child instanceof HTMLButtonElement ? 'campaign' : child.textContent,
+      );
+    expect(column((await mount()).root)).toEqual(['campaign', 'campaign']);
+    serveIndex({
+      version: INDEX_VERSION,
+      campaigns: [campaignFixture(), other(), { ...madeCampaignFixture(), order: OTHER_ORDER + 1 }],
+    });
+    const { original, community } = messages().campaign;
+    expect(column((await mount()).root)).toEqual([original, 'campaign', 'campaign', community, 'campaign']);
   });
 
   it('does not launch while a question is open', async () => {

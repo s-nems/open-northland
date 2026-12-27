@@ -2,6 +2,8 @@ export const plCampaign = {
   title: 'Kampania',
   empty: 'Nie zainstalowano żadnej kampanii.',
   campaigns: 'Kampanie',
+  original: 'Oryginalne kampanie',
+  community: 'Kampanie społeczności',
   missions: 'Misje',
   start: 'Rozpocznij misję',
   tribeNote: 'zalecane',

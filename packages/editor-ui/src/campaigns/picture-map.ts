@@ -1,4 +1,4 @@
-import { campaignPicture, drawnRoute } from '@open-northland/client-shell/campaign/picture';
+import { campaignPicture, drawnRoute, routeTurn } from '@open-northland/client-shell/campaign/picture';
 import { CAMPAIGN_PLACE_PARTS, type CampaignDocument } from '@open-northland/map-format';
 import { button, element, setChildren, setTip, write } from '@open-northland/ui/parts/dom';
 import { LEFT_BUTTON } from '../controls/pointer-buttons.js';
@@ -51,10 +51,9 @@ export function createPictureMap(tip: string, moved: (map: string, place: Place)
     routes.replaceChildren(
       ...stops.slice(1).flatMap((to, index) => {
         const from = stops[index];
-        // The turns alternate as the game draws them (campaign/map.ts of the menu).
         return from === undefined
           ? []
-          : [drawnRoute(from, to, { aspect, turn: index % 2 === 0 ? 1 : -1, reveal: false })];
+          : [drawnRoute(from, to, { aspect, turn: routeTurn(stops, index, aspect), reveal: false })];
       }),
     );
   };

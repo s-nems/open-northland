@@ -2,6 +2,8 @@ export const deCampaign = {
   title: 'Kampagne',
   empty: 'Keine Kampagne installiert.',
   campaigns: 'Kampagnen',
+  original: 'Originalkampagnen',
+  community: 'Community-Kampagnen',
   missions: 'Missionen',
   start: 'Mission starten',
   tribeNote: 'empfohlen',

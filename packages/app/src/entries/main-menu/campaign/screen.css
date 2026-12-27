@@ -37,6 +37,30 @@
   margin: calc(var(--u) * -4) calc(var(--u) * -13) calc(var(--u) * -4) calc(var(--u) * -4);
 }
 
+/* The kind of the campaigns below it, with a line out to the column's edge. */
+.campaign-screen__group {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 10);
+  margin: 0 0 calc(var(--u) * -4);
+  color: var(--bronze);
+  font: 700 calc(var(--u) * 14) / 1.2 var(--font-caps);
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+.campaign-screen__group::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--bronze-lo), transparent);
+}
+
+.campaign-screen__campaign + .campaign-screen__group {
+  margin-top: calc(var(--u) * 6);
+}
+
 /* The backgrounds, from the front: the passed share along the foot over its dark track, a shade under the
    artwork, and the map. */
 .campaign-screen__campaign {
@@ -661,7 +685,11 @@
   }
 
   .campaign-screen__campaigns {
-    flex-direction: row;
+    flex-flow: row wrap;
+  }
+
+  .campaign-screen__group {
+    flex: 0 0 100%;
   }
 
   .campaign-screen__campaign {

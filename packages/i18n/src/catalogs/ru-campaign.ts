@@ -2,6 +2,8 @@ export const ruCampaign = {
   title: 'Кампания',
   empty: 'Нет установленных кампаний.',
   campaigns: 'Кампании',
+  original: 'Оригинальные кампании',
+  community: 'Кампании сообщества',
   missions: 'Миссии',
   start: 'Начать миссию',
   tribeNote: 'рекомендуется',

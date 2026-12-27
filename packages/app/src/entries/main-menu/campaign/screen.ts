@@ -230,23 +230,30 @@ export function campaignTabBody(launch: LaunchEntry, silenceMusic: MusicSilencer
     for (const button of section.querySelectorAll<HTMLButtonElement>('button')) button.disabled = next;
   };
 
+  const tabOf = (campaign: ListedCampaign): HTMLButtonElement => {
+    const passed = passedMissions(campaign, progressStorage);
+    const tab = campaignTab(campaign, campaignLanguage(campaign, currentLocale()), passed);
+    tab.setAttribute('aria-pressed', String(campaign === current));
+    tab.addEventListener('click', () => {
+      if (campaign === current) return;
+      rememberChosenCampaign(storage, campaign.id);
+      selected = undefined;
+      tribe = null;
+      status.textContent = '';
+      show(campaign);
+      tabs.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
+    });
+    return tab;
+  };
   const renderTabs = (): void => {
+    const original = campaigns.filter(({ campaignId }) => campaignId !== undefined);
+    const community = campaigns.filter(({ campaignId }) => campaignId === undefined);
+    const heading = (text: string): HTMLElement => node('h2', 'campaign-screen__group', text);
+    // One kind alone needs no heading over it.
     tabs.replaceChildren(
-      ...campaigns.map((campaign) => {
-        const passed = passedMissions(campaign, progressStorage);
-        const tab = campaignTab(campaign, campaignLanguage(campaign, currentLocale()), passed);
-        tab.setAttribute('aria-pressed', String(campaign === current));
-        tab.addEventListener('click', () => {
-          if (campaign === current) return;
-          rememberChosenCampaign(storage, campaign.id);
-          selected = undefined;
-          tribe = null;
-          status.textContent = '';
-          show(campaign);
-          tabs.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
-        });
-        return tab;
-      }),
+      ...(original.length === 0 || community.length === 0
+        ? campaigns.map(tabOf)
+        : [heading(copy.original), ...original.map(tabOf), heading(copy.community), ...community.map(tabOf)]),
     );
   };
 
