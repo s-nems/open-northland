@@ -1,5 +1,5 @@
 import { messages } from '@open-northland/i18n';
-import { holdsText, node } from '../dom.js';
+import { holdsText, node, onWayBack } from '../dom.js';
 import type { RankingContext, RankingPage, RankingPlace } from './context.js';
 import { matchPage } from './matches/page.js';
 import { profilePage } from './profile/page.js';
@@ -90,21 +90,11 @@ export function openRankingWindow(
     (visit.focused ?? title).focus({ preventScroll: true });
   }
 
-  dialog.addEventListener('keydown', (event) => {
-    event.stopPropagation();
-    if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
-    // Taken here whole: left to the browser it would close the window from any page of it.
-    event.preventDefault();
-    const field = event.target;
-    if (field instanceof HTMLInputElement && holdsText(field)) {
-      field.value = '';
-      field.dispatchEvent(new Event('input', { bubbles: true }));
+  onWayBack(dialog, (from) => {
+    if (from instanceof HTMLInputElement && holdsText(from)) {
+      from.value = '';
+      from.dispatchEvent(new Event('input', { bubbles: true }));
     } else goBack();
-  });
-  // A way back the browser asks for without a key, such as a gamepad's.
-  dialog.addEventListener('cancel', (event) => {
-    event.preventDefault();
-    goBack();
   });
   dialog.addEventListener('close', () => {
     if (closed.signal.aborted) return;

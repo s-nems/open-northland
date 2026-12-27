@@ -7,7 +7,7 @@ import {
 } from '@open-northland/data';
 import { messages } from '@open-northland/i18n';
 import { FIELD_KEYS_ATTRIBUTE } from '@open-northland/ui/hotkeys';
-import { node } from '../../dom.js';
+import { node, onWayBack } from '../../dom.js';
 import { menuSettings } from '../../settings/state.js';
 import type { Failure } from '../notice.js';
 import { nameOf } from '../player.js';
@@ -126,17 +126,7 @@ export function reportDialog(
       status.textContent = failureText(answer.error);
     });
   });
-  dialog.addEventListener('keydown', (event) => {
-    event.stopPropagation();
-    if (event.key !== 'Escape' || event.isComposing) return;
-    event.preventDefault();
-    close();
-  });
-  // A close the browser asks for by other means than the key above.
-  dialog.addEventListener('cancel', (event) => {
-    event.preventDefault();
-    close();
-  });
+  onWayBack(dialog, close);
   return {
     open() {
       if (dialog.open) return;
