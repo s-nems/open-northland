@@ -32,9 +32,13 @@ export function accountPanel({ lead, notice, foot, closed }: AccountPanelParts):
     stepBack: steps.stepBack,
     focus: steps.focus,
     show(step) {
-      // The keyboard goes from step to step, and is not taken from the rest of the page by the first one.
+      // The keyboard goes from step to step and in from what is around the panel, but is not taken from elsewhere.
       const { activeElement } = document;
-      const follows = body.childElementCount === 0 || body.contains(activeElement) || activeElement === back;
+      const follows =
+        body.childElementCount === 0 ||
+        body.contains(activeElement) ||
+        activeElement === back ||
+        activeElement?.contains(element) === true;
       steps.show(step);
       for (const part of [lead, foot]) part.hidden = !back.hidden;
       if (follows || document.activeElement === document.body) steps.focus();

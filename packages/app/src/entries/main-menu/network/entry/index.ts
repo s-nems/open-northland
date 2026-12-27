@@ -89,6 +89,8 @@ export function networkEntry({ player, tell, enter, nameServer, changed }: Netwo
     show,
     stepBack: (): boolean => view === 'signIn' && signIn.stepBack(),
     focus(): void {
+      // Holds the keyboard for the form that the server's answer is still awaited for.
+      element.focus();
       if (view === 'signIn') signIn.focus();
       else if (view === 'nick') who?.focus();
     },
