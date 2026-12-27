@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { formatMessage, messages } from '@open-northland/i18n';
-import { describe, expect, it, onTestFinished } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { initialLobbyOptions } from '../../../../src/entries/main-menu/lobby/model.js';
 import { lobbyOptionsCard } from '../../../../src/entries/main-menu/lobby/options-card.js';
 import { SHARED_RULES_MARKER, SHARED_RULES_VERSION } from '../../../../src/view/match-rules/share.js';
@@ -13,6 +13,10 @@ const pressEscape = (target: Element | null | undefined): void => {
 };
 
 describe('rulesShare', () => {
+  // The bar's messages leave seconds later; left on the real clock they would fire in a later test file.
+  beforeEach(() => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }));
+  afterEach(() => vi.useRealTimers());
+
   it('copies the rules as a text and pastes one back as one change, refusing a text it cannot take whole', async () => {
     let clipboard = '';
     stubClipboard({

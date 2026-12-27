@@ -26,4 +26,4 @@ export function stubClipboard(clipboard: Partial<Pick<Clipboard, 'writeText' | '
 }
 
 /** Lets a clipboard's answer land. */
-export const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve));
+export const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
