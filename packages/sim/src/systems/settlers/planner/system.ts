@@ -1,5 +1,6 @@
 import {
   Age,
+  AnimalForm,
   CurrentAtomic,
   chatAtomicRunning,
   IdleStand,
@@ -52,6 +53,7 @@ function atomicPlanner(world: World, ctx: SystemContext, terrain: TerrainGraph):
     pass.shelterRoom,
   );
   for (let e = sweep.next(); e !== undefined; e = sweep.next()) {
+    if (world.has(e, AnimalForm)) continue;
     const idleWait = waitsIdle(world, ctx.tick, e);
     if (idleWait && keepsWaitInside(world, ctx, pass.shelters, pass.shelterRoom, e)) continue;
     // Between its beats an idler runs only the shelter rung, and only when an alarm may draw it. One

@@ -72,6 +72,8 @@ export const COUNTED_OWN = 'own';
 /** What a counting info line counts in place of its reader's own units: those of the seats at enemy
  *  stance with the reader. */
 export const COUNTED_ENEMIES = INFO_COUNT_ENEMIES;
+/** The form that turns a shapeshifted person back into their own body. */
+export const OWN_FORM = 'ownForm';
 
 /** The largest size a landscape object is placed at: the format's own bound, above every size in use. */
 export const LANDSCAPE_SIZE_MAX = 255;
@@ -168,6 +170,8 @@ export const LINE_VALUES = {
   countedSeat: z.union([Seat, z.literal(COUNTED_OWN), z.literal(COUNTED_ENEMIES), z.literal(THIS_SEAT)]),
   /** A civilization, monster or animal species. */
   tribe: ContentName,
+  /** The form a shapeshift gives: an animal or monster species, or the person's own form to return. */
+  speciesForm: z.union([z.literal(OWN_FORM), ContentName]),
   /** A monster or a person of a people, which the line's seat gives where the figure names none. */
   figure: Figure,
   /** A person of whatever people. */

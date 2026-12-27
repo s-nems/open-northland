@@ -1,6 +1,7 @@
 import type { ContentSet } from '@open-northland/data';
 import {
   Age,
+  AnimalForm,
   Carrying,
   Chat,
   CurrentAtomic,
@@ -160,6 +161,7 @@ function seeksShelterEnRoute(
 /** The stores {@link idleRelease} reads of the settler: their membership, and the values below. A yard
  *  route also reads its flag's `DeliveryFlag`, which the sweep watches on the flag. */
 export const RELEASE_IDLE_MEMBERSHIP: readonly Component<unknown>[] = [
+  AnimalForm,
   YardDeliveryRoute,
   Carrying,
   WorkFlag,

@@ -20,6 +20,7 @@ const NOTHING: LineScope = {
   building: () => {
     throw new Error('no line of this scope names a building');
   },
+  isMonster: () => false,
   figure: () => {
     throw new Error('no line of this scope names a figure');
   },
@@ -61,6 +62,29 @@ describe('lowering a typed line', () => {
       point: { hx: 0, hy: 12 },
       range: 0,
       wholeMap: false,
+    });
+  });
+
+  it('turns people into an animal or monster, and their own form back into people', () => {
+    const scope: LineScope = {
+      ...NOTHING,
+      groups: new Map([['gp1', { id: 'gp1', kind: 'people' }]]),
+      isMonster: (name) => name === 'werewolf',
+    };
+    expect(
+      lowerResult(scope, { kind: 'transformPeople', people: 'gp1', form: 'werewolf' }, 'line'),
+    ).toMatchObject({
+      opcode: 'TurnHumansIntoAnimals',
+      humanId: 1,
+      tribe: { ref: 'name', name: 'werewolf' },
+      monster: true,
+    });
+    expect(
+      lowerResult(scope, { kind: 'transformPeople', people: 'gp1', form: 'wolves' }, 'line'),
+    ).toMatchObject({ opcode: 'TurnHumansIntoAnimals', tribe: { ref: 'name', name: 'wolves' } });
+    expect(lowerResult(scope, { kind: 'transformPeople', people: 'gp1', form: 'ownForm' }, 'line')).toEqual({
+      opcode: 'TurnAnimalsIntoHumans',
+      objectId: 1,
     });
   });
 });

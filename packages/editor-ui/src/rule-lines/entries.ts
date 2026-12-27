@@ -44,6 +44,7 @@ import {
   idNumber,
   movedPlaces,
   NORMAL_SIGHT,
+  OWN_FORM,
   type Place,
   plannedPlaces,
   type ScriptDocument,
@@ -467,8 +468,20 @@ export function slotChoices(
       return seats(source, pick.form);
     case 'tribe':
       return content(choices.tribes);
-    case 'species':
-      return content(choices.species);
+    case 'species': {
+      const animals = content(choices.species);
+      const own: SlotChoice[] =
+        pick.ownForm === true
+          ? [{ label: words.vocabulary.values.ownForm, value: OWN_FORM, word: true }]
+          : [];
+      if (pick.monsters !== true) return [...animals, ...own];
+      const monsters = choices.monsters.map(({ species, tribe, job }) => ({
+        label: monsterText(species, { tribe, job }, { names: reading.names, vocabulary: words.vocabulary }),
+        section: words.slots.figures.monsters,
+        value: species,
+      }));
+      return [...animals, ...monsters, ...own];
+    }
     case 'age':
       return content(choices.ages);
     case 'figure':

@@ -6670,6 +6670,37 @@
                         "properties": {
                           "kind": {
                             "type": "string",
+                            "const": "transformPeople"
+                          },
+                          "people": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.people"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "form": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/$defs/line.speciesForm"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["kind", "people", "form"],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
                             "const": "setCounter"
                           },
                           "counter": {
@@ -11577,6 +11608,17 @@
         },
         {
           "$ref": "#/$defs/NumberSource"
+        }
+      ]
+    },
+    "line.speciesForm": {
+      "anyOf": [
+        {
+          "type": "string",
+          "const": "ownForm"
+        },
+        {
+          "$ref": "#/$defs/Label"
         }
       ]
     },

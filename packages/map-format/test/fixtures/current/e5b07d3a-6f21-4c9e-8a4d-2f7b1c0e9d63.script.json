@@ -1032,6 +1032,11 @@
               "fightPoints": null
             },
             {
+              "kind": "transformPeople",
+              "people": null,
+              "form": null
+            },
+            {
               "kind": "setCounter",
               "counter": null,
               "value": null

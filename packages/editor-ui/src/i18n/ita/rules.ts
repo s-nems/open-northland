@@ -679,6 +679,7 @@ export const rules = {
       objects: 'oggetti',
       style: 'aspetto',
       limit: 'al massimo',
+      form: 'forma',
       species: 'specie',
       age: 'età',
       size: 'dimensione',
@@ -1310,6 +1311,7 @@ export const rules = {
       },
       setPeopleFightExperience:
         "imposta l'esperienza in combattimento del gruppo {people} a {fightPoints} punti",
+      transformPeople: 'trasforma le persone del gruppo {people} nella forma: {form}',
       setCounter: 'imposta il contatore {counter} a {value}',
       movePlace: 'sposta il luogo {place} dove si trova ora il gruppo {group}',
       addToCounter: {
@@ -1634,6 +1636,7 @@ export const rules = {
       tint: '{colour}',
       noTint: 'nessuna, il colore proprio del suolo',
       ownLook: 'il loro',
+      ownForm: 'la propria forma',
       emptyChest: 'niente (una cassa vuota)',
       following: "dov'è il gruppo {group}",
       wholeMap: 'tutta la mappa',
@@ -1815,6 +1818,7 @@ export const rules = {
         setPeopleFrostBlows: 'gelo ghiaccio congelare freddo colpi',
         setAnimalsHoldPlace: 'animale animali mantieni posizione fermo resta guardia posto',
         setPeopleFightExperience: 'esperienza combattimento veterano addestramento xp',
+        transformPeople: 'animale animali forma trasformare muta mutazione persona persone ritorno',
         setCounter: 'contatore variabile punteggio azzera imposta',
         movePlace: 'luogo posizione coordinate ricorda dove sposta',
         addToCounter: 'contatore variabile punteggio aumenta diminuisci conta sottrai moltiplica dividi metà',

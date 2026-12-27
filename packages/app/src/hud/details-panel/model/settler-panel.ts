@@ -8,6 +8,7 @@ import {
   childAgeYearsOf,
   childOrderWaitOf,
   hasPosition,
+  isAnimalForm,
   isFemale,
   isPlayerControllable,
   isVehicle,
@@ -23,6 +24,7 @@ import {
 import { ownedByAnotherSeat, pickableSeat } from '@open-northland/world/game/viewer-seat';
 import type { PanelBar } from './bars.js';
 import {
+  animalFormSpeciesName,
   type Comp,
   foreignOwnerLine,
   goodDef,
@@ -182,6 +184,7 @@ function statusDetail(
   role: SettlerRole,
   work: SettlerWorkModel,
   trade: TradePanelModel | null,
+  animal: boolean,
 ): string | null {
   const copy = messages().hud.settlerPanel;
   if (state === 'lost') {
@@ -189,6 +192,7 @@ function statusDetail(
     const reach = ctx.workStatus?.(ent.id)?.kind === 'workplaceOutOfReach';
     return reach ? copy.idleReasons.workplaceOutOfReach : copy.lostDetail;
   }
+  if (animal) return null;
   if (work.lesson !== null) return work.lesson;
   const heading = trade?.stops.find((stop) => stop.heading);
   if (heading !== undefined && state === 'walking') {
@@ -234,7 +238,8 @@ export function settlerPanelModel(
   ent: SnapshotEntity,
 ): SettlerPanelModel {
   const comps = ent.components as Comp;
-  const jobType = playedJobIn(ctx, ent);
+  const animal = isAnimalForm(ent);
+  const jobType = animal ? undefined : playedJobIn(ctx, ent);
   const role = settlerRole(ctx, ent);
   const seat = ctx.viewer === undefined ? null : pickableSeat(ctx.viewer);
   const owner = ownerPlayerOf(ent);
@@ -243,18 +248,19 @@ export function settlerPanelModel(
   const control: SeatControl = controllable ? true : messages().hud.settlerPanel.scripted;
   const learningGate = learningGateOf(snapshot, ent);
   const work = settlerWork(ctx, snapshot, comps, learningGate);
-  const trade = foreign ? null : tradePanelModel(ctx, snapshot, ent.id);
+  const trade = foreign || animal ? null : tradePanelModel(ctx, snapshot, ent.id);
   const state = settlerStatus(ctx, snapshot, ent.id, comps);
   const awaitsOrders = state === 'idle' && ctx.workStatus?.(ent.id)?.kind === 'awaitingOrders';
   const status: SettlerStatusModel = {
     state,
     label: statusLabel(state, isFemale(ent)),
-    detail: statusDetail(ctx, ent, state, role, work, trade),
+    detail: statusDetail(ctx, ent, state, role, work, trade, animal),
     trouble:
-      state === 'lost' ||
-      (!awaitsOrders &&
-        (state === 'idle' || state === 'awaitingWorkplace') &&
-        (role === 'worker' || role === 'civilian')),
+      !animal &&
+      (state === 'lost' ||
+        (!awaitsOrders &&
+          (state === 'idle' || state === 'awaitingWorkplace') &&
+          (role === 'worker' || role === 'civilian'))),
     // Off `LostWay`, not the state, so the jump agrees with the goal the map marks.
     lostGoal: foreign ? null : (lostGoalOf(ent) ?? null),
     carrying: carriedGood(ctx, comps),
@@ -271,7 +277,7 @@ export function settlerPanelModel(
     kind: 'settler' as const,
     entityId: ent.id,
     name: settlerName(ctx, ent),
-    profession: jobDisplayName(ctx, jobType),
+    profession: animal ? (animalFormSpeciesName(ctx, ent) ?? '') : jobDisplayName(ctx, jobType),
     jobType: jobType ?? null,
     role,
     foreign,
@@ -281,6 +287,25 @@ export function settlerPanelModel(
     status,
     bars,
   };
+  if (animal) {
+    // The person's trade and household wait stashed away; the form shows its name and species only.
+    return {
+      ...base,
+      rename: null,
+      workplace: null,
+      workArea: null,
+      buildRun: null,
+      home: null,
+      vehicle: null,
+      family: null,
+      production: null,
+      military: null,
+      trade: null,
+      experience: [],
+      upcomingUnlocks: [],
+      equipmentRows: [],
+    };
+  }
   if (foreign) {
     return {
       ...base,

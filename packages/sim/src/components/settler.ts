@@ -104,8 +104,8 @@ export const NameIdentity = defineComponent<{ readonly pool: string; readonly na
   'settlers',
 );
 
-/** Marks a settler as a person rather than the wildlife that shares the {@link Settler} model. Never
- *  removed, so `query(Person, …)` is a human-only system's filter. */
+/** Marks a settler as a person rather than the wildlife that shares the {@link Settler} model. A scripted
+ *  shape change temporarily stashes and removes it, so `query(Person, …)` skips an animal form. */
 export const Person = defineComponent<{ readonly person: true }>('Person', 'settlers');
 
 /** Which named hero a person of the hero profession is (`heroes[].typeId` of the content): stamped at

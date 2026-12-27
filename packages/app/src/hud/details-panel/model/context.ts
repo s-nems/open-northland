@@ -19,6 +19,8 @@ import {
   type PostFlagTrade,
   type SnapshotEntity,
   settlerJobType,
+  settlerTribeOf,
+  speciesOfComponents,
 } from '@open-northland/world/game/snapshot/index';
 import type { ViewerSeat } from '@open-northland/world/game/viewer-seat';
 import type { SettlerStateHold } from './settler.js';
@@ -63,6 +65,12 @@ export interface UnitPanelModelContext {
   readonly jobExperience: readonly JobExperienceDef[];
   /** The content tribes, whose `needforjob` table the upcoming-unlock rows read. */
   readonly tribes: readonly TribeDef[];
+  /** The content animal rows, so a person in animal form reads its species name; absent falls back to
+   *  its tribe. */
+  readonly animals?: ContentSet['animals'] | undefined;
+  /** The content monster species rows, so a person in monster form reads its species; absent falls back
+   *  to its tribe. */
+  readonly species?: ContentSet['species'] | undefined;
   /** The content vehicle types: the window's title, hold list and order set come from the row. */
   readonly vehicles: readonly VehicleDef[];
   /** The content weapon and armour types, so a group names the arms a scene stamped without a worn good. */
@@ -171,6 +179,24 @@ export function contentTribeName(
   if (tribe === undefined) return undefined;
   const row = ctx.tribes.find((t) => t.typeId === tribe);
   return row?.name ?? row?.id;
+}
+
+/** The species a person in animal or monster form is shown as: its monster species when it has one,
+ *  else its animal tribe's content name. Undefined outside such a form. */
+export function animalFormSpeciesName(
+  ctx: Pick<UnitPanelModelContext, 'tribes' | 'animals' | 'species'>,
+  ent: SnapshotEntity,
+): string | undefined {
+  const species = speciesOfComponents(ent.components);
+  if (species !== undefined) {
+    const row = ctx.species?.find((s) => s.typeId === species);
+    if (row !== undefined) return row.id.replaceAll('_', ' ');
+  }
+  const tribe = settlerTribeOf(ent);
+  if (tribe === undefined) return undefined;
+  if (species !== undefined) return tribeName(tribe, contentTribeName(ctx, tribe));
+  const animal = ctx.animals?.find((a) => a.tribeType === tribe);
+  return tribeName(tribe, animal?.name ?? animal?.id ?? contentTribeName(ctx, tribe));
 }
 
 /** Another seat's unit's owner line: the player, the tribe, and the stance toward it when known. */

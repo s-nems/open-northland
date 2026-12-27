@@ -35,7 +35,7 @@ const e = (id: number): Entity => id as Entity;
 
 interface Body {
   readonly id: number;
-  readonly kind: 'person' | 'animal' | 'building' | 'wall' | 'vehicle';
+  readonly kind: 'person' | 'animal' | 'animalForm' | 'building' | 'wall' | 'vehicle';
   /** Absent for an unowned body: a wolf or a monster. */
   readonly player?: number;
   readonly x: number;
@@ -67,6 +67,7 @@ function entityOf(b: Body): WorldSnapshot['entities'][number] {
             ? { Vehicle: { vehicleType: 2, tribe: 1, task: 'none', passengers: [null] } }
             : { Settler: { tribe: 1, jobType: 7 } }),
       ...(b.kind === 'person' ? { Person: { person: true } } : {}),
+      ...(b.kind === 'animalForm' ? { AnimalForm: { animal: true } } : {}),
     },
   };
 }
@@ -165,6 +166,30 @@ describe('fight notices', () => {
     const [note] = c.feed.live();
     expect(note?.at).toEqual(nodeOf(WOODCUTTER));
     expect(note?.text.full).toContain('Enemy: wild beasts. Hit: 1 settler.');
+  });
+
+  it('reports a blow on a person in animal form as an attack on that settler and rings the alarm', () => {
+    const FORM: Body = { id: 10, kind: 'animalForm', player: LOCAL, x: 40, y: 40 };
+    const RAIDER_FORM: Body = { id: 11, kind: 'person', player: ENEMY, x: 41, y: 40 };
+    const c = centre();
+    c.frame(world(TICK, [FORM, RAIDER_FORM]), [melee(RAIDER_FORM, FORM)]);
+    expect(c.feed.live().map(summary)).toEqual([
+      {
+        id: 1,
+        type: USER_MESSAGE_TYPE.peopleAttacked,
+        priority: 1,
+        fight: {
+          buildings: 0,
+          walls: 0,
+          settlers: 1,
+          vehicles: 0,
+          seats: [ENEMY],
+          wild: false,
+          lastHitTick: TICK,
+        },
+      },
+    ]);
+    expect(c.alarms).toEqual([nodeOf(FORM)]);
   });
 
   it('reports a raid on the buildings as one urgent settlement card that follows the raid', () => {

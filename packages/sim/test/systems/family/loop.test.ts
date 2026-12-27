@@ -58,6 +58,7 @@ import {
   navigationLimitFor,
   needBar,
   playedJobOf,
+  turnPersonIntoAnimal,
 } from '../../../src/systems/index.js';
 import { PRAY_ATOMIC_ID } from '../../../src/systems/settlers/atomics/start.js';
 import { IDLE_REPLAN_PERIOD_TICKS } from '../../../src/systems/settlers/planner/idle-replan.js';
@@ -83,6 +84,7 @@ import { grassNodeMap as grassMap, waterColumnMap } from '../../fixtures/terrain
  */
 
 const VIKING = 1;
+const WOLF = 9;
 /** A drop clip and one step off the door. */
 const DROP_AND_STEP_OFF_TICKS = 18;
 const PLAYER = 0;
@@ -169,6 +171,7 @@ function familyContent(): ContentSet {
           shelterCapacity: 1,
         },
       ],
+      animals: [{ id: 'wolf', tribeType: WOLF, hitpointsAdult: 500, maximumGroupSize: 3 }],
       tribes: [
         {
           typeId: VIKING,
@@ -182,6 +185,7 @@ function familyContent(): ContentSet {
             { jobType: CIVILIST, atomicId: EAT_ATOMIC, animation: 'viking_eat' },
           ],
         },
+        { typeId: WOLF, id: 'wolves', kind: 'animal' },
       ],
       // Bare fists, which let a woman take an attack order.
       weapons: [
@@ -938,6 +942,23 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
 
     setSettlerJob(sim.world, man(), CIVILIST);
     runUntil(sim, () => sim.world.get(woman(), Marriage).child !== null, 4000, 'child after he came home');
+  });
+
+  it('blocks a child order while the husband is in animal form and refuses a new one', () => {
+    const { sim, woman, man, home } = familySim(3);
+    sim.world.add(woman(), Marriage, { spouse: man(), child: null });
+    sim.world.add(man(), Marriage, { spouse: woman(), child: null });
+    sim.world.add(woman(), Residence, { home: home(), since: 0 });
+    sim.world.add(man(), Residence, { home: home(), since: 0 });
+    sim.world.add(woman(), ChildOrder, { child: 'female' });
+    expect(turnPersonIntoAnimal(sim.world, ctxOf(sim), man(), WOLF)).toBe(true);
+    sim.step();
+    expect(sim.world.get(woman(), ChildOrder).blocked).toBe('husbandAway');
+
+    sim.world.remove(woman(), ChildOrder);
+    sim.enqueueSetup({ kind: 'makeChild', entity: woman(), child: 'male' });
+    sim.step();
+    expect(sim.world.has(woman(), ChildOrder)).toBe(false);
   });
 
   it('holds a new child at the population limit with its reason, and lets one under way finish', () => {

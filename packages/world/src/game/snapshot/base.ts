@@ -737,6 +737,16 @@ export function isWildlife(e: SnapshotEntity): boolean {
   return isSettler(e) && e.components.Person === undefined;
 }
 
+/** A person a script changed into an animal body: an animal model with the visible marker. */
+export function isAnimalForm(e: SnapshotEntity): boolean {
+  return e.components.AnimalForm !== undefined;
+}
+
+/** A scripted animal form that keeps its owner, and so still takes the owner's orders. */
+export function isControlledAnimal(e: SnapshotEntity): boolean {
+  return isAnimalForm(e) && ownerPlayerOf(e) !== undefined;
+}
+
 function hasMissionBehaviour(e: SnapshotEntity, bits: number): boolean {
   const behaviour = e.components.MissionBehaviour as { flags?: unknown } | undefined;
   return ((num(behaviour?.flags) ?? 0) & bits) !== 0;

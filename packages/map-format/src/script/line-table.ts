@@ -586,7 +586,13 @@ export type SharedLines<
 }[keyof T];
 /** The typed lines of our own kinds, by the goal or result `T` holds each under. */
 export type OwnLines<T extends Readonly<Record<string, readonly unknown[]>>, Parts extends LineTypeParts> = {
-  [N in keyof T]: TypedLine<KindName<N, Parts>, T[N], Parts>;
+  [N in keyof T]: [PickOf<KindName<N, Parts>, Parts>] extends [never]
+    ? TypedLine<KindName<N, Parts>, T[N], Parts>
+    : PickOf<KindName<N, Parts>, Parts> extends { readonly stores: infer Stores }
+      ? Stores extends N
+        ? TypedLine<KindName<N, Parts>, T[N], Parts>
+        : never
+      : TypedLine<KindName<N, Parts>, T[N], Parts>;
 }[keyof T];
 
 /** Each line of `T` with the condition modifiers, one flat object per kind. */

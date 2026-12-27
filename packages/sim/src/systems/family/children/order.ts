@@ -1,4 +1,5 @@
 import {
+  AnimalForm,
   Carrying,
   ChildOrder,
   type ChildOrderBlocker,
@@ -246,6 +247,7 @@ function blockerAt(
   // An upgrade must not interrupt the couple's already-paid hearts phase (owner ruling).
   if (builtHomeType(world, ctx, home) === undefined && !upgradeSparesSession(world, woman, home))
     return 'homeUnbuilt';
+  if (world.has(husband, AnimalForm)) return 'husbandAway';
   if (jobIgnoresHomeHouse(ctx.content, world.get(husband, Settler).jobType)) return 'husbandAway';
   if (world.tryGet(husband, Residence)?.home !== home) return 'livesApart';
   return homeAcrossWater(world, ctx, woman, husband, home) ? 'homeAcrossWater' : undefined;

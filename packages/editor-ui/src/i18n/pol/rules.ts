@@ -703,6 +703,7 @@ export const rules = {
       objects: 'obiekty',
       style: 'wygląd',
       limit: 'najwyżej',
+      form: 'postać',
       species: 'gatunek',
       age: 'wiek',
       size: 'rozmiar',
@@ -1290,6 +1291,7 @@ export const rules = {
         off: 'niech zwierzęta z grupy {animals} znów chodzą swobodnie',
       },
       setPeopleFightExperience: 'ustaw ludziom z grupy {people} doświadczenie w walce na {fightPoints} pkt',
+      transformPeople: 'zamień ludzi z grupy {people} w postać: {form}',
       setCounter: 'ustaw licznik {counter} na {value}',
       movePlace: 'przenieś miejsce {place} tam, gdzie stoi teraz grupa {group}',
       addToCounter: {
@@ -1612,6 +1614,7 @@ export const rules = {
       tint: '{colour}',
       noTint: 'brak, własny kolor ziemi',
       ownLook: 'ich własny',
+      ownForm: 'ich własna postać',
       emptyChest: 'nic (pusta skrzynia)',
       following: 'tam, gdzie grupa {group}',
       wholeMap: 'cała mapa',
@@ -1793,6 +1796,7 @@ export const rules = {
         setPeopleFrostBlows: 'mróz lód lodowe ciosy zamrożenie chłód',
         setAnimalsHoldPlace: 'zwierzę zwierzęta trzymaj pozycja stój pilnuj miejsce stoi',
         setPeopleFightExperience: 'doświadczenie walka weteran trening wprawa xp',
+        transformPeople: 'zwierzę zwierzęta zmiana kształt przemiana zamień człowiek ludzie powrót',
         setCounter: 'licznik zmienna wynik wyzeruj ustaw',
         movePlace: 'miejsce pozycja współrzędne zapamiętaj gdzie przesuń przenieś',
         addToCounter:

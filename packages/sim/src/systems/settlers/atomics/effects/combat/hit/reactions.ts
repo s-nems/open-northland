@@ -2,6 +2,7 @@ import { hexDistanceBetween } from '@open-northland/data';
 import {
   Age,
   Anger,
+  AnimalForm,
   AttackOrder,
   diplomacyStance,
   Engagement,
@@ -45,7 +46,7 @@ import { settlersByNode } from '../../../../../movement/settler-nodes.js';
 import {
   angryGameTimeOf,
   isAggressiveAnimal,
-  isFighter,
+  isBattleFighter,
   isProvokableAnimal,
   MILITARY_MODE,
   type MilitaryMode,
@@ -118,7 +119,7 @@ export function turnOnAttacker(world: World, ctx: SystemContext, attacker: Entit
   const terrain = ctx.terrain;
   const settler = trySettlerIdentity(world, ctx.content, victim);
   if (terrain === undefined || settler === undefined || !world.has(victim, Owner)) return;
-  if (!isFighter(world, ctx.content, victim)) return;
+  if (!isBattleFighter(world, ctx.content, victim)) return;
   const mode = stanceMode(world, ctx.content, victim);
   const held = world.tryGet(victim, Engagement)?.target;
   turnFighterOn(world, ctx, terrain, strikeBy(world, ctx, terrain, attacker), victim, settler, mode, held);
@@ -277,7 +278,7 @@ export function reactToBlowOnAnimal(
   const terrain = ctx.terrain;
   const kind = world.tryGet(struck, Settler)?.tribe;
   if (terrain === undefined || kind === undefined || !world.has(struck, Position)) return;
-  if (!isWildlife(world, struck)) return;
+  if (!isWildlife(world, struck) || world.has(struck, AnimalForm)) return;
   const side = ownerOf(world, struck);
   const at = entityNode(world, terrain, struck);
   const threat = world.has(attacker, Position) ? entityNode(world, terrain, attacker) : at;
@@ -349,7 +350,7 @@ function kinWithin(
       for (const e of byNode.at(hx, hy)) {
         if (e !== struck && world.has(e, Resting)) continue; // indoors, out of earshot
         if (world.get(e, Settler).tribe !== kind || ownerOf(world, e) !== side) continue;
-        if (isWildlife(world, e)) herd.push(e);
+        if (isWildlife(world, e) && !world.has(e, AnimalForm)) herd.push(e);
       }
     }
   }

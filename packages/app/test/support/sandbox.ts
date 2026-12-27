@@ -20,6 +20,8 @@ export function ctxOf(sim: Simulation): UnitPanelModelContext {
     jobs: sim.content.jobs,
     jobExperience: sim.content.jobExperience,
     tribes: sim.content.tribes,
+    animals: sim.content.animals,
+    species: sim.content.species,
     vehicles: sim.content.vehicles,
     weapons: sim.content.weapons,
     armor: sim.content.armor,

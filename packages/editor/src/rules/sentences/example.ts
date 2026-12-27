@@ -147,6 +147,7 @@ const EXAMPLE_VALUES = {
   personHitpoints: 800,
   personScale: 150,
   fightPoints: FIGHT_EXPERIENCE_FULL,
+  speciesForm: 'wolves',
 } as const satisfies Readonly<Record<LineValue, unknown>>;
 const EXAMPLE_SPECIES = 'wolves';
 /** Fields the example fills otherwise than by their kind: a level the game counts. */

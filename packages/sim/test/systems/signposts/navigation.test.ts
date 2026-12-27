@@ -7,6 +7,7 @@ import {
   COMPUTER_MODULE_IDS,
   type ComputerModuleId,
   CurrentAtomic,
+  Health,
   LostWay,
   MoveGoal,
   Owner,
@@ -30,6 +31,7 @@ import {
   navigationLimitFor,
   networkLimitAt,
   signpostNetwork,
+  turnPersonIntoAnimal,
 } from '../../../src/systems/index.js';
 import { CUT_OFF_CHECK_TICKS } from '../../../src/systems/settlers/drives/cut-off.js';
 import { LOST_GUIDE_DELAY_TICKS } from '../../../src/systems/settlers/drives/lost-guide.js';
@@ -147,6 +149,18 @@ describe('setSignpostNavigation + moveUnit - the confinement rule', () => {
     // The hunter never gets lost, like the scout (design rule, user-specified) - its range is bounded
     // by its own work flag instead of the signpost network.
     expect(ordered(sim, hunter)).toBe(true);
+  });
+
+  it('ON: a controlled animal in scripted animal form ignores the signpost range', () => {
+    const WOLF = 9;
+    const sim = confinedSim();
+    const u = ownedUnit(sim, 2, 2, WOODCUTTER);
+    const terrain = sim.terrain;
+    if (terrain === undefined) throw new Error('no terrain');
+    sim.world.add(u, Health, { hitpoints: 100, max: 100 });
+    expect(navigationLimitFor(sim.world, sim.content, terrain, u)).not.toBeNull();
+    expect(turnPersonIntoAnimal(sim.world, ctxOf(sim), u, WOLF)).toBe(true);
+    expect(navigationLimitFor(sim.world, sim.content, terrain, u)).toBeNull();
   });
 
   it('ON: a civilian with the unlimited walk range bit walks anywhere, and is confined again once it clears', () => {

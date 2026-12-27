@@ -26,6 +26,10 @@ const rows: AuthoredWorldRows = {
     { typeId: 20, id: 'wolves' },
   ],
   animals: [{ tribeType: 20, hitpointsAdult: 3000 }],
+  species: [
+    { typeId: 6, id: 'weresnake_bear', tribe: 5 },
+    { typeId: 7, id: 'werewolf', tribe: 6 },
+  ],
   buildings: [
     { typeId: 6, id: 'home' },
     { typeId: 40, id: 'tower' },
@@ -98,6 +102,26 @@ describe('worldTribes', () => {
       ],
     });
     expect(worldTribes(script, entities({}), rows)).toEqual([VIKING, SARACEN, 5, 6]);
+  });
+
+  it('loads a monster tribe for a shapeshift into a monster species', () => {
+    const script = loweredScript({
+      players: seats(SARACEN).players,
+      missions: [
+        {
+          active: false,
+          results: [
+            {
+              opcode: 'TurnHumansIntoAnimals',
+              humanId: 1,
+              tribe: { ref: 'name', name: 'werewolf' },
+              monster: true,
+            },
+          ],
+        },
+      ],
+    });
+    expect(worldTribes(script, entities({}), rows)).toEqual([VIKING, SARACEN, 6]);
   });
 
   it('loads the tribe of a settler a map places, and of one its AI raises', () => {

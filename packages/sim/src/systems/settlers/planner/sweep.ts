@@ -2,6 +2,7 @@ import type { ContentSet } from '@open-northland/data';
 import {
   Age,
   AiControl,
+  AnimalForm,
   DeliveryFlag,
   Engagement,
   HaulFlag,
@@ -211,7 +212,8 @@ class SweepCandidates {
   }
 
   private refresh(e: Entity): void {
-    const positioned = this.world.has(e, Settler) && this.world.has(e, Position);
+    const positioned =
+      this.world.has(e, Settler) && this.world.has(e, Position) && !this.world.has(e, AnimalForm);
     const release = positioned ? idleRelease(this.world, e, this.tick) : undefined;
     const beat = release === 'idle' ? idleSlotOf(this.world, e) : undefined;
     const checked = release === 'idle' && checkedOnCutOff(this.world, this.ctx, e);
@@ -299,6 +301,7 @@ class SweepCandidates {
     this.routedTo.clear();
     for (const slot of this.idleBySlot) slot.length = 0;
     for (const e of this.world.canonicalQuery(Settler, Position)) {
+      if (this.world.has(e, AnimalForm)) continue;
       const release = idleRelease(this.world, e, this.tick);
       let beat: number | undefined;
       let checked = false;
@@ -336,7 +339,7 @@ class SweepCandidates {
 
   verify(): string[] {
     this.catchUp();
-    const all = this.world.canonicalQuery(Settler, Position);
+    const all = this.world.canonicalQuery(Settler, Position).filter((e) => !this.world.has(e, AnimalForm));
     const acting = all.filter((e) => idleRelease(this.world, e, this.tick) === null);
     const idle = all.filter((e) => idleRelease(this.world, e, this.tick) === 'idle');
     const problems: string[] = [];

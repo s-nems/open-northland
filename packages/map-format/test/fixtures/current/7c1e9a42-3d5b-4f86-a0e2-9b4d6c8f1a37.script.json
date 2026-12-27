@@ -4725,6 +4725,38 @@
           ]
         },
         {
+          "id": "r252",
+          "label": "transformPeople",
+          "require": "all",
+          "conditions": [
+            {
+              "kind": "always"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "transformPeople",
+              "people": "gp1",
+              "form": "elk"
+            },
+            {
+              "kind": "transformPeople",
+              "people": "untaggedPeople",
+              "form": "bogwight"
+            },
+            {
+              "kind": "transformPeople",
+              "people": "gp1",
+              "form": "ownForm"
+            },
+            {
+              "kind": "transformPeople",
+              "people": "untaggedPeople",
+              "form": "ownForm"
+            }
+          ]
+        },
+        {
           "id": "r210",
           "label": "numbers read from the map",
           "require": "any",
@@ -8394,6 +8426,10 @@
             },
             {
               "kind": "never",
+              "not": true
+            },
+            {
+              "kind": "always",
               "not": true
             },
             {

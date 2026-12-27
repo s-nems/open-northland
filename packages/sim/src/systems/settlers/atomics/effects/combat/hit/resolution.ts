@@ -1,6 +1,7 @@
 import { ANIMAL_FLAG, HOUSE_BEHAVIOUR, type WeaponArrowBlock } from '@open-northland/data';
 import {
   Age,
+  AnimalForm,
   FatalBlow,
   frostFromDamage,
   Health,
@@ -242,7 +243,11 @@ export function resolveCombatHit(
   }
   // A damaging blow on a human marks its owner as attacked by the striker's owner, shield or no shield:
   // the original marks it on the computed damage, before the pool is touched.
-  if (dealtDamage && source !== 'collateral' && world.has(target, Person)) {
+  if (
+    dealtDamage &&
+    source !== 'collateral' &&
+    (world.has(target, Person) || world.has(target, AnimalForm))
+  ) {
     recordPlayerAttack(world, ownerOf(world, target), ownerOf(world, attacker));
   }
   // Fight experience is earned by blow time, and only from a blow that took hitpoints: a script-shielded
@@ -256,16 +261,17 @@ export function resolveCombatHit(
       const struck = isStructureTarget(world, target) ? 'structure' : 'living';
       grantFightExperience(world, ctx, attacker, weaponMainType, 'melee', blowTicks, struck, share);
     }
-    if (survives && world.has(target, Person)) {
+    if (survives && (world.has(target, Person) || world.has(target, AnimalForm))) {
       grantBlowTakenExperience(world, ctx, target, blowTicks, share);
     }
   }
   if (!survives) {
     spawnCarcasses(world, ctx, attacker, target);
     // The side that struck is credited as the cleanup reaps the target; a hunted animal counts nowhere.
-    if (!isWildlife(world, target)) world.add(target, FatalBlow, { player: side ?? UNOWNED_KEY });
+    if (!isWildlife(world, target) || world.has(target, AnimalForm))
+      world.add(target, FatalBlow, { player: side ?? UNOWNED_KEY });
     // Only humans are counted: a razed house belongs to no kill tally a goal reads.
-    if (world.has(target, Person)) recordHumanKill(world, side);
+    if (world.has(target, Person) || world.has(target, AnimalForm)) recordHumanKill(world, side);
   } else {
     // All reactions are applied after the caller's loop.
     if (dealt > 0) {

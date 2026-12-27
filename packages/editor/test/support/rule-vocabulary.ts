@@ -251,6 +251,7 @@ export function testVocabulary(): RuleVocabulary {
       tint: '{colour}',
       noTint: 'no tint',
       ownLook: 'own look',
+      ownForm: 'own form',
       emptyChest: 'an empty chest',
       following: 'where {group} is',
       wholeMap: 'the whole map',

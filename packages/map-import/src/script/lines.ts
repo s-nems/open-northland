@@ -221,6 +221,8 @@ function storedValue(context: LineContext, draft: LineDraft, field: LineField, d
       // A tribe a line may leave out is left out where it is its seat's own.
       return field.optional === true && tribe === draft.ownTribe ? undefined : tribe;
     }
+    case 'speciesForm':
+      return slugOf(names.tribe, value);
     case 'vehicleType':
     case 'good':
     case 'houseType':

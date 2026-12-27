@@ -1,6 +1,7 @@
 import { type ContentSet, MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
   Age,
+  AnimalForm,
   hasMissionBehaviour,
   isAboardVehicle,
   MissionBehaviour,
@@ -24,6 +25,7 @@ import { isAboardShip } from '../../readviews/vehicles.js';
 
 // Everything a person's drain class reads, so a write to none of them leaves the class as it was.
 export const DRAIN_CLASS_MEMBERSHIP: readonly Component<unknown>[] = [
+  AnimalForm,
   Person,
   Settler,
   SettlerNeeds,
@@ -53,6 +55,7 @@ export function settlerCarriesNeeds(
 ): boolean {
   return (
     !hasMissionBehaviour(world, e, MISSION_BEHAVIOUR.NEEDS_FROZEN) &&
+    !world.has(e, AnimalForm) &&
     !world.has(e, Age) &&
     !isHeroJob(content, settler.jobType) &&
     !declaresNoTrades(content, settler.tribe)

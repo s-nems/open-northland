@@ -31,7 +31,7 @@ import {
 } from '../../../src/systems/conflict/hit-alarm.js';
 import { STRIKE_BACK_LEASH_NODES } from '../../../src/systems/conflict/strike-back.js';
 import { stampResourceFootprintData } from '../../../src/systems/footprint/index.js';
-import { combatSystem, SIGHT_RADIUS_NODES } from '../../../src/systems/index.js';
+import { combatSystem, SIGHT_RADIUS_NODES, turnPersonIntoAnimal } from '../../../src/systems/index.js';
 import { dropPath } from '../../../src/systems/movement/nav-state.js';
 import { setAiControl } from '../../../src/systems/orders/ai.js';
 import { MILITARY_MODE, type MilitaryMode } from '../../../src/systems/readviews/index.js';
@@ -50,6 +50,7 @@ import {
   SAXON,
   SOLDIER_SPEAR,
   VIKING,
+  WOLF_TRIBE,
   WOMAN,
 } from './combat-cadence/support.js';
 
@@ -124,6 +125,21 @@ describe('hit alarm - a blow alarms the struck person side', () => {
 
     expect(held(s, comrade)).toBe(attacker);
     expect(held(s, beyond)).toBeUndefined();
+  });
+
+  it('turns an owned animal form on the striker and raises the alarm for its side', () => {
+    const s = sim();
+    const victim = unit(s, VICTIM_AT, P0, MILITARY_MODE.FLEE, WOMAN);
+    expect(turnPersonIntoAnimal(s.world, ctxOf(s), victim, WOLF_TRIBE)).toBe(true);
+    const attacker = unit(s, VICTIM_AT - 1, P1, MILITARY_MODE.ATTACK);
+    const comrade = unit(s, VICTIM_AT + PAST_SIGHT, P0, MILITARY_MODE.ATTACK);
+
+    resolveCombatHit(s.world, ctxOf(s), attacker, victim, BLOW, [], 'melee');
+    expect(held(s, victim)).toBe(attacker);
+    expect(s.world.has(victim, Fleeing)).toBe(false);
+    combatSystem(s.world, ctxOf(s));
+
+    expect(held(s, comrade)).toBe(attacker);
   });
 
   it('answers a shot at once, since shots land after the combat pass', () => {

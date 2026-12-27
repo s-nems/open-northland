@@ -56,6 +56,7 @@ export * from './players/unlocks.js';
 export * from './roads.js';
 export * from './rules.js';
 export * from './settler.js';
+export * from './shapeshift.js';
 export * from './signpost.js';
 export * from './social.js';
 export * from './trade.js';

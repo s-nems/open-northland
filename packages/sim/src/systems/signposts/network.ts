@@ -1,5 +1,6 @@
 import { type ContentSet, hexDistanceBetween, MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
+  AnimalForm,
   AssistantRecruit,
   CARRIER_WALK_RANGE_NODES,
   CARRIER_WALK_ROUTE_STEPS,
@@ -253,8 +254,8 @@ export type NavigationLimit = SpatialGate;
 
 /**
  * The navigation limit confining settler `e`, or null when it is unlimited: signpost navigation off, a
- * mapless sim, a non-settler or unowned target, an exempt job, or a human whose script behaviour lifts the
- * walk range.
+ * mapless sim, a non-settler or unowned target, an exempt job, a person in animal form, or a human whose
+ * script behaviour lifts the walk range.
  */
 export function navigationLimitFor(
   world: World,
@@ -264,6 +265,7 @@ export function navigationLimitFor(
 ): NavigationLimit | null {
   if (!signpostNavigationEnabled(world)) return null;
   if (hasMissionBehaviour(world, e, MISSION_BEHAVIOUR.UNLIMITED_WALK_RANGE)) return null;
+  if (world.has(e, AnimalForm)) return null;
   const settler = world.tryGet(e, Settler);
   const owner = world.tryGet(e, Owner);
   const p = world.tryGet(e, Position);

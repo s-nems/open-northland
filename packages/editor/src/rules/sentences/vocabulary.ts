@@ -176,6 +176,8 @@ export interface RuleVocabulary {
     readonly noTint: string;
     /** No clothing laid over a person: the look the game gives him. */
     readonly ownLook: string;
+    /** A shapeshift into the person's own form: back into their own body. */
+    readonly ownForm: string;
     /** A chest's contents type that hands out nothing. */
     readonly emptyChest: string;
     /** A place without a name that follows `{group}`. */

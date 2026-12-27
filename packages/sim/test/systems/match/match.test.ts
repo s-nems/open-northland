@@ -7,6 +7,7 @@ import {
   MatchRules,
   matchParticipantBits,
   Owner,
+  Position,
   playersOfBits,
   Stance,
 } from '../../../src/components/index.js';
@@ -14,6 +15,7 @@ import type { Entity } from '../../../src/ecs/world.js';
 import {
   adminCommand,
   exportSaveGame,
+  fx,
   parseSaveGame,
   playerCommand,
   restoreSimulation,
@@ -22,11 +24,13 @@ import {
   serializeSaveGame,
 } from '../../../src/index.js';
 import { authorizedCommand } from '../../../src/systems/command/authority.js';
+import { turnPersonIntoAnimal } from '../../../src/systems/index.js';
 import {
   MATCH_DEATH_CHECK_INTERVAL_TICKS,
   MATCH_DEATH_GRACE_TICKS,
 } from '../../../src/systems/match/index.js';
 import { testContent } from '../../fixtures/content.js';
+import { ctxOf } from '../../fixtures/context.js';
 import { settlerAt } from '../../fixtures/settler.js';
 
 const P0 = 0;
@@ -40,6 +44,8 @@ const ADULT = null;
 /** The civilian, the profession a woman and a child hold. */
 const CIVILIAN = 6;
 const HITPOINTS = 100;
+/** The fixture's passive animal tribe. */
+const WOLF = 9;
 
 function fresh(seed = 1): Simulation {
   return new Simulation({ seed, content: testContent() });
@@ -139,6 +145,31 @@ describe('matchSystem - death and victory over the declared participants', () =>
       { kind: 'playerDefeated', player: P2 },
       { kind: 'playerWon', player: P0 },
     ]);
+  });
+
+  it('keeps a seat alive while its last adult man lives as a scripted animal', () => {
+    const sim = fresh();
+    declare(sim, [P0, P1]);
+    personOf(sim, P0);
+    const man = personOf(sim, P1);
+    sim.world.add(man, Position, { x: fx.fromInt(10), y: fx.fromInt(10) });
+    expect(turnPersonIntoAnimal(sim.world, ctxOf(sim), man, WOLF)).toBe(true);
+    expect(runTo(sim, FIRST_CHECK_TICK)).toEqual([]);
+    expect(sim.matchOutcome(P1)).toBe('undecided');
+  });
+
+  it('does not count a woman in animal form as an adult man', () => {
+    const sim = fresh();
+    declare(sim, [P0, P1, P2]);
+    personOf(sim, P0);
+    personOf(sim, P1);
+    const woman = personOf(sim, P2, { female: true });
+    sim.world.add(woman, Position, { x: fx.fromInt(10), y: fx.fromInt(10) });
+    expect(turnPersonIntoAnimal(sim.world, ctxOf(sim), woman, WOLF)).toBe(true);
+    expect(runTo(sim, FIRST_CHECK_TICK).map((e) => e.event)).toEqual([
+      { kind: 'playerDefeated', player: P2 },
+    ]);
+    expect(sim.matchOutcome(P2)).toBe('defeat');
   });
 
   it('a man a non-participant seat owns keeps that seat out of the match entirely', () => {
