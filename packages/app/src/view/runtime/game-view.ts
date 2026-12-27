@@ -131,6 +131,7 @@ import {
 import { type NetSignalSource, pingColour } from '../map-ping/pings.js';
 import { createMapPingSession } from '../map-ping/session.js';
 import { mountRankedMatch, type RankedMatch, type RankedMatchSource } from '../net/ranked/index.js';
+import { watchReplay } from '../net/ranked/watch-replay.js';
 import type { NetReadout } from '../net/readout.js';
 import { mountReplayChat } from '../net/replay-chat.js';
 import { createSeatSurrender } from '../net/surrender.js';
@@ -189,7 +190,6 @@ import {
   savedView,
 } from './save-load/index.js';
 import { otherWorldLoader } from './save-load/other-world.js';
-import { storePendingReplay } from './save-load/pending-store.js';
 import { mountQuickSave } from './save-load/quick-save.js';
 import { type CaptureReplayFile, createSessionRecording } from './save-load/recording.js';
 import { browserReplayStore } from './save-load/replay-store.js';
@@ -815,26 +815,6 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     });
     scriptFilms = films;
     const localWatcher = deps.observer === true && !sharedClock;
-    /** Plays this device's recording of the match, or answers why it cannot. */
-    const watchReplay = async (source: RankedMatchSource): Promise<string | null> => {
-      // Once the room closed no world answers for a new recording; the result's own stands then.
-      await recording.save();
-      const file = recording.last();
-      if (file === null) return messages().rankedGame.result.noReplay;
-      const left = exit.leave(
-        () => storePendingReplay(file.bytes),
-        async () => {
-          destroy();
-          source.playReplay(file.mapId);
-        },
-      );
-      return (
-        left?.then(
-          () => null,
-          () => messages().hud.loadErrors.storage,
-        ) ?? null
-      );
-    };
     const { ranked: rankedSource } = deps;
     if (rankedSource !== undefined) {
       const openedAt = host.snapshot().tick;
@@ -844,7 +824,11 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         cue: uiCue,
         linkLost: () => netScreens?.linkLost() === true,
         worldEnded: () => host.matchOutcome(localPlayer) !== 'undecided',
-        watchReplay: () => watchReplay(rankedSource),
+        watchReplay: () =>
+          watchReplay(recording, exit, (mapId) => {
+            destroy();
+            rankedSource.playReplay(mapId);
+          }),
         worldRan: () => host.snapshot().tick > openedAt,
         colourOf: (seat) => colourHex(seatColour(seat)),
         toMenu: waysOut.toMenu,
