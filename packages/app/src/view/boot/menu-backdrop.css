@@ -18,11 +18,12 @@
   filter: saturate(0.7) brightness(0.55);
 }
 
-/* Two layers alternate so each new still arrives as a fade rather than a cut, and a slow pan from
-   --pan-x/--pan-y (menu-backdrop.ts) to the opposite side passes each one like a camera over the map.
-   The enlargement leaves 5% of the layer a side for it, so no image edge enters the frame. The pan runs
-   longer than the dwell + fade (menu-backdrop.ts DWELL_MS), so it never visibly freezes while a still
-   is on screen. */
+/* Two layers alternate so each new still arrives as a fade rather than a cut, and a camera passes each one:
+   from --pan-x/--pan-y (menu-backdrop.ts) to the opposite side while it slowly closes in. A still enlarged
+   to s leaves (s - 1) / 2 of the layer a side, 5% at the start and 10% at the end, so the pan brings no
+   image edge into the frame. It runs longer than the dwell + fade (menu-backdrop.ts DWELL_MS), so it never
+   visibly freezes while a still is on screen. It runs under the system's reduced-motion setting
+   too: it crosses less than 1% of the screen a second. */
 .menu-backdrop__still {
   position: absolute;
   inset: 0;
@@ -46,7 +47,7 @@
 
 @keyframes menu-backdrop-pan {
   to {
-    transform: translate(calc(-1 * var(--pan-x)), calc(-1 * var(--pan-y))) scale(1.1);
+    transform: translate(calc(-1.6 * var(--pan-x)), calc(-1.6 * var(--pan-y))) scale(1.2);
   }
 }
 
@@ -60,15 +61,4 @@
   position: absolute;
   inset: 0;
   background: rgb(56 112 180 / 0.08);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  /* The rotation keeps its crossfade (a fade substitutes for movement); only the pan stops. */
-  .menu-backdrop__still {
-    transform: none;
-  }
-
-  .menu-backdrop__still.is-panning {
-    animation: none;
-  }
 }

@@ -11,8 +11,8 @@ import { rotationOrder } from './rotation.js';
 
 /** How long one still stays before the next crossfades in; menu-backdrop.css sizes the matching pan. */
 const DWELL_MS = 14_000;
-/** Where a pan starts, in % of the layer off its middle; it ends as far on the other side. Both stay inside
- *  the 5% a side that menu-backdrop.css enlarges a still by, so no edge comes into view. */
+/** Where a pan starts, in % of the layer off its middle. menu-backdrop.css ends it on the other side, and its
+ *  enlargement leaves 5% a side at the start, so no edge comes into view. */
 const PAN_X_PERCENT = 4;
 const PAN_Y_PERCENT = 3;
 
@@ -93,8 +93,7 @@ async function rotate(
     if (position === order.length) return false;
   }
 
-  // A single still holds the frame. Reduced motion does not stop the rotation: menu-backdrop.css keeps
-  // the crossfade and drops the pan.
+  // A single still holds the frame.
   if (STILLS.length < 2) return true;
 
   const advance = async (): Promise<void> => {
