@@ -3,6 +3,7 @@ export const itCampaign = {
   empty: 'Nessuna campagna installata.',
   campaigns: 'Campagne',
   original: 'Campagne originali',
+  openNorthland: 'Campagne di Open Northland',
   community: 'Campagne della comunità',
   missions: 'Missioni',
   start: 'Inizia missione',

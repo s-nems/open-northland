@@ -132,6 +132,7 @@ export function roomMapPick(options: MapPickOptions) {
             catalogueMemory.selectedId = entryId;
             openCatalogue();
           },
+          campaignLoaded: async () => picker.reload(),
         });
   if (imports !== null) importArea.append(imports.root);
 

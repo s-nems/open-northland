@@ -1,3 +1,5 @@
+import { campaignStore } from '@open-northland/content/campaign/store';
+import { campaignFileOf } from '@open-northland/content/local-import/campaign-file';
 import { convertLocalMap, type LocalImportOptions } from '@open-northland/content/local-import/client';
 import type { LocalImportProgress } from '@open-northland/content/local-import/convert';
 import { pickDesktopMap } from '@open-northland/content/local-import/desktop';
@@ -21,6 +23,7 @@ import {
   setTip,
   write,
 } from '@open-northland/ui/parts/dom';
+import { loadCampaignFile } from '../campaigns/load-file.js';
 import { keyboardBackToOpener, takeLostKeyboard } from '../controls/keyboard-back.js';
 import type { EditorMessages } from '../i18n/index.js';
 import type { LibraryClient } from '../library/client.js';
@@ -63,6 +66,8 @@ export interface MapFileLoadDeps {
   /** Shows the maps the library took of several, the keyboard on them, before their summary opens
    *  over them. */
   readonly convertedSeveral: (mapIds: readonly string[]) => Promise<void>;
+  /** Told that the file was a campaign's, stored with its maps, and what to say of it. */
+  readonly campaignLoaded: (said: string) => void;
   /** The game's local import of an original-format map; its own worker unless a test gives one. */
   readonly convert?: OriginalLoadDeps['convert'];
 }
@@ -90,10 +95,10 @@ const isAbort = (error: unknown): boolean => error instanceof DOMException && er
 /**
  * „Wczytaj z pliku” and „Wczytaj folder” in „Moje mapy” and on the first screen: the system's own
  * picker, the game's local import's in a browser and the shell's open dialog on desktop, or a drop.
- * Nothing asks the format: a file or folder holding a map in the original game's format converts in
- * the game's local import worker and goes into the library as a new map; one that holds none is read
- * as a map in the map format (`loadOwnMap`). Every refusal is one sentence on
- * the line beside the buttons, which keep the keyboard.
+ * Nothing asks the format: a campaign's file goes in with its maps (`loadCampaignFile`), a file or
+ * folder holding a map in the original game's format converts in the game's local import worker and goes
+ * into the library as a new map, and one that holds none is read as a map in the map format
+ * (`loadOwnMap`). Every refusal is one sentence on the line beside the buttons, which keep the keyboard.
  */
 export function createMapFileLoad(deps: MapFileLoadDeps): MapFileLoad {
   const { words, tag } = deps;
@@ -189,6 +194,33 @@ export function createMapFileLoad(deps: MapFileLoadDeps): MapFileLoad {
         return;
       case 'noMap':
         refuse(input, input.kind === 'folder' ? own.refusal.noMapInFolder : own.refusal.noOriginalMap);
+        return;
+      case 'refused':
+        refuse(input, result.reason);
+    }
+  }
+
+  async function loadCampaign(file: Blob, input: LocalMapInput): Promise<void> {
+    saving(input);
+    const { language, scale, worker, copyStamp, openMapId } = deps;
+    const result = await loadCampaignFile(file, {
+      words,
+      language,
+      scale,
+      store: campaignStore(),
+      worker,
+      copyStamp,
+      openMapId,
+      loaded: words.campaigns.loaded,
+    });
+    if (scope.signal.aborted) return;
+    switch (result.kind) {
+      case 'loaded':
+        idle();
+        deps.campaignLoaded(result.text);
+        return;
+      case 'cancelled':
+        say(formatMessage(own.cancelled, { file: input.name }), false);
         return;
       case 'refused':
         refuse(input, result.reason);
@@ -309,6 +341,12 @@ export function createMapFileLoad(deps: MapFileLoadDeps): MapFileLoad {
         return;
       }
       say(formatMessage(own.loading, { file: picked.name }), false);
+      const campaign = await campaignFileOf(picked);
+      controller.signal.throwIfAborted();
+      if (campaign !== null) {
+        await loadCampaign(campaign, picked);
+        return;
+      }
       original = await originalInput(picked);
       await load(picked, original, copy, controller.signal);
     } catch (error) {

@@ -6,6 +6,8 @@ import * as install from '@open-northland/content/local-import/install';
 import * as conversionView from '@open-northland/content/local-import/view';
 import type { InstalledMapStore } from '@open-northland/content/map-source/store';
 import { messages } from '@open-northland/i18n';
+import { CAMPAIGN_DOCUMENT_FILE } from '@open-northland/map-import/campaign-zip';
+import { strToU8, zipSync } from 'fflate';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as menuImport from '../../../../../editor-ui/src/map-file/menu-import.js';
 import { localImportControls } from '../../../../src/entries/main-menu/catalogue/local-import.js';
@@ -41,6 +43,7 @@ describe('the catalogue’s import', () => {
       changed: async (entryId) => {
         changed.push(entryId);
       },
+      campaignLoaded: async () => undefined,
       manage: () => undefined,
     });
     const file = new File(['map'], 'mapa.zip');
@@ -79,6 +82,7 @@ describe('the catalogue’s import', () => {
       changed: async (entryId) => {
         changed.push(entryId);
       },
+      campaignLoaded: async () => undefined,
       manage: () => undefined,
     });
     const text = messages().mapCatalogue.localImport;
@@ -102,6 +106,30 @@ describe('the catalogue’s import', () => {
       [text.noMap, true],
     ]);
     expect(changed).toEqual(['own-map']);
+    controls.dispose();
+  });
+
+  it('takes a campaign’s file under the same button, without trying it as a map', async () => {
+    const read = vi
+      .spyOn(menuImport, 'loadCampaignFromMenu')
+      .mockResolvedValue({ kind: 'loaded', text: 'Campaign loaded.' });
+    const campaignLoaded = vi.fn(async () => undefined);
+    const controls = localImportControls({
+      store: {} as InstalledMapStore,
+      target: document.createElement('section'),
+      changed: async () => undefined,
+      campaignLoaded,
+      manage: () => undefined,
+    });
+    const picker = controls.root.querySelector<HTMLInputElement>('input[type="file"]');
+    const zip = zipSync({ [CAMPAIGN_DOCUMENT_FILE]: strToU8('{}') });
+    const file = new File([new Uint8Array(zip)], 'kampania.zip');
+    Object.defineProperty(picker, 'files', { value: [file] });
+    picker?.dispatchEvent(new Event('change'));
+    await vi.waitFor(() => expect(campaignLoaded).toHaveBeenCalledOnce());
+    expect(read.mock.lastCall?.[0]).toBe(file);
+    expect(installed).toEqual([]);
+    expect(controls.root.querySelector('.catalogue-import__status')?.textContent).toBe('Campaign loaded.');
     controls.dispose();
   });
 });

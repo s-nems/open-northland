@@ -77,7 +77,7 @@ test('imports ZIP, C2M and folder through native picks, reloads retained input o
   async function catalogue(page: Page): Promise<void> {
     await page.locator('[data-nav-id="newGame"]').click();
     await page.locator('.main-menu__map-select-catalogue').click();
-    await page.getByRole('button', { name: 'Load map…', exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Load…', exact: true }).waitFor();
   }
   async function pick(page: Page, path: string | null, kind: 'archive' | 'folder'): Promise<void> {
     assert.ok(desktop);
@@ -87,7 +87,7 @@ test('imports ZIP, C2M and folder through native picks, reloads retained input o
         filePaths: selected === null ? [] : [selected],
       });
     }, path);
-    await page.getByRole('button', { name: 'Load map…', exact: true }).click();
+    await page.getByRole('button', { name: 'Load…', exact: true }).click();
     await page
       .getByRole('button', { name: kind === 'folder' ? 'Load folder' : 'Load from file', exact: true })
       .click();

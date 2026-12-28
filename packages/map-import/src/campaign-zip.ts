@@ -111,6 +111,22 @@ async function unpackCampaign(bytes: Uint8Array, keep: KeepEntry): Promise<Archi
   return unpackZip(bytes, new TreeBuilder(DEFAULT_IMPORT_LIMITS, 'campaign zip'), keep);
 }
 
+/** Whether `bytes` are a zip with a campaign's document at its top, which tells a campaign's file from a
+ *  map's. Nothing in it is read, so {@link readCampaignZip} may still refuse it. */
+export async function holdsCampaign(bytes: Uint8Array): Promise<boolean> {
+  if (detectArchiveFormat(bytes) !== 'zip') return false;
+  let found = false;
+  try {
+    await unpackCampaign(bytes, (name) => {
+      found ||= name === CAMPAIGN_DOCUMENT_FILE;
+      return false;
+    });
+  } catch {
+    // A broken zip without a campaign in sight is the map import's to refuse.
+  }
+  return found;
+}
+
 /**
  * The campaign a zip of {@link campaignZip} holds, read as hostile input within the import's limits: a
  * map zip no mission names and a picture the document does not list are left out, a listed picture that

@@ -3,6 +3,7 @@
 import { Campaign } from '@open-northland/data';
 import { messages } from '@open-northland/i18n';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as player from '../../../../src/campaign/player.js';
 import {
   campaignProgressKey,
   readCampaignProgress,
@@ -135,7 +136,7 @@ describe('campaign tab', () => {
     expect(started()).toBe('ct1:5');
   });
 
-  it('sets the community campaigns apart from the original ones, and one kind alone without a heading', async () => {
+  it('lists the kinds of campaigns under headings, and one kind alone without a heading', async () => {
     const column = (root: HTMLElement) =>
       [...q(root, '.campaign-screen__campaigns').children].map((child) =>
         child instanceof HTMLButtonElement ? 'campaign' : child.textContent,
@@ -145,8 +146,13 @@ describe('campaign tab', () => {
       version: INDEX_VERSION,
       campaigns: [campaignFixture(), other(), { ...madeCampaignFixture(), order: OTHER_ORDER + 1 }],
     });
-    const { original, community } = messages().campaign;
-    expect(column((await mount()).root)).toEqual([original, 'campaign', 'campaign', community, 'campaign']);
+    const { original, openNorthland, community } = messages().campaign;
+    const shipped = [original, 'campaign', 'campaign', openNorthland, 'campaign'];
+    expect(column((await mount()).root)).toEqual(shipped);
+    vi.spyOn(player, 'loadPlayerCampaigns').mockResolvedValue([
+      { ...madeCampaignFixture(), id: 'loaded', community: true },
+    ]);
+    expect(column((await mount()).root)).toEqual([...shipped, community, 'campaign']);
   });
 
   it('does not launch while a question is open', async () => {

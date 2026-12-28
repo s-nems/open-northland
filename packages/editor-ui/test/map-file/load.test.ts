@@ -1,13 +1,17 @@
 // @vitest-environment jsdom
 
+import { campaignStore } from '@open-northland/content/campaign/store';
 import { LocalImportError } from '@open-northland/content/local-import/client';
 import { prepareLocalImport } from '@open-northland/content/local-import/convert';
-import { messages } from '@open-northland/i18n';
+import { formatMessage, messages } from '@open-northland/i18n';
+import { campaignZip } from '@open-northland/map-import/campaign-zip';
 import { readMapZip } from '@open-northland/map-import/map-zip';
+import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { zipSync } from 'fflate';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { CONVERSION_VIEW, mapDat, plaintextMap, under } from '../../../map-import/test/support/maps.js';
 import { testOpus } from '../../../map-import/test/support/opus.js';
+import { newCampaign, withMission } from '../../src/campaigns/draft.js';
 import { type EditorMessages, loadEditorMessages } from '../../src/i18n/index.js';
 import type { ConvertedOutcome, ImportOutcome } from '../../src/library/client.js';
 import type { ConvertedFiles, HeldMap, ImportedMap, ImportWay } from '../../src/library/protocol.js';
@@ -28,6 +32,7 @@ afterEach(() => {
 });
 
 const COPY = { id: '5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d', made: SAVED, pack: PACK };
+const CAMPAIGN = '7c6b5a49-3827-4160-9f8e-7d6c5b4a3928';
 const MAP: ImportedMap = {
   mapId: COPY.id,
   title: { pol: 'Dolina' },
@@ -89,6 +94,7 @@ function mounted(
     convertedSeveral: async (mapIds) => {
       shown.push(mapIds);
     },
+    campaignLoaded: (said) => opened.push(`campaign:${said}`),
     convert: realConvert,
     ...overrides,
   });
@@ -118,6 +124,33 @@ function folderFiles(name: string, files: Record<string, string | Uint8Array>): 
 }
 
 describe('loading a map from disk', () => {
+  it('stores a campaign’s file with its maps, never trying it as a map', async () => {
+    vi.stubGlobal('indexedDB', new IDBFactory());
+    vi.stubGlobal('IDBKeyRange', IDBKeyRange);
+    const convert = vi.fn(realConvert);
+    const { pick, zips, ways, opened, said } = mounted({ convert });
+    const campaign = withMission(
+      newCampaign({
+        id: CAMPAIGN,
+        made: SAVED,
+        language: 'pol',
+        title: 'Saga',
+        picture: { kind: 'game', campaign: 'asgard' },
+      }),
+      MAP.mapId,
+    );
+    const map = new Uint8Array([0x50, 0x4b]);
+    const zip = campaignZip({ campaign, pictures: new Map(), maps: new Map([[MAP.mapId, map]]) });
+    pick(false, [new File([zip], 'saga.zip')]);
+    await vi.waitFor(() => expect(opened).toHaveLength(1));
+    expect(opened).toEqual([`campaign:${formatMessage(words.campaigns.loaded, { name: 'Saga' })}`]);
+    expect(convert).not.toHaveBeenCalled();
+    expect(new Uint8Array((await zips[0]?.arrayBuffer()) ?? [])).toEqual(map);
+    expect(ways).toEqual([{ kind: 'own', open: null }]);
+    expect((await campaignStore()?.list())?.campaigns).toEqual([campaign]);
+    expect(said()).toBe(game().hint);
+  });
+
   it('reads a file with no original-format map as an editor’s zip', async () => {
     const { pick, zips, opened, said } = mounted({
       convert: async () => {

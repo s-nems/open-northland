@@ -7,7 +7,7 @@ export const itMapCatalogue = {
     failed: 'Impossibile leggere le mappe installate. Riprova.',
   },
   localImport: {
-    open: 'Carica mappa…',
+    open: 'Carica…',
     formats: 'ZIP, RAR, C2M, map.dat, un EXE di installazione o una cartella di mappe',
     file: 'Carica da file',
     folder: 'Carica cartella',

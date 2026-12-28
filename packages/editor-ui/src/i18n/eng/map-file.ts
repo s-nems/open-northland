@@ -28,7 +28,7 @@ export const mapFile = {
     fix: 'Add it again or remove it in "{stage}", on the "{tab}" tab.',
   },
   loadTip:
-    'A map saved with "Save to file", or a map of the old game: ZIP, RAR, C2M, an installer EXE or a lone map.dat.',
+    'A map or campaign saved with "Save to file", or a map of the old game: ZIP, RAR, C2M, an installer EXE or a lone map.dat.',
   folderTip: 'A map folder: one copied from My maps, or one of the old game, which holds map.dat.',
   loading: 'Loading "{file}"…',
   progress: '"{file}": {step}',

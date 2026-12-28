@@ -7,7 +7,7 @@ export const chsMapCatalogue = {
     failed: '无法读取已安装的地图。请重试。',
   },
   localImport: {
-    open: '载入地图…',
+    open: '载入…',
     formats: 'ZIP、RAR、C2M、map.dat、安装程序 EXE 或地图文件夹',
     file: '从文件载入',
     folder: '载入文件夹',

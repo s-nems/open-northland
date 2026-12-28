@@ -1,3 +1,4 @@
+import { campaignFileOf } from '@open-northland/content/local-import/campaign-file';
 import type { LocalImportProgress, PreparedLocalImport } from '@open-northland/content/local-import/convert';
 import { pickDesktopMap } from '@open-northland/content/local-import/desktop';
 import { watchFileDrops } from '@open-northland/content/local-import/drop';
@@ -23,18 +24,21 @@ export interface LocalImportControlsOptions {
   readonly store: InstalledMapStore;
   readonly target: HTMLElement;
   readonly changed: (entryId: string) => Promise<void>;
+  /** Told that a campaign came in, with any maps its file brought. */
+  readonly campaignLoaded: () => Promise<void>;
   readonly manage: () => void;
   readonly enabled?: () => boolean;
   readonly onBusyChange?: (busy: boolean) => void;
 }
 
 /** A refusal already worded for the player. */
-class RefusedOwnMap extends Error {}
+class RefusedFile extends Error {}
 
 /**
  * „Load from file” and „Load folder” of the catalogue and the room's map list, and a drop on them.
- * Nothing asks the format: an original-format map is converted and kept with its source, and an input
- * that holds none is read as a map in the map format, as the editor's own buttons read it.
+ * Nothing asks the format: a campaign's file goes in with its maps, an original-format map is converted
+ * and kept with its source, and an input that holds none is read as a map in the map format, as the
+ * editor's own buttons read it.
  */
 export function localImportControls(options: LocalImportControlsOptions) {
   const text = messages().mapCatalogue.localImport;
@@ -59,7 +63,7 @@ export function localImportControls(options: LocalImportControlsOptions) {
   const failure = (error: unknown): void => {
     root.hidden = false;
     const result =
-      error instanceof RefusedOwnMap ? { text: error.message, full: false } : localImportMessage(error);
+      error instanceof RefusedFile ? { text: error.message, full: false } : localImportMessage(error);
     status.textContent = result.text;
     status.classList.add('is-error');
     manage.hidden = !result.full;
@@ -117,8 +121,23 @@ export function localImportControls(options: LocalImportControlsOptions) {
       case 'noMap':
         throw noMap;
       case 'refused':
-        throw new RefusedOwnMap(result.reason);
+        throw new RefusedFile(result.reason);
     }
+  };
+  const loadCampaign = async (
+    campaign: Blob,
+    settings: { readonly signal: AbortSignal; readonly onSaving: () => void },
+  ): Promise<void> => {
+    const { loadCampaignFromMenu } = await import('@open-northland/editor-ui/map-file/menu-import');
+    const result = await loadCampaignFromMenu(campaign, {
+      scale: menuHudScale,
+      signal: settings.signal,
+      saving: settings.onSaving,
+    });
+    if (disposed) return;
+    if (result.kind === 'refused') throw new RefusedFile(result.reason);
+    status.textContent = result.kind === 'cancelled' ? text.cancelled : result.text;
+    if (result.kind === 'loaded') await options.campaignLoaded();
   };
   const run = async (
     source: LocalMapInput | ((signal: AbortSignal) => Promise<LocalMapInput>) | string,
@@ -153,6 +172,12 @@ export function localImportControls(options: LocalImportControlsOptions) {
       };
       if (typeof input === 'string') {
         await converted(await reconvertLocalMap(input, settings));
+        return;
+      }
+      const campaign = await campaignFileOf(input);
+      controller.signal.throwIfAborted();
+      if (campaign !== null) {
+        await loadCampaign(campaign, settings);
         return;
       }
       const original = await originalInput(input);

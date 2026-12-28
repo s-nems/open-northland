@@ -177,6 +177,10 @@ export function catalogueView(options: CatalogueViewOptions): CatalogueView {
             installedView.root.querySelector('.is-selected')?.scrollIntoView({ block: 'nearest' });
             options.onInstalledChanged?.();
           },
+          campaignLoaded: async () => {
+            await reloadInstalled();
+            options.onInstalledChanged?.();
+          },
         });
   const installedView = installedPane(ctx, {
     pick: (record) => void pickMap(record.mapId, record.entryId),

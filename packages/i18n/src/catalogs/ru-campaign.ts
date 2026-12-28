@@ -3,6 +3,7 @@ export const ruCampaign = {
   empty: 'Нет установленных кампаний.',
   campaigns: 'Кампании',
   original: 'Оригинальные кампании',
+  openNorthland: 'Кампании Open Northland',
   community: 'Кампании сообщества',
   missions: 'Миссии',
   start: 'Начать миссию',

@@ -28,7 +28,8 @@ export const mapFile = {
     unusedSubtitles: '未儲存檔案：缺少地圖列出的字幕。',
     fix: '請在「{stage}」階段的「{tab}」分頁中重新新增或刪除它。',
   },
-  loadTip: '用「儲存到檔案」儲存的地圖，或舊遊戲的地圖：ZIP、RAR、C2M、安裝程式 EXE 或單一 map.dat 檔案。',
+  loadTip:
+    '用「儲存到檔案」儲存的地圖或戰役，或舊遊戲的地圖：ZIP、RAR、C2M、安裝程式 EXE 或單一 map.dat 檔案。',
   folderTip: '地圖資料夾：從「我的地圖」複製的資料夾，或舊遊戲中帶有 map.dat 檔案的資料夾。',
   loading: '正在載入「{file}」…',
   progress: '「{file}」：{step}',

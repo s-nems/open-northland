@@ -55,6 +55,7 @@ export const campaigns = {
   saved: 'Saved to the file {file}.',
   savedWithout: 'It does not hold the maps: {names}.',
   loaded: 'Loaded the campaign "{name}".',
+  loadedInMenu: 'Loaded the campaign "{name}". Find it under New game.',
   mapsFailed: 'These maps could not be loaded: {names}.',
   openKept: 'The map open in the editor stays as it is.',
   unsaved: { title: 'The campaign is not saved', cancel: 'Try again', confirm: 'Discard changes' },

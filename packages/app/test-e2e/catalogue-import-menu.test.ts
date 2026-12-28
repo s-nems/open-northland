@@ -36,7 +36,7 @@ async function openImportPanel(): Promise<Page> {
   const page = await context.newPage();
   await page.goto(`${origin}/${MENU_QUERY}`, { waitUntil: 'commit' });
   await page.getByRole('button', { name: 'Map catalogue' }).first().click({ timeout: SCREEN_TIMEOUT_MS });
-  await page.getByRole('button', { name: 'Load map…' }).click({ timeout: SCREEN_TIMEOUT_MS });
+  await page.getByRole('button', { name: 'Load…' }).click({ timeout: SCREEN_TIMEOUT_MS });
   return page;
 }
 
@@ -73,6 +73,6 @@ it('leaves Escape to a modal dialog over the screen', async () => {
   });
   await page.keyboard.press('Escape');
   await page.locator('dialog[open]').waitFor({ state: 'detached' });
-  expect(await page.getByRole('button', { name: 'Load map…' }).isVisible()).toBe(true);
+  expect(await page.getByRole('button', { name: 'Load…' }).isVisible()).toBe(true);
   await page.context().close();
 });

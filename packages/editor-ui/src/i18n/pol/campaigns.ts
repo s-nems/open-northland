@@ -55,6 +55,7 @@ export const campaigns = {
   saved: 'Zapisano do pliku {file}.',
   savedWithout: 'Nie ma w nim map: {names}.',
   loaded: 'Wczytano kampanię „{name}”.',
+  loadedInMenu: 'Wczytano kampanię „{name}”. Znajdziesz ją w Nowej grze.',
   mapsFailed: 'Nie udało się wczytać map: {names}.',
   openKept: 'Mapa otwarta w edytorze została bez zmian.',
   unsaved: { title: 'Kampania nie jest zapisana', cancel: 'Spróbuj ponownie', confirm: 'Porzuć zmiany' },

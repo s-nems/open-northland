@@ -99,7 +99,8 @@ export interface LibraryDeps {
 export interface LibraryStart {
   newMap(): void;
   copyGameMap(): void;
-  campaigns(): void;
+  /** `said` is what the window says as it opens. */
+  campaigns(said?: string): void;
 }
 
 /** „Moje mapy” over the open map. */
@@ -222,6 +223,7 @@ export function createLibrary(deps: LibraryDeps): Library {
       openHeld: (mapId) => (mapId === deps.openMapId() ? close() : deps.open(mapId)),
       converted: (map) => void cardActions.converted(map.mapId),
       convertedSeveral: showMaps,
+      campaignLoaded: (said) => deps.start.campaigns(said),
     });
     action(first.newMap.title, true, () => deps.start.newMap());
     action(first.gameMaps.title, false, () => deps.start.copyGameMap());

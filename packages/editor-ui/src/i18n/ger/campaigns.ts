@@ -55,6 +55,7 @@ export const campaigns = {
   saved: 'In der Datei {file} gespeichert.',
   savedWithout: 'Diese Karten fehlen darin: {names}.',
   loaded: 'Kampagne „{name}“ geladen.',
+  loadedInMenu: 'Kampagne „{name}“ geladen. Du findest sie unter „Neues Spiel“.',
   mapsFailed: 'Diese Karten konnten nicht geladen werden: {names}.',
   openKept: 'Die im Editor geöffnete Karte bleibt unverändert.',
   unsaved: {

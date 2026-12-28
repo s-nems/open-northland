@@ -62,9 +62,9 @@ export interface FirstScreen {
  * The editor without a map: „Pusta mapa”, which opens
  * „Nowa mapa” and says a new map needs players and starts before it is played, and „Kopia mapy z gry”
  * with every game map behind „Wszystkie mapy z gry”; under them „Moje mapy” once the author has maps,
- * „Kampanie”, „Wczytaj z pliku” and „Wczytaj folder”, which open the map they read, and the way back to the menu;
- * a file or folder dropped on it reads the same. An author with maps finds „Moje mapy” open over it.
- * Esc never leaves the editor.
+ * „Kampanie”, „Wczytaj z pliku” and „Wczytaj folder”, which open the map they read, or „Kampanie” for a
+ * campaign, and the way back to the menu; a file or folder dropped on it reads the same. An author with
+ * maps finds „Moje mapy” open over it. Esc never leaves the editor.
  */
 export function showFirstScreen(canvas: HTMLCanvasElement, deps: FirstScreenDeps): FirstScreen {
   const { words } = deps;
@@ -137,7 +137,7 @@ export function showFirstScreen(canvas: HTMLCanvasElement, deps: FirstScreenDeps
   choices.append(blank.root, copy.root);
 
   /** „Kampanie”; a campaign's file may bring maps, so „Moje mapy” counts and lists again after it. */
-  function showCampaigns(): void {
+  function showCampaigns(said?: string): void {
     const back = keyboardBackToOpener();
     openCampaigns({
       words,
@@ -145,6 +145,7 @@ export function showFirstScreen(canvas: HTMLCanvasElement, deps: FirstScreenDeps
       worker: deps.library.worker,
       copyStamp: deps.library.copyStamp,
       openMapId: () => null,
+      ...(said === undefined ? {} : { said }),
       closed: () => {
         back();
         if (library.shown) void library.showMaps([]);
@@ -174,10 +175,11 @@ export function showFirstScreen(canvas: HTMLCanvasElement, deps: FirstScreenDeps
     openHeld: (mapId) => deps.open(mapId),
     converted: (map) => deps.open(map.mapId),
     convertedSeveral: (mapIds) => library.showMaps(mapIds),
+    campaignLoaded: showCampaigns,
   });
   const toCampaigns = button('on-button');
   write(toCampaigns, words.campaigns.title);
-  toCampaigns.addEventListener('click', showCampaigns);
+  toCampaigns.addEventListener('click', () => showCampaigns());
   foot.append(toLibrary, toCampaigns, load.fileButton, load.folderButton, menuButton(deps.leave));
   screen.append(head, choices, foot, load.status);
   load.watchDrops(screen);

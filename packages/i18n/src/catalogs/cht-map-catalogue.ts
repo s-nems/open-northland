@@ -7,7 +7,7 @@ export const chtMapCatalogue = {
     failed: '無法讀取已安裝的地圖。請再試一次。',
   },
   localImport: {
-    open: '載入地圖…',
+    open: '載入…',
     formats: 'ZIP、RAR、C2M、map.dat、安裝程式 EXE 或地圖資料夾',
     file: '從檔案載入',
     folder: '載入資料夾',

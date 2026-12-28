@@ -55,6 +55,7 @@ export const campaigns = {
   saved: '已保存到文件 {file}。',
   savedWithout: '其中不包含地图：{names}。',
   loaded: '已载入战役“{name}”。',
+  loadedInMenu: '已载入战役“{name}”。可在“新游戏”中找到。',
   mapsFailed: '无法载入这些地图：{names}。',
   openKept: '编辑器中打开的地图保持不变。',
   unsaved: { title: '战役尚未保存', cancel: '重试', confirm: '放弃更改' },

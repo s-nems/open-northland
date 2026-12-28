@@ -227,13 +227,14 @@ export function createMapKeeping(host: MapKeepingHost, shell: MapKeepingShell): 
     start: {
       newMap: () => host.dialogs.newMap((request) => save.leaveAfterAsking(() => host.onNew(request))),
       copyGameMap: () => host.dialogs.gameMaps((mapId) => openMap(mapId)),
-      campaigns: () =>
+      campaigns: (said) =>
         openCampaigns({
           words,
           scale,
           worker: host.library.worker,
           copyStamp: host.copyStamp,
           openMapId: () => saver.mapId,
+          ...(said === undefined ? {} : { said }),
           closed: backFromCampaigns(),
         }),
     },

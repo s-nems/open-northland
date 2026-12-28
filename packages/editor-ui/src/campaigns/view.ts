@@ -4,34 +4,32 @@ import {
   type CampaignStore,
   campaignStore,
 } from '@open-northland/content/campaign/store';
-import { localizedMapText } from '@open-northland/content/map/strings';
-import { MAP_TEXT_LANGUAGES, type MapTextLanguage } from '@open-northland/data';
+import type { MapTextLanguage } from '@open-northland/data';
 import type { CopyStamp } from '@open-northland/editor/io';
 import { countText, currentLocale, formatMessage, mapTextLanguage } from '@open-northland/i18n';
 import type { CampaignDocument } from '@open-northland/map-format';
 import { button, element, isDisabled, setDisabled, setHidden, write } from '@open-northland/ui/parts/dom';
 import { type EditorDialog, openEditorDialog } from '../controls/dialog.js';
-import { keyboardBackToOpener } from '../controls/keyboard-back.js';
 import { noteLine } from '../controls/note.js';
 import { createToasts } from '../controls/toast.js';
 import { type EditorMessages, joinSentences } from '../i18n/index.js';
 import type { LibraryClient } from '../library/client.js';
 import { deliverMapFile, fittedFileName } from '../map-file/deliver.js';
 import { saveStamp } from '../save/open.js';
-import { shownMapText } from '../shell/map-text.js';
 import { createUploadConverter, type UploadConverter } from '../uploads/convert.js';
+import { askAboutCampaign, type CampaignQuestion, tellAboutCampaign } from './ask.js';
 import { newCampaign } from './draft.js';
 import { createCampaignForm } from './edit.js';
-import { exportCampaign, importCampaign } from './files.js';
+import { exportCampaign } from './files.js';
+import { loadCampaignFile, NAME_JOINER } from './load-file.js';
 import { type CampaignMap, campaignMaps } from './maps.js';
+import { campaignName } from './names.js';
 import { type CampaignSaver, createCampaignSaver } from './saver.js';
 import './campaigns.css';
 
-/** Design px, editor design values. */
+/** Design px, an editor design value. */
 const CAMPAIGNS_WIDTH = 1040;
-const QUESTION_WIDTH = 460;
 const CAMPAIGN_FILE = '{name}.zip';
-const NAME_JOINER = ', ';
 
 export interface CampaignsDeps {
   readonly words: EditorMessages;
@@ -41,6 +39,8 @@ export interface CampaignsDeps {
   /** The id of the map open in the editor; null where none is. */
   readonly openMapId: () => string | null;
   readonly closed: () => void;
+  /** What the window says as it opens: that a file read outside it brought a campaign. */
+  readonly said?: string;
   readonly store?: CampaignStore | null;
   readonly uploads?: () => UploadConverter;
 }
@@ -85,10 +85,10 @@ export function openCampaigns(deps: CampaignsDeps): { close(): void } {
     while (!(await closing.settled())) {
       const refusal = closing.refusal ?? 'failed';
       if (refusal === 'changed') {
-        tell(own.unsaved.title, own.failure.changed);
+        tellAboutCampaign(own.unsaved.title, own.failure.changed, deps.scale());
         break;
       }
-      if (await ask(own.unsaved, own.failure[refusal], true)) break;
+      if (await ask(own.unsaved, own.failure[refusal])) break;
     }
     window.removeEventListener('beforeunload', holdPage);
   }
@@ -96,42 +96,10 @@ export function openCampaigns(deps: CampaignsDeps): { close(): void } {
   const say = (text: string): void => {
     if (!ended) toasts.show(text);
   };
-  const nameOf = (campaign: CampaignDocument): string =>
-    shownMapText(localizedMapText(knownText(campaign.title), language) ?? own.unnamed);
+  const nameOf = (campaign: CampaignDocument): string => campaignName(campaign, words, language);
 
-  /** Asks a question over the window; false for every way out but its primary button. */
-  const ask = (
-    question: { readonly title: string; readonly cancel: string; readonly confirm: string },
-    text: string,
-    danger: boolean,
-  ): Promise<boolean> =>
-    new Promise((resolve) => {
-      const back = keyboardBackToOpener();
-      const asked = openEditorDialog({
-        title: question.title,
-        width: QUESTION_WIDTH,
-        scale: deps.scale(),
-        closed: () => {
-          back();
-          // The primary button closes the dialog before it runs: its answer comes first.
-          queueMicrotask(() => resolve(false));
-        },
-        actions: {
-          cancel: question.cancel,
-          primary: { label: question.confirm, run: () => resolve(true) },
-          startOn: 'cancel',
-          ...(danger ? { danger: true } : {}),
-        },
-      });
-      asked.body.append(noteLine(text));
-    });
-
-  const tell = (title: string, text: string): void => {
-    const back = keyboardBackToOpener();
-    openEditorDialog({ title, width: QUESTION_WIDTH, scale: deps.scale(), closed: back }).body.append(
-      noteLine(text),
-    );
-  };
+  const ask = (question: CampaignQuestion, text: string): Promise<boolean> =>
+    askAboutCampaign(question, text, { scale: deps.scale(), danger: true });
 
   const press = (label: string, primary: boolean, run: () => void): HTMLButtonElement => {
     const control = button(primary ? 'on-button on-button--primary' : 'on-button');
@@ -237,45 +205,15 @@ export function openCampaigns(deps: CampaignsDeps): { close(): void } {
 
   async function read(file: File): Promise<void> {
     if (store === null) return;
-    const outcome = await importCampaign(file, {
-      store,
-      worker: deps.worker,
-      copyStamp: deps.copyStamp,
-      openMapId: deps.openMapId,
-      replaceCampaign: (held) =>
-        ask(own.replace, formatMessage(own.replace.text, { name: nameOf(held) }), true),
-      replaceMaps: (held) =>
-        ask(
-          own.replaceMaps,
-          formatMessage(own.replaceMaps.text, {
-            names: held
-              .map(({ title, mapId }) => shownMapText(localizedMapText(title, language) ?? mapId))
-              .join(NAME_JOINER),
-          }),
-          false,
-        ),
-    }).catch(() => ({ kind: 'refused', why: 'failed' }) as const);
-    if (ended || outcome.kind === 'cancelled') return;
-    if (outcome.kind === 'refused') return say(own.failure[outcome.why]);
-    const { campaign, failed, openKept } = outcome;
-    const nameOfMap = (map: string): string => {
-      const mission = campaign.missions.find((each) => each.map === map);
-      return shownMapText(localizedMapText(knownText(mission?.title ?? {}), language) ?? map);
-    };
+    const loaded = await loadCampaignFile(file, { ...deps, language, store, loaded: own.loaded });
+    if (ended || loaded.kind === 'cancelled') return;
+    if (loaded.kind === 'refused') return say(loaded.reason);
     await showList();
-    say(
-      joinSentences(words.shell, [
-        formatMessage(own.loaded, { name: nameOf(campaign) }),
-        failed.length === 0
-          ? ''
-          : formatMessage(own.mapsFailed, { names: failed.map(nameOfMap).join(NAME_JOINER) }),
-        openKept === null ? '' : own.openKept,
-      ]),
-    );
+    say(loaded.text);
   }
 
   async function remove(id: string, name: string): Promise<void> {
-    if (store === null || !(await ask(own.remove, formatMessage(own.remove.text, { name }), true))) return;
+    if (store === null || !(await ask(own.remove, formatMessage(own.remove.text, { name })))) return;
     if (!(await store.remove(id))) say(own.failure.failed);
     await showList();
   }
@@ -351,14 +289,6 @@ export function openCampaigns(deps: CampaignsDeps): { close(): void } {
   }
 
   void showList();
+  if (deps.said !== undefined) say(deps.said);
   return dialog;
-}
-
-/** The languages of `text` the game knows. */
-function knownText(text: { readonly [code: string]: string | undefined }) {
-  return Object.fromEntries(
-    MAP_TEXT_LANGUAGES.flatMap((language) =>
-      text[language] === undefined ? [] : [[language, text[language]]],
-    ),
-  );
 }

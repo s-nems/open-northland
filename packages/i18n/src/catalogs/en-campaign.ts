@@ -3,6 +3,7 @@ export const enCampaign = {
   empty: 'No campaign is installed.',
   campaigns: 'Campaigns',
   original: 'Original campaigns',
+  openNorthland: 'Open Northland campaigns',
   community: 'Community campaigns',
   missions: 'Missions',
   start: 'Start mission',

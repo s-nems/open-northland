@@ -141,6 +141,13 @@ function campaignTab(campaign: Campaign, language: MapTextLanguage, passed: numb
   return button;
 }
 
+/** Scrolls `list` alone, so a long one keeps `item` in sight without moving the screen. */
+function keepInView(list: HTMLElement, item: HTMLElement): void {
+  const bottom = item.offsetTop + item.offsetHeight;
+  if (item.offsetTop < list.scrollTop) list.scrollTop = item.offsetTop;
+  else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+}
+
 /** A question over the whole menu in the HUD's own confirm window; Esc and the shade decline. */
 async function askInHud(copy: SystemConfirmCopy, signal: AbortSignal): Promise<boolean> {
   const backdrop = node('div', 'on-system-backdrop');
@@ -178,7 +185,7 @@ export function campaignTabBody(launch: LaunchEntry, silenceMusic: MusicSilencer
   const storage = viewerStorage();
   const progressStorage: ProgressStorage = storage ?? NO_STORAGE;
   const section = node('div', 'campaign-screen');
-  const tabs = node('div', 'campaign-screen__campaigns');
+  const tabs = node('div', 'main-menu__map-scroll campaign-screen__campaigns');
   tabs.setAttribute('role', 'group');
   tabs.setAttribute('aria-label', copy.campaigns);
   const body = node('div', 'campaign-screen__body');
@@ -246,14 +253,18 @@ export function campaignTabBody(launch: LaunchEntry, silenceMusic: MusicSilencer
     return tab;
   };
   const renderTabs = (): void => {
-    const original = campaigns.filter(({ campaignId }) => campaignId !== undefined);
-    const community = campaigns.filter(({ campaignId }) => campaignId === undefined);
-    const heading = (text: string): HTMLElement => node('h2', 'campaign-screen__group', text);
+    const made = campaigns.filter(({ campaignId }) => campaignId === undefined);
+    const groups = [
+      { heading: copy.original, of: campaigns.filter(({ campaignId }) => campaignId !== undefined) },
+      { heading: copy.openNorthland, of: made.filter(({ community }) => community === undefined) },
+      { heading: copy.community, of: made.filter(({ community }) => community === true) },
+    ].filter(({ of }) => of.length > 0);
     // One kind alone needs no heading over it.
     tabs.replaceChildren(
-      ...(original.length === 0 || community.length === 0
-        ? campaigns.map(tabOf)
-        : [heading(copy.original), ...original.map(tabOf), heading(copy.community), ...community.map(tabOf)]),
+      ...groups.flatMap(({ heading, of }) => [
+        ...(groups.length === 1 ? [] : [node('h2', 'campaign-screen__group', heading)]),
+        ...of.map(tabOf),
+      ]),
     );
   };
 
@@ -436,19 +447,12 @@ export function campaignTabBody(launch: LaunchEntry, silenceMusic: MusicSilencer
       foot.append(skip);
     }
 
-    // Scrolls the panel alone, so a long campaign keeps the chosen row in sight without moving the screen.
-    const keepInView = (item: HTMLElement): void => {
-      const bottom = item.offsetTop + item.offsetHeight;
-      if (item.offsetTop < scroll.scrollTop) scroll.scrollTop = item.offsetTop;
-      else if (bottom > scroll.scrollTop + scroll.clientHeight)
-        scroll.scrollTop = bottom - scroll.clientHeight;
-    };
     const choose = (mapId: string): void => {
       selected = mapId;
       map.select(mapId);
       for (const { mapId: id, row } of rows) {
         row.setAttribute('aria-pressed', String(id === mapId));
-        if (id === mapId && row.parentElement !== null) keepInView(row.parentElement);
+        if (id === mapId && row.parentElement !== null) keepInView(scroll, row.parentElement);
       }
       start.disabled = busy || missing(mapId);
       if (missing(mapId)) status.textContent = copy.mapMissing;
@@ -479,6 +483,8 @@ export function campaignTabBody(launch: LaunchEntry, silenceMusic: MusicSilencer
       }
       if (campaign.id === requested) rememberChosenCampaign(storage, campaign.id);
       show(campaign);
+      const chosen = tabs.querySelector<HTMLElement>('[aria-pressed="true"]');
+      if (chosen !== null) keepInView(tabs, chosen);
     })
     .catch(() => {
       if (!scope.signal.aborted) status.textContent = copy.empty;

@@ -25,16 +25,18 @@
 
 /* ---- The campaigns: each its title artwork over a piece of its own map ---- */
 
-.campaign-screen__campaigns {
+/* Many campaigns scroll, with the map list's own scrollbar (main-menu__map-scroll). The room around them
+   keeps the chosen one's tongue and focus ring whole, and the scrollbar stands in the gap before the map,
+   so the cards are as wide with it as without. */
+.campaign-screen > .campaign-screen__campaigns {
+  --rail: 8px;
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: calc(var(--u) * 14);
-  min-height: 0;
-  /* Many campaigns scroll; the room around them keeps the chosen one's tongue and focus ring whole. */
-  overflow-y: auto;
-  scrollbar-width: none;
-  padding: calc(var(--u) * 4) calc(var(--u) * 13) calc(var(--u) * 4) calc(var(--u) * 4);
-  margin: calc(var(--u) * -4) calc(var(--u) * -13) calc(var(--u) * -4) calc(var(--u) * -4);
+  scrollbar-gutter: stable;
+  padding: calc(var(--u) * 4) calc(var(--u) * 26 - var(--rail)) calc(var(--u) * 4) calc(var(--u) * 4);
+  margin: calc(var(--u) * -4) calc(var(--u) * -26) calc(var(--u) * -4) calc(var(--u) * -4);
 }
 
 /* The kind of the campaigns below it, with a line out to the column's edge. */
@@ -684,16 +686,21 @@
     overflow-y: auto;
   }
 
-  .campaign-screen__campaigns {
+  /* The whole screen scrolls here, not the campaigns alone. */
+  .campaign-screen > .campaign-screen__campaigns {
     flex-flow: row wrap;
+    margin: 0;
+    padding: 2px;
+    overflow: visible;
   }
 
   .campaign-screen__group {
     flex: 0 0 100%;
   }
 
+  /* Four beside each other, with the gaps between them. */
   .campaign-screen__campaign {
-    flex: 1 1 0;
+    flex: 0 0 calc(25% - var(--u) * 14 * 3 / 4);
     min-width: 0;
   }
 

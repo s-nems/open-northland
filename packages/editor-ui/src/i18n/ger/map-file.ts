@@ -31,7 +31,7 @@ export const mapFile = {
     fix: 'Füge es in „{stage}“ auf dem Reiter „{tab}“ neu hinzu oder entferne es.',
   },
   loadTip:
-    'Eine mit „In Datei speichern“ gespeicherte Karte oder eine Karte des alten Spiels: ZIP, RAR, C2M, Setup-EXE oder eine einzelne map.dat.',
+    'Eine mit „In Datei speichern“ gespeicherte Karte oder Kampagne oder eine Karte des alten Spiels: ZIP, RAR, C2M, Setup-EXE oder eine einzelne map.dat.',
   folderTip: 'Ein Kartenordner: aus „Meine Karten“ kopiert oder aus dem alten Spiel, mit der Datei map.dat.',
   loading: 'Lade „{file}“…',
   progress: '„{file}“: {step}',

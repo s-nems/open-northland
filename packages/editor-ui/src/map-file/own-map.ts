@@ -8,6 +8,7 @@ import { formatMessage } from '@open-northland/i18n';
 import type { MetaDocument } from '@open-northland/map-format';
 import { mapFormatFileOf, mapsAmong } from '@open-northland/map-import/input';
 import {
+  ARCHIVE_HEAD_BYTES,
   detectArchiveFormat,
   MAX_MAP_ZIP_BYTES,
   type MapZipRefusal,
@@ -52,9 +53,6 @@ export interface OwnMapDeps {
 
 /** The zip the library reads a picked map in the map format as, or why there is none. */
 export type OwnMapZip = Blob | 'severalInFolder' | MapZipRefusal;
-
-/** As many of a file's first bytes as tell a zip and a RAR apart from any other file. */
-const ARCHIVE_HEAD_BYTES = 8;
 
 async function archiveZip(file: Blob, signal: AbortSignal): Promise<OwnMapZip> {
   if (file.size > MAX_MAP_ZIP_BYTES) return 'noMap';

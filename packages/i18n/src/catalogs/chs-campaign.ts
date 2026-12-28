@@ -3,6 +3,7 @@ export const chsCampaign = {
   empty: '尚未安装任何战役。',
   campaigns: '战役',
   original: '原版战役',
+  openNorthland: 'Open Northland 战役',
   community: '社区战役',
   missions: '任务',
   start: '开始任务',

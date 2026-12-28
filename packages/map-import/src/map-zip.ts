@@ -28,6 +28,9 @@ import { TreeBuilder } from './tree.js';
 
 export { detectArchiveFormat };
 
+/** As many of a file's first bytes as tell a zip and a RAR apart from any other file. */
+export const ARCHIVE_HEAD_BYTES = 8;
+
 /** The time every entry is stamped with: the zip format's first instant, 1980-01-01 00:00. A zip
  *  writes the local time, so it is made in the zone of the moment it is written, and a map gives the
  *  same bytes on every machine and day. */

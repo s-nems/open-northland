@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CAMPAIGN_DOCUMENT_FILE,
   campaignZip,
+  holdsCampaign,
   keptCampaignZip,
   readCampaignZip,
 } from '../src/campaign-zip.js';
@@ -67,6 +68,17 @@ describe('a campaign zip', () => {
     expect(await refusal(rewritten((entries) => (entries[CAMPAIGN_DOCUMENT_FILE] = strToU8('{'))))).toBe(
       'damaged',
     );
+  });
+
+  it('tells a campaign’s file from a map’s by its document alone', async () => {
+    const entries = unzipSync(rewritten(() => undefined));
+    expect(await holdsCampaign(zipSync(entries))).toBe(true);
+    // A broken document is still a campaign's, which its reader refuses in the player's words.
+    expect(await holdsCampaign(zipSync({ [CAMPAIGN_DOCUMENT_FILE]: strToU8('{') }))).toBe(true);
+    delete entries[CAMPAIGN_DOCUMENT_FILE];
+    expect(await holdsCampaign(zipSync(entries))).toBe(false);
+    expect(await holdsCampaign(zipSync({ [`old/${CAMPAIGN_DOCUMENT_FILE}`]: strToU8('{}') }))).toBe(false);
+    expect(await holdsCampaign(strToU8('PK'))).toBe(false);
   });
 
   it('tells a newer format from no campaign, and keeps one it cannot read whole in a file', async () => {

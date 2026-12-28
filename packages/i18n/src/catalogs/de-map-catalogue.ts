@@ -7,7 +7,7 @@ export const deMapCatalogue = {
     failed: 'Installierte Karten konnten nicht gelesen werden. Bitte erneut versuchen.',
   },
   localImport: {
-    open: 'Karte laden…',
+    open: 'Laden…',
     formats: 'ZIP, RAR, C2M, map.dat, Setup-EXE oder Kartenordner',
     file: 'Aus Datei laden',
     folder: 'Ordner laden',

@@ -59,6 +59,7 @@ export const campaigns = {
   saved: 'Salvata nel file {file}.',
   savedWithout: 'Non contiene le mappe: {names}.',
   loaded: 'Campagna «{name}» caricata.',
+  loadedInMenu: 'Campagna «{name}» caricata. La trovi in «Nuova partita».',
   mapsFailed: 'Impossibile caricare queste mappe: {names}.',
   openKept: 'La mappa aperta nell’editor resta com’è.',
   unsaved: { title: 'La campagna non è salvata', cancel: 'Riprova', confirm: 'Scarta le modifiche' },

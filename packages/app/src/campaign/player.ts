@@ -90,6 +90,7 @@ async function listedCampaign(
   const tribe = personTribe(missions[0]?.source?.entry.players);
   return {
     id,
+    community: true,
     order: 0,
     ...(tribe === undefined ? {} : { tribe }),
     title: title(known(document.title), id),

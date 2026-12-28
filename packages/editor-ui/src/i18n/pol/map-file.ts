@@ -30,7 +30,7 @@ export const mapFile = {
     fix: 'Wstaw go ponownie albo usuń w „{stage}”, na karcie „{tab}”.',
   },
   loadTip:
-    'Mapa zapisana przez „Zapisz do pliku” albo mapa starej gry: ZIP, RAR, C2M, EXE instalatora albo sam plik map.dat.',
+    'Mapa lub kampania zapisana przez „Zapisz do pliku” albo mapa starej gry: ZIP, RAR, C2M, EXE instalatora albo sam plik map.dat.',
   folderTip: 'Folder mapy: skopiowany z „Moich map” albo ze starej gry, z plikiem map.dat.',
   loading: 'Wczytuję „{file}”…',
   progress: '„{file}”: {step}',

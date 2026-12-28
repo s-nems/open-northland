@@ -7,7 +7,7 @@ export const plMapCatalogue = {
     failed: 'Nie udało się odczytać zapisanych map. Spróbuj ponownie.',
   },
   localImport: {
-    open: 'Wczytaj mapę…',
+    open: 'Wczytaj…',
     formats: 'ZIP, RAR, C2M, map.dat, EXE instalatora lub folder mapy',
     file: 'Wczytaj z pliku',
     folder: 'Wczytaj folder',

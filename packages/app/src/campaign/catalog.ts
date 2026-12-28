@@ -4,6 +4,8 @@ import { loadPlayerCampaigns } from './player.js';
 
 /** A campaign as the campaign screen offers it. */
 export interface ListedCampaign extends FramedCampaign {
+  /** Set on a campaign the player made or loaded; the data pack's own have none. */
+  readonly community?: true;
   /** The missions whose map is not on this device or that the game does not play. */
   readonly missing?: ReadonlySet<string>;
 }

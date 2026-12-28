@@ -55,6 +55,7 @@ export const campaigns = {
   saved: '已儲存到檔案 {file}。',
   savedWithout: '其中不包含地圖：{names}。',
   loaded: '已載入戰役「{name}」。',
+  loadedInMenu: '已載入戰役「{name}」。可在「新遊戲」中找到。',
   mapsFailed: '無法載入這些地圖：{names}。',
   openKept: '編輯器中開啟的地圖保持不變。',
   unsaved: { title: '戰役尚未儲存', cancel: '重試', confirm: '捨棄變更' },

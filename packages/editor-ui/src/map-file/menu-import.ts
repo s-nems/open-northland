@@ -1,11 +1,14 @@
+import { campaignStore } from '@open-northland/content/campaign/store';
 import { loadIr } from '@open-northland/content/ir/load';
 import type { LocalMapInput } from '@open-northland/content/local-import/input';
 import { mapContentNamesOf } from '@open-northland/content/map/content-names';
+import type { CopyStamp } from '@open-northland/editor/io';
 import { bcp47Tag, currentLocale, mapTextLanguage } from '@open-northland/i18n';
 import { loweringRowsOf } from '@open-northland/map-format';
 import { desktopMapsPort } from '@open-northland/platform/desktop-bridge';
-import { loadEditorMessages } from '../i18n/index.js';
-import { createLibraryClient, workerLibraryLink } from '../library/client.js';
+import { type CampaignLoad, loadCampaignFile } from '../campaigns/load-file.js';
+import { type EditorMessages, loadEditorMessages } from '../i18n/index.js';
+import { createLibraryClient, type LibraryClient, workerLibraryLink } from '../library/client.js';
 import { listedTitles } from '../save/copy-name.js';
 import { copyStamp } from '../save/open.js';
 import { verdictText } from './held-dialog.js';
@@ -29,6 +32,58 @@ export interface MenuImportDeps {
   readonly ended: () => boolean;
 }
 
+/** What a menu screen reads into the library with, let go with `worker`. */
+interface MenuLibrary {
+  readonly words: EditorMessages;
+  readonly copy: CopyStamp;
+  readonly worker: LibraryClient;
+}
+
+/** The library for one file of the menu, or why this build has none. */
+async function menuLibrary(signal: AbortSignal): Promise<MenuLibrary | string> {
+  const [words, ir] = await Promise.all([loadEditorMessages(currentLocale()), loadIr()]);
+  signal.throwIfAborted();
+  const { refusal } = words.mapFile;
+  const copy = copyStamp();
+  if (copy === null) return refusal.noDataPack;
+  const names = ir === null ? null : mapContentNamesOf(ir);
+  if (ir === null || names === null) return refusal.failed;
+  const worker = createLibraryClient({
+    connect: workerLibraryLink,
+    content: loweringRowsOf(ir),
+    names,
+    desktopPort: desktopMapsPort,
+    revision: () => crypto.randomUUID(),
+  });
+  return { words, copy, worker };
+}
+
+/** Reads the campaign of `file` and its maps from a menu screen, with the editor's own questions. */
+export async function loadCampaignFromMenu(
+  file: Blob,
+  deps: Pick<MenuImportDeps, 'scale' | 'signal' | 'saving'>,
+): Promise<CampaignLoad> {
+  const library = await menuLibrary(deps.signal);
+  if (typeof library === 'string') return { kind: 'refused', reason: library };
+  const { words, worker } = library;
+  deps.saving();
+  try {
+    return await loadCampaignFile(file, {
+      words,
+      language: mapTextLanguage(currentLocale()),
+      scale: deps.scale,
+      store: campaignStore(),
+      worker,
+      copyStamp,
+      // No map is open in the menu.
+      openMapId: () => null,
+      loaded: words.campaigns.loadedInMenu,
+    });
+  } finally {
+    worker.dispose();
+  }
+}
+
 /**
  * Reads a map in the map format into the library from a menu screen, with the editor's own rules: the
  * map keeps its id, and one the library holds under it is asked about first. The menu loads this module
@@ -38,20 +93,9 @@ export async function loadOwnMapFromMenu(input: LocalMapInput, deps: MenuImportD
   // Most files without an original map hold none of ours either: they cost no words and no content.
   const zip = await ownMapZip(input, deps.signal);
   if (zip === 'noMap') return { kind: 'noMap' };
-  const [words, ir] = await Promise.all([loadEditorMessages(currentLocale()), loadIr()]);
-  deps.signal.throwIfAborted();
-  const own = words.mapFile;
-  const copy = copyStamp();
-  if (copy === null) return { kind: 'refused', reason: own.refusal.noDataPack };
-  const names = ir === null ? null : mapContentNamesOf(ir);
-  if (ir === null || names === null) return { kind: 'refused', reason: own.refusal.failed };
-  const worker = createLibraryClient({
-    connect: workerLibraryLink,
-    content: loweringRowsOf(ir),
-    names,
-    desktopPort: desktopMapsPort,
-    revision: () => crypto.randomUUID(),
-  });
+  const library = await menuLibrary(deps.signal);
+  if (typeof library === 'string') return { kind: 'refused', reason: library };
+  const { words, copy, worker } = library;
   const language = mapTextLanguage(currentLocale());
   try {
     const result = await loadOwnMap(

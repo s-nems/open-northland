@@ -31,7 +31,7 @@ export const mapFile = {
     fix: 'Aggiungilo di nuovo o rimuovilo in «{stage}», nella scheda «{tab}».',
   },
   loadTip:
-    'Una mappa salvata con «Salva su file» o una mappa del vecchio gioco: ZIP, RAR, C2M, un EXE di installazione o un solo file map.dat.',
+    'Una mappa o una campagna salvata con «Salva su file» o una mappa del vecchio gioco: ZIP, RAR, C2M, un EXE di installazione o un solo file map.dat.',
   folderTip: 'Una cartella di mappa: copiata da «Le mie mappe» o del vecchio gioco, con il file map.dat.',
   loading: 'Carico «{file}»…',
   progress: '«{file}»: {step}',

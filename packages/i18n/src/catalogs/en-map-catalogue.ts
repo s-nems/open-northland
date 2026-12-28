@@ -7,7 +7,7 @@ export const enMapCatalogue = {
     failed: 'Could not read installed maps. Try again.',
   },
   localImport: {
-    open: 'Load map…',
+    open: 'Load…',
     formats: 'ZIP, RAR, C2M, map.dat, a setup EXE or a map folder',
     file: 'Load from file',
     folder: 'Load folder',

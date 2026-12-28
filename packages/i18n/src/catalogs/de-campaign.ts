@@ -3,6 +3,7 @@ export const deCampaign = {
   empty: 'Keine Kampagne installiert.',
   campaigns: 'Kampagnen',
   original: 'Originalkampagnen',
+  openNorthland: 'Open-Northland-Kampagnen',
   community: 'Community-Kampagnen',
   missions: 'Missionen',
   start: 'Mission starten',

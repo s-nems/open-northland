@@ -7,7 +7,7 @@ export const ruMapCatalogue = {
     failed: 'Не удалось прочитать установленные карты. Попробуйте ещё раз.',
   },
   localImport: {
-    open: 'Загрузить карту…',
+    open: 'Загрузить…',
     formats: 'ZIP, RAR, C2M, map.dat, setup-EXE или папка карты',
     file: 'Загрузить из файла',
     folder: 'Загрузить папку',
