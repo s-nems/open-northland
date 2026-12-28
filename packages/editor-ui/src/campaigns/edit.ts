@@ -213,13 +213,12 @@ export function createCampaignForm(deps: CampaignFormDeps): {
   logoShown.alt = '';
   const logoRemove = button('on-button');
   write(logoRemove, own.logoRemove);
-  logoRemove.addEventListener('click', () => change(withLogo(saver.campaign, language, null)));
-  row(
-    own.logo,
-    logoShown,
-    ...upload(own.upload, (asset) => withLogo(saver.campaign, language, asset)),
-    logoRemove,
-  );
+  const logoUpload = upload(own.upload, (asset) => withLogo(saver.campaign, language, asset));
+  logoRemove.addEventListener('click', () => {
+    change(withLogo(saver.campaign, language, null));
+    logoUpload[0]?.focus();
+  });
+  row(own.logo, logoShown, ...logoUpload, logoRemove);
 
   const heading = element('h3', 'editor-campaigns__heading');
   write(heading, own.missionsTitle);

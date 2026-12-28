@@ -59,6 +59,9 @@ export function createPictureMap(words: EditorMessages['campaigns'], changes: Pi
   /** Each mission as the author sees it, by map id in play order; a drag moves it ahead of the campaign. */
   const stops = new Map<string, Stop>();
   const pins = new Map<string, HTMLElement>();
+  /** The pointer holding a point. What would draw the points anew waits until it lets go. */
+  let holding: number | null = null;
+  let waiting: (() => void) | null = null;
 
   const stretchesInto = (leg: number) =>
     routeStretches(
@@ -95,7 +98,8 @@ export function createPictureMap(words: EditorMessages['campaigns'], changes: Pi
     let pressed = { x: 0, y: 0 };
     let dragged = false;
     point.addEventListener('pointerdown', (event) => {
-      if (event.button !== LEFT_BUTTON) return;
+      if (event.button !== LEFT_BUTTON || holding !== null) return;
+      holding = event.pointerId;
       dragged = false;
       pressed = { x: event.clientX, y: event.clientY };
       point.setPointerCapture(event.pointerId);
@@ -110,9 +114,15 @@ export function createPictureMap(words: EditorMessages['campaigns'], changes: Pi
       root.classList.add(DRAGGING);
       lead({ x: (event.clientX - box.left) / box.width, y: (event.clientY - box.top) / box.height });
     });
-    point.addEventListener('lostpointercapture', () => {
+    point.addEventListener('lostpointercapture', (event) => {
+      if (event.pointerId !== holding) return;
+      holding = null;
       root.classList.remove(DRAGGING);
+      const late = waiting;
+      waiting = null;
+      // A finished drag changes the campaign, which draws it whole.
       if (dragged) done();
+      else late?.();
       dragged = false;
     });
     point.addEventListener('keydown', (event) => {
@@ -206,6 +216,28 @@ export function createPictureMap(words: EditorMessages['campaigns'], changes: Pi
       ?.focus();
   };
 
+  const show = (missions: readonly Mission[], name: (mission: Mission) => string): void => {
+    stops.clear();
+    const shownPins = missions.map((mission, index) => {
+      const { map } = mission;
+      const { way = [], ...place } = missionPlace(mission);
+      stops.set(map, { place, way });
+      const point = pins.get(map) ?? pointOf(map);
+      pins.set(map, point);
+      const title = name(mission);
+      write(point, String(index + 1));
+      point.setAttribute('aria-label', `${index + 1}. ${title}`);
+      setTip(point, `${title}\n${words.pointTip}`);
+      stand(point, place);
+      return point;
+    });
+    // A point that stays keeps the keyboard and a press begun on it.
+    setChildren(points, shownPins);
+    for (const map of pins.keys()) if (!stops.has(map)) pins.delete(map);
+    drawRoutes();
+    drawBends();
+  };
+
   return {
     element: root,
     picture(background, frame) {
@@ -217,30 +249,14 @@ export function createPictureMap(words: EditorMessages['campaigns'], changes: Pi
           aspect = sides;
           root.style.aspectRatio = String(sides);
           drawRoutes();
-          drawBends();
+          if (holding === null) drawBends();
+          else waiting ??= drawBends;
         }),
       );
     },
     missions(missions, name) {
-      stops.clear();
-      const shownPins = missions.map((mission, index) => {
-        const { map } = mission;
-        const { way = [], ...place } = missionPlace(mission);
-        stops.set(map, { place, way });
-        const point = pins.get(map) ?? pointOf(map);
-        pins.set(map, point);
-        const title = name(mission);
-        write(point, String(index + 1));
-        point.setAttribute('aria-label', `${index + 1}. ${title}`);
-        setTip(point, `${title}\n${words.pointTip}`);
-        stand(point, place);
-        return point;
-      });
-      // A point that stays keeps the keyboard and a press begun on it.
-      setChildren(points, shownPins);
-      for (const map of pins.keys()) if (!stops.has(map)) pins.delete(map);
-      drawRoutes();
-      drawBends();
+      if (holding === null) show(missions, name);
+      else waiting = () => show(missions, name);
     },
   };
 }
