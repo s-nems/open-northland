@@ -840,6 +840,7 @@ export const WORLD: ArticleGroup = {
                 'Pauzy',
                 '{{ranked.pauses}} na gracza, bez limitu długości. Wznowić może każdy, gra rusza po {{ranked.resumeSeconds}} s',
               ],
+              ['[[article:chests|Papiery]]', 'Nie ma'],
               ['Zapis gry i obserwatorzy', 'Nie ma'],
               ['Poddanie lub wyjście', 'Porażka, także podczas wczytywania'],
               ['Pozostałe ustawienia', 'Jak w grze standardowej: [[article:match-rules|Zasady rozgrywki]]'],

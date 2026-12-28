@@ -12,7 +12,7 @@ import type { OfficialHost } from '../official-host.js';
 export const RANKED_FOG = 2;
 
 /** The rules every ranked match plays, its peace aside: those of a fresh room, null being the standard
- *  game. */
+ *  game, but without papers. */
 const RANKED_RULES: Omit<SessionRules, 'peace'> = {
   fog: RANKED_FOG,
   progression: true,
@@ -23,7 +23,7 @@ const RANKED_RULES: Omit<SessionRules, 'peace'> = {
   storageCapacity: null,
   basicYield: null,
   oreYield: null,
-  papers: true,
+  papers: false,
   aiDamage: null,
   playerDamage: null,
   buildingCost: null,

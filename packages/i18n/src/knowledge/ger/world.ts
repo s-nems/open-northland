@@ -876,6 +876,7 @@ export const WORLD: ArticleGroup = {
                 'Pausen',
                 '{{ranked.pauses}} pro Spieler, beliebig lang. Jeder kann weiterspielen lassen, das Spiel läuft nach {{ranked.resumeSeconds}} s weiter',
               ],
+              ['[[article:chests|Briefe]]', 'Gibt es nicht'],
               ['Spielstände und Zuschauer', 'Gibt es nicht'],
               ['Aufgeben oder Verlassen', 'Niederlage, auch während das Spiel lädt'],
               ['Andere Einstellungen', 'Wie im Standardspiel: [[article:match-rules|Spielregeln]]'],

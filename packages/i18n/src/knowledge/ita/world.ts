@@ -887,6 +887,7 @@ export const WORLD: ArticleGroup = {
                 'Pause',
                 '{{ranked.pauses}} a giocatore, lunghe quanto volete. Chiunque può riprendere, e la partita riparte dopo {{ranked.resumeSeconds}} s',
               ],
+              ['[[article:chests|Documenti]]', 'Non ci sono'],
               ['Salvataggi e osservatori', 'Non ci sono'],
               ['Arrendersi o uscire', 'Sconfitta, anche durante il caricamento'],
               [

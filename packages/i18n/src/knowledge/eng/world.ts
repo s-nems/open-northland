@@ -855,6 +855,7 @@ export const WORLD: ArticleGroup = {
                 'Pauses',
                 '{{ranked.pauses}} per player, as long as you like. Either player can resume, and the game runs on after {{ranked.resumeSeconds}} s',
               ],
+              ['[[article:chests|Papers]]', 'None'],
               ['Saves and observers', 'None'],
               ['Giving up or leaving', 'A loss, even while the game loads'],
               ['Other settings', 'As in the standard game: [[article:match-rules|Match Rules]]'],

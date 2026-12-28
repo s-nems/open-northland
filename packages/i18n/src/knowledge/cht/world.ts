@@ -756,6 +756,7 @@ export const WORLD: ArticleGroup = {
                 '暫停',
                 '每名玩家{{ranked.pauses}}次，時長不限。任何一方都能恢復，{{ranked.resumeSeconds}}秒後繼續',
               ],
+              ['[[article:chests|文書]]', '沒有'],
               ['存檔與觀戰', '沒有'],
               ['放棄或離開', '判負，載入時也一樣'],
               ['其他設定', '與標準遊戲相同：[[article:match-rules|對局規則]]'],
