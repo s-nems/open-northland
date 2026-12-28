@@ -270,7 +270,7 @@ export function placementAnswerFor(
     };
   }
   const reach = withinReach ? siteReachFor(world, player).over(area) : null;
-  const ground = contestedGroundFor(world, content, fog, player);
+  const ground = ask.clearOfArmies !== false ? contestedGroundFor(world, content, fog, player) : null;
   const peace = peaceGroundWithin(world, player, area);
   const width = nodeAreaWidth(area);
   const accepted = new Uint8Array(footprint.length);
@@ -288,11 +288,11 @@ export function placementAnswerFor(
         else outOfReach.push(i, i);
         continue;
       }
-      if (!ground.contested(hx, hy) && !(peace?.bars(hx, hy) ?? false)) accepted[i] = 1;
+      if (!(ground?.contested(hx, hy) ?? false) && !(peace?.bars(hx, hy) ?? false)) accepted[i] = 1;
     }
   }
   const reachKey = outOfReach.join(',');
-  const contestedKey = ground.keyWithin(area.minHx, area.maxHx, area.minHy, area.maxHy);
+  const contestedKey = ground?.keyWithin(area.minHx, area.maxHx, area.minHy, area.maxHy) ?? '-';
   const peaceKey = peace === null ? '-' : peace.key;
   return { area, accepted, key: `${version}:${enabled}:${reachKey}:${contestedKey}:${peaceKey}` };
 }

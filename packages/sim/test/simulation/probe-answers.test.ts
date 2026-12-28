@@ -299,6 +299,22 @@ describe('probe answers over tiled areas', () => {
     expect(spaced).toBeGreaterThan(0);
   });
 
+  it('let a paper place where only a hostile fighter refuses the ground, as the live probe does', () => {
+    const { sim } = raidedField();
+    const look = lookBuiltBy(sim.content, HQ_TYPE, VIKING).id;
+    const paid = { player: SEAT, clearOfArmies: false };
+    const live = sim.placementProbe(look, paid);
+    if (live === null) throw new Error('no probe');
+    let freed = 0;
+    for (const area of tiles()) {
+      const answer = sim.placementAnswer(look, area, paid);
+      expect(disagreements(answer, (hx, hy) => live.canPlace(hx, hy))).toEqual([]);
+      const unpaid = sim.placementAnswer(look, area, { player: SEAT });
+      freed += answer?.accepted.filter((node, i) => node === 1 && unpaid?.accepted[i] === 0).length ?? 0;
+    }
+    expect(freed).toBeGreaterThan(0);
+  });
+
   it('change the key when a fighter outside the square but within reach of it moves', () => {
     const { sim, raider } = raidedField();
     const second = { minHx: AREA_NODES, minHy: 0, maxHx: 2 * AREA_NODES - 1, maxHy: AREA_NODES - 1 };

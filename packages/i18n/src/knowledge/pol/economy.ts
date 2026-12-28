@@ -30,7 +30,7 @@ export const ECONOMY: ArticleGroup = {
               ['Drzewo, skała, złoże, palisada', 'Muszą stać poza miejscem na najwyższy poziom budynku.'],
               [
                 'Wrogi żołnierz, wóz lub statek',
-                'Nie zbudujesz w promieniu {{contest.radius}} hexów od niego, po skosie około {{contest.diagonal}}. Liczą się tylko te, które widzisz, ale nie załoga wieży.',
+                'Nie zbudujesz w promieniu {{contest.radius}} hexów od niego, po skosie około {{contest.diagonal}}. Liczą się tylko te, które widzisz, ale nie załoga wieży. Papier ze skrzyni postawi budynek nawet tam, także przy katapulcie.',
               ],
               [
                 'Wroga katapulta',

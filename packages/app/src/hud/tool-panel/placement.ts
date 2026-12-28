@@ -110,7 +110,8 @@ export type CanPlaceAt = (
 /** {@link CanPlaceAt} awaiting the sim's answer as of now, as a click decides. */
 export type AskPlaceAt = (...args: Parameters<CanPlaceAt>) => Promise<boolean>;
 
-/** A paper or the admin tool waives a building's technology gate; its ground rules still apply. */
+/** A paper or the admin tool waives a building's technology gate. Its ground rules still apply, but a paper's
+ *  building may stand near an enemy army. */
 export function techWaived(pick: BuildingPick): boolean {
   return pick.paper !== null || pick.standing !== undefined;
 }

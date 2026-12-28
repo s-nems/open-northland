@@ -144,13 +144,15 @@ export function createPlacementGates(
     const gated = !techWaived;
     const owner = standingFor ?? localPlayer;
     const withinReach = standingFor === undefined;
+    // The seat's own waived pick is a paper's; the admin tool always names the owner it stands a house for.
+    const clearOfArmies = gated || standingFor !== undefined;
     const family = `b${look}:${gated}:${owner}:${withinReach}`;
     // Asked every tick besides: a hostile fighter's step and a technology unlock move no blocker version.
     return gridProbe(family, () =>
       nodeGridProbe(
         grids,
         family,
-        (area) => host.placementProbe(look, area, { player: owner, gated, withinReach }),
+        (area) => host.placementProbe(look, area, { player: owner, gated, withinReach, clearOfArmies }),
         blockerVersion,
         true,
       ),
@@ -257,7 +259,7 @@ export function createPlacementGates(
     return sites;
   };
   return {
-    // A waiver bypasses only technology; fog, footprint and contested-ground rules still apply.
+    // Fog and footprint rules hold for every pick, a waived one included.
     canPlaceAt: (look, col, row, techWaived, owner) => {
       if (!fogGates.seesNode(col, row)) return false;
       const verdict = building(look, techWaived, owner).at(col, row);
