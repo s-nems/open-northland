@@ -35,7 +35,9 @@ export interface FogView {
 }
 
 /** A {@link SeatPlacement} with the seat's technology gate. */
-export interface PlacementAsk extends SeatPlacement {
+export interface PlacementAsk extends Omit<SeatPlacement, 'paperLook'> {
+  /** Whether a paper pays for the house, which moves the army rule from its surroundings to its plot. */
+  readonly paper?: boolean | undefined;
   /** Off waives the technology gate of the look's nation, as a placing paper does. On by default. */
   readonly gated?: boolean | undefined;
 }
@@ -55,13 +57,11 @@ export function placementProbeFor(
   if (terrain === undefined) return null;
   const entry = lookById(contentIndex(content).looks, look);
   if (entry === undefined) return REFUSES_EVERY_NODE;
-  const probe = seatPlacementProbe(
-    world,
-    content,
-    fog,
-    lookPlacementProbe(world, content, terrain, entry),
-    ask,
-  );
+  const probe = seatPlacementProbe(world, content, fog, lookPlacementProbe(world, content, terrain, entry), {
+    player: ask.player,
+    withinReach: ask.withinReach,
+    paperLook: ask.paper === true ? entry : undefined,
+  });
   if (ask.gated === false) return probe;
   const enabled = houseBuildEnabled(world, { content }, ask.player, entry.nation, entry.typeId);
   return { canPlace: (x, y) => enabled && probe.canPlace(x, y) };

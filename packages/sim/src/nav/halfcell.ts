@@ -22,6 +22,10 @@ export interface NodeArea {
   readonly maxHy: number;
 }
 
+export function nodeAreaWidth(area: NodeArea): number {
+  return area.maxHx - area.minHx + 1;
+}
+
 /**
  * The half-cell node a fixed-point position occupies: the nearest node by screen distance (world column
  * plus row scaled by {@link ROW_STEP}) among the nearest node of each row bracketing it, one row when it

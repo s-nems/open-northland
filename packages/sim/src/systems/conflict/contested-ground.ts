@@ -1,4 +1,10 @@
-import { type ContentSet, hexDistanceBetween } from '@open-northland/data';
+import {
+  type BuildingFootprint,
+  type ContentSet,
+  type FootprintCell,
+  footprintCellDx,
+  hexDistanceBetween,
+} from '@open-northland/data';
 import {
   fightsPlayer,
   Health,
@@ -8,9 +14,17 @@ import {
   Settler,
   Vehicle,
 } from '../../components/index.js';
+import type { LookEntry } from '../../core/content-index/looks.js';
 import type { Entity, World } from '../../ecs/world.js';
-import { type HalfCellNode, nodeHxOfPosition, nodeHyOfPosition } from '../../nav/halfcell.js';
+import {
+  type HalfCellNode,
+  type NodeArea,
+  nodeAreaWidth,
+  nodeHxOfPosition,
+  nodeHyOfPosition,
+} from '../../nav/halfcell.js';
 import { type PlacementProbe, siteReachFor } from '../footprint/index.js';
+import { hexDisc, vehicleDisc } from '../footprint/vehicle-footprint.js';
 import { peaceGroundFor } from '../match/peace.js';
 import { isFighter } from '../readviews/index.js';
 import { type FogState, playerSeesEntity } from '../vision/index.js';
@@ -38,6 +52,8 @@ export interface ContestedGround {
   /** Names the contesters whose radius reaches into the node box, so a memo over that box knows when one
    *  of them moved. */
   readonly keyWithin: (minHx: number, maxHx: number, minHy: number, maxHy: number) => string;
+  /** The nodes the contesters stand on: a fighter's own, and the whole disc of a vehicle. */
+  readonly stoodOn: readonly HalfCellNode[];
 }
 
 const NO_CONTESTERS: readonly HalfCellNode[] = [];
@@ -114,9 +130,37 @@ export interface SeatPlacement {
   readonly player?: number | undefined;
   /** Off drops the seat's site reach, for a placement through the admin channel. On by default. */
   readonly withinReach?: boolean | undefined;
-  /** Off drops the contested-ground rule, for a building a paper pays for: it stands finished at once, so
-   *  there is no foundation to strike. On by default. */
-  readonly clearOfArmies?: boolean | undefined;
+  /** The look a paper stands. It stands finished at once, so there is no foundation to strike and an army
+   *  near it refuses nothing; only one on its plot does ({@link armyUnderPlots}). */
+  readonly paperLook?: LookEntry | undefined;
+}
+
+/** A look without a footprint covers its anchor alone. */
+const ANCHOR_ONLY: readonly FootprintCell[] = [{ dx: 0, dy: 0 }];
+
+/**
+ * Over the anchors of `area`, row-major from its minimum corner: 1 where the plot of a house with
+ * `footprint`, its reserved zone, would cover a node of `stoodOn`. Project rule, so a paper cannot shove an
+ * army apart. Cost: the plot once per node the armies in sight stand on.
+ */
+export function armyUnderPlots(
+  stoodOn: readonly HalfCellNode[],
+  footprint: BuildingFootprint | undefined,
+  area: NodeArea,
+): Uint8Array {
+  const width = nodeAreaWidth(area);
+  const covered = new Uint8Array(width * (area.maxHy - area.minHy + 1));
+  const plot = footprint?.reserved ?? ANCHOR_ONLY;
+  for (const node of stoodOn) {
+    for (const cell of plot) {
+      const hy = node.hy - cell.dy;
+      if (hy < area.minHy || hy > area.maxHy) continue;
+      const hx = node.hx - footprintCellDx(hy, cell);
+      if (hx < area.minHx || hx > area.maxHx) continue;
+      covered[(hy - area.minHy) * width + (hx - area.minHx)] = 1;
+    }
+  }
+  return covered;
 }
 
 /** A house's `footprint` rule and, for an owned placement, the seat's site reach ({@link siteReachFor}),
@@ -132,14 +176,20 @@ export function seatPlacementProbe(
 ): PlacementProbe {
   const { player } = placement;
   if (player === undefined) return footprint;
-  const ground = placement.clearOfArmies !== false ? contestedGroundFor(world, content, fog, player) : null;
+  const ground = contestedGroundFor(world, content, fog, player);
+  const { paperLook } = placement;
+  const refusedByArmy = (x: number, y: number): boolean =>
+    paperLook === undefined
+      ? ground.contested(x, y)
+      : armyUnderPlots(ground.stoodOn, paperLook.footprint, { minHx: x, minHy: y, maxHx: x, maxHy: y })[0] ===
+        1;
   const reach = placement.withinReach !== false ? siteReachFor(world, player) : null;
   const peace = peaceGroundFor(world, player);
   return {
     canPlace: (x, y) =>
       footprint.canPlace(x, y) &&
       (reach?.reaches(x, y) ?? true) &&
-      !(ground?.contested(x, y) ?? false) &&
+      !refusedByArmy(x, y) &&
       !(peace?.bars(x, y) ?? false),
   };
 }
@@ -152,6 +202,7 @@ function scanContestedGround(
 ): ContestedGround {
   const grids = [fighterGrid(), siegeGrid()] as const;
   const [fighters, siege] = grids;
+  const stoodOn: HalfCellNode[] = [];
   if (isValidPlayer(player)) {
     const contests = (e: Entity, grid: ContesterGrid): void => {
       const owner = world.get(e, Owner).player;
@@ -162,6 +213,9 @@ function scanContestedGround(
       if (p === undefined || !playerSeesEntity(world, fog, player, e)) return;
       const node = { hx: nodeHxOfPosition(p.x, p.y), hy: nodeHyOfPosition(p.x, p.y) };
       cellFor(grid.cells, coarseOf(node.hx, grid.edge), coarseOf(node.hy, grid.edge)).push(node);
+      const disc = vehicleDisc(world, content, e);
+      if (disc === null) stoodOn.push(node);
+      else stoodOn.push(...hexDisc(node, disc.radius));
     };
     for (const e of world.query(Settler, Owner)) {
       if (isFighter(world, content, e) && standsAtPost(world, e) === null) {
@@ -186,6 +240,7 @@ function scanContestedGround(
       }
       return parts.join(';');
     },
+    stoodOn,
   };
 }
 

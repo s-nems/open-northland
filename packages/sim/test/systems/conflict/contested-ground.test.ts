@@ -1,4 +1,4 @@
-import { parseContentSet } from '@open-northland/data';
+import { footprintCellDx, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   Building,
@@ -11,12 +11,13 @@ import {
 import type { Entity } from '../../../src/ecs/world.js';
 import { type Paper, positionOfNode, Simulation } from '../../../src/index.js';
 import {
+  armyUnderPlots,
   CONTESTED_GROUND_RADIUS_NODES,
   CONTESTED_SIEGE_RADIUS_POINTS,
   contestedGroundFor,
 } from '../../../src/systems/conflict/contested-ground.js';
 import { VISION_CADENCE_TICKS } from '../../../src/systems/vision/index.js';
-import { aiContent } from '../../fixtures/ai-content.js';
+import { aiContent, aiContentWithPlots } from '../../fixtures/ai-content.js';
 import { placing } from '../../fixtures/buildings.js';
 import { combatContent } from '../../fixtures/content/combat.js';
 import { economyContent } from '../../fixtures/content/economy.js';
@@ -42,6 +43,8 @@ const HQ_TYPE = 1;
 const CATAPULT = 5;
 const CATAPULT_JOB = 54;
 const HANDCART = 1;
+/** A ship, the fixture's one vehicle whose disc is wider than its anchor. */
+const SHIP = 3;
 /** The weapon arming the catapult's crew, and the catapult weapon class. */
 const CATAPULT_WEAPON = 21;
 const CATAPULT_MAIN_TYPE = 7;
@@ -222,6 +225,39 @@ describe('placeBuilding - refusing a site under the enemy army', () => {
 
     place(sim, SEAT, { paper, x: SITE.x - 18 });
     expect(buildings(sim)).toBe(1);
+  });
+
+  it('refuses a paper on a plot an enemy fighter stands on, keeps the paper, and passes one beside him', () => {
+    const paper: Paper = { kind: 'placeHouse', param: HQ_TYPE };
+    const sim = new Simulation({ seed: 1, content: aiContentWithPlots(), map: grassNodeMap(64, 32) });
+    spawn(sim, SPEARMAN, FOE);
+    sim.enqueueSetup({ kind: 'grantPaper', player: SEAT, paper });
+    place(sim, SEAT, { paper, x: CAMP.x });
+    expect(buildings(sim)).toBe(0);
+    expect(sim.papers(SEAT)).toEqual([paper]);
+
+    place(sim, SEAT, { paper });
+    expect(buildings(sim)).toBe(1);
+  });
+
+  it('counts the whole plot and the whole disc of a vehicle, from anchors on both row parities', () => {
+    const sim = vehicleSim(SHIP);
+    const { stoodOn } = groundOf(sim, SEAT);
+    expect(stoodOn.length).toBeGreaterThan(1);
+    const plot = [
+      { dx: 0, dy: 0 },
+      { dx: 2, dy: 1 },
+      { dx: -1, dy: -3 },
+    ];
+    const footprint = { blocked: [], familyBody: [], workArea: [], reserved: plot };
+    const area = { minHx: 0, minHy: 0, maxHx: 2 * CAMP.x, maxHy: 2 * CAMP.y };
+    const under = armyUnderPlots(stoodOn, footprint, area);
+    const width = area.maxHx + 1;
+    const expected = Array.from(under, (_, i) => {
+      const [x, y] = [i % width, Math.floor(i / width)];
+      return plot.some((c) => stoodOn.some((n) => n.hx === x + footprintCellDx(y, c) && n.hy === y + c.dy));
+    });
+    expect(Array.from(under, (node) => node === 1)).toEqual(expected);
   });
 
   it('lets an authored placement and an ownerless one through - neither is a seat building', () => {

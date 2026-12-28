@@ -145,14 +145,14 @@ export function createPlacementGates(
     const owner = standingFor ?? localPlayer;
     const withinReach = standingFor === undefined;
     // The seat's own waived pick is a paper's; the admin tool always names the owner it stands a house for.
-    const clearOfArmies = gated || standingFor !== undefined;
+    const paper = techWaived && standingFor === undefined;
     const family = `b${look}:${gated}:${owner}:${withinReach}`;
     // Asked every tick besides: a hostile fighter's step and a technology unlock move no blocker version.
     return gridProbe(family, () =>
       nodeGridProbe(
         grids,
         family,
-        (area) => host.placementProbe(look, area, { player: owner, gated, withinReach, clearOfArmies }),
+        (area) => host.placementProbe(look, area, { player: owner, gated, withinReach, paper }),
         blockerVersion,
         true,
       ),

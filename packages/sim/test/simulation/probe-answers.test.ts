@@ -11,7 +11,7 @@ import {
 } from '../../src/index.js';
 import { CONTESTED_GROUND_RADIUS_NODES } from '../../src/systems/conflict/contested-ground.js';
 import { createSignpost } from '../../src/systems/index.js';
-import { aiContent } from '../fixtures/ai-content.js';
+import { aiContent, aiContentWithPlots } from '../fixtures/ai-content.js';
 import { lookBuiltBy, placing } from '../fixtures/buildings.js';
 import { grassNodeMap } from '../fixtures/terrain.js';
 import {
@@ -241,8 +241,8 @@ const EDGE_POSTS = [
   { x: AREA_NODES - 3, y: 6 },
 ];
 
-function raidedField(): { sim: Simulation; raider: Entity } {
-  const sim = new Simulation({ seed: 1, content: aiContent(), map: grassNodeMap(FIELD.width, FIELD.height) });
+function raidedField(content = aiContent()): { sim: Simulation; raider: Entity } {
+  const sim = new Simulation({ seed: 1, content, map: grassNodeMap(FIELD.width, FIELD.height) });
   const terrain = terrainOf(sim);
   for (const post of EDGE_POSTS) createSignpost(sim.world, terrain, terrain.nodeAt(post.x, post.y), SEAT);
   const before = new Set(sim.world.query(Settler));
@@ -299,10 +299,10 @@ describe('probe answers over tiled areas', () => {
     expect(spaced).toBeGreaterThan(0);
   });
 
-  it('let a paper place where only a hostile fighter refuses the ground, as the live probe does', () => {
-    const { sim } = raidedField();
+  it('let a paper place near a hostile fighter but not on him, as the live probe does', () => {
+    const { sim } = raidedField(aiContentWithPlots());
     const look = lookBuiltBy(sim.content, HQ_TYPE, VIKING).id;
-    const paid = { player: SEAT, clearOfArmies: false };
+    const paid = { player: SEAT, paper: true };
     const live = sim.placementProbe(look, paid);
     if (live === null) throw new Error('no probe');
     let freed = 0;
@@ -313,6 +313,7 @@ describe('probe answers over tiled areas', () => {
       freed += answer?.accepted.filter((node, i) => node === 1 && unpaid?.accepted[i] === 0).length ?? 0;
     }
     expect(freed).toBeGreaterThan(0);
+    expect(live.canPlace(RAIDER_AT.x, RAIDER_AT.y)).toBe(false);
   });
 
   it('change the key when a fighter outside the square but within reach of it moves', () => {

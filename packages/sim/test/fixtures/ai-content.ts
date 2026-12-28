@@ -460,3 +460,16 @@ export function aiContent(vehicles: readonly unknown[] = []): ContentSet {
     }),
   );
 }
+
+/** {@link aiContent} with every house's plot reserved as extracted content has it, its body included. */
+export function aiContentWithPlots(): ContentSet {
+  const content = aiContent();
+  return {
+    ...content,
+    buildingLooks: content.buildingLooks.map((look) =>
+      look.footprint === undefined
+        ? look
+        : { ...look, footprint: { ...look.footprint, reserved: look.footprint.blocked } },
+    ),
+  };
+}

@@ -30,6 +30,8 @@ const FRANK = 2;
 const RAIDER = { x: 6, y: 4 };
 const NEAR = cellAnchorNode(8, 4);
 const FAR = cellAnchorNode(18, 8);
+/** Still in his sight, yet clear of him with a home's whole plot. */
+const BESIDE = cellAnchorNode(13, 4);
 const POST = cellAnchorNode(1, 11);
 /** A screen that frames the whole field at scale 1. */
 const WIDE_SCREEN = { width: 1920, height: 1080 };
@@ -138,13 +140,16 @@ describe('placement gates - the ground an enemy army contests', () => {
     await expect(gates.askPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy)).resolves.toBe(true);
   });
 
-  it("admits a paper's building beside an enemy soldier, on the ghost and the click", async () => {
+  it("admits a paper's building beside an enemy soldier but not on him, on the ghost and the click", async () => {
     const { sim, gates } = openField();
     spawnSandboxSettler(sim, ARMED.shortSword, RAIDER.x, RAIDER.y, ENEMY_PLAYER);
     sim.step();
-    await expect(gates.askPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy, true)).resolves.toBe(true);
-    expect(gates.canPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy, true)).toBe(true);
-    await expect(gates.askPlaceAt(HOME_VIKING, NEAR.hx, NEAR.hy)).resolves.toBe(false);
+    await expect(gates.askPlaceAt(HOME_VIKING, BESIDE.hx, BESIDE.hy, true)).resolves.toBe(true);
+    expect(gates.canPlaceAt(HOME_VIKING, BESIDE.hx, BESIDE.hy, true)).toBe(true);
+    const under = cellAnchorNode(RAIDER.x, RAIDER.y);
+    await expect(gates.askPlaceAt(HOME_VIKING, under.hx, under.hy, true)).resolves.toBe(false);
+    expect(gates.canPlaceAt(HOME_VIKING, under.hx, under.hy, true)).toBe(false);
+    await expect(gates.askPlaceAt(HOME_VIKING, BESIDE.hx, BESIDE.hy)).resolves.toBe(false);
   });
 
   it('asks the ground of the owner an admin house is for, whose own soldier contests nothing', async () => {

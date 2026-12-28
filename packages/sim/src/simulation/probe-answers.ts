@@ -18,11 +18,11 @@ import { bioGroundWaived } from '../components/rules.js';
 import { type LookEntry, lookById } from '../core/content-index/looks.js';
 import { contentIndex } from '../core/content-index.js';
 import type { Entity, World } from '../ecs/world.js';
-import { type HalfCellNode, type NodeArea, nodeOfPosition } from '../nav/halfcell.js';
+import { type HalfCellNode, type NodeArea, nodeAreaWidth, nodeOfPosition } from '../nav/halfcell.js';
 import { HEX_DX_EVEN, HEX_DX_ODD, HEX_DY } from '../nav/range-search.js';
 import type { NodeId, TerrainGraph } from '../nav/terrain/index.js';
 import { ownedBuildings } from '../systems/ai-shared/seat-roster.js';
-import { contestedGroundFor } from '../systems/conflict/contested-ground.js';
+import { armyUnderPlots, contestedGroundFor } from '../systems/conflict/contested-ground.js';
 import { doorNodeOf } from '../systems/footprint/geometry.js';
 import {
   lookPlacementProbe,
@@ -86,10 +86,6 @@ export interface MooringAnswer {
   readonly spotLands: Int32Array;
   /** The water nodes the ship may lie moored at (`MooringProbe.canDock`). */
   readonly docks: NodeSetAnswer;
-}
-
-function nodeAreaWidth(area: NodeArea): number {
-  return area.maxHx - area.minHx + 1;
 }
 
 function nodeAreaHeight(area: NodeArea): number {
@@ -241,6 +237,13 @@ function footprintGrid(
   return fresh;
 }
 
+/** Adds index `i`, past every one before it, to `runs` of first and last indices. */
+function extendRuns(runs: number[], i: number): void {
+  const last = runs.length - 1;
+  if (last > 0 && runs[last] === i - 1) runs[last] = i;
+  else runs.push(i, i);
+}
+
 /** The building placement probe's answer over `area` for a house standing as `look`: the footprint, the
  *  seat's site reach, contested ground, the ground a peace keeps the seat off and, while gated, the
  *  technology gate of the look's nation. Every node refuses a look the content has no row for. Null for
@@ -270,29 +273,35 @@ export function placementAnswerFor(
     };
   }
   const reach = withinReach ? siteReachFor(world, player).over(area) : null;
-  const ground = ask.clearOfArmies !== false ? contestedGroundFor(world, content, fog, player) : null;
+  const ground = contestedGroundFor(world, content, fog, player);
+  const underPlots = ask.paper === true ? armyUnderPlots(ground.stoodOn, entry.footprint, area) : null;
   const peace = peaceGroundWithin(world, player, area);
   const width = nodeAreaWidth(area);
   const accepted = new Uint8Array(footprint.length);
   // The footprint-accepted nodes out of reach, as runs of indices: settlers walking about inside the area
   // leave the key alone until the edge of the reach actually moves across it.
   const outOfReach: number[] = [];
+  /** The nodes a paper's plot would cover an army from, as runs too. */
+  const onArmy: number[] = [];
   if (enabled) {
     for (let i = 0; i < footprint.length; i++) {
       if (footprint[i] !== 1) continue;
       const hx = area.minHx + (i % width);
       const hy = area.minHy + Math.floor(i / width);
       if (reach !== null && reach[i] !== 1) {
-        const runs = outOfReach.length;
-        if (runs > 0 && outOfReach[runs - 1] === i - 1) outOfReach[runs - 1] = i;
-        else outOfReach.push(i, i);
+        extendRuns(outOfReach, i);
         continue;
       }
-      if (!(ground?.contested(hx, hy) ?? false) && !(peace?.bars(hx, hy) ?? false)) accepted[i] = 1;
+      if (underPlots === null ? ground.contested(hx, hy) : underPlots[i] === 1) {
+        if (underPlots !== null) extendRuns(onArmy, i);
+        continue;
+      }
+      if (!(peace?.bars(hx, hy) ?? false)) accepted[i] = 1;
     }
   }
   const reachKey = outOfReach.join(',');
-  const contestedKey = ground?.keyWithin(area.minHx, area.maxHx, area.minHy, area.maxHy) ?? '-';
+  const contestedKey =
+    underPlots === null ? ground.keyWithin(area.minHx, area.maxHx, area.minHy, area.maxHy) : onArmy.join(',');
   const peaceKey = peace === null ? '-' : peace.key;
   return { area, accepted, key: `${version}:${enabled}:${reachKey}:${contestedKey}:${peaceKey}` };
 }

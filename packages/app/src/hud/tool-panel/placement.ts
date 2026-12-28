@@ -111,7 +111,7 @@ export type CanPlaceAt = (
 export type AskPlaceAt = (...args: Parameters<CanPlaceAt>) => Promise<boolean>;
 
 /** A paper or the admin tool waives a building's technology gate. Its ground rules still apply, but a paper's
- *  building may stand near an enemy army. */
+ *  building may stand near an enemy army, though not on one. */
 export function techWaived(pick: BuildingPick): boolean {
   return pick.paper !== null || pick.standing !== undefined;
 }
