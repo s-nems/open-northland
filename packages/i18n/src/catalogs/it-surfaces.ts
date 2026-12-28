@@ -59,7 +59,6 @@ export const itSurfaces = {
         tutorial: 'Tutorial',
         free: 'Partita libera',
         multiplayer: 'Multiplayer',
-        ranked: 'Classificate',
         scenes: 'Scene di prova',
       },
       categoryNames: {
@@ -98,7 +97,10 @@ export const itSurfaces = {
       versionChanged: '{label} + modifiche',
       moreFilters: 'Altri filtri',
       mapTribes: 'Sulla mappa',
+      rankedMaps: 'Mappe classificate',
+      rankedMap: 'Mappa classificata',
       traitCaptions: {
+        ranked: 'Classifica',
         players: 'Giocatori',
         lineup: 'Schieramento',
         style: 'Tipo',

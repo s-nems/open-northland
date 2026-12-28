@@ -60,7 +60,6 @@ export const plSurfaces = {
         tutorial: 'Samouczek',
         free: 'Wolna gra',
         multiplayer: 'Multiplayer',
-        ranked: 'Rankingowe',
         scenes: 'Sceny testowe',
       },
       categoryNames: {
@@ -83,7 +82,10 @@ export const plSurfaces = {
       versionChanged: '{label} + zmiany',
       moreFilters: 'Więcej filtrów',
       mapTribes: 'Na mapie',
+      rankedMaps: 'Mapy rankingowe',
+      rankedMap: 'Mapa rankingowa',
       traitCaptions: {
+        ranked: 'Ranking',
         players: 'Gracze',
         lineup: 'Układ',
         style: 'Typ',

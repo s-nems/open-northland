@@ -62,7 +62,6 @@ export const deSurfaces = {
         tutorial: 'Einführung',
         free: 'Freies Spiel',
         multiplayer: 'Mehrspieler',
-        ranked: 'Rangliste',
         scenes: 'Testszenen',
       },
       categoryNames: {
@@ -101,7 +100,10 @@ export const deSurfaces = {
       versionChanged: '{label} + Änderungen',
       moreFilters: 'Mehr Filter',
       mapTribes: 'Auf der Karte',
+      rankedMaps: 'Ranglistenkarten',
+      rankedMap: 'Ranglistenkarte',
       traitCaptions: {
+        ranked: 'Rangliste',
         players: 'Spieler',
         lineup: 'Aufstellung',
         style: 'Typ',

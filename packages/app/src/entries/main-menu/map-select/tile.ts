@@ -6,6 +6,7 @@ import {
   listLine,
   narratorBadge,
   paintMapThumb,
+  rankedBadge,
   refusedReason,
   shownTitle,
   tagElements,
@@ -27,6 +28,8 @@ export function mapTile(item: MapSelectItem, onSelect: () => void): HTMLButtonEl
     const thumb = node('div', 'main-menu__map-thumb');
     paintMapThumb(thumb, item);
     if (item.game !== undefined) thumb.append(gameLogoBadge(item.game));
+    const ranked = rankedBadge(item);
+    if (ranked !== null) thumb.append(ranked);
     button.append(thumb);
   }
 

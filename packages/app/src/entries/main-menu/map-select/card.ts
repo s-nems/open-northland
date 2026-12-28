@@ -4,6 +4,7 @@ import type { LocalizedMapString } from '@open-northland/content/map/strings';
 import { mapVersionText } from '@open-northland/content/map/version-text';
 import { type MapSelectItem, mapCategory } from '@open-northland/content/map-source/listing';
 import { bcp47Tag, formatMessage, messages, pluralForm, tribeName } from '@open-northland/i18n';
+import { GLYPH } from '@open-northland/ui/icons';
 import { tribeEmblem } from '@open-northland/world-view/art/tribe-emblems';
 import { type MapTextLanguageControl, mapTextLanguageMenu } from '../../../hud/dom/map-text-language-menu.js';
 import { node } from '../dom.js';
@@ -102,6 +103,23 @@ function modeTagLabel(item: MapSelectItem): string | null {
   }
   if (item.mode === undefined) return null;
   return formatMessage(select.modeTag, { mode: item.mode.name });
+}
+
+/** Whether ranked games are played on the row's map or on a mode it offers. */
+const isRanked = (item: MapSelectItem): boolean =>
+  item.ranked === true || item.modes.some((mode) => mode.ranked === true);
+
+/** A row's mark of a map ranked games are played on, named for a screen reader and on hover; null for any
+ *  other map. */
+export function rankedBadge(item: MapSelectItem): HTMLElement | null {
+  if (!isRanked(item)) return null;
+  const label = messages().mainMenu.mapSelect.rankedMap;
+  const badge = node('span', 'main-menu__ranked-mark');
+  badge.setAttribute('role', 'img');
+  badge.setAttribute('aria-label', label);
+  badge.title = label;
+  badge.innerHTML = GLYPH.swords;
+  return badge;
 }
 
 /** The tags after a map's name: „Z edytora” on the author's own map, and why the game will not play
@@ -344,7 +362,10 @@ export function createMapDetailsCard(translation?: MapDescriptionTranslation): M
       card.hidden = false;
       const version = versionElement(item);
       name.replaceChildren(shownTitle(item), ...(version === null ? [] : [version]));
-      tags.replaceChildren(...tagElements(item));
+      const ranked = isRanked(item)
+        ? [node('span', 'main-menu__map-tag is-ranked', messages().mainMenu.mapSelect.rankedMap)]
+        : [];
+      tags.replaceChildren(...ranked, ...tagElements(item));
       tags.hidden = tags.childElementCount === 0;
       showRefusal(refusal, item);
       const mode = modeTagLabel(item);

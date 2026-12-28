@@ -61,7 +61,6 @@ export const chtSurfaces = {
         tutorial: '教學',
         free: '自由遊戲',
         multiplayer: '多人遊戲',
-        ranked: '排名賽',
         scenes: '測試場景',
       },
       categoryNames: {
@@ -84,7 +83,10 @@ export const chtSurfaces = {
       versionChanged: '{label} + 變更',
       moreFilters: '更多篩選',
       mapTribes: '地圖上',
+      rankedMaps: '排名賽地圖',
+      rankedMap: '排名賽地圖',
       traitCaptions: {
+        ranked: '排名賽',
         players: '玩家',
         lineup: '陣營',
         style: '類型',

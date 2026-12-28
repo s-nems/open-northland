@@ -79,6 +79,8 @@ export interface MapSelectItem {
   readonly version?: MapListedVersion;
   /** The room settings a lobby starts at when this map is chosen. */
   readonly roomDefaults?: RoomDefaults;
+  /** Ranked games are played on the map now; set by a menu that asked the accounts server. */
+  readonly ranked?: true;
   /** What the map is like, as labelled; empty when nobody labelled it. */
   readonly traits: MapTraits;
   /** What the player picks of the map's own before the game, in the item's language. */

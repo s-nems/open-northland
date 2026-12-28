@@ -422,6 +422,30 @@
   width: auto;
 }
 
+/* A map ranked games are played on: crossed swords in the picture's other corner. */
+.main-menu__ranked-mark {
+  position: absolute;
+  top: calc(var(--u) * 6);
+  left: calc(var(--u) * 6);
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 28);
+  height: calc(var(--u) * 28);
+  border-radius: 2px;
+  background: #0d1614d9;
+  color: var(--bronze-hi);
+}
+
+.main-menu__ranked-mark svg {
+  width: calc(var(--u) * 20);
+  height: calc(var(--u) * 20);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .main-menu__map-row-text {
   min-width: 0;
 }
@@ -521,6 +545,11 @@
   border-style: dashed;
   border-color: var(--wax-danger);
   color: var(--danger);
+}
+
+.main-menu__map-tag.is-ranked {
+  border-color: var(--bronze);
+  color: var(--bronze-hi);
 }
 
 .main-menu__tutorial-start {

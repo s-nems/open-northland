@@ -1,13 +1,14 @@
 import type { MapSelectItem } from '@open-northland/content/map-source/listing';
 import { MAP_TRAIT_VALUES, type MapTraitLabel } from '@open-northland/data';
+import { messages } from '@open-northland/i18n';
 import { contenderCount, type LineupFormat, mapItemLineup, readsAsSides } from '../lineup/model.js';
 import { lineupLabel } from '../lineup/view.js';
 import { TRAIT_LABELS, valueWords } from './traits.js';
 
-/** What a map list filters by: how many play a multiplayer map and how they line up, both read off its
- *  roster, and the labels the map carries. */
-export type MapFacet = 'players' | 'lineup' | MapTraitLabel;
-export const MAP_FACETS: readonly MapFacet[] = ['players', 'lineup', ...TRAIT_LABELS];
+/** What a map list filters by: whether ranked games are played on the map, how many play a multiplayer map
+ *  and how they line up, both read off its roster, and the labels the map carries. */
+export type MapFacet = 'ranked' | 'players' | 'lineup' | MapTraitLabel;
+export const MAP_FACETS: readonly MapFacet[] = ['ranked', 'players', 'lineup', ...TRAIT_LABELS];
 
 /** The chosen values of each facet that filters: a map with any of them passes the facet. */
 export type FacetFilter = Readonly<Partial<Record<MapFacet, readonly string[]>>>;
@@ -31,10 +32,14 @@ const NO_SIDES: readonly LineupFormat[] = ['free-for-all', 'allied', 'neutral', 
 /** They follow every `2 vs 2`, whose rank is its number of players. */
 const NO_SIDES_RANK = 1000;
 const SIDE_SEPARATOR = 'v';
+/** The one value of the ranked facet: a map outside the pool has none. */
+const RANKED = 'ranked';
 
 /** The value of one map, without the modes it offers; null where the facet says nothing of it. */
 function facetValue(item: MapSelectItem, facet: MapFacet): string | null {
   switch (facet) {
+    case 'ranked':
+      return item.ranked === true ? RANKED : null;
     case 'players': {
       const lineup = mapItemLineup(item);
       return lineup === null ? null : String(contenderCount(lineup));
@@ -56,6 +61,8 @@ function facetValue(item: MapSelectItem, facet: MapFacet): string | null {
  *  first. */
 function describeValue(facet: MapFacet, value: string): { readonly text: string; readonly rank: number } {
   switch (facet) {
+    case 'ranked':
+      return { text: messages().mainMenu.mapSelect.rankedMaps, rank: 0 };
     case 'players':
       return { text: value, rank: Number(value) };
     case 'lineup': {

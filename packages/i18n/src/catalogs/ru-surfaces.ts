@@ -62,7 +62,6 @@ export const ruSurfaces = {
         tutorial: 'Обучение',
         free: 'Свободная игра',
         multiplayer: 'Сетевая игра',
-        ranked: 'Рейтинговые',
         scenes: 'Тестовые сцены',
       },
       categoryNames: {
@@ -101,7 +100,10 @@ export const ruSurfaces = {
       versionChanged: '{label} + изменения',
       moreFilters: 'Ещё фильтры',
       mapTribes: 'На карте',
+      rankedMaps: 'Рейтинговые карты',
+      rankedMap: 'Рейтинговая карта',
       traitCaptions: {
+        ranked: 'Рейтинг',
         players: 'Игроки',
         lineup: 'Расстановка',
         style: 'Тип',

@@ -18,10 +18,7 @@ import { type FacetFilter, hasFacets } from './facets.js';
  * the segmented filter, the previews and the search predicate. DOM and fetches live in map-picker.ts.
  */
 
-/** The filters with a tab of their own: a map's category, or the maps ranked games are played on now, which
- *  the accounts server names. */
-export type MapTabFilter = MapCategory | 'ranked';
-export type MapFilter = 'all' | MapTabFilter;
+export type MapFilter = 'all' | MapCategory;
 
 /** What a map's preview shows: the authored illustration or the terrain minimap. */
 export type MapPreviewView = 'picture' | 'map';
@@ -30,7 +27,7 @@ export type MapPreviewView = 'picture' | 'map';
 export type MapContentTab = 'campaign';
 
 export type MapFilterTab =
-  | { readonly kind: 'filter'; readonly filter: MapTabFilter }
+  | { readonly kind: 'filter'; readonly filter: MapCategory }
   | { readonly kind: 'content'; readonly id: MapContentTab };
 
 /** Test scenes are a developer tool: only a dev server lists them; web and desktop builds do not. */
@@ -40,7 +37,6 @@ export function singlePlayerTabs(): readonly MapFilterTab[] {
     { kind: 'filter', filter: 'tutorial' },
     { kind: 'filter', filter: 'free' },
     { kind: 'filter', filter: 'multiplayer' },
-    { kind: 'filter', filter: 'ranked' },
     ...(import.meta.env.DEV ? [{ kind: 'filter', filter: 'scenes' } as const] : []),
   ];
 }
@@ -85,30 +81,43 @@ export interface MapSelectMemory {
   moreFacets: boolean;
   sort: MapSort;
   selectedId: string | null;
+  /** The ids of the maps ranked games are played on, as the accounts server last named them. */
+  rankedIds: readonly string[];
 }
 
 /** New Game opens on free play; a room shows no tab bar, so it keeps every map under `all`. */
 export function initialMapSelectMemory(filter: MapFilter): MapSelectMemory {
-  return { filter, content: null, query: '', facets: {}, moreFacets: false, sort: 'title', selectedId: null };
+  return {
+    filter,
+    content: null,
+    query: '',
+    facets: {},
+    moreFacets: false,
+    sort: 'title',
+    selectedId: null,
+    rankedIds: [],
+  };
 }
 
-/** Lessons follow one course, the ranked maps are a handful in the server's order and scenes carry no
- *  labels, so none of them is filtered by labels or sorted. */
-export function filtersByFacets(filter: MapFilter): boolean {
-  return filter !== 'tutorial' && filter !== 'ranked' && filter !== 'scenes';
-}
-
-/** The maps of the ranked `pool` among `items`, in its order. One that lists as a mode of another map is a
- *  row of its own here: ranked games are played on it alone. */
-export function rankedItems(
+/** The rows with the maps of `ids` marked as ranked, the modes they offer too. */
+export function markRanked(
   items: readonly MapSelectItem[],
-  pool: readonly string[],
+  ids: readonly string[],
 ): readonly MapSelectItem[] {
-  const maps = new Map(items.flatMap((item) => [item, ...item.modes]).map((item) => [item.id, item]));
-  return pool.flatMap((id) => maps.get(id) ?? []);
+  if (ids.length === 0) return items;
+  return items.map((item) => ({
+    ...item,
+    ...(ids.includes(item.id) ? { ranked: true } : {}),
+    modes: markRanked(item.modes, ids),
+  }));
 }
 
-function matchesFilter(item: MapSelectItem, filter: Exclude<MapFilter, 'ranked'>): boolean {
+/** Lessons follow one course and scenes carry no labels, so neither is filtered by labels or sorted. */
+export function filtersByFacets(filter: MapFilter): boolean {
+  return filter !== 'tutorial' && filter !== 'scenes';
+}
+
+function matchesFilter(item: MapSelectItem, filter: MapFilter): boolean {
   switch (filter) {
     case 'all':
       return item.kind === 'map' && item.tutorialStep === undefined;
@@ -141,7 +150,7 @@ function searchTextOf(item: MapSelectItem): string {
 export function filterItems(
   items: readonly MapSelectItem[],
   listing: MapListing,
-  filter: Exclude<MapFilter, 'ranked'>,
+  filter: MapFilter,
   query: string,
   facets: FacetFilter = {},
   sort: MapSort = 'title',

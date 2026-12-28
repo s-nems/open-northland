@@ -2,6 +2,7 @@ import { apiBaseUrl, listedMapSources } from '@open-northland/content/map-source
 import {
   foldMapModes,
   listedIn,
+  type MapCategory,
   type MapListing,
   type MapSelectItem,
   mapSourceItem,
@@ -25,23 +26,17 @@ import {
   type MapFilterTab,
   type MapSelectMemory,
   type MapSort,
-  type MapTabFilter,
-  rankedItems,
+  markRanked,
 } from './model.js';
 import { mapTile } from './tile.js';
-
-/** The ids of the ranked maps in their order, or why there are none to list. */
-export type RankedPool =
-  | { readonly kind: 'maps'; readonly ids: readonly string[] }
-  | { readonly kind: 'none'; readonly why: string };
 
 export interface MapPickerOptions {
   readonly memory: MapSelectMemory;
   readonly listing: MapListing;
   /** The filter bar offered; test scenes are listed only when their tab is among them. */
   readonly tabs: readonly MapFilterTab[];
-  /** Asks which maps ranked games are played on, once their tab shows. */
-  readonly rankedPool?: () => Promise<RankedPool>;
+  /** Asks which maps ranked games are played on, to mark them; null without an answer. */
+  readonly rankedPool?: () => Promise<readonly string[] | null>;
   /** Maps kept out of the list altogether, such as those a room cannot seat anyone on. */
   readonly include?: (item: MapSelectItem) => boolean;
   readonly primaryLabel: (item: MapSelectItem) => string;
@@ -92,7 +87,7 @@ export function mapPicker(options: MapPickerOptions): MapPicker {
   const seg = node('div', 'main-menu__seg');
   seg.hidden = options.tabs.length === 0;
   const segButtons = new Map<
-    MapTabFilter,
+    MapCategory,
     { readonly button: HTMLButtonElement; readonly found: HTMLElement }
   >();
   const contentButtons = new Map<MapContentTab, HTMLButtonElement>();
@@ -118,7 +113,6 @@ export function mapPicker(options: MapPickerOptions): MapPicker {
     button.addEventListener('click', () => {
       memory.filter = tab.filter;
       switchContent(null);
-      askRankedPool();
       renderList();
     });
     segButtons.set(tab.filter, { button, found });
@@ -209,6 +203,7 @@ export function mapPicker(options: MapPickerOptions): MapPicker {
 
   // Scenes are available immediately; decoded maps join when maps-index.json answers.
   const scenes: readonly MapSelectItem[] = segButtons.has('scenes') ? sceneRows() : [];
+  let maps: readonly MapSelectItem[] = [];
   let items: readonly MapSelectItem[] = scenes;
   let selected: MapSelectItem | null = null;
   let mapsLoaded = false;
@@ -248,31 +243,10 @@ export function mapPicker(options: MapPickerOptions): MapPicker {
     next[1].scrollIntoView({ block: 'nearest' });
   });
 
-  let pool: RankedPool | null = null;
-  let askingPool = false;
-  /** Asks while no maps are known, so choosing the tab again tries once more. */
-  const askRankedPool = (): void => {
-    if (memory.filter !== 'ranked' || askingPool || pool?.kind === 'maps') return;
-    askingPool = true;
-    pool = null;
-    void options.rankedPool?.().then((answer) => {
-      askingPool = false;
-      pool = answer;
-      if (body.isConnected && memory.filter === 'ranked') renderList();
-    });
-  };
-
-  /** Lessons are one short course and the ranked maps a handful: nothing to search or narrow. */
-  const searches = (filter: MapFilter): boolean => filter !== 'tutorial' && filter !== 'ranked';
+  /** Lessons are one short course: nothing to search or narrow. */
+  const searches = (filter: MapFilter): boolean => filter !== 'tutorial';
   const listed = (filter: MapFilter, query: string, facets: FacetFilter): readonly MapSelectItem[] =>
-    filter === 'ranked'
-      ? rankedItems(items, pool?.kind === 'maps' ? pool.ids : [])
-      : filterItems(items, options.listing, filter, searches(filter) ? query : '', facets, memory.sort);
-  const emptyText = (): string => {
-    if (memory.filter === 'ranked' && pool?.kind === 'none') return pool.why;
-    if (!mapsLoaded || (memory.filter === 'ranked' && pool === null)) return select.loading;
-    return items.length > 0 ? select.noMatch : select.empty;
-  };
+    filterItems(items, options.listing, filter, searches(filter) ? query : '', facets, memory.sort);
 
   const renderFilters = (): void => {
     const filtered = filtersByFacets(memory.filter);
@@ -307,8 +281,14 @@ export function mapPicker(options: MapPickerOptions): MapPicker {
     });
     rowButtons.clear();
     if (rows.length === 0) {
-      list.replaceChildren(node('p', 'main-menu__map-empty', emptyText()));
-      if (!mapsLoaded || memory.filter === 'ranked') count.textContent = '';
+      // Only a settled empty result means "no decoded maps"; before that the list is still loading.
+      const notice = node(
+        'p',
+        'main-menu__map-empty',
+        mapsLoaded ? (items.length > 0 ? select.noMatch : select.empty) : select.loading,
+      );
+      list.replaceChildren(notice);
+      if (!mapsLoaded) count.textContent = '';
       selected = null;
       card.hide();
       primary.disabled = true;
@@ -340,8 +320,20 @@ export function mapPicker(options: MapPickerOptions): MapPicker {
     renderList();
   });
   paintTabs();
-  askRankedPool();
   renderList();
+  const showMaps = (): void => {
+    items = [...markRanked(maps, memory.rankedIds), ...scenes];
+    renderList();
+  };
+  void options.rankedPool?.().then((ids) => {
+    if (ids === null || ids.join() === memory.rankedIds.join()) return;
+    memory.rankedIds = ids;
+    if (!body.isConnected || !mapsLoaded) return;
+    // The rows are drawn anew, so the keyboard goes back to the one it was on.
+    const walked = list.contains(document.activeElement);
+    showMaps();
+    if (walked && selected !== null) rowButtons.get(selected)?.focus({ preventScroll: true });
+  });
   let loads = 0;
   const loadMaps = (): void => {
     const load = ++loads;
@@ -351,13 +343,12 @@ export function mapPicker(options: MapPickerOptions): MapPicker {
       if (!body.isConnected || load !== loads) return;
       mapsLoaded = true;
       // A mode lists under its base map, which offers it as a switch, when this menu lists both.
-      const maps = foldMapModes(
+      maps = foldMapModes(
         sources
           .map((source) => mapSourceItem(source, api))
           .filter((item) => (options.include?.(item) ?? true) && listedIn(item, options.listing)),
       );
-      items = [...maps, ...scenes];
-      renderList();
+      showMaps();
       // A map remembered from before may stand far down the grid.
       if (selected !== null) rowButtons.get(selected)?.scrollIntoView({ block: 'nearest' });
       options.onMaps?.(maps);

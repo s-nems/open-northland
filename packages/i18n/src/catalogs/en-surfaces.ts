@@ -61,7 +61,6 @@ export const enSurfaces = {
         tutorial: 'Tutorial',
         free: 'Free play',
         multiplayer: 'Multiplayer',
-        ranked: 'Ranked',
         scenes: 'Test scenes',
       },
       categoryNames: {
@@ -84,7 +83,10 @@ export const enSurfaces = {
       versionChanged: '{label} + changes',
       moreFilters: 'More filters',
       mapTribes: 'On the map',
+      rankedMaps: 'Ranked maps',
+      rankedMap: 'Ranked map',
       traitCaptions: {
+        ranked: 'Ranking',
         players: 'Players',
         lineup: 'Lineup',
         style: 'Style',

@@ -8,7 +8,7 @@ import { setActiveLocale } from '@open-northland/i18n';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TINY_FINGERPRINT } from '../../../../../content/test/support/catalog-maps.js';
 import { initialMapSelectMemory } from '../../../../src/entries/main-menu/map-select/model.js';
-import { mapPicker, type RankedPool } from '../../../../src/entries/main-menu/map-select/picker.js';
+import { mapPicker } from '../../../../src/entries/main-menu/map-select/picker.js';
 
 /** The sources the picker lists. A spy, not `vi.mock`: another file may have loaded the module first. */
 const listed = { sources: [] as MapSource[] };
@@ -207,31 +207,25 @@ describe('the label filters of the map list', () => {
 });
 
 describe('the ranked maps', () => {
-  /** The picker on its ranked tab, whose maps the server answers with one after another. */
-  async function rankedTab(...answers: readonly RankedPool[]) {
-    const rankedPool = vi.fn<() => Promise<RankedPool>>();
-    for (const answer of answers) rankedPool.mockResolvedValueOnce(answer);
+  const marked = (body: HTMLElement) =>
+    [...body.querySelectorAll('.main-menu__map-row')]
+      .filter((row) => row.querySelector('.main-menu__ranked-mark') !== null)
+      .map((row) => text(row.querySelector('.main-menu__map-row-title')));
+  const titles = (body: HTMLElement) => [...body.querySelectorAll('.main-menu__map-row-title')].map(text);
+  const show = (ids: readonly string[] | null) => {
     const view = mapPicker({
-      memory: initialMapSelectMemory('free'),
+      memory: initialMapSelectMemory('all'),
       listing: 'single',
-      tabs: [
-        { kind: 'filter', filter: 'free' },
-        { kind: 'filter', filter: 'ranked' },
-      ],
-      rankedPool,
+      tabs: [],
+      rankedPool: async () => ids,
       primaryLabel: () => 'Dalej',
       onPrimary: () => undefined,
     });
     document.body.append(view.body);
-    await vi.waitFor(() => expect(view.body.querySelector('.main-menu__map-row')).not.toBeNull());
-    expect(rankedPool).not.toHaveBeenCalled();
-    const open = () => view.tabs.querySelectorAll('button')[1]?.click();
-    const titles = () => [...view.body.querySelectorAll('.main-menu__map-row-title')].map(text);
-    const empty = () => text(view.body.querySelector('.main-menu__map-empty'));
-    return { open, titles, empty, rankedPool };
-  }
+    return view.body;
+  };
 
-  it('lists the maps the server names in its order, a mode among them on its own', async () => {
+  it('marks the maps the server names, one with a named mode too, and filters by them', async () => {
     const siege = source('siege', '').entry;
     listed.sources = [
       source('alfa', 'Alfa'),
@@ -239,25 +233,20 @@ describe('the ranked maps', () => {
       source('zatoka', 'Zatoka'),
       source('siege', '', { entry: { ...siege, mode: { of: 'alfa', name: { pol: 'Oblężenie' } } } }),
     ];
-    const { open, titles, rankedPool } = await rankedTab({
-      kind: 'maps',
-      ids: ['zatoka', 'siege', 'not_installed', 'alfa'],
-    });
-    open();
-    await vi.waitFor(() => expect(titles()).toHaveLength(3));
-    expect([titles()[0], titles()[2]]).toEqual(['Zatoka', 'Alfa']);
-    open();
-    expect(rankedPool).toHaveBeenCalledTimes(1);
+    const body = show(['zatoka', 'siege', 'not_installed']);
+    await vi.waitFor(() => expect(marked(body)).toEqual(['Alfa', 'Zatoka']));
+    expect(titles(body)).toEqual(['Alfa', 'Wyspa', 'Zatoka']);
+    const filter = [...body.querySelectorAll<HTMLButtonElement>('.main-menu__facet-option')].find(
+      (button) => text(button.querySelector('.main-menu__facet-text')) === 'Mapy rankingowe',
+    );
+    filter?.click();
+    expect(titles(body)).toEqual(['Alfa', 'Zatoka']);
   });
 
-  it('says why there are none and asks again when the tab is chosen again', async () => {
-    const { open, titles, empty } = await rankedTab(
-      { kind: 'none', why: 'no answer' },
-      { kind: 'maps', ids: ['wyspa'] },
-    );
-    open();
-    await vi.waitFor(() => expect(empty()).toBe('no answer'));
-    open();
-    await vi.waitFor(() => expect(titles()).toEqual(['Wyspa']));
+  it('lists every map unmarked and offers no filter without an answer', async () => {
+    const body = show(null);
+    await vi.waitFor(() => expect(titles(body)).toHaveLength(4));
+    expect(marked(body)).toEqual([]);
+    expect(text(body)).not.toContain('Mapy rankingowe');
   });
 });
