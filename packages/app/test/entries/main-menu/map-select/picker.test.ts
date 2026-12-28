@@ -212,9 +212,12 @@ describe('the ranked maps', () => {
       .filter((row) => row.querySelector('.main-menu__ranked-mark') !== null)
       .map((row) => text(row.querySelector('.main-menu__map-row-title')));
   const titles = (body: HTMLElement) => [...body.querySelectorAll('.main-menu__map-row-title')].map(text);
-  const show = (ids: readonly string[] | null) => {
+  const show = (
+    ids: readonly string[] | null | Promise<readonly string[] | null>,
+    memory = initialMapSelectMemory('all'),
+  ) => {
     const view = mapPicker({
-      memory: initialMapSelectMemory('all'),
+      memory,
       listing: 'single',
       tabs: [],
       rankedPool: async () => ids,
@@ -241,6 +244,38 @@ describe('the ranked maps', () => {
     );
     filter?.click();
     expect(titles(body)).toEqual(['Alfa', 'Zatoka']);
+  });
+
+  it('marks the rows when the answer comes after them, the selection and the focus as they were', async () => {
+    const answer = Promise.withResolvers<readonly string[]>();
+    const body = show(answer.promise);
+    await vi.waitFor(() => expect(titles(body)).toHaveLength(4));
+    const row = () =>
+      [...body.querySelectorAll<HTMLButtonElement>('.main-menu__map-row')].find((each) =>
+        text(each).includes('Wyspa'),
+      );
+    row()?.click();
+    row()?.focus();
+    answer.resolve(['wyspa']);
+    await vi.waitFor(() => expect(marked(body)).toEqual(['Wyspa']));
+    expect(row()?.classList.contains('is-selected')).toBe(true);
+    expect(document.activeElement).toBe(row());
+    expect(text(body.querySelector('.main-menu__map-tags'))).toBe('Mapa rankingowa');
+  });
+
+  it('marks the rows of a second visit though the first one was answered meanwhile', async () => {
+    const memory = initialMapSelectMemory('all');
+    const [first, second] = [
+      Promise.withResolvers<readonly string[]>(),
+      Promise.withResolvers<readonly string[]>(),
+    ];
+    show(first.promise, memory).remove();
+    const body = show(second.promise, memory);
+    await vi.waitFor(() => expect(titles(body)).toHaveLength(4));
+    first.resolve(['wyspa']);
+    await vi.waitFor(() => expect(memory.rankedIds).toEqual(['wyspa']));
+    second.resolve(['wyspa']);
+    await vi.waitFor(() => expect(marked(body)).toEqual(['Wyspa']));
   });
 
   it('lists every map unmarked and offers no filter without an answer', async () => {

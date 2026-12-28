@@ -321,14 +321,17 @@ export function mapPicker(options: MapPickerOptions): MapPicker {
   });
   paintTabs();
   renderList();
+  let marked: readonly string[] = [];
   const showMaps = (): void => {
-    items = [...markRanked(maps, memory.rankedIds), ...scenes];
+    marked = memory.rankedIds;
+    items = [...markRanked(maps, marked), ...scenes];
     renderList();
   };
   void options.rankedPool?.().then((ids) => {
-    if (ids === null || ids.join() === memory.rankedIds.join()) return;
+    if (ids === null) return;
     memory.rankedIds = ids;
-    if (!body.isConnected || !mapsLoaded) return;
+    // Compared with what this list shows: the answer to an earlier visit may have set the memory meanwhile.
+    if (!body.isConnected || !mapsLoaded || ids.join() === marked.join()) return;
     // The rows are drawn anew, so the keyboard goes back to the one it was on.
     const walked = list.contains(document.activeElement);
     showMaps();

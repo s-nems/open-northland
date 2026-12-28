@@ -547,7 +547,7 @@
   color: var(--danger);
 }
 
-.main-menu__map-tag.is-ranked {
+.main-menu__map-tag--ranked {
   border-color: var(--bronze);
   color: var(--bronze-hi);
 }

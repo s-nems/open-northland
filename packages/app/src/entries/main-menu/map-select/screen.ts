@@ -39,7 +39,7 @@ export function mapSelectScreen(options: MapSelectOptions): MountedScreen {
     onContent: (tab) => showContent(tab),
     listing: 'single',
     tabs: singlePlayerTabs(),
-    rankedPool: () => rankedPool(),
+    rankedPool,
     primaryLabel: (item) => {
       if (item.kind === 'scene') return select.run;
       if (item.tutorialStep !== undefined) return select.startLesson;

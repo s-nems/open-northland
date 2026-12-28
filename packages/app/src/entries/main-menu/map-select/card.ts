@@ -363,7 +363,13 @@ export function createMapDetailsCard(translation?: MapDescriptionTranslation): M
       const version = versionElement(item);
       name.replaceChildren(shownTitle(item), ...(version === null ? [] : [version]));
       const ranked = isRanked(item)
-        ? [node('span', 'main-menu__map-tag is-ranked', messages().mainMenu.mapSelect.rankedMap)]
+        ? [
+            node(
+              'span',
+              'main-menu__map-tag main-menu__map-tag--ranked',
+              messages().mainMenu.mapSelect.rankedMap,
+            ),
+          ]
         : [];
       tags.replaceChildren(...ranked, ...tagElements(item));
       tags.hidden = tags.childElementCount === 0;
@@ -401,8 +407,11 @@ export function createMapDetailsCard(translation?: MapDescriptionTranslation): M
         const hasSeats = item.tutorialStep === undefined && item.seats.length > 0;
         if (!authoredMap || (!hasDescription && !hasSeats)) languageMenu.root.hidden = true;
       }
-      if (shown !== item) scroll.scrollTop = 0;
-      showPreview(item, defaultMapPreview(item));
+      // The map shown already, drawn anew, keeps the player's place and the view they switched to.
+      const again = shown?.id === item.id;
+      if (!again) scroll.scrollTop = 0;
+      const kept = again ? mapPreviewViews(item).find((view) => view === previewImg.dataset.view) : undefined;
+      showPreview(item, kept ?? defaultMapPreview(item));
     },
     hide() {
       card.hidden = true;
