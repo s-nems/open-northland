@@ -16,10 +16,11 @@ on:
         default: false
 
 concurrency:
-  group: ci-${{ github.ref }}
-  # A main run finishes: a later push diffs against this one's tip, so a cancelled shader check would
-  # never run for the change that needed it.
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  # A newer push to a pull request replaces its run. Every other run has a group of its own: a later push
+  # to main diffs against the tip before it, so a cancelled shader check would never run for the change
+  # that needed it, and a shared group keeps only one run waiting.
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
