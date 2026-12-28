@@ -5,6 +5,7 @@ import type { AtlasFrame } from '../../data/sprites/index.js';
 import { isPixelArtSource, markMagnifiedTexture, markPixelArtSource } from '../pixel-art/registry.js';
 import type { ResolvedLayer } from '../sprite-pool/layers/resolved-layer.js';
 import { readable2dContext } from '../textures/drawable-resource.js';
+import { setPageSampling } from '../textures/page-sampling.js';
 import { frameImageData } from '../textures/recoloured-pages.js';
 import { WrittenPageSource } from '../textures/written-page-source.js';
 
@@ -64,7 +65,7 @@ export class OpeningPages {
     // The zoom and the art filter flip the body pages' sampling.
     for (const { source, body } of this.pages) {
       if (body === undefined || body.destroyed || source.scaleMode === body.scaleMode) continue;
-      source.scaleMode = body.scaleMode;
+      setPageSampling(source, body.scaleMode);
     }
   }
 
@@ -115,7 +116,7 @@ export class OpeningPages {
       const texture = new Texture({ source: page.source, frame: new Rectangle(x, y, width, height) });
       if (isPixelArtSource(source)) {
         page.body = source;
-        page.source.scaleMode = source.scaleMode;
+        setPageSampling(page.source, source.scaleMode);
         markPixelArtSource(page.source);
         markMagnifiedTexture(texture);
       }
