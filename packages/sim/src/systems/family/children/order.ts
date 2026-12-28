@@ -144,9 +144,11 @@ export function driveOrder(
   const order = world.get(woman, ChildOrder);
   const blocked = home === undefined ? 'noHome' : blockerAt(world, ctx, woman, husband, home);
   // A new try to walk home is no news until it finds a way, so the player is told of one closed way once.
+  // An order short of food tries no walk home, so its reason gives way to the missing food.
   const triesAgain =
     blocked === undefined &&
     order.blocked === 'homeUnreachable' &&
+    order.foodSearchMissed !== true &&
     home !== undefined &&
     !(hasWayHome(world, ctx, woman, home) && hasWayHome(world, ctx, husband, home));
   const reason = triesAgain ? order.blocked : blocked;

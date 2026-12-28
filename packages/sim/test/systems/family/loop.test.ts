@@ -985,6 +985,31 @@ describe('e2e: marriage → household → child (full step schedule)', () => {
     runUntil(sim, () => sim.world.get(woman(), Marriage).child !== null, 4000, 'child once the way opened');
   });
 
+  it('names the missing food, not the closed way, once the way opens on an empty larder', () => {
+    const { sim, woman, man, home } = familySim(3);
+    sim.world.add(woman(), Marriage, { spouse: man(), child: null });
+    sim.world.add(man(), Marriage, { spouse: woman(), child: null });
+    sim.enqueueSetup({ kind: 'assignHouse', entity: woman(), house: home() });
+    sim.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
+    sim.step();
+    sim.world.mut(home(), Stockpile).amounts.set(FOOD, CHILD_FOOD_UNITS);
+    const wall = sim.world.create();
+    sim.world.add(wall, Position, positionOfNode(0, 0));
+    const walk = [13, 14].flatMap((dx) => [0, 1, 2, 3].map((dy) => ({ dx, dy })));
+    stampResourceFootprintData(sim.world, wall, { walk, build: [], work: [] });
+    sim.enqueueSetup({ kind: 'makeChild', entity: woman(), child: 'female' });
+    const order = () => sim.world.get(woman(), ChildOrder);
+    for (let t = 0; t < 600; t++) sim.step();
+    expect(order().blocked).toBe('homeUnreachable');
+
+    // The household ate its larder meanwhile.
+    sim.world.mut(home(), Stockpile).amounts.set(FOOD, 0);
+    sim.world.destroy(wall);
+    runUntil(sim, () => order().foodSearchMissed === true, 600, 'the food search misses');
+    sim.step();
+    expect(order().blocked).toBeUndefined();
+  });
+
   it('holds the order while the husband serves a trade that never comes home, and resumes after', () => {
     const { sim, woman, man, home } = familySim(3);
     sim.enqueueSetup({ kind: 'marry', entity: woman() });
