@@ -3,7 +3,7 @@ import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Match } from '../../../src/ranked/matches.js';
 import {
   DiskFullError,
@@ -15,6 +15,7 @@ import { type RankedWorld, rankedWorld } from '../../support/ranked-fixture.js';
 
 const BYTES = Buffer.from('a recording');
 const SHA256 = createHash('sha256').update(BYTES).digest('hex');
+const SILENCE_MS = 1000;
 
 describe('the store of recordings', () => {
   let dir: string;
@@ -34,6 +35,7 @@ describe('the store of recordings', () => {
     match = world.start('m', world.join('Ann'), world.join('Bea')) ?? expect.fail('no match');
   });
   afterEach(async () => {
+    vi.useRealTimers();
     world.database.close();
     await rm(dir, { recursive: true, force: true });
   });
@@ -46,10 +48,15 @@ describe('the store of recordings', () => {
   });
 
   it('gives up on a relay that stopped sending and leaves nothing of it', async () => {
-    const store = await storeWith({ silenceMs: 50 });
+    // The upload that follows must not race the same silence on a slow disk.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const store = await storeWith({ silenceMs: SILENCE_MS });
     const stalled = new Readable({ read: () => undefined });
     stalled.push(BYTES);
-    await expect(store.take(match, stalled, SHA256)).rejects.toThrow(/abort/);
+    const refused = expect(store.take(match, stalled, SHA256)).rejects.toThrow(/abort/);
+    await vi.waitFor(() => expect(vi.getTimerCount()).toBe(1));
+    vi.advanceTimersByTime(SILENCE_MS);
+    await refused;
     expect(await readdir(join(dir, '.tmp'))).toEqual([]);
     await store.take(match, Readable.from([BYTES]), SHA256);
     expect(await readFile(join(dir, 'm.jsonl.gz'))).toEqual(BYTES);

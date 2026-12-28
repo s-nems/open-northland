@@ -86,7 +86,8 @@ describe('the recordings of matches', () => {
   it('waits for a slow recording longer than for any other body', async () => {
     await server.close();
     await open({ requestTimeoutMs: 100 });
-    await server.eu.start('m', ann, bea);
+    // Not over the wire, where this request would race the short limit too.
+    server.start('m', ann, bea);
     const bytes = gzipped(whole('m'));
     /** Sends the last byte long after the rest. */
     const slowly = (method: string, path: string, headers: Record<string, string>) =>

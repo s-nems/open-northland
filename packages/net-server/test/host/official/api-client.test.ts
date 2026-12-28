@@ -137,7 +137,7 @@ describe('requests to the accounts server', () => {
     expect(await upload()).toMatchObject({ ok: false });
     await server.down();
     expect(await upload()).toMatchObject({ ok: false });
-    await vi.waitFor(() => expect(holding()).toEqual([]), { timeout: 2000 });
+    await vi.waitFor(() => expect(holding()).toEqual([]));
   });
 
   it('end as failures when nobody answers, answers too late or the relay stops', async () => {

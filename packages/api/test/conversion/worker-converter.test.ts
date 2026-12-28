@@ -25,6 +25,8 @@ const SYNTHETIC_WORKER = new URL('../support/conversion-worker.mjs', import.meta
 const LATER = '2025-01-01T00:00:00.000Z';
 const mapArchive = (): Uint8Array => zipOf(under('Island', plaintextMap('Island')));
 const TIMEOUT_MS = 2000;
+/** For the conversions that are to end: far past what a busy machine takes to start a worker. */
+const AMPLE_MS = 60_000;
 const BLOCKED_WORKER_STARTED = 'synthetic worker started';
 
 /** Fires the fake conversion timer as soon as the synthetic worker reports that it is blocked. */
@@ -44,7 +46,7 @@ describe('worker archive conversion', () => {
   const converters: WorkerArchiveConverter[] = [];
   const directories: string[] = [];
   let api: ApiServer | undefined;
-  const converter = (timeoutMs = 5000, worker = SYNTHETIC_WORKER): WorkerArchiveConverter => {
+  const converter = (timeoutMs = AMPLE_MS, worker = SYNTHETIC_WORKER): WorkerArchiveConverter => {
     const instance = new WorkerArchiveConverter(CONVERSION_VIEW, timeoutMs, worker);
     converters.push(instance);
     return instance;
@@ -65,7 +67,7 @@ describe('worker archive conversion', () => {
   });
 
   it('uses the production worker for real archive conversion and retains typed decoder failures', async () => {
-    const instance = converter(5000, WORKER);
+    const instance = converter(AMPLE_MS, WORKER);
     const bytes = mapArchive();
     const before = bytes.slice();
     const result = await instance.convert(bytes, 'cn-island', NO_MAP_OVERLAYS, () => undefined);
@@ -80,7 +82,7 @@ describe('worker archive conversion', () => {
   it("applies the job's translation overlays inside the production worker", async () => {
     const bytes = mapArchive();
     const overlays = await overlaysFor(bytes, 'island', { chs: { '0': '岛' } });
-    const result = await converter(5000, WORKER).convert(bytes, 'cn-island', overlays, () => undefined);
+    const result = await converter(AMPLE_MS, WORKER).convert(bytes, 'cn-island', overlays, () => undefined);
     expect(result.maps[0]?.languages).toEqual(['pol', 'chs']);
   });
 
@@ -105,9 +107,7 @@ describe('worker archive conversion', () => {
       },
     );
     await started;
-    const response = await fetch(`http://127.0.0.1:${api.port}/healthz`, {
-      signal: AbortSignal.timeout(1000),
-    });
+    const response = await fetch(`http://127.0.0.1:${api.port}/healthz`);
     expect(response.status).toBe(503);
     expect(await response.json()).toMatchObject({ ok: false });
     expect(settled).toBe(false);

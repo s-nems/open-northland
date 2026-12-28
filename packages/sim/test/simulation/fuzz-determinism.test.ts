@@ -1804,14 +1804,9 @@ const nobodyWalksIndoors: Invariant = (world) =>
 
 const FUZZ_INVARIANTS: readonly Invariant[] = [...CORE_INVARIANTS, nobodyWalksIndoors];
 
-/** The per-tick snapshot+verifier pass makes a fuzz run integration-priced; headroom for a loaded box. */
-const FUZZ_TIMEOUT_MS = 60_000;
-
 describe('fuzz: randomized command streams stay deterministic, replayable, and invariant-clean', () => {
   for (const seed of FUZZ_SEEDS) {
-    it(`seed ${seed}: two live runs are byte-identical and invariant-clean`, {
-      timeout: FUZZ_TIMEOUT_MS,
-    }, () => {
+    it(`seed ${seed}: two live runs are byte-identical and invariant-clean`, () => {
       // Only run `a` save-round-trips, so the checkpoint equality below additionally proves the
       // export/restore cycle never perturbs the live sim it snapshots.
       const a = runFuzz(seed, TICKS, { saveRoundTrip: true });
@@ -1836,9 +1831,7 @@ describe('fuzz: randomized command streams stay deterministic, replayable, and i
       expect(b.finalHash).toBe(a.finalHash);
     });
 
-    it(`seed ${seed}: replaying the recorded log reproduces the final state`, {
-      timeout: FUZZ_TIMEOUT_MS,
-    }, () => {
+    it(`seed ${seed}: replaying the recorded log reproduces the final state`, () => {
       const live = runFuzz(seed, TICKS);
       expect(live.log.length).toBeGreaterThan(0); // the stream actually exercised the command seam
       const replayed = fuzzSim(seed, fuzzContent());
