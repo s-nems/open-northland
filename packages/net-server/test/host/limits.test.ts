@@ -58,6 +58,11 @@ async function player(port: number, nick: string) {
   return { socket, say, hears };
 }
 
+/** Stops the clock the budgets refill by, so that a busy machine gives a flood no time to recover. */
+const holdClock = (): void => {
+  vi.spyOn(performance, 'now').mockReturnValue(performance.now());
+};
+
 describe('host resource limits', () => {
   let host: RelayHost | null = null;
   afterEach(async () => {
@@ -164,6 +169,7 @@ describe('host resource limits', () => {
       expect(replies).toBe(1);
     }
     const closed = once(socket, 'close');
+    holdClock();
     for (let i = 0; i < MESSAGE_BURST * 4; i++) socket[kind]('flood');
     const [code, reason] = await closed;
     expect(code).toBe(1013);
@@ -189,6 +195,7 @@ describe('host resource limits', () => {
     await welcomed;
     const receive = vi.spyOn(host.relay, 'receive');
     const closed = once(socket, 'close');
+    holdClock();
     for (let i = 0; i < 10; i++) socket.send(JSON.stringify({ kind: 'loaded', tick: null }));
     const [code, reason] = await closed;
     expect(code).toBe(1013);
@@ -207,6 +214,7 @@ describe('host resource limits', () => {
       if (message.kind === 'rejected' && message.reason?.code === 'retryTooSoon') rejections.push(message);
     });
     const receive = vi.spyOn(host.relay, 'receive');
+    holdClock();
     for (let id = 1; id <= RECOVERY_REQUESTS; id++)
       socket.send(JSON.stringify({ kind: 'saveOrders', id, tick: 1, world: 0 }));
     socket.send(JSON.stringify({ kind: 'requestInitialSave' }));
@@ -236,6 +244,7 @@ describe('host resource limits', () => {
       throw new Error('departure fault');
     });
     const closed = once(socket, 'close');
+    holdClock();
     for (let i = 0; i <= RECOVERY_BURST; i++) socket.send(JSON.stringify({ kind: 'loaded', tick: null }));
     const [code] = await closed;
     expect(code).toBe(1013);
@@ -329,6 +338,7 @@ describe('host resource limits', () => {
     );
     await welcomed;
     const closed = once(socket, 'close');
+    holdClock();
     for (let i = 0; i < MESSAGE_BURST * 4; i++) socket.send('{"kind":"listRooms"}');
     const [code, reason] = await closed;
     expect(code).toBe(1013);
