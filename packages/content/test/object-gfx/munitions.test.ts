@@ -68,7 +68,12 @@ describe('munition sprites', () => {
       directional: true,
     });
     expect(refs.byMunition[ROCK]?.layer).toBe('ls_smoke.rock03');
-    expect(refs.byMunition[3]).toBeUndefined(); // no art
+    expect(refs.byMunition[3]).toEqual({
+      layer: 'ls_xmas_snowballs.snowball',
+      valencies: [[0]],
+      loop: true,
+      directional: false,
+    });
     expect(refs.trailByMunition[ROCK]?.valencies).toEqual([[4, 3]]);
     expect(refs.trailByMunition[ARROW]).toBeUndefined(); // an arrow spawning itself leaves no trail
     expect(refs.impactSmoke?.valencies).toEqual([[187, 188]]);
@@ -79,6 +84,7 @@ describe('munition sprites', () => {
     expect([...munitionAtlasStems(refs)].sort()).toEqual([
       'ls_smoke.rock03',
       'ls_smoke.smoke',
+      'ls_xmas_snowballs.snowball',
       'test_arrow.rock01',
     ]);
   });
@@ -89,6 +95,8 @@ describe('munition sprites', () => {
     expect(Object.keys(binding?.byMunition ?? {})).toEqual([String(ROCK)]);
     expect(binding?.trailByMunition).toEqual({});
     expect(binding?.impactSmoke).toBeUndefined();
+    const snowball = buildMunitionBinding(refs, new Set(['ls_xmas_snowballs.snowball']));
+    expect(Object.keys(snowball?.byMunition ?? {})).toEqual(['3']);
     expect(buildMunitionBinding(refs, new Set(['ls_smoke.smoke']))).toBeUndefined();
     expect(buildMunitionBinding(resolveMunitionRefs(null), new Set())).toBeUndefined();
   });

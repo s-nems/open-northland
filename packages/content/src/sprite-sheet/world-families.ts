@@ -11,6 +11,7 @@ import { resolveFamilyEffects } from '../object-gfx/family-effects.js';
 import { resolveFootfall } from '../object-gfx/footfall.js';
 import { munitionAtlasStems, resolveMunitionRefs } from '../object-gfx/munitions.js';
 import { palisadeAtlasStems, resolvePalisadeGfxRefs } from '../object-gfx/palisades.js';
+import { loadSnowballLayer, SNOWBALL_LAYER } from '../object-gfx/snowball.js';
 import {
   berryBushAtlasStems,
   chestAtlasStems,
@@ -100,5 +101,12 @@ export async function loadWorldFamilies(
   // `kindLayers.resource` layer, so it is excluded from the loaded families.
   const gatheringRefs = resolveGatheringRefs(goods, ir, await loadGoodsIconManifest());
   const stems = new Set([...gatheringAtlasStems(gatheringRefs), ...shared.stems]);
-  return { ...shared.refs, gatheringRefs, ...(await loadFamilies(stems, shadowStems)) };
+  // The snowball layer is a one-frame crop of the original snowball sheet, not a served stem.
+  const snowballLayer = stems.delete(SNOWBALL_LAYER) ? await loadSnowballLayer() : undefined;
+  const families = await loadFamilies(stems, shadowStems);
+  if (snowballLayer !== undefined) {
+    families.families[SNOWBALL_LAYER] = snowballLayer;
+    families.loaded.add(SNOWBALL_LAYER);
+  }
+  return { ...shared.refs, gatheringRefs, ...families };
 }

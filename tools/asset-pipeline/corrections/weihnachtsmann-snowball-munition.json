@@ -1,0 +1,12 @@
+{
+  "reason": "Francuska bohaterka (trib 2, broń typu 18 „hero bow”, zawód 47) rzuca śnieżkami: mod dał jej atak human_man_weihnachtsmann_attack, krótszy zasięg i wolniejszy pocisk oraz cząstkę „snow ball” z munitiontype 3, ale w tabeli broni zostawił munitiontype 1 (strzałę). Ustawiamy munitiontype 3, żeby pocisk był śnieżką.",
+  "file": "rules/types/weapons.ini",
+  "sha256": "d3b86b3cc10f2f65418281f0cbb7761464f66b3e39a56f8711b3a71abacfc556",
+  "lines": [
+    {
+      "line": 1112,
+      "from": "munitiontype 1",
+      "to": "munitiontype 3"
+    }
+  ]
+}

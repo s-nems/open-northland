@@ -727,7 +727,7 @@ export class LayerBinder {
     hideLayers(pe);
     if (pe.placeholder === undefined) {
       pe.placeholder = worldBatched(new SelectionGraphics());
-      drawPlaceholder(pe.placeholder, pe.kind);
+      drawPlaceholder(pe.placeholder, pe.kind, pe.kind === 'projectile' ? item.munition : undefined);
       pe.container.addChild(pe.placeholder);
     }
     pe.placeholder.visible = true;
