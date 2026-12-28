@@ -62,6 +62,7 @@ export const deSurfaces = {
         tutorial: 'Einführung',
         free: 'Freies Spiel',
         multiplayer: 'Mehrspieler',
+        ranked: 'Rangliste',
         scenes: 'Testszenen',
       },
       categoryNames: {

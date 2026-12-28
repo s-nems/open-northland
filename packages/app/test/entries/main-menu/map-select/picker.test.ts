@@ -8,7 +8,7 @@ import { setActiveLocale } from '@open-northland/i18n';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TINY_FINGERPRINT } from '../../../../../content/test/support/catalog-maps.js';
 import { initialMapSelectMemory } from '../../../../src/entries/main-menu/map-select/model.js';
-import { mapPicker } from '../../../../src/entries/main-menu/map-select/picker.js';
+import { mapPicker, type RankedPool } from '../../../../src/entries/main-menu/map-select/picker.js';
 
 /** The sources the picker lists. A spy, not `vi.mock`: another file may have loaded the module first. */
 const listed = { sources: [] as MapSource[] };
@@ -203,5 +203,61 @@ describe('the label filters of the map list', () => {
   it('shows no filter bar over maps nobody labelled', async () => {
     const { view } = await picker();
     expect(view.body.querySelector<HTMLElement>('.main-menu__map-filters')?.hidden).toBe(true);
+  });
+});
+
+describe('the ranked maps', () => {
+  /** The picker on its ranked tab, whose maps the server answers with one after another. */
+  async function rankedTab(...answers: readonly RankedPool[]) {
+    const rankedPool = vi.fn<() => Promise<RankedPool>>();
+    for (const answer of answers) rankedPool.mockResolvedValueOnce(answer);
+    const view = mapPicker({
+      memory: initialMapSelectMemory('free'),
+      listing: 'single',
+      tabs: [
+        { kind: 'filter', filter: 'free' },
+        { kind: 'filter', filter: 'ranked' },
+      ],
+      rankedPool,
+      primaryLabel: () => 'Dalej',
+      onPrimary: () => undefined,
+    });
+    document.body.append(view.body);
+    await vi.waitFor(() => expect(view.body.querySelector('.main-menu__map-row')).not.toBeNull());
+    expect(rankedPool).not.toHaveBeenCalled();
+    const open = () => view.tabs.querySelectorAll('button')[1]?.click();
+    const titles = () => [...view.body.querySelectorAll('.main-menu__map-row-title')].map(text);
+    const empty = () => text(view.body.querySelector('.main-menu__map-empty'));
+    return { open, titles, empty, rankedPool };
+  }
+
+  it('lists the maps the server names in its order, a mode among them on its own', async () => {
+    const siege = source('siege', '').entry;
+    listed.sources = [
+      source('alfa', 'Alfa'),
+      source('wyspa', 'Wyspa'),
+      source('zatoka', 'Zatoka'),
+      source('siege', '', { entry: { ...siege, mode: { of: 'alfa', name: { pol: 'Oblężenie' } } } }),
+    ];
+    const { open, titles, rankedPool } = await rankedTab({
+      kind: 'maps',
+      ids: ['zatoka', 'siege', 'not_installed', 'alfa'],
+    });
+    open();
+    await vi.waitFor(() => expect(titles()).toHaveLength(3));
+    expect([titles()[0], titles()[2]]).toEqual(['Zatoka', 'Alfa']);
+    open();
+    expect(rankedPool).toHaveBeenCalledTimes(1);
+  });
+
+  it('says why there are none and asks again when the tab is chosen again', async () => {
+    const { open, titles, empty } = await rankedTab(
+      { kind: 'none', why: 'no answer' },
+      { kind: 'maps', ids: ['wyspa'] },
+    );
+    open();
+    await vi.waitFor(() => expect(empty()).toBe('no answer'));
+    open();
+    await vi.waitFor(() => expect(titles()).toEqual(['Wyspa']));
   });
 });

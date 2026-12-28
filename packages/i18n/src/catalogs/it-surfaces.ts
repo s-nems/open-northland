@@ -59,6 +59,7 @@ export const itSurfaces = {
         tutorial: 'Tutorial',
         free: 'Partita libera',
         multiplayer: 'Multiplayer',
+        ranked: 'Classificate',
         scenes: 'Scene di prova',
       },
       categoryNames: {

@@ -61,6 +61,7 @@ export const chsSurfaces = {
         tutorial: '教程',
         free: '自由游戏',
         multiplayer: '多人游戏',
+        ranked: '排位赛',
         scenes: '测试场景',
       },
       categoryNames: {

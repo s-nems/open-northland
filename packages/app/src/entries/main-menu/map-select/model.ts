@@ -18,7 +18,10 @@ import { type FacetFilter, hasFacets } from './facets.js';
  * the segmented filter, the previews and the search predicate. DOM and fetches live in map-picker.ts.
  */
 
-export type MapFilter = 'all' | MapCategory;
+/** The filters with a tab of their own: a map's category, or the maps ranked games are played on now, which
+ *  the accounts server names. */
+export type MapTabFilter = MapCategory | 'ranked';
+export type MapFilter = 'all' | MapTabFilter;
 
 /** What a map's preview shows: the authored illustration or the terrain minimap. */
 export type MapPreviewView = 'picture' | 'map';
@@ -27,7 +30,7 @@ export type MapPreviewView = 'picture' | 'map';
 export type MapContentTab = 'campaign';
 
 export type MapFilterTab =
-  | { readonly kind: 'filter'; readonly filter: MapCategory }
+  | { readonly kind: 'filter'; readonly filter: MapTabFilter }
   | { readonly kind: 'content'; readonly id: MapContentTab };
 
 /** Test scenes are a developer tool: only a dev server lists them; web and desktop builds do not. */
@@ -37,6 +40,7 @@ export function singlePlayerTabs(): readonly MapFilterTab[] {
     { kind: 'filter', filter: 'tutorial' },
     { kind: 'filter', filter: 'free' },
     { kind: 'filter', filter: 'multiplayer' },
+    { kind: 'filter', filter: 'ranked' },
     ...(import.meta.env.DEV ? [{ kind: 'filter', filter: 'scenes' } as const] : []),
   ];
 }
@@ -88,12 +92,23 @@ export function initialMapSelectMemory(filter: MapFilter): MapSelectMemory {
   return { filter, content: null, query: '', facets: {}, moreFacets: false, sort: 'title', selectedId: null };
 }
 
-/** Lessons follow one course and scenes carry no labels, so neither is filtered by labels or sorted. */
+/** Lessons follow one course, the ranked maps are a handful in the server's order and scenes carry no
+ *  labels, so none of them is filtered by labels or sorted. */
 export function filtersByFacets(filter: MapFilter): boolean {
-  return filter !== 'tutorial' && filter !== 'scenes';
+  return filter !== 'tutorial' && filter !== 'ranked' && filter !== 'scenes';
 }
 
-function matchesFilter(item: MapSelectItem, filter: MapFilter): boolean {
+/** The maps of the ranked `pool` among `items`, in its order. One that lists as a mode of another map is a
+ *  row of its own here: ranked games are played on it alone. */
+export function rankedItems(
+  items: readonly MapSelectItem[],
+  pool: readonly string[],
+): readonly MapSelectItem[] {
+  const maps = new Map(items.flatMap((item) => [item, ...item.modes]).map((item) => [item.id, item]));
+  return pool.flatMap((id) => maps.get(id) ?? []);
+}
+
+function matchesFilter(item: MapSelectItem, filter: Exclude<MapFilter, 'ranked'>): boolean {
   switch (filter) {
     case 'all':
       return item.kind === 'map' && item.tutorialStep === undefined;
@@ -126,7 +141,7 @@ function searchTextOf(item: MapSelectItem): string {
 export function filterItems(
   items: readonly MapSelectItem[],
   listing: MapListing,
-  filter: MapFilter,
+  filter: Exclude<MapFilter, 'ranked'>,
   query: string,
   facets: FacetFilter = {},
   sort: MapSort = 'title',

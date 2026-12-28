@@ -12,6 +12,7 @@ import type { MenuScreen, MountedScreen } from '../model.js';
 import { screenHead } from '../screen-head.js';
 import { type MapContentTab, type MapSelectMemory, singlePlayerTabs } from './model.js';
 import { mapPicker } from './picker.js';
+import { rankedPool } from './ranked-pool.js';
 
 interface MapSelectOptions {
   readonly open: (screen: MenuScreen) => void;
@@ -38,6 +39,7 @@ export function mapSelectScreen(options: MapSelectOptions): MountedScreen {
     onContent: (tab) => showContent(tab),
     listing: 'single',
     tabs: singlePlayerTabs(),
+    rankedPool: () => rankedPool(),
     primaryLabel: (item) => {
       if (item.kind === 'scene') return select.run;
       if (item.tutorialStep !== undefined) return select.startLesson;

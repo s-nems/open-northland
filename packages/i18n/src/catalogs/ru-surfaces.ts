@@ -62,6 +62,7 @@ export const ruSurfaces = {
         tutorial: 'Обучение',
         free: 'Свободная игра',
         multiplayer: 'Сетевая игра',
+        ranked: 'Рейтинговые',
         scenes: 'Тестовые сцены',
       },
       categoryNames: {

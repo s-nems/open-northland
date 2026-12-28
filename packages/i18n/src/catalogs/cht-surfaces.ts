@@ -61,6 +61,7 @@ export const chtSurfaces = {
         tutorial: '教學',
         free: '自由遊戲',
         multiplayer: '多人遊戲',
+        ranked: '排名賽',
         scenes: '測試場景',
       },
       categoryNames: {

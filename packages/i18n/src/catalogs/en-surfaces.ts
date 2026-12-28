@@ -61,6 +61,7 @@ export const enSurfaces = {
         tutorial: 'Tutorial',
         free: 'Free play',
         multiplayer: 'Multiplayer',
+        ranked: 'Ranked',
         scenes: 'Test scenes',
       },
       categoryNames: {

@@ -2,7 +2,6 @@ import { apiBaseUrl, listedMapSources } from '@open-northland/content/map-source
 import {
   foldMapModes,
   listedIn,
-  type MapCategory,
   type MapListing,
   type MapSelectItem,
   mapSourceItem,
@@ -26,14 +25,23 @@ import {
   type MapFilterTab,
   type MapSelectMemory,
   type MapSort,
+  type MapTabFilter,
+  rankedItems,
 } from './model.js';
 import { mapTile } from './tile.js';
+
+/** The ids of the ranked maps in their order, or why there are none to list. */
+export type RankedPool =
+  | { readonly kind: 'maps'; readonly ids: readonly string[] }
+  | { readonly kind: 'none'; readonly why: string };
 
 export interface MapPickerOptions {
   readonly memory: MapSelectMemory;
   readonly listing: MapListing;
   /** The filter bar offered; test scenes are listed only when their tab is among them. */
   readonly tabs: readonly MapFilterTab[];
+  /** Asks which maps ranked games are played on, once their tab shows. */
+  readonly rankedPool?: () => Promise<RankedPool>;
   /** Maps kept out of the list altogether, such as those a room cannot seat anyone on. */
   readonly include?: (item: MapSelectItem) => boolean;
   readonly primaryLabel: (item: MapSelectItem) => string;
@@ -84,7 +92,7 @@ export function mapPicker(options: MapPickerOptions): MapPicker {
   const seg = node('div', 'main-menu__seg');
   seg.hidden = options.tabs.length === 0;
   const segButtons = new Map<
-    MapCategory,
+    MapTabFilter,
     { readonly button: HTMLButtonElement; readonly found: HTMLElement }
   >();
   const contentButtons = new Map<MapContentTab, HTMLButtonElement>();
@@ -110,6 +118,7 @@ export function mapPicker(options: MapPickerOptions): MapPicker {
     button.addEventListener('click', () => {
       memory.filter = tab.filter;
       switchContent(null);
+      askRankedPool();
       renderList();
     });
     segButtons.set(tab.filter, { button, found });
@@ -239,10 +248,31 @@ export function mapPicker(options: MapPickerOptions): MapPicker {
     next[1].scrollIntoView({ block: 'nearest' });
   });
 
-  /** Lessons are one short course: nothing to search or narrow. */
-  const searches = (filter: MapFilter): boolean => filter !== 'tutorial';
+  let pool: RankedPool | null = null;
+  let askingPool = false;
+  /** Asks while no maps are known, so choosing the tab again tries once more. */
+  const askRankedPool = (): void => {
+    if (memory.filter !== 'ranked' || askingPool || pool?.kind === 'maps') return;
+    askingPool = true;
+    pool = null;
+    void options.rankedPool?.().then((answer) => {
+      askingPool = false;
+      pool = answer;
+      if (body.isConnected && memory.filter === 'ranked') renderList();
+    });
+  };
+
+  /** Lessons are one short course and the ranked maps a handful: nothing to search or narrow. */
+  const searches = (filter: MapFilter): boolean => filter !== 'tutorial' && filter !== 'ranked';
   const listed = (filter: MapFilter, query: string, facets: FacetFilter): readonly MapSelectItem[] =>
-    filterItems(items, options.listing, filter, searches(filter) ? query : '', facets, memory.sort);
+    filter === 'ranked'
+      ? rankedItems(items, pool?.kind === 'maps' ? pool.ids : [])
+      : filterItems(items, options.listing, filter, searches(filter) ? query : '', facets, memory.sort);
+  const emptyText = (): string => {
+    if (memory.filter === 'ranked' && pool?.kind === 'none') return pool.why;
+    if (!mapsLoaded || (memory.filter === 'ranked' && pool === null)) return select.loading;
+    return items.length > 0 ? select.noMatch : select.empty;
+  };
 
   const renderFilters = (): void => {
     const filtered = filtersByFacets(memory.filter);
@@ -277,14 +307,8 @@ export function mapPicker(options: MapPickerOptions): MapPicker {
     });
     rowButtons.clear();
     if (rows.length === 0) {
-      // Only a settled empty result means "no decoded maps"; before that the list is still loading.
-      const notice = node(
-        'p',
-        'main-menu__map-empty',
-        mapsLoaded ? (items.length > 0 ? select.noMatch : select.empty) : select.loading,
-      );
-      list.replaceChildren(notice);
-      if (!mapsLoaded) count.textContent = '';
+      list.replaceChildren(node('p', 'main-menu__map-empty', emptyText()));
+      if (!mapsLoaded || memory.filter === 'ranked') count.textContent = '';
       selected = null;
       card.hide();
       primary.disabled = true;
@@ -316,6 +340,7 @@ export function mapPicker(options: MapPickerOptions): MapPicker {
     renderList();
   });
   paintTabs();
+  askRankedPool();
   renderList();
   let loads = 0;
   const loadMaps = (): void => {

@@ -60,6 +60,7 @@ export const plSurfaces = {
         tutorial: 'Samouczek',
         free: 'Wolna gra',
         multiplayer: 'Multiplayer',
+        ranked: 'Rankingowe',
         scenes: 'Sceny testowe',
       },
       categoryNames: {
