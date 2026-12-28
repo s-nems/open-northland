@@ -146,7 +146,7 @@ describe('loading a map from disk', () => {
     expect(opened).toEqual([`campaign:${formatMessage(words.campaigns.loaded, { name: 'Saga' })}`]);
     expect(convert).not.toHaveBeenCalled();
     expect(new Uint8Array((await zips[0]?.arrayBuffer()) ?? [])).toEqual(map);
-    expect(ways).toEqual([{ kind: 'own', open: null }]);
+    expect(ways).toEqual([{ kind: 'mission', map: MAP.mapId, open: null }]);
     expect((await campaignStore()?.list())?.campaigns).toEqual([campaign]);
     expect(said()).toBe(game().hint);
   });

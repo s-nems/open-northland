@@ -42,7 +42,7 @@ export const campaigns = {
   },
   replace: {
     title: 'Du hast diese Kampagne schon',
-    text: '„{name}“ durch die Kampagne aus der Datei ersetzen?',
+    text: 'Deine wurde am {held} gespeichert, die in der Datei am {incoming}. „{name}“ ersetzen?',
     cancel: 'Abbrechen',
     confirm: 'Ersetzen',
   },
@@ -54,9 +54,11 @@ export const campaigns = {
   },
   saved: 'In der Datei {file} gespeichert.',
   savedWithout: 'Diese Karten fehlen darin: {names}.',
+  savedNoMaps: 'Sie enthält keine Karten.',
   loaded: 'Kampagne „{name}“ geladen.',
   loadedInMenu: 'Kampagne „{name}“ geladen. Du findest sie unter „Neues Spiel“.',
   mapsFailed: 'Diese Karten konnten nicht geladen werden: {names}.',
+  mapsTaken: 'Die Karten aus der Datei sind schon in „Meine Karten“.',
   openKept: 'Die im Editor geöffnete Karte bleibt unverändert.',
   unsaved: {
     title: 'Die Kampagne ist nicht gespeichert',
@@ -71,6 +73,7 @@ export const campaigns = {
     export: 'Die Datei konnte nicht gespeichert werden.',
     noCampaign: 'Diese Datei ist keine Kampagne.',
     newer: 'Diese Kampagne stammt aus einer neueren Version des Spiels.',
+    heldUnread: 'Du hast diese Kampagne bereits, aber diese Spielversion kann sie nicht lesen.',
     damaged: 'Die Kampagnendatei ist beschädigt.',
     tooLarge: 'Diese Datei ist zu groß.',
     invalid: 'Diese Kampagne kann nicht gelesen werden.',

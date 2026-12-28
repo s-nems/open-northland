@@ -42,7 +42,7 @@ export const campaigns = {
   },
   replace: {
     title: 'Masz już tę kampanię',
-    text: 'Zastąpić „{name}” kampanią z pliku?',
+    text: 'Twoja jest zapisana {held}, ta z pliku {incoming}. Zastąpić „{name}”?',
     cancel: 'Anuluj',
     confirm: 'Zastąp',
   },
@@ -54,9 +54,11 @@ export const campaigns = {
   },
   saved: 'Zapisano do pliku {file}.',
   savedWithout: 'Nie ma w nim map: {names}.',
+  savedNoMaps: 'Nie ma w nim żadnych map.',
   loaded: 'Wczytano kampanię „{name}”.',
   loadedInMenu: 'Wczytano kampanię „{name}”. Znajdziesz ją w Nowej grze.',
   mapsFailed: 'Nie udało się wczytać map: {names}.',
+  mapsTaken: 'Mapy z pliku są już w „Moich mapach”.',
   openKept: 'Mapa otwarta w edytorze została bez zmian.',
   unsaved: { title: 'Kampania nie jest zapisana', cancel: 'Spróbuj ponownie', confirm: 'Porzuć zmiany' },
   failure: {
@@ -66,6 +68,7 @@ export const campaigns = {
     export: 'Nie udało się zapisać pliku.',
     noCampaign: 'Ten plik nie jest kampanią.',
     newer: 'Ta kampania powstała w nowszej wersji gry.',
+    heldUnread: 'Masz już tę kampanię, ale ta wersja gry nie może jej odczytać.',
     damaged: 'Plik kampanii jest uszkodzony.',
     tooLarge: 'Ten plik jest za duży.',
     invalid: 'Nie można odczytać tej kampanii.',

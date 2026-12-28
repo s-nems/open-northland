@@ -35,6 +35,9 @@ export type ImportWay =
    *  `open` is the id of the map open in the editor, which a file never takes while the store holds
    *  nothing of it: that map is the editor's all the same, and its first save would be refused. */
   | { readonly kind: 'own'; readonly open: string | null }
+  /** As `own`, for map `map` of a campaign, which names it by its id: a file of another map, and one that
+   *  `own` would take in as a copy, are refused. */
+  | { readonly kind: 'mission'; readonly map: string; readonly open: string | null }
   /** A new map under the copy's id: „Zachowaj obie”, and a version opened as a map of its own. */
   | { readonly kind: 'copy' }
   /** In place of the editor map held under the file's id, while the store holds it at revision

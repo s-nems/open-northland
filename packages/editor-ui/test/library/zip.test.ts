@@ -211,6 +211,20 @@ describe('a library map written to a zip and read into another library', () => {
     expect(ids.sort()).toEqual([IMPORT_COPY_ID, COPY_ID].sort());
   });
 
+  it('keeps the id a campaign names it by, or stays out', async () => {
+    const from = await library();
+    const zip = new Blob([await exported(from.client)]);
+    const mission = (map: string, open: string | null = null): ImportWay => ({ kind: 'mission', map, open });
+    const into = emptyLibrary();
+    const other = await into.client.importZip(zip, mission(IMPORT_COPY_ID), COPY, []);
+    expect(other).toEqual({ kind: 'refused', failure: { kind: 'zip', refusal: 'damaged' } });
+    const unsaved = await into.client.importZip(zip, mission(COPY_ID, COPY_ID), COPY, []);
+    expect(unsaved).toMatchObject({ kind: 'refused', failure: { kind: 'failed' } });
+    expect(await createInstalledMapStore(into.storage, { budget: null }).list()).toEqual([]);
+    const taken = await into.client.importZip(zip, mission(COPY_ID), COPY, []);
+    expect(taken).toMatchObject({ kind: 'imported', map: { mapId: COPY_ID } });
+  });
+
   it('comes in as a copy under a new id when the file claims a catalogue id or a slug', async () => {
     const zip = await exported((await library()).client);
     for (const claimed of ['12-dolina', 'piracka_utopia_1_0']) {

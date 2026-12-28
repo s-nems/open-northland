@@ -42,7 +42,7 @@ export const campaigns = {
   },
   replace: {
     title: 'You already have this campaign',
-    text: 'Replace "{name}" with the one from the file?',
+    text: 'Yours was saved {held}, the one in the file {incoming}. Replace "{name}"?',
     cancel: 'Cancel',
     confirm: 'Replace',
   },
@@ -54,9 +54,11 @@ export const campaigns = {
   },
   saved: 'Saved to the file {file}.',
   savedWithout: 'It does not hold the maps: {names}.',
+  savedNoMaps: 'It holds no maps.',
   loaded: 'Loaded the campaign "{name}".',
   loadedInMenu: 'Loaded the campaign "{name}". Find it under New game.',
   mapsFailed: 'These maps could not be loaded: {names}.',
+  mapsTaken: 'The maps from the file are in My maps already.',
   openKept: 'The map open in the editor stays as it is.',
   unsaved: { title: 'The campaign is not saved', cancel: 'Try again', confirm: 'Discard changes' },
   failure: {
@@ -66,6 +68,7 @@ export const campaigns = {
     export: 'The file could not be saved.',
     noCampaign: 'This file is not a campaign.',
     newer: 'This campaign was made in a newer version of the game.',
+    heldUnread: 'You already have this campaign, but this version of the game cannot read it.',
     damaged: 'The campaign file is damaged.',
     tooLarge: 'This file is too large.',
     invalid: 'This campaign cannot be read.',

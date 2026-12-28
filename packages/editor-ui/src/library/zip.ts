@@ -146,7 +146,8 @@ const refuse = (failure: ImportFailure): never => {
  * that id; a held map is answered as a question instead (`heldMapOf`), which the author settles with
  * `copy` or `replace`. A converted original, a map whose id is no editor map's (`isEditorMapId`), so
  * could stand in another namespace's place, the unsaved map open in the editor, and a map whose held
- * copy no comparison reads go in as a copy under `order.copy`'s id (`storeNewMap`).
+ * copy no comparison reads go in as a copy under `order.copy`'s id (`storeNewMap`); a campaign's map is
+ * refused instead.
  */
 export async function importMapZip(into: ImportInto, order: ImportOrder, now: number): Promise<ZipImport> {
   if (order.file.size > MAX_MAP_ZIP_BYTES) refuse({ kind: 'zip', refusal: 'tooLarge' });
@@ -157,11 +158,16 @@ export async function importMapZip(into: ImportInto, order: ImportOrder, now: nu
   const copied = async (): Promise<ZipImport> =>
     imported((await storeNewMap(into, read, order, now)).imported);
   const { way } = order;
-  if (way.kind === 'copy' || read.map.meta.origin.kind === 'original' || !isEditorMapId(read.mapId))
-    return copied();
+  if (way.kind === 'mission' && read.mapId !== way.map) return refuse({ kind: 'zip', refusal: 'damaged' });
+  const notItself = () =>
+    way.kind === 'mission'
+      ? refuse({ kind: 'failed', message: 'the map cannot keep the id its campaign names' })
+      : copied();
+  if (way.kind === 'copy') return copied();
+  if (read.map.meta.origin.kind === 'original' || !isEditorMapId(read.mapId)) return notItself();
   if (way.kind === 'replace') return imported(await replaceHeld(into, read, way.over, order, now));
   let held = await heldMapOf(into, read);
-  if (held === null && read.mapId === way.open) return copied();
+  if (held === null && read.mapId === way.open) return notItself();
   if (held === null) {
     try {
       return imported(await storeOwn(into, read, order, now));
@@ -171,7 +177,7 @@ export async function importMapZip(into: ImportInto, order: ImportOrder, now: nu
       held = await heldMapOf(into, read);
     }
   }
-  return held === null || held === 'unread' ? copied() : { kind: 'held', held };
+  return held === null || held === 'unread' ? notItself() : { kind: 'held', held };
 }
 
 type ConvertedOrder = Extract<LibraryRequest, { kind: 'importConverted' }>;

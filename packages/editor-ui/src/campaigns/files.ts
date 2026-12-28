@@ -5,7 +5,10 @@ import {
   type CampaignDocument,
   isEditorMapId,
   type MapAssetFile,
+  type MetaDocument,
+  placedTextDocument,
   readCampaignDocument,
+  writeCampaignDocument,
 } from '@open-northland/map-format';
 import {
   type CampaignZipRefusal,
@@ -14,14 +17,16 @@ import {
   MAX_CAMPAIGN_ZIP_BYTES,
   readCampaignZip,
 } from '@open-northland/map-import/campaign-zip';
-import type { LibraryClient } from '../library/client.js';
-import type { HeldMap } from '../library/protocol.js';
+import { readMapZipMeta } from '@open-northland/map-import/map-zip';
+import type { ImportOutcome, LibraryClient } from '../library/client.js';
+import type { HeldMap, ImportFailure, ImportWay } from '../library/protocol.js';
 
 /** A campaign's file, and the missions whose maps it does not bring: maps of the author's that could not
  *  be read, or maps from the catalogue, which their catalogue gives. */
 export interface CampaignExport {
   readonly zip: Uint8Array<ArrayBuffer>;
-  readonly without: readonly string[];
+  /** `all` for a campaign this build does not read, whose missions it cannot name. */
+  readonly without: readonly string[] | 'all';
 }
 
 /** Campaign `id` of the store as one file, with the maps the author made; null where it cannot be read,
@@ -38,7 +43,7 @@ export async function exportCampaign(
   const kept = await deps.store.kept(id);
   if (kept === null) return null;
   const read = readCampaignDocument(kept.document);
-  if (!read.ok) return { zip: keptCampaignZip(kept.document, kept.pictures), without: [] };
+  if (!read.ok) return { zip: keptCampaignZip(kept.document, kept.pictures), without: 'all' };
   const maps = new Map<string, Uint8Array>();
   const without: string[] = [];
   for (const { map } of read.campaign.missions) {
@@ -51,26 +56,50 @@ export async function exportCampaign(
   return zip.length > MAX_CAMPAIGN_ZIP_BYTES ? 'tooLarge' : { zip, without };
 }
 
+/** A mission whose map the library did not take, and why, null for a held map it may not replace. */
+export interface FailedMap {
+  readonly map: string;
+  /** The title the map's file carries, null where it cannot be read. */
+  readonly title: MetaDocument['title'] | null;
+  readonly failure: ImportFailure | null;
+}
+
 /** How reading a campaign's file ended. */
 export type CampaignImport =
   | {
       readonly kind: 'loaded';
       readonly campaign: CampaignDocument;
-      /** The missions whose maps the library did not take. */
-      readonly failed: readonly string[];
+      readonly failed: readonly FailedMap[];
       /** The mission open in the editor, left as it is though the file holds another copy. */
       readonly openKept: string | null;
     }
   | { readonly kind: 'cancelled' }
-  | { readonly kind: 'refused'; readonly why: CampaignZipRefusal | 'changed' | 'full' | 'failed' };
+  | {
+      readonly kind: 'refused';
+      readonly why: CampaignZipRefusal | 'heldUnread' | 'changed' | 'full' | 'failed';
+      /** Whether maps of the file are in the library all the same. */
+      readonly mapsTaken: boolean;
+    };
+
+/** The title map `map` carries in its `zip`. */
+async function titleIn(map: string, zip: Uint8Array): Promise<MetaDocument['title'] | null> {
+  const meta = await readMapZipMeta(zip);
+  if (meta === null) return null;
+  try {
+    const read = placedTextDocument('meta', JSON.parse(meta.text), map);
+    return read.ok ? read.document.title : null;
+  } catch {
+    return null;
+  }
+}
 
 export interface CampaignImportDeps {
   readonly store: CampaignStore;
   readonly worker: Pick<LibraryClient, 'importZip'>;
   readonly copyStamp: () => CopyStamp | null;
   readonly openMapId: () => string | null;
-  /** Whether the file's campaign takes the place of the one held under its id. */
-  readonly replaceCampaign: (held: CampaignDocument) => Promise<boolean>;
+  /** Whether the file's campaign takes the place of the differing one held under its id. */
+  readonly replaceCampaign: (held: CampaignDocument, incoming: CampaignDocument) => Promise<boolean>;
   /** Whether the file's maps take the place of the differing ones held, which stay as versions. */
   readonly replaceMaps: (held: readonly HeldMap[]) => Promise<boolean>;
 }
@@ -81,51 +110,67 @@ export interface CampaignImportDeps {
  * asked about together. The campaign is stored last, once its maps are.
  */
 export async function importCampaign(file: Blob, deps: CampaignImportDeps): Promise<CampaignImport> {
-  if (file.size > MAX_CAMPAIGN_ZIP_BYTES) return { kind: 'refused', why: 'tooLarge' };
+  let mapsTaken = false;
+  const refused = (why: Extract<CampaignImport, { kind: 'refused' }>['why']): CampaignImport => ({
+    kind: 'refused',
+    why,
+    mapsTaken,
+  });
+  if (file.size > MAX_CAMPAIGN_ZIP_BYTES) return refused('tooLarge');
   const read = await readCampaignZip(new Uint8Array(await file.arrayBuffer()));
-  if (!read.ok) return { kind: 'refused', why: read.refusal };
+  if (!read.ok) return refused(read.refusal);
   const { campaign, pictures, maps } = read;
   const files = new Map<string, MapAssetFile>(pictures);
-  if (mapAssetsProblem(campaign.assets, files) !== null) return { kind: 'refused', why: 'damaged' };
+  if (mapAssetsProblem(campaign.assets, files) !== null) return refused('damaged');
   const { campaign: id } = campaign.header;
   // A slug is a campaign the game ships: a file under one would share its progress.
-  if (!isEditorMapId(id)) return { kind: 'refused', why: 'invalid' };
+  if (!isEditorMapId(id)) return refused('invalid');
   const kept = await deps.store.kept(id);
   let over: CampaignDocument | null = null;
   if (kept !== null) {
     const held = readCampaignDocument(kept.document);
-    // A campaign of a newer release stays as it is.
-    if (!held.ok) return { kind: 'refused', why: 'newer' };
-    if (!(await deps.replaceCampaign(held.campaign))) return { kind: 'cancelled' };
+    // A held campaign this build does not read stays as it is.
+    if (!held.ok) return refused('heldUnread');
     over = held.campaign;
+    const same = writeCampaignDocument(over) === writeCampaignDocument(campaign);
+    if (!same && !(await deps.replaceCampaign(over, campaign))) return { kind: 'cancelled' };
   }
 
   const copy = maps.size === 0 ? null : deps.copyStamp();
-  if (maps.size > 0 && copy === null) return { kind: 'refused', why: 'failed' };
-  const failed: string[] = [];
+  if (maps.size > 0 && copy === null) return refused('failed');
+  const failed: FailedMap[] = [];
   const differing: HeldMap[] = [];
   let openKept: string | null = null;
   if (copy !== null) {
-    const take = (zip: Uint8Array, way: Parameters<LibraryClient['importZip']>[1]) =>
-      deps.worker.importZip(new Blob([zip.slice()]), way, copy, []);
+    const fail = async (map: string, zip: Uint8Array, failure: ImportFailure | null): Promise<void> => {
+      failed.push({ map, title: await titleIn(map, zip), failure });
+    };
+    /** Reads one map, a worker that broke off counted as a refusal; what the library holds of it, if asked. */
+    const take = async (map: string, zip: Uint8Array, way: ImportWay): Promise<HeldMap | null> => {
+      const outcome = await deps.worker.importZip(new Blob([zip.slice()]), way, copy, []).catch(
+        (error: unknown): ImportOutcome => ({
+          kind: 'refused',
+          failure: { kind: 'failed', message: String(error) },
+        }),
+      );
+      if (outcome.kind === 'imported') mapsTaken = true;
+      if (outcome.kind === 'refused') await fail(map, zip, outcome.failure);
+      return outcome.kind === 'held' ? outcome.held : null;
+    };
     for (const [map, zip] of maps) {
-      const outcome = await take(zip, { kind: 'own', open: deps.openMapId() });
-      if (outcome.kind === 'refused') failed.push(map);
-      else if (outcome.kind === 'imported') {
-        if (outcome.map.mapId !== map) failed.push(map);
-      } else if (outcome.held.mapId !== map) failed.push(map);
-      else if (outcome.held.comparison.verdict !== 'identical' || outcome.held.binned) {
-        if (map === deps.openMapId()) openKept = map;
-        else if (outcome.held.replaceable) differing.push(outcome.held);
-      }
+      const held = await take(map, zip, { kind: 'mission', map, open: deps.openMapId() });
+      if (held === null) continue;
+      if (held.comparison.verdict === 'identical' && !held.binned) continue;
+      if (map === deps.openMapId()) openKept = map;
+      else if (held.replaceable) differing.push(held);
+      else await fail(map, zip, null);
     }
     if (differing.length > 0 && (await deps.replaceMaps(differing)))
       for (const { mapId, revision } of differing) {
         const zip = maps.get(mapId);
-        const outcome = zip && (await take(zip, { kind: 'replace', over: revision }));
-        if (outcome?.kind !== 'imported') failed.push(mapId);
+        if (zip !== undefined) await take(mapId, zip, { kind: 'replace', over: revision });
       }
   }
   const put = await deps.store.put(campaign, pictures, over);
-  return put === 'stored' ? { kind: 'loaded', campaign, failed, openKept } : { kind: 'refused', why: put };
+  return put === 'stored' ? { kind: 'loaded', campaign, failed, openKept } : refused(put);
 }

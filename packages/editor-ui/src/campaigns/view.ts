@@ -193,9 +193,13 @@ export function openCampaigns(deps: CampaignsDeps): { close(): void } {
         say(
           joinSentences(words.shell, [
             formatMessage(own.saved, { file: delivered.name }),
-            written.without.length === 0
-              ? ''
-              : formatMessage(own.savedWithout, { names: written.without.map(nameOfMap).join(NAME_JOINER) }),
+            written.without === 'all'
+              ? own.savedNoMaps
+              : written.without.length === 0
+                ? ''
+                : formatMessage(own.savedWithout, {
+                    names: written.without.map(nameOfMap).join(NAME_JOINER),
+                  }),
           ]),
         );
     } catch {
@@ -205,10 +209,17 @@ export function openCampaigns(deps: CampaignsDeps): { close(): void } {
 
   async function read(file: File): Promise<void> {
     if (store === null) return;
-    const loaded = await loadCampaignFile(file, { ...deps, language, store, loaded: own.loaded });
+    const loaded = await loadCampaignFile(file, {
+      ...deps,
+      language,
+      store,
+      ended: () => ended,
+      loaded: own.loaded,
+    });
     if (ended || loaded.kind === 'cancelled') return;
     if (loaded.kind === 'refused') return say(loaded.reason);
-    await showList();
+    // A campaign opened meanwhile keeps the window; its author sees the list on the way back.
+    if (saver === null) await showList();
     say(loaded.text);
   }
 

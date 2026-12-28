@@ -46,7 +46,7 @@ export const campaigns = {
   },
   replace: {
     title: 'Hai già questa campagna',
-    text: 'Sostituire «{name}» con quella del file?',
+    text: 'La tua è stata salvata il {held}, quella nel file il {incoming}. Sostituire «{name}»?',
     cancel: 'Annulla',
     confirm: 'Sostituisci',
   },
@@ -58,9 +58,11 @@ export const campaigns = {
   },
   saved: 'Salvata nel file {file}.',
   savedWithout: 'Non contiene le mappe: {names}.',
+  savedNoMaps: 'Non contiene mappe.',
   loaded: 'Campagna «{name}» caricata.',
   loadedInMenu: 'Campagna «{name}» caricata. La trovi in «Nuova partita».',
   mapsFailed: 'Impossibile caricare queste mappe: {names}.',
+  mapsTaken: 'Le mappe del file sono già in «Le mie mappe».',
   openKept: 'La mappa aperta nell’editor resta com’è.',
   unsaved: { title: 'La campagna non è salvata', cancel: 'Riprova', confirm: 'Scarta le modifiche' },
   failure: {
@@ -70,6 +72,7 @@ export const campaigns = {
     export: 'Impossibile salvare il file.',
     noCampaign: 'Questo file non è una campagna.',
     newer: 'Questa campagna è stata creata con una versione più recente del gioco.',
+    heldUnread: 'Hai già questa campagna, ma questa versione del gioco non riesce a leggerla.',
     damaged: 'Il file della campagna è danneggiato.',
     tooLarge: 'Questo file è troppo grande.',
     invalid: 'Impossibile leggere questa campagna.',

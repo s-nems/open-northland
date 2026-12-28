@@ -133,6 +133,7 @@ export function localImportControls(options: LocalImportControlsOptions) {
       scale: menuHudScale,
       signal: settings.signal,
       saving: settings.onSaving,
+      ended: () => disposed,
     });
     if (disposed) return;
     if (result.kind === 'refused') throw new RefusedFile(result.reason);

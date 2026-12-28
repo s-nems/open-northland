@@ -211,6 +211,7 @@ export function createMapFileLoad(deps: MapFileLoadDeps): MapFileLoad {
       worker,
       copyStamp,
       openMapId,
+      ended: () => scope.signal.aborted,
       loaded: words.campaigns.loaded,
     });
     if (scope.signal.aborted) return;

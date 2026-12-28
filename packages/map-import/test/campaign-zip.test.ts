@@ -10,6 +10,7 @@ import {
   keptCampaignZip,
   readCampaignZip,
 } from '../src/campaign-zip.js';
+import { DEFAULT_IMPORT_LIMITS } from '../src/limits.js';
 
 const PNG = await encodePng({ width: 1, height: 1, rgba: Uint8Array.of(1, 2, 3, 255) });
 const PICTURE = assetIdOf(PNG);
@@ -49,6 +50,35 @@ describe('a campaign zip', () => {
     expect(await readCampaignZip(zip)).toEqual({ ok: true, ...files });
   });
 
+  it('reads a campaign whose folder was packed again, and no campaign of several', async () => {
+    const again = (folders: readonly string[]) =>
+      zipSync(
+        Object.fromEntries(
+          folders.flatMap((folder) =>
+            Object.entries(unzipSync(rewritten(() => undefined))).map(([name, file]) => [
+              `${folder}/${name}`,
+              file,
+            ]),
+          ),
+        ),
+      );
+    expect(await readCampaignZip(again(['saga']))).toEqual({
+      ok: true,
+      campaign,
+      pictures,
+      maps: new Map([[FIRST, MAP_ZIP]]),
+    });
+    expect(await refusal(again(['saga', 'edda']))).toBe('noCampaign');
+    expect(await refusal(again(['..']))).toBe('noCampaign');
+  });
+
+  it('unpacks nothing the document does not name, however large', async () => {
+    const bomb = new Uint8Array(DEFAULT_IMPORT_LIMITS.entryBytes + 1);
+    const stray = rewritten((entries) => (entries['maps/stray.zip'] = bomb));
+    expect(await refusal(stray)).toBe('read');
+    expect(await refusal(rewritten((entries) => (entries[`maps/${FIRST}.zip`] = bomb)))).toBe('tooLarge');
+  });
+
   it('leaves out a map no mission names and a picture the document does not list', async () => {
     const zip = rewritten((entries) => {
       entries['maps/stray.zip'] = MAP_ZIP;
@@ -77,7 +107,6 @@ describe('a campaign zip', () => {
     expect(await holdsCampaign(zipSync({ [CAMPAIGN_DOCUMENT_FILE]: strToU8('{') }))).toBe(true);
     delete entries[CAMPAIGN_DOCUMENT_FILE];
     expect(await holdsCampaign(zipSync(entries))).toBe(false);
-    expect(await holdsCampaign(zipSync({ [`old/${CAMPAIGN_DOCUMENT_FILE}`]: strToU8('{}') }))).toBe(false);
     expect(await holdsCampaign(strToU8('PK'))).toBe(false);
   });
 

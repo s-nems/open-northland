@@ -47,11 +47,14 @@ campaign.asset-<16 hex digits>.webp     every listed picture
 maps/<map-id>.zip                       the maps its author made, each the editor's own map export
 ```
 
-A zip with `campaign.json` at its top is a campaign wherever the editor or the map catalogue loads a map file.
-A map every copy of the game holds, or one from the catalogue, is named and left out. A reader takes the
-maps under their own ids, as the campaign names them by id, and stores the campaign last. It refuses a file
-without a readable `campaign.json`, one whose pictures are not the files their listing names, and one past the size
-limits in `packages/map-import/src/campaign-zip.ts`; it leaves out entries nothing names.
+A zip with `campaign.json` at its top, or in its one folder, is a campaign wherever the editor or the map catalogue loads a map file.
+Only the author's own maps travel. A map every copy of the game holds, one from the catalogue and one the menu converted
+from the original format are named and left out.
+
+A reader takes the maps under their own ids, as the campaign names them by id, and stores the campaign last.
+It refuses a file without a readable `campaign.json`, one whose pictures are not the files their listing
+names, one past the size limits in `packages/map-import/src/campaign-zip.ts`, and one under a slug, which
+would share the progress of a campaign the game ships. It leaves out files the document does not name.
 
 ## Changing the format
 

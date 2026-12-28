@@ -1,10 +1,14 @@
 import { type CampaignStore, campaignStore } from '@open-northland/content/campaign/store';
-import type { CampaignDocument } from '@open-northland/map-format';
+import { type CampaignDocument, MetaDocument } from '@open-northland/map-format';
 import { campaignZip, readCampaignZip } from '@open-northland/map-import/campaign-zip';
+import { mapZip } from '@open-northland/map-import/map-zip';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { committedMap } from '../../../map-format/test/support/committed-map.js';
 import { newCampaign, saved, titled, withMission } from '../../src/campaigns/draft.js';
 import { type CampaignImportDeps, exportCampaign, importCampaign } from '../../src/campaigns/files.js';
+import { loadCampaignFile } from '../../src/campaigns/load-file.js';
+import { loadEditorMessages } from '../../src/i18n/index.js';
 import type { ImportOutcome, LibraryClient } from '../../src/library/client.js';
 import type { HeldMap, ImportedMap, ImportWay } from '../../src/library/protocol.js';
 import { MADE, PACK, SAVED } from '../save/support.js';
@@ -45,7 +49,7 @@ function library(first: (map: string) => ImportOutcome) {
     async importZip(zip, way) {
       const map = await zip.text();
       reads.push([map, way.kind]);
-      return way.kind === 'own' ? first(map) : taken(map);
+      return way.kind === 'mission' ? first(map) : taken(map);
     },
   };
   return { reads, worker };
@@ -114,8 +118,8 @@ describe('a campaign’s file', () => {
     expect(outcome).toEqual({ kind: 'loaded', campaign, failed: [], openKept: null });
     expect(replaceMaps).toHaveBeenCalledOnce();
     expect(reads).toEqual([
-      [FIRST, 'own'],
-      [SECOND, 'own'],
+      [FIRST, 'mission'],
+      [SECOND, 'mission'],
       [SECOND, 'replace'],
     ]);
     expect((await store.list()).campaigns).toEqual([campaign]);
@@ -126,8 +130,9 @@ describe('a campaign’s file', () => {
       map === FIRST ? held(map, 'newer') : { kind: 'refused', failure: { kind: 'assets' } },
     );
     const outcome = await importCampaign(file(), deps(worker, { openMapId: () => FIRST }));
-    expect(outcome).toMatchObject({ kind: 'loaded', failed: [SECOND], openKept: FIRST });
-    expect(reads.map(([, way]) => way)).toEqual(['own', 'own']);
+    const failed = [{ map: SECOND, title: null, failure: { kind: 'assets' } }];
+    expect(outcome).toMatchObject({ kind: 'loaded', failed, openKept: FIRST });
+    expect(reads.map(([, way]) => way)).toEqual(['mission', 'mission']);
   });
 
   it('puts a held campaign aside only when the author says so, and before any map', async () => {
@@ -137,14 +142,84 @@ describe('a campaign’s file', () => {
     expect(await importCampaign(file(), deps(worker))).toEqual({ kind: 'cancelled' });
     expect(reads).toEqual([]);
     expect((await store.list()).campaigns).toEqual([mine]);
-    await importCampaign(file(), deps(worker, { replaceCampaign: async () => true }));
+    const replaceCampaign = vi.fn(async () => true);
+    await importCampaign(file(), deps(worker, { replaceCampaign }));
     expect((await store.list()).campaigns).toEqual([campaign]);
+    expect(replaceCampaign).toHaveBeenCalledWith(mine, campaign);
+    // The same campaign again is no choice to make.
+    expect(await importCampaign(file(), deps(worker))).toMatchObject({ kind: 'loaded' });
+  });
+
+  it('says that maps went in when the campaign itself was refused, or a map broke the worker', async () => {
+    const put = vi.spyOn(store, 'put').mockResolvedValue('full');
+    const { worker } = library(taken);
+    expect(await importCampaign(file(), deps(worker))).toEqual({
+      kind: 'refused',
+      why: 'full',
+      mapsTaken: true,
+    });
+    put.mockRestore();
+    const broken = { importZip: vi.fn().mockRejectedValue(new Error('the worker ended')) };
+    expect(await importCampaign(file(), deps(broken))).toMatchObject({
+      kind: 'loaded',
+      failed: [
+        { map: FIRST, failure: { kind: 'failed' } },
+        { map: SECOND, failure: { kind: 'failed' } },
+      ],
+    });
+  });
+
+  it('leaves a held campaign this build does not read, and writes it out saying it holds no map', async () => {
+    const later = { ...campaign, header: { ...campaign.header, format: 99 } };
+    vi.spyOn(store, 'kept').mockResolvedValue({ document: later, pictures: new Map() });
+    const { reads, worker } = library(taken);
+    expect(await importCampaign(file(), deps(worker))).toMatchObject({ kind: 'refused', why: 'heldUnread' });
+    expect(reads).toEqual([]);
+    const written = await exportCampaign(NORTH, {
+      store,
+      worker: { exportZip: vi.fn() },
+      own: () => true,
+      ships: () => false,
+    });
+    expect(written).toMatchObject({ without: 'all' });
+  });
+
+  it('names a map that found no room by its own title, and says why', async () => {
+    const words = await loadEditorMessages('eng');
+    const { worker } = library((map) =>
+      map === FIRST ? taken(map) : { kind: 'refused', failure: { kind: 'full', where: 'disk', needs: 1 } },
+    );
+    const short = { ...campaign, missions: campaign.missions.slice(0, 2) };
+    const committed = MetaDocument.parse(JSON.parse(committedMap().texts.get('.meta.json') ?? ''));
+    const meta = { ...committed, header: { ...committed.header, map: SECOND } };
+    const maps = new Map([
+      [FIRST, zipOf(FIRST)],
+      [SECOND, mapZip(SECOND, new Map([['.meta.json', new TextEncoder().encode(JSON.stringify(meta))]]))],
+    ]);
+    const blob = new Blob([campaignZip({ campaign: short, pictures: new Map(), maps })]);
+    const { store: _, ...rest } = deps(worker);
+    const loaded = await loadCampaignFile(blob, {
+      ...rest,
+      store,
+      words,
+      language: 'pol',
+      scale: () => 1,
+      ended: () => false,
+      loaded: words.campaigns.loaded,
+    });
+    const title = Object.values(meta.title)[0] ?? '';
+    expect(loaded).toEqual({ kind: 'loaded', text: expect.stringContaining(title) });
+    expect(loaded).toEqual({ kind: 'loaded', text: expect.stringMatching(/room|space/i) });
   });
 
   it('refuses a file under the id of a campaign the game ships, whose progress it would share', async () => {
     const { reads, worker } = library(taken);
     const disguised = { ...campaign, header: { ...campaign.header, campaign: 'asgard' } };
-    expect(await importCampaign(file(disguised), deps(worker))).toEqual({ kind: 'refused', why: 'invalid' });
+    expect(await importCampaign(file(disguised), deps(worker))).toEqual({
+      kind: 'refused',
+      why: 'invalid',
+      mapsTaken: false,
+    });
     expect(reads).toEqual([]);
     expect((await store.list()).campaigns).toEqual([]);
   });
@@ -154,6 +229,7 @@ describe('a campaign’s file', () => {
     expect(await importCampaign(new Blob(['no zip']), deps(worker))).toEqual({
       kind: 'refused',
       why: 'noCampaign',
+      mapsTaken: false,
     });
     expect(reads).toEqual([]);
   });

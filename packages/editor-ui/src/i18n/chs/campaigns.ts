@@ -42,7 +42,7 @@ export const campaigns = {
   },
   replace: {
     title: '你已经有这个战役',
-    text: '用文件中的战役替换“{name}”？',
+    text: '你的版本保存于 {held}，文件中的版本保存于 {incoming}。要替换“{name}”吗？',
     cancel: '取消',
     confirm: '替换',
   },
@@ -54,9 +54,11 @@ export const campaigns = {
   },
   saved: '已保存到文件 {file}。',
   savedWithout: '其中不包含地图：{names}。',
+  savedNoMaps: '其中不包含任何地图。',
   loaded: '已载入战役“{name}”。',
   loadedInMenu: '已载入战役“{name}”。可在“新游戏”中找到。',
   mapsFailed: '无法载入这些地图：{names}。',
+  mapsTaken: '文件中的地图已在“我的地图”中。',
   openKept: '编辑器中打开的地图保持不变。',
   unsaved: { title: '战役尚未保存', cancel: '重试', confirm: '放弃更改' },
   failure: {
@@ -66,6 +68,7 @@ export const campaigns = {
     export: '无法保存文件。',
     noCampaign: '此文件不是战役。',
     newer: '此战役由更新版本的游戏制作。',
+    heldUnread: '你已有此战役，但当前游戏版本无法读取它。',
     damaged: '战役文件已损坏。',
     tooLarge: '此文件过大。',
     invalid: '无法读取此战役。',

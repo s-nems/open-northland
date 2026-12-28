@@ -59,10 +59,7 @@ async function menuLibrary(signal: AbortSignal): Promise<MenuLibrary | string> {
 }
 
 /** Reads the campaign of `file` and its maps from a menu screen, with the editor's own questions. */
-export async function loadCampaignFromMenu(
-  file: Blob,
-  deps: Pick<MenuImportDeps, 'scale' | 'signal' | 'saving'>,
-): Promise<CampaignLoad> {
+export async function loadCampaignFromMenu(file: Blob, deps: MenuImportDeps): Promise<CampaignLoad> {
   const library = await menuLibrary(deps.signal);
   if (typeof library === 'string') return { kind: 'refused', reason: library };
   const { words, worker } = library;
@@ -77,6 +74,7 @@ export async function loadCampaignFromMenu(
       copyStamp,
       // No map is open in the menu.
       openMapId: () => null,
+      ended: deps.ended,
       loaded: words.campaigns.loadedInMenu,
     });
   } finally {
