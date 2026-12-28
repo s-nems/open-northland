@@ -44,11 +44,17 @@ export const Evicted = defineComponent<{ readonly evicted: true }>('Evicted', 's
 
 /**
  * Why a standing child order waits undriven: the wife has no home, it is still a building site, the
- * husband lives in another one, his trade never comes home, one of them stands on land the home is not on,
- * or the seat has reached the match's population limit.
+ * husband lives in another one, his trade never comes home, one of them stands on land the home is not on
+ * or finds no way to its door, or the seat has reached the match's population limit.
  */
 export type ChildOrderBlocker =
-  'noHome' | 'homeUnbuilt' | 'livesApart' | 'husbandAway' | 'homeAcrossWater' | 'populationLimit';
+  | 'noHome'
+  | 'homeUnbuilt'
+  | 'livesApart'
+  | 'husbandAway'
+  | 'homeAcrossWater'
+  | 'homeUnreachable'
+  | 'populationLimit';
 
 /**
  * A married woman's standing make-a-child order. The player picks the sex - the one readable
