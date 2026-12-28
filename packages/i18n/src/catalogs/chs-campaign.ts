@@ -23,6 +23,7 @@ export const chsCampaign = {
   continueWithoutSaving: '不保存，继续游戏',
   storageUnreadable: '无法在此浏览器中读取战役进度。第一个任务可以游玩。',
   mapMissing: '无法开始此任务：地图缺失或仍是草稿。',
+  mapOtherVersion: '无法开始此任务：地图是为其他游戏版本准备的。',
   watchIntro: '观看开场',
   watchFinale: '观看结局',
 } as const;

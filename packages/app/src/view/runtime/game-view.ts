@@ -1130,7 +1130,9 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
     // A campaign win waits for the script handover: its closing page and delayed unlocks must
     // finish before the result window pauses the world or offers a return to the menu.
     const scriptEndsVictory =
-      deps.campaign !== undefined && !sharedClock && winWaitsForScript(deps.campaign, host.missions);
+      deps.campaign !== undefined &&
+      !sharedClock &&
+      winWaitsForScript(deps.campaign, host.missions, localPlayer);
     // The verdict panel rides the same event stream the entry's own hook does; a spectator seat has no
     // verdict to hear, and a local one sees the result when every seat has its verdict or the
     // recording it watches ends.

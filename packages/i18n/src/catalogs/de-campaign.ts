@@ -27,6 +27,8 @@ export const deCampaign = {
   storageUnreadable:
     'Kampagnenfortschritt konnte in diesem Browser nicht gelesen werden. Die erste Mission ist verfügbar.',
   mapMissing: 'Diese Mission kann nicht starten: Ihre Karte fehlt oder ist noch ein Entwurf.',
+  mapOtherVersion:
+    'Diese Mission kann nicht starten: Ihre Karte ist für eine andere Spielversion vorbereitet.',
   watchIntro: 'Intro ansehen',
   watchFinale: 'Schlussfilm ansehen',
 } as const;

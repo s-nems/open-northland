@@ -9,7 +9,7 @@ import {
 } from '@open-northland/data';
 import { type CampaignDocument, missionPlace } from '@open-northland/map-format';
 import { diag } from '@open-northland/platform/log';
-import type { ListedCampaign } from './catalog.js';
+import type { ListedCampaign, UnplayableMission } from './catalog.js';
 
 /** Object URLs of the campaigns' own pictures by asset id, which names a picture by its bytes; they live
  *  as long as the page. */
@@ -17,8 +17,13 @@ const pictureUrls = new Map<string, Promise<string | undefined>>();
 
 function pictureUrl(campaign: string, asset: string): Promise<string | undefined> {
   const read = async (): Promise<string | undefined> => {
-    const file = await campaignStore()?.picture(campaign, asset);
-    return file ? URL.createObjectURL(new Blob([file.bytes.slice()], { type: file.type })) : undefined;
+    const file = await campaignStore()
+      ?.picture(campaign, asset)
+      .catch(() => null);
+    if (file) return URL.createObjectURL(new Blob([file.bytes.slice()], { type: file.type }));
+    // The next list asks for it again.
+    pictureUrls.delete(asset);
+    return undefined;
   };
   const url = pictureUrls.get(asset) ?? read();
   pictureUrls.set(asset, url);
@@ -54,6 +59,13 @@ export async function loadPlayerCampaigns(shipped: ShippedCampaigns): Promise<re
     diag.warn('content', "the player's campaigns are unavailable", { error: String(error) });
     return [];
   }
+}
+
+/** Why the game does not start the map of `source`, null for one it plays. */
+function unplayable(source: MapSource | undefined): UnplayableMission | null {
+  if (source === undefined) return 'missing';
+  if (source.stale || source.refused?.kind === 'newer') return 'otherVersion';
+  return source.refused === undefined ? null : 'missing';
 }
 
 async function listedCampaign(
@@ -108,10 +120,11 @@ async function listedCampaign(
       : {}),
     ...(Object.keys(logo).length === 0 ? {} : { logo }),
     movies: {},
-    missing: new Set(
-      missions
-        .filter(({ source }) => source === undefined || source.stale || source.refused !== undefined)
-        .map(({ mission }) => mission.map),
+    unplayable: new Map(
+      missions.flatMap(({ mission, source }) => {
+        const why = unplayable(source);
+        return why === null ? [] : [[mission.map, why] as const];
+      }),
     ),
   };
 }

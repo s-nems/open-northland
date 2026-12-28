@@ -2,12 +2,16 @@ import { type FramedCampaign, loadShippedCampaigns } from '@open-northland/conte
 import type { Campaign } from '@open-northland/data';
 import { loadPlayerCampaigns } from './player.js';
 
+/** Why a mission cannot start: its map is not on this device or still a draft, or it is made for another
+ *  version of the game. */
+export type UnplayableMission = 'missing' | 'otherVersion';
+
 /** A campaign as the campaign screen offers it. */
 export interface ListedCampaign extends FramedCampaign {
   /** Set on a campaign the player made or loaded; the data pack's own have none. */
   readonly community?: true;
-  /** The missions whose map is not on this device or that the game does not play. */
-  readonly missing?: ReadonlySet<string>;
+  /** The missions that cannot start, by map id. */
+  readonly unplayable?: ReadonlyMap<string, UnplayableMission>;
 }
 
 /** Every campaign the screen offers: the data pack's, then the player's own. */

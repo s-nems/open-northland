@@ -23,6 +23,7 @@ export const chtCampaign = {
   continueWithoutSaving: '不儲存，繼續遊戲',
   storageUnreadable: '無法在此瀏覽器中讀取戰役進度。目前可進行第一個任務。',
   mapMissing: '無法開始此任務：地圖缺失或仍是草稿。',
+  mapOtherVersion: '無法開始此任務：地圖是為其他遊戲版本準備的。',
   watchIntro: '觀看開場',
   watchFinale: '觀看結局',
 } as const;

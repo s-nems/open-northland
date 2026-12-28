@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { type Campaign, CampaignIndex, type MapsIndexEntry } from '@open-northland/data';
 import { encodePng } from '@open-northland/formats/png';
@@ -127,6 +127,18 @@ describe('campaigns the pack carries in the campaign format', () => {
     await mkdir(folder, { recursive: true });
     await put(campaign, undefined, new Map([['saracen_1', mapZip('saracen_1', new Map())]]));
     await expect(read()).rejects.toThrow('carries its maps');
+  });
+
+  it('refuses a stray file, a campaign without a mission, and an own picture without its frame', async () => {
+    const stray = join(folder, 'notes.txt');
+    await writeFile(stray, 'notes');
+    await expect(read()).rejects.toThrow('noCampaign');
+    await rm(stray);
+    await put({ ...campaign, missions: [] });
+    await expect(read()).rejects.toThrow('has no mission');
+    await put(campaign);
+    await rm(join(folder, 'frame.png'));
+    await expect(read()).rejects.toThrow('frame.png is missing');
   });
 
   it('takes a mission out of the menus’ lists, in its row and its documents alike', async () => {

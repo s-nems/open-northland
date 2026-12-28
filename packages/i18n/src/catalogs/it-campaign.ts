@@ -27,6 +27,8 @@ export const itCampaign = {
   storageUnreadable:
     'Impossibile leggere i progressi della campagna in questo browser. È disponibile la prima missione.',
   mapMissing: 'Impossibile avviare questa missione: la sua mappa manca o è ancora una bozza.',
+  mapOtherVersion:
+    "Impossibile avviare questa missione: la sua mappa è preparata per un'altra versione del gioco.",
   watchIntro: "Guarda l'introduzione",
   watchFinale: 'Guarda il finale',
 } as const;

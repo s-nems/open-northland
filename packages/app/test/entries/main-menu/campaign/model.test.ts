@@ -13,9 +13,10 @@ import {
   initialCampaign,
   readRevealedRoutes,
   rememberRevealedRoute,
+  routeToReveal,
   unlockedStages,
 } from '../../../../src/entries/main-menu/campaign/model.js';
-import { campaignFixture, memoryStorage } from '../../../support/campaign.js';
+import { campaignFixture, madeCampaignFixture, memoryStorage } from '../../../support/campaign.js';
 
 describe('campaign screen stages', () => {
   it('lists only unlocked stages, numbered by their place in the campaign', () => {
@@ -37,6 +38,15 @@ describe('campaign screen stages', () => {
     expect([passed(['first'], false), passed(['first', 'second'], false)]).toEqual([0, 1]);
     expect(passed(['first', 'second'], true)).toBe(campaign.stages.length);
   });
+});
+
+it('draws the route into the newest stage once, never one into the first', () => {
+  for (const campaign of [campaignFixture(), madeCampaignFixture()]) {
+    const stages = (unlocked: readonly string[]) => unlockedStages(campaign, { unlocked, completed: false });
+    expect(routeToReveal(stages(['first']), [])).toBeUndefined();
+    expect(routeToReveal(stages(['first', 'second']), ['first'])).toBe('second');
+    expect(routeToReveal(stages(['first', 'second']), ['second'])).toBeUndefined();
+  }
 });
 
 const INTRO = {

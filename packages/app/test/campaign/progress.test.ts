@@ -2,13 +2,15 @@ import { describe, expect, it } from 'vitest';
 import {
   campaignProgressKey,
   canSkipCampaignStage,
+  completeCampaign,
   grantCampaignMaps,
   hasCampaignProgress,
+  passCampaignStage,
   readCampaignProgress,
   resetCampaignProgress,
   skipCampaignStage,
 } from '../../src/campaign/progress.js';
-import { campaignFixture, memoryStorage } from '../support/campaign.js';
+import { campaignFixture, madeCampaignFixture, memoryStorage } from '../support/campaign.js';
 
 describe('campaign progression', () => {
   it('starts at the authored first stage and persists only main-stage grants in this campaign', () => {
@@ -38,6 +40,22 @@ describe('campaign progression', () => {
       'second',
     ]);
     expect(readCampaignProgress({ ...campaign, id: 'other' }, storage).unlocked).toEqual(['first']);
+  });
+  it('opens a completed campaign again at the stage its author added since', () => {
+    const grown = madeCampaignFixture();
+    const before = { ...grown, stages: grown.stages.slice(0, 1) };
+    const storage = memoryStorage();
+    expect(passCampaignStage(before, 'first', storage).completed).toBe(true);
+    expect(readCampaignProgress(grown, storage)).toEqual({
+      unlocked: ['first', 'second'],
+      completed: false,
+    });
+    passCampaignStage(grown, 'second', storage);
+    expect(readCampaignProgress(grown, storage).completed).toBe(true);
+    // An original's script completes it, whatever stages it left out.
+    const original = campaignFixture();
+    completeCampaign(original, storage);
+    expect(readCampaignProgress(original, storage)).toEqual({ unlocked: ['first'], completed: true });
   });
   it('recovers corrupt progress and unlocks the next stage once', () => {
     const campaign = campaignFixture();

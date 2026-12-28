@@ -25,6 +25,7 @@ export const enCampaign = {
   continueWithoutSaving: 'Continue without saving',
   storageUnreadable: 'Campaign progress could not be read in this browser. The first mission is available.',
   mapMissing: 'This mission cannot start: its map is missing or still a draft.',
+  mapOtherVersion: 'This mission cannot start: its map is prepared for another version of the game.',
   watchIntro: 'Watch the intro',
   watchFinale: 'Watch the ending',
 } as const;

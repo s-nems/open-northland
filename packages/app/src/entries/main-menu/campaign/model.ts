@@ -64,9 +64,10 @@ export function routeToReveal(
   stages: readonly UnlockedStage[],
   revealed: readonly string[],
 ): string | undefined {
-  const newest = stages.at(-1)?.stage;
-  if (newest?.route === undefined || revealed.includes(newest.mapId)) return undefined;
-  return newest.mapId;
+  const newest = stages.at(-1);
+  // No route leads into the first stage.
+  if (newest === undefined || newest.number === 1 || revealed.includes(newest.stage.mapId)) return undefined;
+  return newest.stage.mapId;
 }
 
 /** Storage that may be missing or throw (private windows, blocked site data) reads as empty. */

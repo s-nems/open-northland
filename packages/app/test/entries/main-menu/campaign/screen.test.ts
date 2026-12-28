@@ -136,6 +136,27 @@ describe('campaign tab', () => {
     expect(started()).toBe('ct1:5');
   });
 
+  it('starts no mission it cannot play, and says why', async () => {
+    const made = madeCampaignFixture();
+    vi.spyOn(player, 'loadPlayerCampaigns').mockResolvedValue(
+      (['missing', 'otherVersion'] as const).map((why) => ({
+        ...made,
+        id: why,
+        community: true,
+        unplayable: new Map([['first', why]]),
+      })),
+    );
+    const { root, launch } = await mount();
+    const { mapMissing, mapOtherVersion } = messages().campaign;
+    const said = [...root.querySelectorAll('.campaign-screen__campaign')].map((_, at) => {
+      root.querySelectorAll<HTMLElement>('.campaign-screen__campaign')[at]?.click();
+      q(root, '.campaign-screen__start').click();
+      return q(root, '.campaign-screen__status').textContent;
+    });
+    expect(said).toEqual(['', '', mapMissing, mapOtherVersion]);
+    expect(launch).toHaveBeenCalledTimes(2);
+  });
+
   it('lists the kinds of campaigns under headings, and one kind alone without a heading', async () => {
     const column = (root: HTMLElement) =>
       [...q(root, '.campaign-screen__campaigns').children].map((child) =>

@@ -4,7 +4,7 @@ import { replaceEntryUrl } from '@open-northland/client-shell/page/navigation-gu
 import { filmSoundSource } from '@open-northland/client-shell/page/sound-background';
 import { missionTargetSearch } from '@open-northland/client-shell/target-search';
 import { campaignPictureUrl } from '@open-northland/content/campaign/shipped';
-import { loadMapList } from '@open-northland/content/map/maps-index';
+import { loadMapSources } from '@open-northland/content/map-source/index';
 import { type MapSelectItem, mapItem } from '@open-northland/content/map-source/listing';
 import type { Campaign, MapsIndexEntry, MapTextLanguage } from '@open-northland/data';
 import { currentLocale, formatMessage, mapTextLanguage, messages } from '@open-northland/i18n';
@@ -246,6 +246,8 @@ export function campaignTabBody(launch: LaunchEntry, silenceMusic: MusicSilencer
       rememberChosenCampaign(storage, campaign.id);
       selected = undefined;
       tribe = null;
+      // A map may be a mission of several campaigns, each shown in a language of its own.
+      items.clear();
       status.textContent = '';
       show(campaign);
       tabs.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
@@ -287,7 +289,7 @@ export function campaignTabBody(launch: LaunchEntry, silenceMusic: MusicSilencer
     const reveal = routeToReveal(stages, readRevealedRoutes(storage, campaign));
     if (reveal !== undefined) rememberRevealedRoute(storage, campaign, reveal);
 
-    const missing = (mapId: string): boolean => campaign.missing?.has(mapId) === true;
+    const blocked = (mapId: string): boolean => campaign.unplayable?.has(mapId) === true;
     const map = campaignMap(campaign, stages, language, reveal, body, (mapId) => choose(mapId));
     const { intro, finale } = campaignFilms(campaign, language, progress);
     const films = [
@@ -313,7 +315,7 @@ export function campaignTabBody(launch: LaunchEntry, silenceMusic: MusicSilencer
         }).then(() => {
           if (scope.signal.aborted) return;
           setBusy(false);
-          start.disabled = selected === undefined || missing(selected);
+          start.disabled = selected === undefined || blocked(selected);
         });
       });
       foot.append(button);
@@ -349,7 +351,7 @@ export function campaignTabBody(launch: LaunchEntry, silenceMusic: MusicSilencer
     // The menu holds every screen while the mission loads and gives input back if the load fails.
     start.addEventListener('click', () => {
       const mapId = selected;
-      if (mapId === undefined || busy || asking || missing(mapId)) return;
+      if (mapId === undefined || busy || asking || blocked(mapId)) return;
       const chosen = launchTribe(campaign, tribe ?? recommended);
       const options = initialMapOptions(itemOf(mapId)?.options ?? [], picked.get(mapId));
       launch(
@@ -454,9 +456,11 @@ export function campaignTabBody(launch: LaunchEntry, silenceMusic: MusicSilencer
         row.setAttribute('aria-pressed', String(id === mapId));
         if (id === mapId && row.parentElement !== null) keepInView(scroll, row.parentElement);
       }
-      start.disabled = busy || missing(mapId);
-      if (missing(mapId)) status.textContent = copy.mapMissing;
-      else if (status.textContent === copy.mapMissing) status.textContent = '';
+      start.disabled = busy || blocked(mapId);
+      const reasons = { missing: copy.mapMissing, otherVersion: copy.mapOtherVersion };
+      const why = campaign.unplayable?.get(mapId);
+      if (why !== undefined) status.textContent = reasons[why];
+      else if (Object.values(reasons).includes(status.textContent ?? '')) status.textContent = '';
       const chosen = stages.find(({ stage }) => stage.mapId === mapId);
       missionTitle.textContent = chosen === undefined ? '' : localizedText(chosen.stage.title, language);
       showMission();
@@ -466,9 +470,9 @@ export function campaignTabBody(launch: LaunchEntry, silenceMusic: MusicSilencer
     else start.disabled = true;
   };
 
-  void loadMapList().then((maps) => {
+  void loadMapSources().then((sources) => {
     if (scope.signal.aborted) return;
-    listed = maps;
+    listed = sources.map(({ entry }) => entry);
     showMission();
   });
   void loadCampaigns()

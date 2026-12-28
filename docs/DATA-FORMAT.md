@@ -63,7 +63,7 @@ format ([DATA-PACK.md](DATA-PACK.md#campaigns-in-the-campaign-format)). The pipe
 | `languages` | the text languages every map of the campaign carries; the app plays the UI language, else English, else the first listed, and texts, artwork and films fall back the same way |
 | `title`, `logo` | per-language title text and optional title artwork |
 | `maps[]` | the campaign's maps with the numeric mission id their scripts unlock, where the campaign has a `campaignId`; a sub-mission map joined into the map that starts it is a sub-map of that map and is not listed |
-| `background`, `framed`, `stages[]` | the background picture, `framed` when it is bare and shows under `frame`, and the stages in play order; a stage names its map id, per-language title, its point on the background and an optional `route`, the picture of the dotted path into it from the previous stage, all as fractions of the background; without a `route` the app draws one |
+| `background`, `framed`, `stages[]` | the background picture, `framed` when it is bare and shows under `frame`, and the stages in play order; a stage names its map id, per-language title, its point on the background and an optional `route`, the picture of the dotted path into it from the previous stage, all as fractions of the background; without a `route` the app draws one, through the places of an optional `way` |
 | `movies` | per language: an optional `intro` and numbered `videos`, of which sequence 0 is the finale; a language without films is omitted |
 
 A film has `url`, the silent picture every language shares (`campaigns/<id>/video/<stem>.webm`),

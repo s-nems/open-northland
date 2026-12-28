@@ -26,6 +26,7 @@ export const plCampaign = {
   storageUnreadable:
     'Nie udało się odczytać postępu kampanii w tej przeglądarce. Dostępna jest pierwsza misja.',
   mapMissing: 'Tej misji nie można uruchomić: brakuje jej mapy albo mapa jest wersją roboczą.',
+  mapOtherVersion: 'Tej misji nie można uruchomić: jej mapa jest przygotowana dla innej wersji gry.',
   watchIntro: 'Obejrzyj wstęp',
   watchFinale: 'Obejrzyj finał',
 } as const;

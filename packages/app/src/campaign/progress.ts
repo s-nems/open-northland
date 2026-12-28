@@ -17,7 +17,8 @@ export function campaignProgressKey(campaign: Pick<Campaign, 'id'>): string {
 
 /**
  * First stage is available even after storage loss. Malformed state cannot unlock arbitrary maps, and
- * anything but a literal `true` reads as not completed.
+ * anything but a literal `true` reads as not completed. A completed campaign that opens by winning and has
+ * got a new stage since is open again at that stage.
  */
 export function readCampaignProgress(campaign: Campaign, storage: ProgressStorage): CampaignProgress {
   const initial = campaign.stages[0]?.mapId;
@@ -38,6 +39,9 @@ export function readCampaignProgress(campaign: Campaign, storage: ProgressStorag
       completed = 'completed' in value && value.completed === true;
     }
   }
+  const added = campaign.stages.find((stage) => !unlocked.has(stage.mapId));
+  if (completed && added !== undefined && opensByWinning(campaign))
+    return { unlocked: [...unlocked, added.mapId], completed: false };
   return { unlocked: [...unlocked], completed };
 }
 
@@ -81,13 +85,17 @@ export function grantCampaignMaps(
 /** Whether winning a stage opens the next: a campaign whose maps' scripts unlock no stage by number. */
 export const opensByWinning = (campaign: Campaign): boolean => campaign.campaignId === undefined;
 
-/** A won stage of a campaign that opens by winning: the next one opens, the last completes it. */
+/** A won stage of a campaign that opens by winning: the next one opens, the last completes it with every
+ *  stage open, though it was won from a save after the progress was lost. */
 export function passCampaignStage(
   campaign: Campaign,
   mapId: string,
   storage: ProgressStorage,
 ): CampaignProgress {
-  if (isFinalCampaignStage(campaign, mapId)) return completeCampaign(campaign, storage);
+  if (isFinalCampaignStage(campaign, mapId)) {
+    const unlocked = campaign.stages.map((stage) => stage.mapId);
+    return writeProgress(campaign, { unlocked, completed: true }, storage);
+  }
   const at = campaign.stages.findIndex((stage) => stage.mapId === mapId);
   const next = at < 0 ? undefined : campaign.stages[at + 1];
   return unlockStages(campaign, next === undefined ? [] : [next.mapId], storage);
