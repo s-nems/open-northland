@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { constants, setPriority } from 'node:os';
+import { relative, sep } from 'node:path';
 import { configDefaults, defineConfig } from 'vitest/config';
 import { BaseSequencer, type TestSpecification } from 'vitest/node';
 
@@ -106,9 +107,13 @@ class EnvironmentSequencer extends BaseSequencer {
   }
 
   private shuffled(files: TestSpecification[]): TestSpecification[] {
-    const { seed } = this.ctx.config.sequence;
+    const { root, sequence } = this.ctx.config;
+    // By the path inside the repository, so that a seed gives the same order in every checkout.
     const rank = new Map(
-      files.map((file) => [file, createHash('sha256').update(`${seed}:${file.moduleId}`).digest('hex')]),
+      files.map((file) => {
+        const path = relative(root, file.moduleId).replaceAll(sep, '/');
+        return [file, createHash('sha256').update(`${sequence.seed}:${path}`).digest('hex')];
+      }),
     );
     return files.toSorted((a, b) => ((rank.get(a) ?? '') < (rank.get(b) ?? '') ? -1 : 1));
   }
