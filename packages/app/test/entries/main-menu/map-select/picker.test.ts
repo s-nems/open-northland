@@ -207,6 +207,14 @@ describe('the label filters of the map list', () => {
 });
 
 describe('the ranked maps', () => {
+  /** An answer of the server that comes when the test says so. */
+  const lateAnswer = () => {
+    let resolve: (ids: readonly string[]) => void = () => undefined;
+    const promise = new Promise<readonly string[]>((settle) => {
+      resolve = settle;
+    });
+    return { promise, resolve: (ids: readonly string[]) => resolve(ids) };
+  };
   const marked = (body: HTMLElement) =>
     [...body.querySelectorAll('.main-menu__map-row')]
       .filter((row) => row.querySelector('.main-menu__ranked-mark') !== null)
@@ -247,7 +255,7 @@ describe('the ranked maps', () => {
   });
 
   it('marks the rows when the answer comes after them, the selection and the focus as they were', async () => {
-    const answer = Promise.withResolvers<readonly string[]>();
+    const answer = lateAnswer();
     const body = show(answer.promise);
     await vi.waitFor(() => expect(titles(body)).toHaveLength(4));
     const row = () =>
@@ -265,10 +273,7 @@ describe('the ranked maps', () => {
 
   it('marks the rows of a second visit though the first one was answered meanwhile', async () => {
     const memory = initialMapSelectMemory('all');
-    const [first, second] = [
-      Promise.withResolvers<readonly string[]>(),
-      Promise.withResolvers<readonly string[]>(),
-    ];
+    const [first, second] = [lateAnswer(), lateAnswer()];
     show(first.promise, memory).remove();
     const body = show(second.promise, memory);
     await vi.waitFor(() => expect(titles(body)).toHaveLength(4));
