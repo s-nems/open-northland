@@ -66,6 +66,14 @@ describe('a settler palette identity', () => {
     expect(out.armorTier).toBeUndefined();
   });
 
+  it("gives a heroine's fixed look the men's player recipe so its body takes the team colour", () => {
+    const out = createHumanPaletteIdentity(look);
+    humanPaletteIdentity(sheetWith(heroes), { ...item, jobType: HERO_JOB, female: true }, out);
+    expect(out.female).toBe(false);
+    humanPaletteIdentity(sheetWith(plain), { ...item, female: true }, out);
+    expect(out.female).toBe(true);
+  });
+
   it('gives a soldier wearing no armor tier 0 and a civilian wearing none no armor recipe', () => {
     const out = createHumanPaletteIdentity(look);
     const { armorGood: _armor, jobType: _job, ...bare } = item;

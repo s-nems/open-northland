@@ -168,6 +168,22 @@ describe('composing a human palette', () => {
     expect(b.jobChangeRecipe(undefined, BUILDER)).toBeUndefined();
   });
 
+  it("keeps a job with its own base look from taking its parent job's change recipe", () => {
+    const HEROINE = 47;
+    const SOLDIER = 41;
+    const lane = syntheticLane(ramps, PLAYER_RECIPES, {
+      jobChanges: [{ tribe: 2, job: SOLDIER, recipe: 'change' }],
+    });
+    const b = new HumanPaletteBook(
+      lane,
+      TEST_BASE,
+      new Map([[HEROINE, SOLDIER]]),
+      new Map([[2, new Set([HEROINE])]]),
+    );
+    expect(b.jobChangeRecipe(2, HEROINE)).toBeUndefined();
+    expect(b.jobChangeRecipe(2, SOLDIER)).toBe('change');
+  });
+
   it('stops at a job change record of its own that names no recipe, never reaching the parent', () => {
     const CIVILIST = 6;
     const DRUID = 30;

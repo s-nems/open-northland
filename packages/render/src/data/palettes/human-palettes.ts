@@ -183,7 +183,8 @@ const TEAM_BAND = 10;
 /**
  * The `humanPalettes` lane made ready to compose: colours decoded, each recipe grouped into its band
  * rolls. `fallbackBase` stands in for a look base the lane does not carry; `parentJobs` maps a job to the
- * `jobtypes.ini` base job its change recipe falls back to.
+ * `jobtypes.ini` base job its change recipe falls back to; `ownLookJobs` maps each tribe to the jobs that
+ * author their own `[jobbasegraphics]` look.
  */
 export class HumanPaletteBook {
   private readonly bases = new Map<string, Uint8Array>();
@@ -208,6 +209,7 @@ export class HumanPaletteBook {
     lane: HumanPalettes,
     private readonly fallbackBase: string,
     private readonly parentJobs: ReadonlyMap<number, number> = new Map(),
+    private readonly ownLookJobs: ReadonlyMap<number, ReadonlySet<number>> = new Map(),
   ) {
     for (const [name, hex] of Object.entries(lane.bases)) this.bases.set(name, decodeHex(hex));
     for (const [name, hex] of Object.entries(lane.ramps)) this.ramps.set(name, decodeHex(hex));
@@ -230,7 +232,8 @@ export class HumanPaletteBook {
 
   /** The recipe a human rolls on changing into `job`, or undefined. A job without a change record of
    *  its tribe takes its parent job's, up the base-job chain; a record naming no recipe stops the walk
-   *  and applies nothing (original behavior). */
+   *  and applies nothing (original behavior). A job with a `[jobbasegraphics]` look of its own is its
+   *  graphics job, so its parent's change record, written for the parent's body, does not apply. */
   jobChangeRecipe(tribe: number | undefined, job: number | undefined): string | undefined {
     if (tribe === undefined || job === undefined) return undefined;
     const key = jobKey(tribe, job);
@@ -244,6 +247,7 @@ export class HumanPaletteBook {
           recipe = own;
           break;
         }
+        if (this.ownLookJobs.get(tribe)?.has(current) === true) break;
         current = this.parentJobs.get(current);
       }
       this.resolvedJobChanges.set(key, recipe);
