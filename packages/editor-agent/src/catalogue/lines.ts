@@ -61,7 +61,7 @@ const SEAT_TRIBE_TEXT = "the seat's tribe";
 
 /** When the game counts a seat out, which seatDefeated and the eliminate ending wait for. */
 const SEAT_OUT =
-  'Holds once the seat is out: the game puts out a seat in the match left without a living grown man (a soldier counts; women, children and buildings do not), checking after the first minute and then about every ten seconds, and a seat that gives up. A seat out of the match from the start (closed, or left empty in the lobby) or one that never dies (neverDies) never holds it.';
+  'Holds once the seat is out: the game puts out a seat in the match left without a living grown man or hero (a soldier and the heroine count; women, children and buildings do not), checking after the first minute and then about every ten seconds, and a seat that gives up. A seat out of the match from the start (closed, or left empty in the lobby) or one that never dies (neverDies) never holds it.';
 
 /** Facts of a kind no field type carries: caps of the game and what a line does beyond its sentence. */
 const KIND_NOTES: { readonly [K in ConditionKind | ActionKind]?: string } = {

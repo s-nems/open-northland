@@ -6,7 +6,7 @@ export const WORLD: ArticleGroup = {
     {
       id: 'goals',
       name: 'Missionsziele und Spielende',
-      lead: 'Du verlierst, wenn du keinen erwachsenen Mann mehr hast. Ein Held zählt mit, Frauen, Cyra und Kinder nicht.',
+      lead: 'Du verlierst, wenn du keinen erwachsenen Mann und keinen Helden mehr hast. Frauen und Kinder zählen nicht.',
       blocks: [
         {
           h: 'Wie eine Karte endet',

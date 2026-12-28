@@ -636,8 +636,9 @@ Readings unless marked otherwise.
   victim's stance to enemy when the attacker already treats the victim as an enemy and the victim
   still treats the attacker as friend or neutral, with no regard to the not-changeable flag. This
   build keeps the row in `components/players/relations.ts`, written by the hit resolution.
-- **Player dead**: every 125 ticks after tick 720, a player with no living adult male human is marked
-  dead (with a message) unless `playerneverdies` is set in `[playermisc]`. The
+- **Player dead**: every 125 ticks after tick 720, a player with no living adult man or hero is marked
+  dead (with a message) unless `playerneverdies` is set in `[playermisc]`. A hero counts, the heroine
+  too; women and children do not. The
   flag is permanent and turns off both of the player's AI handlers (unconfirmed against the owned
   build). `MissionFailed` does not set it. This build reads the match rule's dead flag.
 - **Won, lost**: `MissionWon` and `MissionFailed` set one won and one lost flag for the whole map,

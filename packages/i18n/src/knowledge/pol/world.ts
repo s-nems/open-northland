@@ -6,7 +6,7 @@ export const WORLD: ArticleGroup = {
     {
       id: 'goals',
       name: 'Cele misji i koniec gry',
-      lead: 'Przegrywasz, gdy nie zostanie ci żaden dorosły mężczyzna. Bohater się liczy, kobiety, Cyra i dzieci nie.',
+      lead: 'Przegrywasz, gdy nie zostanie ci żaden dorosły mężczyzna ani żaden bohater. Kobiety i dzieci się nie liczą.',
       blocks: [
         {
           h: 'Jak kończy się mapa',

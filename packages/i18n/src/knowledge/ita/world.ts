@@ -6,7 +6,7 @@ export const WORLD: ArticleGroup = {
     {
       id: 'goals',
       name: 'Obiettivi e fine partita',
-      lead: 'Perdi quando non ti resta nessun uomo adulto. Un eroe conta, le donne, Cyra e i bambini no.',
+      lead: 'Perdi quando non ti resta nessun uomo adulto né nessun eroe. Le donne e i bambini non contano.',
       blocks: [
         {
           h: 'Come finisce una mappa',

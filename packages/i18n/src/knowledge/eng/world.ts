@@ -6,7 +6,7 @@ export const WORLD: ArticleGroup = {
     {
       id: 'goals',
       name: 'Mission Goals and Game End',
-      lead: "You lose when you have no adult man left. A hero counts, women, Cyra and children don't.",
+      lead: "You lose when you have no adult man or hero left. Women and children don't count.",
       blocks: [
         {
           h: 'How a map ends',
