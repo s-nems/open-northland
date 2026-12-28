@@ -296,8 +296,11 @@ describe('the queue of ranked matches', () => {
     queue.ended(match('m1'), WON);
     play(queue, 'm2');
     queue.ended(match('m2'), WON);
-    await until(queue, () => expect(told).toContainEqual(['m2', RATED]));
-    expect(told).toContainEqual(['m1', { state: 'unrated', changes: [] }]);
+    // Each match closes its own files, so either may be told first.
+    await until(queue, () => {
+      expect(told).toContainEqual(['m1', { state: 'unrated', changes: [] }]);
+      expect(told).toContainEqual(['m2', RATED]);
+    });
   });
 
   it('sends a recording later that the server cannot take yet, whose match is over all the same', async () => {

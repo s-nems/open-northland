@@ -4,14 +4,19 @@ import { showStored, writeStored } from '../../src/controls/stored-text.js';
 import { followFieldEdit } from '../../src/shell/field-edit.js';
 import { watchFieldTyping } from '../../src/shell/keys.js';
 
+/** Ends what a test follows: left on the window, it would set timers in the worker's later files. */
+let following = new AbortController();
+
 afterEach(() => {
+  following.abort();
   vi.unstubAllGlobals();
   document.body.replaceChildren();
 });
 
 /** The field edit followed on the page, with every answer it gave. */
 function followed() {
-  const signal = new AbortController().signal;
+  following = new AbortController();
+  const { signal } = following;
   const told: boolean[] = [];
   followFieldEdit(window, watchFieldTyping(window, signal), (pending) => told.push(pending), signal);
   return told;
