@@ -222,8 +222,8 @@ export function characterBinding(
       byAtomic[atomicId] = frameListAnim(row, lists, program, action);
       continue;
     }
-    // Approximation: the source authors no frame list for the woman and child meals, so each plays its
-    // whole strip once, paced as a `gfxanimmode 0` list naming every frame would be.
+    // Approximation: the source authors no frame list for the child meals, so each plays its whole strip
+    // once, paced as a `gfxanimmode 0` list naming every frame would be.
     if (action?.oneMotion === true) {
       byAtomic[atomicId] = {
         start: row.start,

@@ -287,7 +287,7 @@ export const CHARACTER_SPECS = {
     // The woman's fist brawl (job 5) on her own body, `cr_hum_body_10`.
     attack: 'human_woman_Civilian_Fight_woman_punch',
     atomics: {
-      [EAT_ATOMIC]: { seq: 'human_woman_generic_eat', oneMotion: true },
+      [EAT_ATOMIC]: { seq: 'human_woman_generic_eat' },
       [SLEEP_ATOMIC]: { seq: 'human_woman_generic_sleep' },
       [PRAY_ATOMIC]: { seq: 'human_woman_generic_pray' },
       [KISS_ATOMIC]: { seq: 'human_woman_generic_kiss' },
