@@ -66,7 +66,7 @@ function warmModel(): GroupPanelModel {
     name: '',
     kindLabel: '',
     healthPct: 100,
-    hungerPct: 100,
+    needs: { hungerPct: 100, fatiguePct: 100 },
     carriesMead: false,
   });
   const scope = (key: string, ids: readonly number[]): GroupScopeModel => ({

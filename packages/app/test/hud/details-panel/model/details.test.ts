@@ -617,7 +617,7 @@ describe('selection details panel model', () => {
 
     const group = buildUnitPanelModel(snapshot, new Set([1, 2]), sandboxCtx());
     if (group.kind !== 'group') throw new Error('expected a group model');
-    expect(group.members[0]).toMatchObject({ healthPct: 130, hungerPct: 150 });
+    expect(group.members[0]).toMatchObject({ healthPct: 130, needs: { hungerPct: 150, fatiguePct: 120 } });
   });
 
   it('shows the Ogólne bars in order with pinned labels, satisfaction levels and hover values', () => {

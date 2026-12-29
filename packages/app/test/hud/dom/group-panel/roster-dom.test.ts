@@ -20,11 +20,30 @@ const settler = (id: number): GroupMemberModel => ({
   name: `Settler ${id}`,
   kindLabel: 'settler',
   healthPct: 100,
-  hungerPct: 100,
+  needs: { hungerPct: 100, fatiguePct: 100 },
   carriesMead: false,
 });
 
 describe('member roster on the page', () => {
+  it('redraws a well when only the needs of its member changed', () => {
+    const roster = createMemberRoster(
+      () => {},
+      () => {},
+    );
+    document.body.append(roster.element);
+    const fresh = settler(1);
+    roster.update([fresh], [fresh]);
+    const tired = { ...fresh, needs: { hungerPct: 100, fatiguePct: 40 } };
+    roster.update([tired], [tired]);
+    const well = roster.element.querySelector<HTMLElement>('.on-roster__well');
+    expect(well?.style.getPropertyValue('--fatigue')).toBe('40%');
+    expect(well?.classList.contains('on-roster__well--no-needs')).toBe(false);
+
+    const needless = { ...fresh, needs: null };
+    roster.update([needless], [needless]);
+    expect(well?.classList.contains('on-roster__well--no-needs')).toBe(true);
+  });
+
   it('keeps a focused well focused while a scroll shifts the attached rows', () => {
     const roster = createMemberRoster(
       () => {},

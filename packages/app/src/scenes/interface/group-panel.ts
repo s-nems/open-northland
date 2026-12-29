@@ -2,7 +2,7 @@ import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { VEHICLE_CATAPULT, VEHICLE_HANDCART } from '@open-northland/content/catalog/ids/index';
 import { JOB_BUILDER, JOB_CIVILIST } from '@open-northland/content/catalog/jobs';
 import type { Entity, Simulation } from '@open-northland/sim';
-import { components, fx } from '@open-northland/sim';
+import { components, fx, systems } from '@open-northland/sim';
 import {
   ARMED,
   CIVILIAN,
@@ -35,6 +35,9 @@ interface Rank {
   readonly bag?: { readonly every: number; readonly goods: readonly string[] };
   /** Every n-th of the rank stands wounded, at `pct` of its pool. */
   readonly wounded?: { readonly every: number; readonly pct: number };
+  /** Every n-th of the rank stands at these shares of its energy and stamina, over 100 with a reserve from
+   *  a meal and a sleep at home. */
+  readonly needs?: { readonly every: number; readonly energyPct: number; readonly staminaPct: number };
 }
 
 const FIRST_ROW = 6;
@@ -55,6 +58,7 @@ const RANKS: readonly Rank[] = [
     x: 11,
     armor: 'armor_chain',
     bag: { every: 3, goods: ['potion_heal_small'] },
+    needs: { every: 3, energyPct: 75, staminaPct: 40 },
   },
   { who: ARMED.ironSpear, count: 6, x: 13, wounded: { every: 3, pct: 18 } },
   { who: JOB_BUILDER, count: 4, x: 16 },
@@ -80,6 +84,7 @@ const ARMY: readonly Rank[] = [
     armor: 'armor_leather',
     bag: { every: 2, goods: ['potion_heal_big'] },
     wounded: { every: 5, pct: 40 },
+    needs: { every: 4, energyPct: 130, staminaPct: 150 },
   },
   {
     who: ARMED.shortSword,
@@ -90,8 +95,16 @@ const ARMY: readonly Rank[] = [
     armor: 'armor_chain',
     bag: { every: 3, goods: ['mead'] },
     wounded: { every: 7, pct: 18 },
+    needs: { every: 3, energyPct: 75, staminaPct: 40 },
   },
-  { who: ARMED.ironSpear, count: ARMY_BLOCK, x: 25, width: ARMY_ABREAST, y: 4 },
+  {
+    who: ARMED.ironSpear,
+    count: ARMY_BLOCK,
+    x: 25,
+    width: ARMY_ABREAST,
+    y: 4,
+    needs: { every: 2, energyPct: 45, staminaPct: 65 },
+  },
 ];
 const PERCENT = 100;
 
@@ -126,6 +139,13 @@ function wound(sim: Simulation, e: Entity, rank: Rank, index: number): void {
   health.hitpoints = Math.max(1, Math.round((health.max * rank.wounded.pct) / PERCENT));
 }
 
+function setNeeds(sim: Simulation, e: Entity, rank: Rank, index: number): void {
+  if (rank.needs === undefined || index % rank.needs.every !== 0) return;
+  const bars = systems.mutNeeds(sim.world, e, sim.tick);
+  bars.hunger = fx.div(fx.fromInt(PERCENT - rank.needs.energyPct), fx.fromInt(PERCENT));
+  bars.fatigue = fx.div(fx.fromInt(PERCENT - rank.needs.staminaPct), fx.fromInt(PERCENT));
+}
+
 function spawnRanks(sim: Simulation, ranks: readonly Rank[]): void {
   for (const rank of ranks) {
     const width = rank.width ?? ABREAST;
@@ -138,6 +158,7 @@ function spawnRanks(sim: Simulation, ranks: readonly Rank[]): void {
       );
       outfit(sim, e, rank, index);
       wound(sim, e, rank, index);
+      setNeeds(sim, e, rank, index);
     }
   }
 }

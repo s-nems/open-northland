@@ -1,5 +1,5 @@
 import { ANIMAL_TRIBE_WOLVES } from '@open-northland/content/catalog/animal-tribes';
-import { JOB_CARRIER } from '@open-northland/content/catalog/jobs';
+import { JOB_CARRIER, JOB_HERO } from '@open-northland/content/catalog/jobs';
 import { cellAnchorNode } from '@open-northland/sim';
 import { HUMAN_PLAYER, PRIMARY_TRIBE } from '@open-northland/world/game/rules';
 import { isSettler, isVehicle } from '@open-northland/world/game/snapshot/index';
@@ -17,6 +17,9 @@ import { ctxOf, sandboxCtx, snapshotOf } from '../../../support/sandbox.js';
 
 /** A land cell west of the fleet scene's coast. */
 const SHORE_CELL = { x: 4, y: 4 } as const;
+
+/** The job row's hero number for the hero without a weapon. */
+const UNARMED_HERO = 1;
 
 /** The scene's whole company, boxed: 35 settlers, two catapults and a handcart. */
 function company(
@@ -48,6 +51,15 @@ describe('group panel model', () => {
     expect(all?.siege?.ids).toHaveLength(2);
     expect(all?.siege?.stance).toBe('hold');
     expect(scope(model, 'Wózki ręczne').siege?.ids).toEqual([]);
+  });
+
+  it('gives each settler its energy and stamina left, and a vehicle neither', () => {
+    const shown = (look: 'settler' | 'vehicle') =>
+      model.members.filter((m) => m.look === look).map((m) => m.needs);
+    // The scene's weary swordsmen.
+    expect(shown('settler')).toContainEqual({ hungerPct: 75, fatiguePct: 40 });
+    expect(shown('settler')).not.toContain(null);
+    expect(shown('vehicle')).toEqual([null, null, null]);
   });
 
   it('lists the ships a dock order moors and none to land at sea, only for a group of ships alone', () => {
@@ -106,6 +118,36 @@ describe('group panel model', () => {
       kind: `animal:${ANIMAL_TRIBE_WOLVES}`,
       kindLabel: 'wolf',
       name: 'Bryn',
+    });
+  });
+
+  it('gives a hero health and no needs', () => {
+    const ctx = {
+      ...sandboxCtx(),
+      jobs: [
+        {
+          typeId: JOB_HERO,
+          id: 'hero_unarmed',
+          allowedAtomics: [],
+          forbiddenAtomics: [],
+          plays: { profession: JOB_HERO, hero: UNARMED_HERO },
+        },
+      ],
+    };
+    const snapshot = snapshotOf([
+      {
+        id: 1,
+        components: {
+          Owner: { player: HUMAN_PLAYER },
+          Settler: { tribe: PRIMARY_TRIBE, jobType: JOB_HERO },
+          SettlerNeeds: { hunger: 0, fatigue: 0, enjoyment: 0, piety: 0, asOf: 0, drain: 'none' },
+          Health: { hitpoints: 10, max: 10 },
+        },
+      },
+    ]);
+    expect(groupPanelModel(ctx, snapshot, snapshot.entities).members[0]).toMatchObject({
+      healthPct: 100,
+      needs: null,
     });
   });
 

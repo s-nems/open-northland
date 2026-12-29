@@ -16,10 +16,10 @@ import {
 } from '../figure-well.js';
 
 /** A roster well (foundation.css `.on-roster__well`, 32 x 46 design px) shows its person a little larger
- *  than a crew seat, feet above the two bars on its floor; a vehicle fits itself to its double-width well. */
-const ROSTER_FIT: WellFigureFit = { zoom: 0.66, feetInset: 10 };
+ *  than a crew seat, feet above the three bars on its floor; a vehicle fits itself to its double-width well. */
+const ROSTER_FIT: WellFigureFit = { zoom: 0.62, feetInset: 12 };
 /** A compact well (`.on-roster--compact`, 24 x 34 design px), ten to a row, for a big list. */
-const COMPACT_FIT: WellFigureFit = { zoom: 0.5, feetInset: 7 };
+const COMPACT_FIT: WellFigureFit = { zoom: 0.46, feetInset: 9 };
 /** Past this many members in the group the wells turn compact, so a big army stays a few rows tall. */
 const ROSTER_COMPACT_ABOVE = 99;
 /** Wells to a row, full size and compact (foundation.css `.on-roster`); a vehicle takes two. */
@@ -159,13 +159,21 @@ interface RosterWell {
 
 const sameShown = (a: GroupMemberModel, b: GroupMemberModel): boolean =>
   a.healthPct === b.healthPct &&
-  a.hungerPct === b.hungerPct &&
+  a.needs?.hungerPct === b.needs?.hungerPct &&
+  a.needs?.fatiguePct === b.needs?.fatiguePct &&
   a.name === b.name &&
   a.kindLabel === b.kindLabel &&
   a.carriesMead === b.carriesMead;
 
-/** The selected members as live wells, health and hunger lines under each and a mead badge on a bearer;
- *  past the row cap the grid scrolls in place. Only the wells in view are painted. */
+/** Fill one of a well's bars to `pct`, which may pass 100 (foundation.css `.on-roster__bar`). */
+function fillBar(well: HTMLElement, name: '--health' | '--hunger' | '--fatigue', pct: number): void {
+  const stops = meterStops(pct);
+  setStyleVar(well, name, stops.level);
+  setStyleVar(well, `${name}-surplus`, stops.surplus);
+}
+
+/** The selected members as live wells, health, hunger and fatigue lines under each and a mead badge on a
+ *  bearer; past the row cap the grid scrolls in place. Only the wells in view are painted. */
 export interface MemberRoster {
   readonly element: HTMLElement;
   /** Show `members`, the tab's share of `group`; the well size follows the whole group, so a tab switch
@@ -263,18 +271,13 @@ export function createMemberRoster(
     entry.shown = member;
     const copy = messages().hud.groupPanel;
     const hud = messages().hud;
-    const { healthPct, hungerPct } = member;
+    const { healthPct, needs } = member;
     setClass(well.node, 'on-roster__well--no-health', healthPct === null);
-    setClass(well.node, 'on-roster__well--no-hunger', hungerPct === null);
-    if (healthPct !== null) {
-      const stops = meterStops(healthPct);
-      setStyleVar(well.node, '--health', stops.level);
-      setStyleVar(well.node, '--health-surplus', stops.surplus);
-    }
-    if (hungerPct !== null) {
-      const stops = meterStops(hungerPct);
-      setStyleVar(well.node, '--hunger', stops.level);
-      setStyleVar(well.node, '--hunger-surplus', stops.surplus);
+    setClass(well.node, 'on-roster__well--no-needs', needs === null);
+    if (healthPct !== null) fillBar(well.node, '--health', healthPct);
+    if (needs !== null) {
+      fillBar(well.node, '--hunger', needs.hungerPct);
+      fillBar(well.node, '--fatigue', needs.fatiguePct);
     }
     entry.mead.hidden = !member.carriesMead;
     const frame = member.carriesMead && !entry.meadPainted && entry.mead.querySelector('.on-good__frame');
@@ -282,9 +285,10 @@ export function createMemberRoster(
       entry.meadPainted = true;
       icons(frame, MEAD_GOOD_ID, compact ? COMPACT_MEAD_BADGE_PX : MEAD_BADGE_PX);
     }
+    const meter = (label: string, pct: number): string => formatMessage(copy.memberMeter, { label, pct });
     const meters = [
-      ...(healthPct === null ? [] : [formatMessage(copy.memberMeter, { label: hud.health, pct: healthPct })]),
-      ...(hungerPct === null ? [] : [formatMessage(copy.memberMeter, { label: hud.hunger, pct: hungerPct })]),
+      ...(healthPct === null ? [] : [meter(hud.health, healthPct)]),
+      ...(needs === null ? [] : [meter(hud.hunger, needs.hungerPct), meter(hud.sleep, needs.fatiguePct)]),
     ];
     const who = formatMessage(copy.memberTooltip, { name: member.name, type: member.kindLabel });
     setTip(
@@ -314,6 +318,7 @@ export function createMemberRoster(
     well.node.append(
       element('i', 'on-roster__bar on-roster__bar--health'),
       element('i', 'on-roster__bar on-roster__bar--hunger'),
+      element('i', 'on-roster__bar on-roster__bar--fatigue'),
       mead,
     );
     const entry: RosterWell = { well, mead, meadPainted: false, member, shown: null };

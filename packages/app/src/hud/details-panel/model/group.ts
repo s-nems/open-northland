@@ -70,10 +70,11 @@ export interface GroupMemberModel {
   readonly name: string;
   /** The kind in the singular, for the well's tooltip. */
   readonly kindLabel: string;
-  /** Over 100 while the member holds more than its full, as `hungerPct` may be. */
+  /** Over 100 while the member holds more than its full, as `needs` may be. */
   readonly healthPct: number | null;
-  /** Hunger's satisfaction; null for a vehicle, or while the map's needs are off. */
-  readonly hungerPct: number | null;
+  /** What is left before the member must eat and sleep; null for whoever carries no needs (a vehicle, a
+   *  hero, a growing child) and while the map's needs are off. */
+  readonly needs: { readonly hungerPct: number; readonly fatiguePct: number } | null;
   /** At least one bottle of mead in the misc slots, which the well marks however many there are. */
   readonly carriesMead: boolean;
 }
@@ -280,9 +281,9 @@ function settlerFacts(
         singular = role === 'hero' || role === 'child' ? jobDisplayName(ctx, jobType) : copy.role[role];
     }
   }
-  const hunger = satisfactionBars(ent, snapshot.tick, needsOn, role !== 'hero').find(
-    (bar) => bar.need === 'hunger',
-  );
+  const bars = satisfactionBars(ent, snapshot.tick, needsOn, role !== 'hero');
+  const hunger = bars.find((bar) => bar.need === 'hunger');
+  const fatigue = bars.find((bar) => bar.need === 'fatigue');
   const eq = ent.components.Equipment as RawEquipment | undefined;
   const misc = (Array.isArray(eq?.misc) ? (eq.misc as (RawSlot | null)[]) : []).flatMap((slot) => {
     const goodType = slotGood(slot);
@@ -311,7 +312,10 @@ function settlerFacts(
       name: settlerName(ctx, ent),
       kindLabel: singular,
       healthPct: healthBar(ent)?.pct ?? null,
-      hungerPct: hunger?.pct ?? null,
+      needs:
+        hunger === undefined || fatigue === undefined
+          ? null
+          : { hungerPct: hunger.pct, fatiguePct: fatigue.pct },
       carriesMead: misc.some((item) => goodDef(ctx, item.goodType)?.id === MEAD_GOOD_ID),
     },
     fighter,
@@ -366,7 +370,7 @@ function vehicleFacts(ctx: UnitPanelModelContext, ent: SnapshotEntity, owned: bo
       name: title,
       kindLabel: title,
       healthPct: healthBar(ent)?.pct ?? null,
-      hungerPct: null,
+      needs: null,
       carriesMead: false,
     },
     fighter: false,

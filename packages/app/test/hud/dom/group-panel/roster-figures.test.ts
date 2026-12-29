@@ -21,7 +21,7 @@ const settler = (id: number): GroupMemberModel => ({
   name: `Settler ${id}`,
   kindLabel: 'settler',
   healthPct: 100,
-  hungerPct: 100,
+  needs: { hungerPct: 100, fatiguePct: 100 },
   carriesMead: false,
 });
 
