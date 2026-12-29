@@ -599,6 +599,27 @@ describe('selection details panel model', () => {
     expect(upgrading.construction?.upgradeTo).toBe(3);
   });
 
+  it('reads health and needs held past their full over 100%, alone and in a group', () => {
+    const blessed = (id: number) => ({
+      id,
+      components: {
+        Settler: { tribe: 1 },
+        SettlerNeeds: { hunger: -ONE / 2, fatigue: -ONE / 5, enjoyment: 0, piety: 0, asOf: 0, drain: 'none' },
+        Health: { hitpoints: 1300, max: 1000 },
+      },
+    });
+    const snapshot = snapshotOf([blessed(1), blessed(2)]);
+
+    const one = buildUnitPanelModel(snapshot, new Set([1]), sandboxCtx());
+    if (one.kind !== 'settler') throw new Error('expected a settler model');
+    expect(one.bars.map((b) => b.pct)).toEqual([130, 150, 120, 100, 100]);
+    expect(one.bars.map((b) => b.hover)).toEqual(['1300/1000', '150%', '120%', '100%', '100%']);
+
+    const group = buildUnitPanelModel(snapshot, new Set([1, 2]), sandboxCtx());
+    if (group.kind !== 'group') throw new Error('expected a group model');
+    expect(group.members[0]).toMatchObject({ healthPct: 130, hungerPct: 150 });
+  });
+
   it('shows the Ogólne bars in order with pinned labels, satisfaction levels and hover values', () => {
     // Needs are rising fixed-point DEFICITS; the bars must show the satisfaction LEVEL (100 − need).
     const snapshot = snapshotOf([

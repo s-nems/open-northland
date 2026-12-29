@@ -5,11 +5,21 @@ import { button, element, setAttribute, setClass, setStyleVar, setTip, write } f
 export const METER_LOW_BELOW_PCT = 34;
 export const METER_CRITICAL_BELOW_PCT = 17;
 
+/** A stat at its full; one can hold more. */
+const FULL_PCT = 100;
+
 export type MeterTone = 'ok' | 'low' | 'critical';
 
 /** A meter's fill: `part` of `whole` as a CSS percentage, capped at full and safe for an empty whole. */
 export function meterFill(part: number, whole: number): string {
   return `${Math.round((Math.min(part, whole) / Math.max(1, whole)) * 100)}%`;
+}
+
+/** A bar's two stops as CSS percentages for a level that may pass 100: its own colour runs to `level`, the
+ *  surplus to `surplus`. Over 100 the whole bar stands for the level, so 100% moves in from its end. */
+export function meterStops(pct: number): { level: string; surplus: string } {
+  if (pct <= FULL_PCT) return { level: `${pct}%`, surplus: `${pct}%` };
+  return { level: `${Math.round((FULL_PCT / pct) * 100)}%`, surplus: '100%' };
 }
 
 export function meterTone(pct: number): MeterTone {
@@ -20,7 +30,7 @@ export function meterTone(pct: number): MeterTone {
 
 export interface MeterRowModel {
   readonly label: string;
-  /** 0..100. */
+  /** From 0; over 100 the meter shows the surplus past its full in gold. */
   readonly pct: number;
   readonly tooltip: string;
 }
@@ -41,8 +51,7 @@ export interface MeterRowOptions {
 
 export function createMeterRow(options: MeterRowOptions = {}): MeterRow {
   const { onPress, onHover } = options;
-  const inner =
-    '<span></span><span class="on-meter" role="meter" aria-valuemin="0" aria-valuemax="100"></span><b></b>';
+  const inner = '<span></span><span class="on-meter" role="meter" aria-valuemin="0"></span><b></b>';
   const root: HTMLElement =
     onPress === undefined ? element('div', 'on-meter-row', inner) : button('on-meter-row', inner);
   if (onPress !== undefined) root.addEventListener('click', onPress);
@@ -60,13 +69,17 @@ export function createMeterRow(options: MeterRowOptions = {}): MeterRow {
     update(model): void {
       write(label, model.label);
       setAttribute(meter, 'aria-label', model.label);
+      setAttribute(meter, 'aria-valuemax', String(Math.max(FULL_PCT, model.pct)));
       setAttribute(meter, 'aria-valuenow', String(model.pct));
-      setStyleVar(meter, '--value', `${model.pct}%`);
+      const stops = meterStops(model.pct);
+      setStyleVar(meter, '--value', stops.surplus);
+      setStyleVar(meter, '--full', stops.level);
       write(value, `${model.pct}%`);
       if (onHover === undefined) setTip(root, model.tooltip);
       const tone = meterTone(model.pct);
       setClass(root, 'on-meter-row--low', tone === 'low');
       setClass(root, 'on-meter-row--critical', tone === 'critical');
+      setClass(root, 'on-meter-row--over', model.pct > FULL_PCT);
     },
   };
 }

@@ -1,7 +1,7 @@
 import { grassTerrain } from '@open-northland/content/catalog/buildings';
 import { CIVILIZATIONS } from '@open-northland/content/catalog/civilizations';
 import { JOB_CIVILIST } from '@open-northland/content/catalog/jobs';
-import { components, ONE, type Simulation } from '@open-northland/sim';
+import { components, type Entity, fx, ONE, type Simulation, systems } from '@open-northland/sim';
 import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
 import { placeBuiltSandboxBuilding, spawnSettlerDirect } from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
@@ -22,10 +22,20 @@ const FAR_AT = { x: 36, y: 64 } as const;
 /** Either side of {@link NEAR_AT}, as deep inside the blessing. */
 const ALLY_AT = { x: 38, y: 34 } as const;
 const NEUTRAL_AT = { x: 32, y: 34 } as const;
+/** Half of the most a bar stores above full. */
+const STORED_ENERGY = fx.div(systems.NEED_OVERFILL_FLOOR, fx.fromInt(2));
 
-function worshipper(sim: Simulation, x: number, y: number, owner: number = HUMAN_PLAYER): void {
+function worshipper(sim: Simulation, x: number, y: number, owner: number = HUMAN_PLAYER): Entity {
   const settler = spawnSettlerDirect(sim, JOB_CIVILIST, x, y, owner);
   sim.world.mut(settler, SettlerNeeds).piety = ONE;
+  return settler;
+}
+
+/** Store part of a bar above full, as a meal and a sleep at home leave it. */
+function overfill(sim: Simulation, settler: Entity): void {
+  const needs = sim.world.mut(settler, SettlerNeeds);
+  needs.hunger = STORED_ENERGY;
+  needs.fatigue = systems.NEED_OVERFILL_FLOOR;
 }
 
 /** Whether some civilian of `owner` has had religion added since the scene filled every bar. */
@@ -41,7 +51,7 @@ function build(sim: Simulation): void {
     // A full oil store keeps the fire, and so the blessing, burning through the run.
     placeBuiltSandboxBuilding(sim, 'work_temple', x, TEMPLE_ROW_Y, HUMAN_PLAYER, { tribe, fillStock: true });
   });
-  worshipper(sim, NEAR_AT.x, NEAR_AT.y);
+  overfill(sim, worshipper(sim, NEAR_AT.x, NEAR_AT.y));
   worshipper(sim, FAR_AT.x, FAR_AT.y);
   worshipper(sim, ALLY_AT.x, ALLY_AT.y, ALLY_PLAYER);
   worshipper(sim, NEUTRAL_AT.x, NEUTRAL_AT.y, NEUTRAL_PLAYER);
@@ -55,7 +65,8 @@ function build(sim: Simulation): void {
 }
 
 /** Select a temple to inspect the pale-blue blessing range. No civilian has a prayer drive; your ally's
- *  one beside yours is blessed too, the neutral one is not. */
+ *  one beside yours is blessed too, the neutral one is not. Yours by the temple has health, energy and
+ *  stamina above full, which his bars show in gold. */
 export const templeAuraScene: SceneDefinition = {
   id: 'temple-aura',
   seed: 41,

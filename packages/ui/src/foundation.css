@@ -3919,6 +3919,22 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
 .on-hud .on-meter-row--critical .on-meter::before {
   background: linear-gradient(#eda08d, #a8412f);
 }
+/* Past its full the whole bar is the level: the green ends at the 100% mark and the surplus is gold. The
+   quarter ticks draw together with it. */
+.on-hud .on-meter-row--over .on-meter::before {
+  background:
+    linear-gradient(90deg, transparent calc(var(--full) - 1px), var(--wood-lo) 0 var(--full), transparent 0),
+    linear-gradient(#c3cf86, #7c9450) 0 0 / var(--full) 100% no-repeat,
+    linear-gradient(#ffe9ad, var(--surplus));
+}
+.on-hud .on-meter-row--over .on-meter::after {
+  --quarter: calc(var(--full) / 4);
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 calc(var(--quarter) - 1px),
+    #0008 calc(var(--quarter) - 1px) var(--quarter)
+  );
+}
 .on-hud .on-meter--mini {
   height: 5px;
   margin: -2px 0 6px;
@@ -5074,7 +5090,8 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
   grid-column: span 2;
   width: auto;
 }
-/* The member's health in green over its hunger in blue, two hairlines along the well's floor. */
+/* The member's health in green over its hunger in blue, two hairlines along the well's floor; what it
+   holds past its full is gold. */
 .on-hud .on-roster__bar {
   position: absolute;
   z-index: 1;
@@ -5086,7 +5103,14 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
 }
 .on-hud .on-roster__bar--health {
   bottom: 6px;
-  background: linear-gradient(90deg, var(--roster-health) var(--health, 100%), transparent 0), #0009;
+  background:
+    linear-gradient(
+      90deg,
+      var(--roster-health) var(--health, 100%),
+      var(--surplus) 0 var(--health-surplus, 0%),
+      transparent 0
+    ),
+    #0009;
 }
 .on-hud .on-roster--compact .on-roster__bar {
   left: 2px;
@@ -5098,7 +5122,14 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
 }
 .on-hud .on-roster__bar--hunger {
   bottom: 2px;
-  background: linear-gradient(90deg, var(--roster-hunger) var(--hunger, 100%), transparent 0), #0009;
+  background:
+    linear-gradient(
+      90deg,
+      var(--roster-hunger) var(--hunger, 100%),
+      var(--surplus) 0 var(--hunger-surplus, 0%),
+      transparent 0
+    ),
+    #0009;
 }
 .on-hud .on-roster__well--no-health .on-roster__bar--health,
 .on-hud .on-roster__well--no-hunger .on-roster__bar--hunger {

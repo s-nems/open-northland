@@ -6,6 +6,7 @@ import { healthOf, type SnapshotEntity } from '@open-northland/world/game/snapsh
  *  rising deficit. */
 export interface PanelBar {
   readonly label: string;
+  /** The level in percent, over 100 while the stat holds more than its full. */
   readonly pct: number;
   /** Tooltip value for the hovered row: raw points for health, a percent for a need. */
   readonly hover: string;
@@ -23,9 +24,15 @@ export function healthBar(ent: SnapshotEntity): PanelBar | null {
   if (health === undefined || health.max <= 0) return null;
   return {
     label: messages().hud.health,
-    pct: pctRatio(health.hitpoints, health.max),
+    pct: levelPct(health.hitpoints / health.max),
     hover: `${health.hitpoints}/${health.max}`,
   };
+}
+
+/** A stat's share of its full as a percent, not capped: a temple's blessing lifts health, and a meal or a
+ *  sleep at home a need, above 100. */
+export function levelPct(share: number): number {
+  return Math.max(0, Math.round(share * 100));
 }
 
 function clampPct(n: number): number {

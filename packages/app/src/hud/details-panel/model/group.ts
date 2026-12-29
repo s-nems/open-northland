@@ -8,7 +8,6 @@ import { components, systems, type WorldSnapshot } from '@open-northland/sim';
 import { settlerName } from '@open-northland/world/game/character-names/index';
 import { jobDisplayName, vehicleTitle } from '@open-northland/world/game/names';
 import {
-  healthOf,
   isAnimalForm,
   isPlayerControllable,
   isSettler,
@@ -26,7 +25,7 @@ import {
 } from '@open-northland/world/game/snapshot/index';
 import { soldierWeaponFamily } from '@open-northland/world/game/unit-kind';
 import { pickableSeat } from '@open-northland/world/game/viewer-seat';
-import { pctRatio, remainingPct } from './bars.js';
+import { healthBar, remainingPct } from './bars.js';
 import {
   animalFormSpeciesName,
   type Comp,
@@ -71,6 +70,7 @@ export interface GroupMemberModel {
   readonly name: string;
   /** The kind in the singular, for the well's tooltip. */
   readonly kindLabel: string;
+  /** Over 100 while the member holds more than its full, as `hungerPct` may be. */
   readonly healthPct: number | null;
   /** Hunger's satisfaction; null for a vehicle, or while the map's needs are off. */
   readonly hungerPct: number | null;
@@ -229,11 +229,6 @@ function armorGood(ctx: UnitPanelModelContext, ent: SnapshotEntity, worn: number
   return ctx.armor?.find((a) => a.typeId === armorClass)?.goodType ?? null;
 }
 
-function healthPctOf(ent: SnapshotEntity): number | null {
-  const health = healthOf(ent);
-  return health === undefined || health.max <= 0 ? null : pctRatio(health.hitpoints, health.max);
-}
-
 function settlerFacts(
   ctx: UnitPanelModelContext,
   snapshot: WorldSnapshot,
@@ -315,7 +310,7 @@ function settlerFacts(
       kind,
       name: settlerName(ctx, ent),
       kindLabel: singular,
-      healthPct: healthPctOf(ent),
+      healthPct: healthBar(ent)?.pct ?? null,
       hungerPct: hunger?.pct ?? null,
       carriesMead: misc.some((item) => goodDef(ctx, item.goodType)?.id === MEAD_GOOD_ID),
     },
@@ -370,7 +365,7 @@ function vehicleFacts(ctx: UnitPanelModelContext, ent: SnapshotEntity, owned: bo
       kind,
       name: title,
       kindLabel: title,
-      healthPct: healthPctOf(ent),
+      healthPct: healthBar(ent)?.pct ?? null,
       hungerPct: null,
       carriesMead: false,
     },

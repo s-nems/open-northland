@@ -28,6 +28,8 @@
   --paper-error: #783321;
   --paper-warn: #7a5414;
   --focus: #f3e3bb;
+  /* The part of a stat bar past its full. */
+  --surplus: #e2ae3c;
   /* Delivered chrome art (assets/foundation); the root sets both, `none` is the fallback. */
   --on-surface: none;
   --on-icons: none;

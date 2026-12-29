@@ -3,9 +3,8 @@ import { formatMessage, messages } from '@open-northland/i18n';
 import {
   type AtomicEffect,
   entityById,
-  type Fixed,
-  fx,
   type NeedKind,
+  ONE,
   systems,
   type WorldSnapshot,
 } from '@open-northland/sim';
@@ -18,7 +17,7 @@ import {
   settlerExperienceOf,
   settlerNeedsOf,
 } from '@open-northland/world/game/snapshot/index';
-import { healthBar, type PanelBar, pct } from './bars.js';
+import { healthBar, levelPct, type PanelBar } from './bars.js';
 import {
   type Comp,
   goodLabel,
@@ -29,17 +28,15 @@ import {
 } from './context.js';
 
 function needBar(label: string, need: NeedKind, deficit: number | undefined): PanelBar {
-  const level = 100 - pct(deficit);
-  // A bar can hold reserve above full (`NEED_OVERFILL_FLOOR`), which the gauge cannot show: a settler
-  // fresh from a meal at home would otherwise read a flat 100% for minutes with nothing moving.
-  const stored = deficit === undefined || deficit >= 0 ? 0 : Math.round(fx.toFloat(deficit as Fixed) * -100);
-  return { label, pct: level, hover: stored > 0 ? `${level}% +${stored}%` : `${level}%`, need };
+  // A deficit below zero is reserve stored above full (`NEED_OVERFILL_FLOOR`).
+  const level = levelPct(1 - (deficit ?? 0) / ONE);
+  return { label, pct: level, hover: `${level}%`, need };
 }
 
 /**
  * The General stat bars. The sim stores needs as rising deficits (`hunger`↑ = hungrier) while the
- * original's window shows the satisfaction level, so each need bar is `100 - need`; an overfilled bar
- * reads full rather than over. The labels are the original's `humanwindow` 11-15 stat names.
+ * original's window shows the satisfaction level, so each need bar is `100 - need`, over 100 for an
+ * overfilled one. The labels are the original's `humanwindow` 11-15 stat names.
  */
 export function satisfactionBars(
   ent: SnapshotEntity,

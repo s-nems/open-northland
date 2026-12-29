@@ -3,6 +3,7 @@ import { FIGURE, GLYPH } from '@open-northland/ui/icons';
 import { element, onPress, setClass, setStyleVar, setTip } from '@open-northland/ui/parts/dom';
 import { createFigureOverlay } from '@open-northland/ui/parts/figure-overlay';
 import { type GoodIconPainter, goodIconMarkup } from '@open-northland/ui/parts/good-slot';
+import { meterStops } from '@open-northland/ui/parts/meter-row';
 import { type GroupMemberModel, MEAD_GOOD_ID } from '../../details-panel/model/index.js';
 import type { FigureSlot } from '../../figures/live-figures.js';
 import {
@@ -265,8 +266,16 @@ export function createMemberRoster(
     const { healthPct, hungerPct } = member;
     setClass(well.node, 'on-roster__well--no-health', healthPct === null);
     setClass(well.node, 'on-roster__well--no-hunger', hungerPct === null);
-    if (healthPct !== null) setStyleVar(well.node, '--health', `${healthPct}%`);
-    if (hungerPct !== null) setStyleVar(well.node, '--hunger', `${hungerPct}%`);
+    if (healthPct !== null) {
+      const stops = meterStops(healthPct);
+      setStyleVar(well.node, '--health', stops.level);
+      setStyleVar(well.node, '--health-surplus', stops.surplus);
+    }
+    if (hungerPct !== null) {
+      const stops = meterStops(hungerPct);
+      setStyleVar(well.node, '--hunger', stops.level);
+      setStyleVar(well.node, '--hunger-surplus', stops.surplus);
+    }
     entry.mead.hidden = !member.carriesMead;
     const frame = member.carriesMead && !entry.meadPainted && entry.mead.querySelector('.on-good__frame');
     if (frame instanceof HTMLElement) {
