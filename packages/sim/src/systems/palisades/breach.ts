@@ -14,13 +14,23 @@ import type { Entity, World } from '../../ecs/world.js';
 import type { BlockOverlay } from '../../nav/block-overlay.js';
 import { hexNeighboursOf, nodeOfPosition } from '../../nav/halfcell.js';
 import { findPath } from '../../nav/pathfinding/index.js';
-import { type NodeId, StepBuffer, type TerrainGraph } from '../../nav/terrain/index.js';
+import {
+  NO_READMITTED,
+  type NodeId,
+  StepBuffer,
+  StepGate,
+  type TerrainGraph,
+} from '../../nav/terrain/index.js';
 import { isValidOrderedTarget } from '../conflict/targeting.js';
 import { armedWith } from '../conflict/weapons.js';
 import type { SystemContext } from '../context.js';
 import { buildingWalkBodyOf } from '../footprint/blocked.js';
 import { translatedCells } from '../footprint/geometry.js';
-import { attackMoveBlocks, routeStructureBlocks } from '../movement/attack-move-blocks.js';
+import {
+  type AttackMoveBlocks,
+  attackMoveBlocks,
+  routeStructureBlocks,
+} from '../movement/attack-move-blocks.js';
 import { clearNavState } from '../movement/nav-state.js';
 import { structureRouteSealed } from '../movement/structure-route.js';
 import {
@@ -29,12 +39,25 @@ import {
   trySettlerIdentity,
   weaponDamageVsMaterial,
 } from '../readviews/index.js';
-import { manhattan } from '../spatial/metric.js';
+import { closer, manhattan, ringOffsetCount, ringOffsetDx, ringOffsetDy } from '../spatial/metric.js';
 import { canonicalById } from '../spatial/nodes.js';
+import { breachStandsOf } from './breach-stands.js';
 
 /** Which walls a breach may pick: a player's order breaks any wall its unit may attack, a fighter's own
  *  chase only an enemy's, so a map's ownerless wall stays up unless the player sends someone at it. */
 export type BreachableWalls = 'attackable' | 'enemy';
+
+interface AdmittedWalls {
+  readonly plan: AttackMoveBlocks | undefined;
+  readonly wallAt: ReadonlyMap<NodeId, Entity>;
+  cellsOf?: ReadonlyMap<Entity, readonly NodeId[]>;
+  neighbours?: Map<Entity, readonly NodeId[]>;
+  strips?: Map<Entity, WallStrip>;
+}
+
+/** One player-order or combat pass only. Wall bodies, life, ownership and diplomacy stay fixed
+ *  during that pass. Breakers still choose their own route and read the live reservations. */
+export type BreachWallMaps = Map<number, AdmittedWalls>;
 
 /** Who a breach opens the way for: the player's order, which returns to `resume` once the wall falls, or the
  *  march when that is null; or a fighter's own chase after `enemy`, which its stance keeps governing. */
@@ -62,9 +85,10 @@ export function breakThroughWall(
   e: Entity,
   route: BarredRoute,
   opener: BreachOpener,
+  maps?: BreachWallMaps,
 ): boolean {
   const walls = opener.kind === 'own' ? 'enemy' : 'attackable';
-  const breach = palisadeBarring(world, ctx, terrain, e, route, walls);
+  const breach = palisadeBarring(world, ctx, terrain, e, route, walls, maps);
   if (breach === null) return false;
   clearNavState(world, e);
   if (opener.kind === 'own') {
@@ -158,6 +182,7 @@ export function palisadeBarring(
   e: Entity,
   route: BarredRoute,
   walls: BreachableWalls = 'attackable',
+  maps?: BreachWallMaps,
 ): Breach | null {
   const settler = trySettlerIdentity(world, ctx.content, e);
   if (settler === undefined || !world.has(e, Owner)) return null;
@@ -170,15 +195,25 @@ export function palisadeBarring(
     world.tryGet(e, PlayerOrder)?.attackMove === undefined
       ? undefined
       : attackMoveBlocks(world, ctx, terrain, player);
-  const wallAt = standingWallAt(
-    world,
-    ctx,
-    terrain,
-    (wall) =>
-      (walls === 'attackable' || world.has(wall, Owner)) &&
-      isValidOrderedTarget(world, ctx, e, settler, wall),
-    { projected: projected?.gates },
-  );
+  const key = player * 4 + (walls === 'enemy' ? 2 : 0) + (projected === undefined ? 0 : 1);
+  const known = maps?.get(key);
+  let admitted: AdmittedWalls;
+  if (known !== undefined && known.plan === projected) {
+    admitted = known;
+  } else {
+    const wallAt = standingWallAt(
+      world,
+      ctx,
+      terrain,
+      (wall) =>
+        (walls === 'attackable' || world.has(wall, Owner)) &&
+        isValidOrderedTarget(world, ctx, e, settler, wall),
+      { projected: projected?.gates },
+    );
+    admitted = { plan: projected, wallAt };
+    maps?.set(key, admitted);
+  }
+  const { wallAt } = admitted;
   if (wallAt.size === 0) return null;
   const blocked = projected?.blocked ?? routeStructureBlocks(world, ctx, terrain, e);
   // A route refused over a crowd or a far-off chase target is not a wall's doing.
@@ -200,7 +235,7 @@ export function palisadeBarring(
   const line: BreachLine = {
     terrain,
     blocked,
-    wallAt,
+    admitted,
     first: hit.wall,
     approach: hit.approach,
   };
@@ -300,7 +335,7 @@ function firstWallOn(
 interface BreachLine {
   readonly terrain: TerrainGraph;
   readonly blocked: BlockOverlay;
-  readonly wallAt: ReadonlyMap<NodeId, Entity>;
+  readonly admitted: AdmittedWalls;
   readonly first: Entity;
   /** Where the route meets the line: the near side the breakers gather on. */
   readonly approach: NodeId;
@@ -315,50 +350,89 @@ const NEAR_SIDE_REACH = 2;
  *  line close behind is crossed too. */
 const THROUGH_REACH = NEAR_SIDE_REACH + 1;
 
+/** The four lattice neighbours of each cell, independent of approach and reservations. */
+function beside(line: BreachLine, wall: Entity, cells: readonly NodeId[]): readonly NodeId[] {
+  const { terrain, admitted } = line;
+  admitted.neighbours ??= new Map();
+  const neighbours = admitted.neighbours;
+  const known = neighbours.get(wall);
+  if (known !== undefined) return known;
+  const nodes = new Set<NodeId>();
+  for (const cell of cells) {
+    const { x, y } = terrain.coordsOf(cell);
+    for (let i = 0; i < ringOffsetCount(1); i++) {
+      const hx = x + ringOffsetDx(1, i);
+      const hy = y + ringOffsetDy(1, i);
+      if (terrain.inBounds(hx, hy)) nodes.add(terrain.nodeAt(hx, hy));
+    }
+  }
+  const result = [...nodes];
+  neighbours.set(wall, result);
+  return result;
+}
+
+interface WallStrip {
+  readonly ranked: readonly Entity[];
+  readonly strip: ReadonlyMap<NodeId, number>;
+}
+
+/** Bound retained strips when a single pass attacks many unrelated walls. */
+const MAX_WALL_STRIPS = 64;
+
+/** Only wall geometry is fixed for the pass. Each route still walks its own side under live blocks. */
+function stripOf(line: BreachLine, cellsOf: ReadonlyMap<Entity, readonly NodeId[]>): WallStrip {
+  const { admitted, first, terrain } = line;
+  admitted.strips ??= new Map();
+  const strips = admitted.strips;
+  const known = strips.get(first);
+  if (known !== undefined) return known;
+  const joints = joinedWalls(terrain, admitted.wallAt, cellsOf, first);
+  const ranked = [...joints.keys()].sort((a, b) => (joints.get(a) ?? 0) - (joints.get(b) ?? 0) || a - b);
+  const strip = lineStrip(
+    terrain,
+    ranked.flatMap((wall) => cellsOf.get(wall) ?? []),
+  );
+  const result = { ranked, strip };
+  if (strips.size < MAX_WALL_STRIPS) strips.set(first, result);
+  return result;
+}
+
 /**
  * One breaker to a node: the nearest free near-side node beside the first wall, else beside the nearest
  * joined segment whose fall opens onto the ground behind the first one, so a squad fells the line along its
  * length instead of queueing at one post. The near side is walked from where the route meets the line, so a
  * node on the far side, which no route reaches, is never dealt. Project rule. Every walk stays within
  * {@link THROUGH_REACH} of the segments up to {@link BREACH_SPREAD} joints away, so the cost is that strip,
- * once per segment tried, plus the standing breach orders.
+ * once per segment tried, plus changes to breach orders since the last read.
  */
 function spreadAlongLine(world: World, line: BreachLine, breaker: Entity): Breach {
-  const { terrain, blocked, wallAt, first, approach } = line;
-  const held = new Set<NodeId>();
-  for (const e of world.query(AttackOrder)) {
-    const stand = world.get(e, AttackOrder).breach?.stand;
-    if (e !== breaker && stand !== undefined && stand !== null) held.add(stand);
-  }
+  const { terrain, blocked, admitted, first, approach } = line;
+  const { wallAt } = admitted;
+  const held = breachStandsOf(world);
 
-  const cellsOf = wallCellsOf(wallAt);
-  const joints = joinedWalls(terrain, wallAt, cellsOf, first);
-  const walls = [...joints.keys()];
-
-  const strip = lineStrip(
-    terrain,
-    walls.flatMap((wall) => cellsOf.get(wall) ?? []),
-  );
+  admitted.cellsOf ??= wallCellsOf(wallAt);
+  const cellsOf = admitted.cellsOf;
+  const { ranked, strip } = stripOf(line, cellsOf);
   const steps = new StepBuffer();
   const nearSide = walkStrip(terrain, blocked, strip, NEAR_SIDE_REACH, approach, steps);
-  const beyondFirst = new Set<NodeId>();
-  for (const [node, reach] of strip) {
-    if (reach !== 1 || nearSide.has(node) || !terrain.isWalkable(node) || blocked.has(node)) continue;
-    if ((cellsOf.get(first) ?? []).some((cell) => manhattan(terrain, node, cell) === 1))
-      beyondFirst.add(node);
-  }
+  const beyondFirst = beside(line, first, cellsOf.get(first) ?? []).filter(
+    (node) => strip.get(node) === 1 && !nearSide.has(node) && terrain.isWalkable(node) && !blocked.has(node),
+  );
 
-  const byApproach = (a: NodeId, b: NodeId): number =>
-    manhattan(terrain, a, approach) - manhattan(terrain, b, approach) || a - b;
-  const ranked = [...walls].sort((a, b) => (joints.get(a) ?? 0) - (joints.get(b) ?? 0) || a - b);
   for (const wall of ranked) {
     const cells = cellsOf.get(wall) ?? [];
-    const free = [...nearSide]
-      .filter((node) => !held.has(node) && cells.some((cell) => manhattan(terrain, node, cell) === 1))
-      .sort(byApproach);
-    const stand = free[0];
+    let stand: NodeId | undefined;
+    let distance = Number.POSITIVE_INFINITY;
+    for (const node of beside(line, wall, cells)) {
+      if (!nearSide.has(node) || held.taken(node, breaker)) continue;
+      const d = manhattan(terrain, node, approach);
+      if (stand === undefined || closer(d, node, distance, stand)) {
+        stand = node;
+        distance = d;
+      }
+    }
     if (stand === undefined) continue;
-    if (wall !== first && beyondFirst.size > 0) {
+    if (wall !== first && beyondFirst.length > 0) {
       const through: BlockOverlay = {
         has: (node) => !cells.includes(node) && blocked.has(node),
         get size() {
@@ -366,7 +440,7 @@ function spreadAlongLine(world: World, line: BreachLine, breaker: Entity): Breac
         },
       };
       const reached = walkStrip(terrain, through, strip, THROUGH_REACH, stand, steps);
-      if (![...beyondFirst].some((node) => reached.has(node))) continue;
+      if (!beyondFirst.some((node) => reached.has(node))) continue;
     }
     return { wall, stand };
   }
@@ -402,12 +476,14 @@ function walkStrip(
 ): Set<NodeId> {
   const seen = new Set<NodeId>([from]);
   const queue = [from];
+  const gate = new StepGate();
+  terrain.resetGate(gate, 'land', blocked, NO_READMITTED);
   for (let at = 0; at < queue.length; at++) {
     const node = queue[at];
     if (node === undefined) continue;
-    terrain.stepsInto(node, blocked, steps);
+    terrain.stepsIntoAt(node, terrain.yOf(node), gate, steps);
     for (let i = 0; i < steps.length; i++) {
-      const next = steps.at(i).node;
+      const next = steps.nodeAt(i);
       if (seen.has(next) || (strip.get(next) ?? Number.POSITIVE_INFINITY) > reach) continue;
       seen.add(next);
       queue.push(next);

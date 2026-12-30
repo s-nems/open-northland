@@ -303,11 +303,11 @@ export function chase(
       const march = world.tryGet(e, PlayerOrder)?.attackMove;
       const goal = stance.ordered ? request.goal : march?.goal;
       const resume = stance.ordered ? (breach === undefined ? enemy : breach.resume) : null;
-      if (
-        goal !== undefined &&
-        breakThroughWall(world, ctx, terrain, e, { start: request.start, goal }, { kind: 'order', resume })
-      ) {
-        return true;
+      if (goal !== undefined) {
+        pass.wallMaps ??= new Map();
+        const route = { start: request.start, goal };
+        if (breakThroughWall(world, ctx, terrain, e, route, { kind: 'order', resume }, pass.wallMaps))
+          return true;
       }
     }
     clearNavState(world, e);
@@ -345,12 +345,12 @@ export function chase(
         dropAside(world, ctx, e, enemy);
         return true;
       }
-      if (
-        defend === null &&
-        worthASiege(world, sealedFrom) &&
-        breakThroughWall(world, ctx, terrain, e, route, { kind: 'own', enemy: sealedFrom })
-      ) {
-        return true;
+      if (defend === null && worthASiege(world, sealedFrom)) {
+        pass.wallMaps ??= new Map();
+        if (
+          breakThroughWall(world, ctx, terrain, e, route, { kind: 'own', enemy: sealedFrom }, pass.wallMaps)
+        )
+          return true;
       }
       noteUnreachableTarget(world, ctx, e, enemy);
       markLostWay(world, ctx, e, request.goal);
