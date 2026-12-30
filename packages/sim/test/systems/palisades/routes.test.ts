@@ -32,7 +32,11 @@ import { dynamicBlockOverlay } from '../../../src/systems/footprint/index.js';
 import { walkBlockMask } from '../../../src/systems/footprint/walk-block-mask.js';
 import { attackMoveBlocks } from '../../../src/systems/movement/attack-move-blocks.js';
 import { attackMoveUnit, attackUnit, moveUnit } from '../../../src/systems/orders/index.js';
-import { palisadeBarring } from '../../../src/systems/palisades/breach.js';
+import {
+  type BreachableWalls,
+  type BreachWallMaps,
+  palisadeBarring,
+} from '../../../src/systems/palisades/breach.js';
 import { createPalisade } from '../../../src/systems/palisades/index.js';
 import { fightExperienceTypeFor } from '../../../src/systems/progression/experience.js';
 import { ARMOR_MATERIAL, MILITARY_MODE, WEAPON_MAIN_TYPE } from '../../../src/systems/readviews/index.js';
@@ -599,6 +603,75 @@ describe('defence walls', () => {
     for (const raider of elsewhere) expect(sim.world.tryGet(raider, AttackOrder)?.breach).toBeUndefined();
     for (let tick = 0; tick < 600 && nodeRow(sim, lead).hy < SOUTH.hy; tick++) sim.step();
     expect(nodeRow(sim, lead)).toEqual(SOUTH);
+  });
+});
+
+describe('wall choices in one combat pass', () => {
+  function crossing(sim: Simulation) {
+    const terrain = mapped(sim);
+    const route = {
+      start: terrain.nodeAt(NORTH.hx, NORTH.hy),
+      goal: terrain.nodeAt(SOUTH.hx, SOUTH.hy),
+    };
+    const maps: BreachWallMaps = new Map();
+    return (e: Entity, walls: BreachableWalls = 'attackable') =>
+      palisadeBarring(sim.world, ctxOf(sim), terrain, e, route, walls, maps);
+  }
+
+  it('never sends the owner to break the wall an enemy just picked', () => {
+    const sim = fresh();
+    postRow(sim, WALL_ROW, P1);
+    const raider = fighter(sim, NORTH, P0);
+    const owner = fighter(sim, NORTH, P1);
+    const breach = crossing(sim);
+    expect(breach(raider)).not.toBeNull();
+    expect(breach(owner)).toBeNull();
+  });
+
+  it('lets an order break an ownerless wall while a fighter chasing on its own leaves it alone', () => {
+    const sim = fresh();
+    postRow(sim, WALL_ROW, P1);
+    for (const wall of sim.world.query(Palisade)) sim.world.remove(wall, Owner);
+    const raider = fighter(sim, NORTH, P0);
+    const breach = crossing(sim);
+    expect(breach(raider, 'enemy')).toBeNull();
+    expect(breach(raider, 'attackable')).not.toBeNull();
+    expect(breach(raider, 'enemy')).toBeNull();
+  });
+
+  it('counts an open enemy gate as closed only for a march', () => {
+    const sim = fresh();
+    const gate = wallRow(sim, P1);
+    const chaser = fighter(sim, NORTH, P0);
+    const marcher = fighter(sim, NORTH, P0);
+    attackMoveUnit(sim.world, ctxOf(sim), {
+      kind: 'attackMoveUnit',
+      entity: marcher,
+      x: SOUTH.hx,
+      y: SOUTH.hy,
+    });
+    const breach = crossing(sim);
+    expect(breach(chaser)).toBeNull();
+    expect(breach(marcher)?.wall).toBe(gate);
+    expect(breach(chaser)).toBeNull();
+  });
+
+  it('makes a stand available again when its holder yields it without dropping the order', () => {
+    const sim = fresh();
+    postRow(sim, WALL_ROW, P1);
+    const first = fighter(sim, NORTH, P0);
+    const next = fighter(sim, NORTH, P0);
+    const breach = crossing(sim);
+    const picked = breach(first);
+    if (picked === null || picked.stand === null) throw new Error('expected a stand beside the wall');
+    sim.world.add(first, AttackOrder, { target: picked.wall, breach: { resume: null, stand: picked.stand } });
+    const alternate = breach(next)?.stand;
+    expect(alternate).toBeTypeOf('number');
+    expect(alternate).not.toBe(picked.stand);
+    const held = sim.world.mut(first, AttackOrder).breach;
+    if (held === undefined) throw new Error('expected a breach order');
+    held.stand = null;
+    expect(breach(next)).toEqual(picked);
   });
 });
 

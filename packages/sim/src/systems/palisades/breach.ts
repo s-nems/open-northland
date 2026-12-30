@@ -20,7 +20,11 @@ import { armedWith } from '../conflict/weapons.js';
 import type { SystemContext } from '../context.js';
 import { buildingWalkBodyOf } from '../footprint/blocked.js';
 import { translatedCells } from '../footprint/geometry.js';
-import { attackMoveBlocks, routeStructureBlocks } from '../movement/attack-move-blocks.js';
+import {
+  type AttackMoveBlocks,
+  attackMoveBlocks,
+  routeStructureBlocks,
+} from '../movement/attack-move-blocks.js';
 import { clearNavState } from '../movement/nav-state.js';
 import { structureRouteSealed } from '../movement/structure-route.js';
 import {
@@ -35,6 +39,16 @@ import { canonicalById } from '../spatial/nodes.js';
 /** Which walls a breach may pick: a player's order breaks any wall its unit may attack, a fighter's own
  *  chase only an enemy's, so a map's ownerless wall stays up unless the player sends someone at it. */
 export type BreachableWalls = 'attackable' | 'enemy';
+
+interface AdmittedWalls {
+  readonly plan: AttackMoveBlocks | undefined;
+  readonly wallAt: ReadonlyMap<NodeId, Entity>;
+  cellsOf?: ReadonlyMap<Entity, readonly NodeId[]>;
+}
+
+/** One player-order or combat pass only. Wall bodies, life, ownership and diplomacy stay fixed
+ *  during that pass. Breakers still choose their own route and read the live reservations. */
+export type BreachWallMaps = Map<number, AdmittedWalls>;
 
 /** Who a breach opens the way for: the player's order, which returns to `resume` once the wall falls, or the
  *  march when that is null; or a fighter's own chase after `enemy`, which its stance keeps governing. */
@@ -62,9 +76,10 @@ export function breakThroughWall(
   e: Entity,
   route: BarredRoute,
   opener: BreachOpener,
+  maps?: BreachWallMaps,
 ): boolean {
   const walls = opener.kind === 'own' ? 'enemy' : 'attackable';
-  const breach = palisadeBarring(world, ctx, terrain, e, route, walls);
+  const breach = palisadeBarring(world, ctx, terrain, e, route, walls, maps);
   if (breach === null) return false;
   clearNavState(world, e);
   if (opener.kind === 'own') {
@@ -158,6 +173,7 @@ export function palisadeBarring(
   e: Entity,
   route: BarredRoute,
   walls: BreachableWalls = 'attackable',
+  maps?: BreachWallMaps,
 ): Breach | null {
   const settler = trySettlerIdentity(world, ctx.content, e);
   if (settler === undefined || !world.has(e, Owner)) return null;
@@ -170,15 +186,25 @@ export function palisadeBarring(
     world.tryGet(e, PlayerOrder)?.attackMove === undefined
       ? undefined
       : attackMoveBlocks(world, ctx, terrain, player);
-  const wallAt = standingWallAt(
-    world,
-    ctx,
-    terrain,
-    (wall) =>
-      (walls === 'attackable' || world.has(wall, Owner)) &&
-      isValidOrderedTarget(world, ctx, e, settler, wall),
-    { projected: projected?.gates },
-  );
+  const key = player * 4 + (walls === 'enemy' ? 2 : 0) + (projected === undefined ? 0 : 1);
+  const known = maps?.get(key);
+  let admitted: AdmittedWalls;
+  if (known !== undefined && known.plan === projected) {
+    admitted = known;
+  } else {
+    const wallAt = standingWallAt(
+      world,
+      ctx,
+      terrain,
+      (wall) =>
+        (walls === 'attackable' || world.has(wall, Owner)) &&
+        isValidOrderedTarget(world, ctx, e, settler, wall),
+      { projected: projected?.gates },
+    );
+    admitted = { plan: projected, wallAt };
+    maps?.set(key, admitted);
+  }
+  const { wallAt } = admitted;
   if (wallAt.size === 0) return null;
   const blocked = projected?.blocked ?? routeStructureBlocks(world, ctx, terrain, e);
   // A route refused over a crowd or a far-off chase target is not a wall's doing.
@@ -200,7 +226,7 @@ export function palisadeBarring(
   const line: BreachLine = {
     terrain,
     blocked,
-    wallAt,
+    admitted,
     first: hit.wall,
     approach: hit.approach,
   };
@@ -300,7 +326,7 @@ function firstWallOn(
 interface BreachLine {
   readonly terrain: TerrainGraph;
   readonly blocked: BlockOverlay;
-  readonly wallAt: ReadonlyMap<NodeId, Entity>;
+  readonly admitted: AdmittedWalls;
   readonly first: Entity;
   /** Where the route meets the line: the near side the breakers gather on. */
   readonly approach: NodeId;
@@ -324,14 +350,16 @@ const THROUGH_REACH = NEAR_SIDE_REACH + 1;
  * once per segment tried, plus the standing breach orders.
  */
 function spreadAlongLine(world: World, line: BreachLine, breaker: Entity): Breach {
-  const { terrain, blocked, wallAt, first, approach } = line;
+  const { terrain, blocked, admitted, first, approach } = line;
+  const { wallAt } = admitted;
   const held = new Set<NodeId>();
   for (const e of world.query(AttackOrder)) {
     const stand = world.get(e, AttackOrder).breach?.stand;
     if (e !== breaker && stand !== undefined && stand !== null) held.add(stand);
   }
 
-  const cellsOf = wallCellsOf(wallAt);
+  admitted.cellsOf ??= wallCellsOf(wallAt);
+  const cellsOf = admitted.cellsOf;
   const joints = joinedWalls(terrain, wallAt, cellsOf, first);
   const walls = [...joints.keys()];
 

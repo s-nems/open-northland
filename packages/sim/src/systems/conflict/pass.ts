@@ -1,3 +1,4 @@
+import type { BreachWallMaps } from '../palisades/breach.js';
 import type { BattleFront } from './battle-alert.js';
 import type { CombatIndex } from './combat-index.js';
 import type { AskerScratch, CombatantStance, EngagementSpecs, FocusScratch } from './engagement.js';
@@ -16,6 +17,7 @@ export interface CombatPass {
   asker?: AskerScratch;
   focus?: FocusScratch;
   vehicleScan?: VehicleScan;
+  wallMaps?: BreachWallMaps;
 }
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
