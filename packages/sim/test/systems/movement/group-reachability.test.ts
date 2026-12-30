@@ -61,6 +61,25 @@ function floodRegions(terrain: TerrainGraph, blocked: BlockOverlay): Int32Array 
 }
 
 describe('structural chase refusals', () => {
+  it('reads the block lanes once per two-sided search and resets them for the next overlay', () => {
+    const { terrain, mask, reachability } = fixture();
+    const left = terrain.nodeAt(8, 8);
+    const right = terrain.nodeAt(80, 8);
+    const wall = mask.levelled();
+    let reads = 0;
+    const counted: BlockOverlay = {
+      size: wall.size,
+      has: (node) => wall.has(node),
+      blockLanes: () => {
+        reads++;
+        return wall.blockLanes?.();
+      },
+    };
+    expect(reachability.sameRegion(mask, counted, left, right)).toBe(false);
+    expect(reads).toBe(1);
+    expect(reachability.sameRegion(mask, new Set<NodeId>(), left, right)).toBe(true);
+  });
+
   it('shares complete queue regions, joins them after a gap opens, and rebuilds them after closing', () => {
     const { sim, terrain, wall, mask, reachability } = fixture();
     const ctx = ctxOf(sim);
