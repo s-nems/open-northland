@@ -656,6 +656,26 @@ describe('wall choices in one combat pass', () => {
     expect(breach(chaser)).toBeNull();
   });
 
+  it('ignores only the breaker’s own claim when two orders hold the same stand', () => {
+    const sim = fresh();
+    postRow(sim, WALL_ROW, P1);
+    const first = fighter(sim, NORTH, P0);
+    const second = fighter(sim, NORTH, P0);
+    const breach = crossing(sim);
+    const picked = breach(first);
+    if (picked === null || picked.stand === null) throw new Error('expected a stand beside the wall');
+    for (const e of [first, second]) {
+      sim.world.add(e, AttackOrder, { target: picked.wall, breach: { resume: null, stand: picked.stand } });
+    }
+    expect(breach(first)?.stand).not.toBe(picked.stand);
+    sim.world.remove(second, AttackOrder);
+    expect(breach(first)).toEqual(picked);
+    expect(breach(second)?.stand).not.toBe(picked.stand);
+    sim.world.destroy(first);
+    expect(breach(second)).toEqual(picked);
+    expect(sim.world.verifyCaches()).toEqual([]);
+  });
+
   it('makes a stand available again when its holder yields it without dropping the order', () => {
     const sim = fresh();
     postRow(sim, WALL_ROW, P1);
