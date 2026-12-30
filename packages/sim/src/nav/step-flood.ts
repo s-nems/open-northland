@@ -1,6 +1,6 @@
 import type { BlockOverlay } from './block-overlay.js';
 import { NodeList } from './node-list.js';
-import { type NodeId, StepBuffer, type TerrainGraph } from './terrain/index.js';
+import { NO_READMITTED, type NodeId, StepGate, type TerrainGraph } from './terrain/index.js';
 
 /** The largest visit stamp before the stamps wrap and are cleared. */
 const MAX_STAMP = 0x7fffffff;
@@ -24,7 +24,7 @@ export class StepFlood {
   private level = 0;
   private stamp = 0;
   private overlay: BlockOverlay | undefined;
-  private readonly steps = new StepBuffer();
+  private readonly gate = new StepGate();
 
   constructor(private readonly terrain: TerrainGraph) {
     this.seen = new Int32Array(terrain.nodeCount);
@@ -64,14 +64,19 @@ export class StepFlood {
 
   /** Expand the current level by one step; false once no node is left to reach. */
   nextLevel(): boolean {
-    const { order, seen, cameFrom, stepsOf, stamp, steps, terrain } = this;
+    const { order, seen, cameFrom, stepsOf, stamp, gate, terrain } = this;
     const level = this.level + 1;
+    terrain.resetGate(gate, 'land', this.overlay, NO_READMITTED);
     for (let i = this.start; i < this.end; i++) {
       const node = order.at(i);
-      terrain.stepsInto(node, this.overlay, steps);
-      for (let k = 0; k < steps.length; k++) {
-        const next = steps.nodeAt(k);
-        if (seen[next] === stamp) continue;
+      // Expand land edges in the same bit order as stepsIntoAt. An already visited
+      // neighbour cannot be added twice, regardless of the live block overlay.
+      const offsets = terrain.stepOffsets(terrain.yOf(node));
+      let mask = gate.lane[node] ?? 0;
+      for (let edge = 0; mask !== 0; edge++, mask >>>= 1) {
+        if ((mask & 1) === 0) continue;
+        const next = (node + (offsets[edge] ?? 0)) as NodeId;
+        if (seen[next] === stamp || gate.closes(next)) continue;
         seen[next] = stamp;
         cameFrom[next] = node;
         stepsOf[next] = level;
