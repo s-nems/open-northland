@@ -11,9 +11,9 @@ export const INITIAL_HEAP_CAPACITY = 4096;
 
 /**
  * Reusable per-graph A* storage: one slot per node for what a search keeps about every node it reaches,
- * and a growable open set for what only an open node needs. A node's slots are valid only while its
- * stamp equals the current query generation; anything else is stale and counts as undiscovered, so reuse
- * leaks no state. Typed arrays rather than an object per node, so a search allocates nothing that
+ * and a growable open set for what only an open node needs. Only nodes stamped with the current
+ * generation have valid costs and predecessors. The opposite sign records a blocked node for that
+ * search alone. Typed arrays rather than an object per node, so a search allocates nothing that
  * outlives it.
  *
  * Costs hold a `Fixed`'s scaled integer, exact in a double below 2^53. A node's heuristic is its open

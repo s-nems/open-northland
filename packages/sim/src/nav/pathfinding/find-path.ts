@@ -409,10 +409,16 @@ class ResumableSearch {
       for (let edge = 0; edge < EDGE_COUNT; edge++) {
         if ((open & (1 << edge)) === 0) continue;
         const next = current + (offsets[edge] ?? 0);
-        if (gate.closes(next)) continue;
-        const discovered = stamps[next] === query;
-        // Settled nodes are never relaxed, so they skip the step's cost.
+        // A query keeps the same overlay across pauses. Its negative stamp remembers
+        // blocked nodes without giving them a predecessor or a heap slot.
+        const stamp = stamps[next];
+        if (stamp === -query) continue;
+        const discovered = stamp === query;
         if (discovered && heapIdx[next] === SETTLED) continue;
+        if (!discovered && gate.closes(next)) {
+          stamps[next] = -query;
+          continue;
+        }
         const cost = (STEP_COSTS[edge] ?? 0) as Fixed;
         const tentativeG = currentG + fx.mulInt(cost, factors === undefined ? 1 : (factors[next] ?? 1));
         if (!discovered) {
