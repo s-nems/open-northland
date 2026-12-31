@@ -55,45 +55,56 @@ function minTotalCostPairing(cost: ReadonlyArray<ReadonlyArray<number>>): number
   }
   // 1-based arrays, with index 0 the algorithm's virtual "unmatched" column: `unitOnSlot[j]` seats a
   // unit on slot j, `u`/`v` are the dual potentials, `way[j]` the alternating-path back-pointer.
-  const u = new Array<number>(n + 1).fill(0);
-  const v = new Array<number>(n + 1).fill(0);
-  const unitOnSlot = new Array<number>(n + 1).fill(0);
-  const way = new Array<number>(n + 1).fill(0);
+  const u = new Float64Array(n + 1);
+  const v = new Float64Array(n + 1);
+  const unitOnSlot = new Int32Array(n + 1);
+  const way = new Int32Array(n + 1);
+  const minReduced = new Float64Array(n + 1);
+  const remaining = new Int32Array(n);
+  const visited = new Int32Array(n + 1);
   for (let i = 1; i <= n; i++) {
     unitOnSlot[0] = i;
     let j0 = 0;
-    const minReduced = new Array<number>(n + 1).fill(Number.POSITIVE_INFINITY);
-    const visited = new Array<boolean>(n + 1).fill(false);
+    let left = n;
+    minReduced.fill(Number.POSITIVE_INFINITY);
+    for (let k = 0; k < n; k++) remaining[k] = k + 1;
     do {
-      visited[j0] = true;
-      const i0 = unitOnSlot[j0] ?? 0; // ≥ 1 inside the loop: slot 0 always holds the current unit
+      visited[n - left] = j0;
+      const i0 = unitOnSlot[j0] as number;
       const rowCosts = cost[i0 - 1];
       if (rowCosts === undefined) throw new Error('formation pairing: unit index out of range');
+      const potential = u[i0] as number;
       let delta = Number.POSITIVE_INFINITY;
-      let j1 = 0;
-      for (let j = 1; j <= n; j++) {
-        if (visited[j] === true) continue;
-        const reduced = (rowCosts[j - 1] ?? 0) - (u[i0] ?? 0) - (v[j] ?? 0);
-        if (reduced < (minReduced[j] ?? Number.POSITIVE_INFINITY)) {
+      let best = 0;
+      for (let k = 0; k < left; k++) {
+        const j = remaining[k] as number;
+        const reduced = (rowCosts[j - 1] as number) - potential - (v[j] as number);
+        if (reduced < (minReduced[j] as number)) {
           minReduced[j] = reduced;
           way[j] = j0;
         }
-        const m = minReduced[j] ?? Number.POSITIVE_INFINITY;
+        const m = minReduced[j] as number;
         if (m < delta) {
           delta = m;
-          j1 = j;
+          best = k;
         }
       }
-      for (let j = 0; j <= n; j++) {
-        if (visited[j] === true) {
-          const seated = unitOnSlot[j] ?? 0;
-          u[seated] = (u[seated] ?? 0) + delta;
-          v[j] = (v[j] ?? 0) - delta;
-        } else {
-          minReduced[j] = (minReduced[j] ?? 0) - delta;
+      if (delta !== 0) {
+        for (let k = 0; k <= n - left; k++) {
+          const j = visited[k] as number;
+          const seated = unitOnSlot[j] as number;
+          u[seated] = (u[seated] as number) + delta;
+          v[j] = (v[j] as number) - delta;
+        }
+        for (let k = 0; k < left; k++) {
+          const j = remaining[k] as number;
+          minReduced[j] = (minReduced[j] as number) - delta;
         }
       }
-      j0 = j1;
+      // A stable removal keeps the lower slot first when two reduced costs tie.
+      j0 = remaining[best] as number;
+      remaining.copyWithin(best, best + 1, left);
+      left--;
     } while (unitOnSlot[j0] !== 0);
     // Unwind the alternating path, re-seating each hop's unit onto the next slot.
     while (j0 !== 0) {

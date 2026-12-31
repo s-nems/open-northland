@@ -5,6 +5,7 @@ import {
   assignFormation,
   type FormationUnit,
   formationTiles,
+  pairFormation,
 } from '../../../../src/view/unit-controls/orders/formation.js';
 
 const NONE = (): boolean => false;
@@ -41,6 +42,20 @@ describe('formationTiles', () => {
     const tiles = formationTiles({ col: 5, row: 5 }, 3, 20, 20, blocked);
     expect(tiles).toHaveLength(3);
     for (const t of tiles) expect(Math.max(Math.abs(t.col - 5), Math.abs(t.row - 5))).toBe(2);
+  });
+});
+
+describe('pairFormation', () => {
+  it('keeps the first free slot in input order when several units prefer the same middle slot', () => {
+    const target = { col: 20, row: 20 };
+    const left = { col: 19, row: 20 };
+    const right = { col: 21, row: 20 };
+    const units = [3, 2, 1].map((ref) => ({ ref, ...halfCellToScreen(target.col, target.row) }));
+    expect(pairFormation(units, target, [left, target, right])).toEqual([
+      { ref: 3, tile: target },
+      { ref: 2, tile: left },
+      { ref: 1, tile: right },
+    ]);
   });
 });
 
