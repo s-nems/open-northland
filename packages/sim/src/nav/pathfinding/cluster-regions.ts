@@ -1,4 +1,3 @@
-import { HEX_EDGE } from '@open-northland/data';
 import type { BlockLanes, BlockOverlay } from '../block-overlay.js';
 import type { NodeArea } from '../halfcell.js';
 import { NO_READMITTED, type NodeId, STEP_ROWS, StepGate, type TerrainGraph } from '../terrain/index.js';
@@ -273,32 +272,6 @@ export class ClusterRegions {
     this.checked[cluster] = this.epoch;
   }
 
-  /** A spanning tree suffices to prove a single region: enter each row at its first
-   * column and cross it eastward. A missing edge leaves the full flood to decide. */
-  private openRectangle(area: NodeArea): boolean {
-    const { terrain, gate, factorCounts } = this;
-    const { minHx, minHy, maxHx, maxHy } = area;
-    const { width } = terrain;
-    const factors = terrain.routeFactorLane('land');
-    const first = (minHy * width + minHx) as NodeId;
-    if (!terrain.traversable(first, 'land')) return false;
-    factorCounts.fill(0);
-    for (let y = minHy; y <= maxHy; y++) {
-      const row = y * width;
-      if (y < maxHy) {
-        const down = (y & 1) === 0 ? HEX_EDGE.SOUTH_EAST : HEX_EDGE.SOUTH_WEST;
-        if (((gate.lane[row + minHx] ?? 0) & (1 << down)) === 0) return false;
-      }
-      for (let node = row + minHx; node <= row + maxHx; node++) {
-        if (node < row + maxHx && ((gate.lane[node] ?? 0) & (1 << HEX_EDGE.EAST)) === 0) return false;
-        if (gate.closes(node)) return false;
-        const factor = factors?.[node] ?? 1;
-        factorCounts[factor] = (factorCounts[factor] ?? 0) + 1;
-      }
-    }
-    return true;
-  }
-
   /**
    * Number the regions of `area` from 1 in row-major order of their first node, into `labels` per node and
    * the three lanes from `base`. Returns the region count, or {@link NO_REGION} with every label cleared
@@ -317,13 +290,6 @@ export class ClusterRegions {
     const width = terrain.width;
     const lane = gate.lane;
     const factors = terrain.routeFactorLane('land');
-    if (this.openRectangle(area)) {
-      for (let y = minHy; y <= maxHy; y++) labels.fill(1, y * width + minHx, y * width + maxHx + 1);
-      centreX[base + 1] = Math.floor((minHx + maxHx) / 2);
-      centreY[base + 1] = Math.floor((minHy + maxHy) / 2);
-      weights[base + 1] = cheapestShareWeight(factorCounts, (maxHx - minHx + 1) * (maxHy - minHy + 1));
-      return 1;
-    }
     for (let y = minHy; y <= maxHy; y++) labels.fill(0, y * width + minHx, y * width + maxHx + 1);
     let regions = 0;
     for (let y = minHy; y <= maxHy; y++) {
@@ -355,11 +321,10 @@ export class ClusterRegions {
           for (let edge = 0; edge < EDGE_COUNT; edge++) {
             if ((open & (1 << edge)) === 0) continue;
             const next = node + (offsets[edge] ?? 0);
-            if (labels[next] !== 0) continue;
             const nextY = nodeY + (STEP_ROWS[edge] ?? 0);
             const nextX = next - nextY * width;
             if (nextX < minHx || nextX > maxHx || nextY < minHy || nextY > maxHy) continue;
-            if (gate.closes(next)) continue;
+            if (labels[next] !== 0 || gate.closes(next)) continue;
             labels[next] = regions;
             queue[size] = next;
             size += 1;

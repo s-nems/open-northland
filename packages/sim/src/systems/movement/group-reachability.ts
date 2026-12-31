@@ -4,6 +4,7 @@ import {
   NO_READMITTED,
   type NodeId,
   STEP_COSTS,
+  StepBuffer,
   StepGate,
   type TerrainGraph,
 } from '../../nav/terrain/index.js';
@@ -79,6 +80,7 @@ export class GroupReachability {
   private nextSide = 0;
   private readonly fromStart = new NodeList();
   private readonly fromGoal = new NodeList();
+  private readonly steps = new StepBuffer();
   private readonly gate = new StepGate();
   private searchStamps?: SearchStamps;
 
@@ -132,7 +134,6 @@ export class GroupReachability {
    *  sides reached into one group; an exhausted side is its complete region, and the other side's nodes still
    *  share a group with their start. A search past {@link LABEL_EVERY_AFTER_ROUNDS} labels every region. */
   private search(held: OverlayGroups, blocked: BlockOverlay, a: NodeId, b: NodeId): boolean {
-    this.terrain.resetGate(this.gate, 'land', blocked, NO_READMITTED);
     const stamps = this.stamps();
     const seenStart = stamps.next();
     const seenGoal = stamps.next();
@@ -150,12 +151,12 @@ export class GroupReachability {
     let complete: NodeList | undefined;
     for (let cursor = 0; ; cursor++) {
       if (cursor >= LABEL_EVERY_AFTER_ROUNDS) {
-        this.labelEvery(held);
+        this.labelEvery(held, blocked);
         return held.groups[a] === held.groups[b];
       }
       if (
-        this.expand(held, fromStart, cursor, seenStart, seenGoal, sideStart, sideGoal) ||
-        this.expand(held, fromGoal, cursor, seenGoal, seenStart, sideGoal, sideStart)
+        this.expand(held, blocked, fromStart, cursor, seenStart, seenGoal, sideStart, sideGoal) ||
+        this.expand(held, blocked, fromGoal, cursor, seenGoal, seenStart, sideGoal, sideStart)
       ) {
         const joined = this.newGroup(false);
         this.join(held, fromStart, joined);
@@ -177,12 +178,13 @@ export class GroupReachability {
   }
 
   /**
-   * Give every region under the search gate its own complete group, in one flood per region over the step
+   * Give every region under `blocked` its own complete group, in one flood per region over the step
    * lane. The groups are fresh, so each node's written id is its root, and what earlier searches learned
    * under this overlay is superseded.
    */
-  private labelEvery(held: OverlayGroups): void {
+  private labelEvery(held: OverlayGroups, blocked: BlockOverlay): void {
     const { terrain, gate } = this;
+    terrain.resetGate(gate, 'land', blocked, NO_READMITTED);
     const lane = gate.lane;
     const groups = held.groups;
     const queue = this.stamps().floodQueue();
@@ -212,6 +214,7 @@ export class GroupReachability {
   /** Expand one node of a side; true once it reaches the other side's nodes or groups. */
   private expand(
     held: OverlayGroups,
+    blocked: BlockOverlay,
     queue: NodeList,
     cursor: number,
     seenMine: number,
@@ -222,17 +225,12 @@ export class GroupReachability {
     if (cursor >= queue.length) throw new Error('group region queue missing a node');
     const node = queue.at(cursor);
     const seen = this.stamps().seen;
-    const { terrain, gate } = this;
-    const open = gate.lane[node] ?? 0;
-    const offsets = terrain.stepOffsets(terrain.yOf(node));
-    for (let edge = 0; edge < EDGE_COUNT; edge++) {
-      if ((open & (1 << edge)) === 0) continue;
-      const next = (node + (offsets[edge] ?? 0)) as NodeId;
+    this.terrain.stepsInto(node, blocked, this.steps);
+    for (let i = 0; i < this.steps.length; i++) {
+      const next = this.steps.nodeAt(i);
       const mark = seen[next];
       if (mark === seenMine) continue;
-      // Both sides only stamp open nodes under the same gate.
       if (mark === seenOther) return true;
-      if (gate.closes(next)) continue;
       seen[next] = seenMine;
       queue.push(next);
       if (this.reach(held, next, sideMine, sideOther)) return true;

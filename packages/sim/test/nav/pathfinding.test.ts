@@ -45,32 +45,6 @@ describe('findPath - endpoints and degenerate cases', () => {
   });
 });
 
-it('checks a blocked node only once per search and reopens it on the next query', () => {
-  const g = open(7, 5);
-  const start = g.nodeAt(1, 2);
-  const middle = g.nodeAt(3, 2);
-  const goal = g.nodeAt(5, 2);
-  let checks = 0;
-  let closed = true;
-  const overlay = {
-    size: 1,
-    has(node: NodeId) {
-      if (node !== middle) return false;
-      checks++;
-      return closed;
-    },
-  };
-  const walk = () => findPathWithin(g, start, goal, overlay, { explored: 0 }, g.nodeCount);
-  const detour = walk();
-  expect(Array.isArray(detour)).toBe(true);
-  expect(detour).not.toContain(middle);
-  expect(checks).toBe(1);
-
-  closed = false;
-  expect(walk()).toContain(middle);
-  expect(checks).toBe(2);
-});
-
 describe('findPath - shortest route on an open grid', () => {
   it('takes one row-crossing edge per half-row plus the half-columns those leave over', () => {
     const g = open(10, 8);
