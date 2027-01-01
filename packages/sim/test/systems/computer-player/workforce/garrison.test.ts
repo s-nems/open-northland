@@ -9,6 +9,7 @@ import {
   claimArmyFloor,
   garrisonArms,
 } from '../../../../src/systems/computer-player/workforce/garrison.js';
+import { WORKING_MEN_MIN } from '../../../../src/systems/computer-player/workforce/working-men.js';
 import type { SystemContext } from '../../../../src/systems/context.js';
 import { placing } from '../../../fixtures/buildings.js';
 import { grassNodeMap } from '../../../fixtures/terrain.js';
@@ -26,6 +27,7 @@ import {
   makeAiSeat,
   SEAT,
   SWORD,
+  seatEconomy,
   spawnMen,
   TOWER_TYPE,
   VIKING,
@@ -86,6 +88,28 @@ describe('the army floor before its lead', () => {
     expect(claimed(sim, ctx)).toBe(0);
     standDefending(sim, ['underAttack']);
     expect(claimed(sim, ctx)).toBeGreaterThan(0);
+  });
+});
+
+describe('the draft and the last working men', () => {
+  /** What a seat of `men` unmarried civilians can spare its army. */
+  function surplus(men: number, evidence: MilitaryRule[]): number {
+    const sim = aiSim(1, armedContent());
+    spawnMen(sim, men, CIVILIST);
+    sim.step();
+    seatEconomy(sim, 'standard');
+    const carrier = aiControlEntity(sim.world, SEAT);
+    if (carrier === null) throw new Error('setup: no carrier');
+    const { military } = sim.world.get(carrier, ComputerStrategy);
+    const defending = { ...military, challenger: null, posture: 'defend' as const, evidence };
+    sim.world.mut(carrier, ComputerStrategy).military = defending;
+    return garrisonArms(sim.world, ctxOf(sim, sim.tick), SEAT, AI_PROFILES.hard).surplus();
+  }
+
+  it('spares only the men past them, and every bachelor against a raid', () => {
+    expect(surplus(WORKING_MEN_MIN, ['outmatched'])).toBe(0);
+    expect(surplus(WORKING_MEN_MIN + 2, ['outmatched'])).toBe(2);
+    expect(surplus(WORKING_MEN_MIN, ['underAttack'])).toBe(WORKING_MEN_MIN);
   });
 });
 
