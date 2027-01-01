@@ -117,7 +117,7 @@ export const WORLD: ArticleGroup = {
             'Liczba pasażerów na karcie nie obejmuje dowódcy. Dowódcą zostaje pierwszy przydzielony, a gdy odejdzie, dowodzi kolejny pasażer.',
             '[[job:joiner|Cieśla]] stawia pojazd na placu obok warsztatu, a statek na wodzie w zasięgu warsztatu. Gdy takiej wody nie ma, okno budowy ostrzega "Brak wody w zasięgu do budowy statków".',
             'Kto wsiada, traci miejsce pracy. Tylko Tragarz z miejscem pracy i Kupiec ciągną wóz sami i zachowują pracę.',
-            'Towar ładuje dowódca i każdy dorosły mężczyzna na pokładzie, ale żołnierze, bohaterowie, [[job:scout|Zwiadowcy]] i [[job:druid|Druidzi]] tylko wtedy, gdy dowodzą. Gdy nie ma komu ładować, pojawia się "Brak tragarza".',
+            'Towar ładuje dowódca i każdy dorosły mężczyzna na pokładzie, ale żołnierze, [[job:scout|Zwiadowcy]] i [[job:druid|Druidzi]] tylko wtedy, gdy dowodzą, a bohaterowie nigdy. Gdy nie ma komu ładować, pojawia się "Brak tragarza".',
           ],
         },
         {

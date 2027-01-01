@@ -51,7 +51,7 @@ export const VEHICLE_CARGO_SEARCH_RADIUS = 40;
 const CARGO_UNIT = 1;
 
 /**
- * VEHICLE CARGO - a cargo hand of a cart or moored ship, a loader or the commander, serves its hold
+ * VEHICLE CARGO - a cargo hand of a cart or moored ship ({@link isCargoHand}) serves its hold
  * (docs/formats/VEHICLES.md "Cargo", which also names the approximations): while a good's wanted amount exceeds its booking it
  * fetches a unit, loose goods within {@link VEHICLE_CARGO_SEARCH_RADIUS} of the door first, then a house
  * within it, then whatever its signpost area reaches, every source on the door's continent; with a unit

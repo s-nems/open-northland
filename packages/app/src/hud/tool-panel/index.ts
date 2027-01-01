@@ -20,6 +20,7 @@ import type {
   HalfCellNode,
   Paper,
   SimEvent,
+  systems,
   WorldSnapshot,
 } from '@open-northland/sim';
 import { ACTION_ART_PX, paintedIcon, RESIDENTS_TOKEN } from '@open-northland/ui/icons';
@@ -314,6 +315,8 @@ export interface ToolPanelOptions extends PlacementSeams {
   readonly workshops?: WorkshopSeam;
   /** The sim's read of the seat's building sites' supply, for the shortage notes. */
   readonly sites?: SiteSeam;
+  /** The content's jobs, for the note about a vehicle nobody loads. */
+  readonly jobs?: systems.JobRows | undefined;
   /** The vehicle build sites, which an unlock note lists as vehicles. */
   readonly isVehicleSite?: (typeId: number) => boolean;
   /** The GUI click feedback: every pressed button confirms, a cancelled hold fails. Absent, silent. */
@@ -962,6 +965,7 @@ export async function mountToolPanel(opts: ToolPanelOptions): Promise<ToolPanelC
       prayerNeeds: opts.prayerNeeds,
       workshops: opts.workshops,
       sites: opts.sites,
+      jobs: opts.jobs,
       assistant: {
         switches: opts.assistant.switches.read,
         shortages: opts.assistant.shortages,

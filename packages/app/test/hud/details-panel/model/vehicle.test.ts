@@ -4,7 +4,7 @@ import {
   VEHICLE_OXCART,
   VEHICLE_SHIP_SMALL,
 } from '@open-northland/content/catalog/ids/index';
-import { JOB_CARRIER, JOB_TRADER } from '@open-northland/content/catalog/jobs';
+import { JOB_CARRIER, JOB_HERO, JOB_SOLDIER, JOB_TRADER } from '@open-northland/content/catalog/jobs';
 import { formatMessage, messages } from '@open-northland/i18n';
 import {
   type Entity,
@@ -122,6 +122,37 @@ describe('vehicle panel model', () => {
     expect(model.hold?.cargoHand).toBe(false);
     expect(model.hold?.routed).toBe(false);
     expect(model.hold?.goods.length).toBeGreaterThan(model.hold?.rows.length ?? 0);
+  });
+
+  it('has nobody load while a hero commands alone, and a carrier aboard load for him', () => {
+    const SHIP = 1;
+    const sandbox = sandboxCtx();
+    const ctx = {
+      ...sandbox,
+      jobs: [
+        ...sandbox.jobs,
+        { typeId: JOB_HERO, id: 'hero_unarmed', allowedAtomics: [], forbiddenAtomics: [] },
+      ],
+    };
+    const handWith = (...riderJobs: readonly number[]): boolean | undefined => {
+      const riders = riderJobs.map((jobType, i) => ({
+        id: SHIP + 1 + i,
+        components: { Settler: { tribe: 1, jobType }, Owner: { player: HUMAN_PLAYER } },
+      }));
+      const passengers = riders.map((rider) => ({ entity: rider.id, inside: true }));
+      const ship = {
+        id: SHIP,
+        components: {
+          Vehicle: { vehicleType: VEHICLE_SHIP_SMALL, passengers },
+          Owner: { player: HUMAN_PLAYER },
+        },
+      };
+      return modelOf({ snapshot: snapshotOf([ship, ...riders]), ctx }, SHIP).hold?.cargoHand;
+    };
+    expect(handWith(JOB_HERO)).toBe(false);
+    expect(handWith(JOB_SOLDIER, JOB_HERO)).toBe(false);
+    expect(handWith(JOB_CARRIER, JOB_HERO)).toBe(true);
+    expect(handWith(JOB_SOLDIER)).toBe(true);
   });
 
   it('seats a moored ship, lands its crew, and refuses both at sea', () => {

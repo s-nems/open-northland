@@ -6,6 +6,7 @@ import {
   fighterJobs,
   isCarrierJobId,
   isTraderJobId,
+  jobRoleOfId,
 } from '../../core/content-index/jobs.js';
 import { contentIndex } from '../../core/content-index.js';
 import type { Entity, World } from '../../ecs/world.js';
@@ -87,6 +88,26 @@ export function isFighterJobOfRows(jobs: JobRows, jobType: number | null): boole
 /** {@link isSoldierJob} for a caller holding a content's job rows rather than the content. */
 export function isSoldierJobOfRows(jobs: JobRows, jobType: number | null): boolean {
   return jobType !== null && fightersOfRows(jobs).soldier.has(jobType);
+}
+
+/**
+ * Whether a grown man's trade loads and unloads a vehicle he rides: every trade but the soldier's,
+ * hero's, scout's and druid's (owner's choice; the original loads with its carriers only).
+ */
+export function isLoaderJob(content: ContentSet, jobType: number | null): boolean {
+  const job = jobType === null ? undefined : contentIndex(content).jobs.get(jobType);
+  return job !== undefined && !isFighterJob(content, jobType) && loadsByRole(job.id);
+}
+
+/** {@link isLoaderJob} for a caller holding a content's job rows rather than the content. */
+export function isLoaderJobOfRows(jobs: JobRows, jobType: number | null): boolean {
+  const id = jobType === null ? undefined : jobs.find((job) => job.typeId === jobType)?.id;
+  return id !== undefined && !isFighterJobOfRows(jobs, jobType) && loadsByRole(id);
+}
+
+function loadsByRole(jobId: string): boolean {
+  const role = jobRoleOfId(jobId);
+  return role !== 'scout' && role !== 'druid';
 }
 
 /** {@link isHeroJob} for a caller holding a content's job rows rather than the content. */

@@ -8,6 +8,7 @@ import {
   type HalfCellNode,
   type Paper,
   type SimEvent,
+  type systems,
   TICKS_PER_SECOND,
   type WorldSnapshot,
 } from '@open-northland/sim';
@@ -119,6 +120,8 @@ export interface MessageCenterDeps {
   readonly workshops?: WorkshopSeam | undefined;
   /** The sim's read of the seat's building sites' supply; absent, no shortage note is raised. */
   readonly sites?: SiteSeam | undefined;
+  /** The content's jobs, which say who seated in a vehicle loads it. */
+  readonly jobs?: systems.JobRows | undefined;
   /** The viewer seat's assistant; absent, no reminder of a switch that is off is raised. */
   readonly assistant?: AssistantReminderSeam | undefined;
   /** Whether each settings-filtered notice still raises, read as its event lands; absent, all raise.
@@ -269,6 +272,7 @@ export function createMessageCenter(deps: MessageCenterDeps): MessageCenter {
     snapshotSource?.idleReasons,
     deps.prayerNeeds,
     snapshotSource?.assistantSwitches,
+    deps.jobs,
   );
   // The tick of the last presented snapshot, which a dismissal is stamped with.
   let presentedTick = 0;
@@ -401,6 +405,7 @@ export function createMessageCenter(deps: MessageCenterDeps): MessageCenter {
       snapshotSource?.idleReasons,
       deps.prayerNeeds,
       snapshotSource?.assistantSwitches,
+      deps.jobs,
     );
     openKey = null;
     subjectNames.clear();

@@ -11,12 +11,11 @@ import {
   vehicleReservedLoad,
   vehicleWantedLoad,
 } from '../../components/index.js';
-import { jobRoleOfId } from '../../core/content-index/jobs.js';
 import { contentIndex } from '../../core/content-index.js';
 import type { DeepReadonly, Entity, World } from '../../ecs/world.js';
 import { isAdultSettler } from '../family/eligibility.js';
 import { edibleGoodFormOf } from '../readviews/food.js';
-import { isFighterJob, playedJobOf } from '../readviews/index.js';
+import { isHero, isLoaderJob, playedJobOf } from '../readviews/index.js';
 
 /** A hold as the world hands it out: read-only lines. */
 type HoldView = { lines: ReadonlyMap<number, DeepReadonly<VehicleStockLine>> };
@@ -53,14 +52,14 @@ export function vehicleIsFullSoon(type: VehicleType, stock: HoldView): boolean {
 
 /**
  * Whether `rider` works `vehicle`'s hold: a rider of a loading trade in any seat, or the vehicle's
- * commander, whatever its trade (owner's choice: a trader's cart and a ship's crew load and unload
- * without a loader seated beside them). A pinned ship's hold is its route's alone, trader and helpers
+ * commander, whatever its trade but a hero's (owner's choice: a trader's cart and a ship's crew load and
+ * unload without a loader seated beside them). A pinned ship's hold is its route's alone, trader and helpers
  * included, so a meal aboard never sends anyone ashore to restock.
  */
 export function isCargoHand(world: World, content: ContentSet, vehicle: Entity, rider: Entity): boolean {
   const state = world.tryGet(vehicle, Vehicle);
   if (state === undefined || state.hauler !== null) return false;
-  if (vehicleCommander(state) === rider) return true;
+  if (vehicleCommander(state) === rider) return !isHero(world, rider);
   if (!state.passengers.some((seat) => seat !== null && seat.entity === rider)) return false;
   return isLoaderRider(world, content, rider);
 }
@@ -74,17 +73,6 @@ export function isLoaderRider(world: World, content: ContentSet, rider: Entity):
   );
 }
 
-/**
- * Whether a grown man's trade loads and unloads a vehicle he rides: every trade but the soldier's,
- * hero's, scout's and druid's (owner's choice; the original loads with its carriers only).
- */
-function isLoaderJob(content: ContentSet, jobType: number | null): boolean {
-  const job = jobType === null ? undefined : contentIndex(content).jobs.get(jobType);
-  if (job === undefined) return false;
-  const role = jobRoleOfId(job.id);
-  return !isFighterJob(content, jobType) && role !== 'scout' && role !== 'druid';
-}
-
 /** Some rider of a loading trade sits in `vehicle`, in any seat. */
 export function hasLoaderSeated(world: World, content: ContentSet, vehicle: Entity): boolean {
   const state = world.tryGet(vehicle, Vehicle);
@@ -92,7 +80,7 @@ export function hasLoaderSeated(world: World, content: ContentSet, vehicle: Enti
   return vehiclePassengers(state).some((seat) => isLoaderRider(world, content, seat.entity));
 }
 
-/** Some rider works the hold: a loader seated anywhere, or a commander. */
+/** Some rider works the hold: a loader seated anywhere, or a commander who is no hero. */
 export function hasCargoHand(world: World, content: ContentSet, vehicle: Entity): boolean {
   const state = world.tryGet(vehicle, Vehicle);
   if (state === undefined) return false;
