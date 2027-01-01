@@ -55,8 +55,10 @@ export {
 export {
   advanceRotation,
   craftablePool,
+  holdRotation,
   nextRotationPick,
   type RotationPick,
+  rotationPickOf,
   skipUnfundedRecipe,
   spendRotationPick,
 } from './production/rotation.js';

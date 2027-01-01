@@ -10,6 +10,7 @@ import {
   Position,
   Production,
   ProductionCounters,
+  productionCountOf,
   SettlerProgress,
   SiteAssignment,
   Stockpile,
@@ -36,7 +37,7 @@ import {
 } from '../../../../src/systems/footprint/index.js';
 import { plannerSystem } from '../../../../src/systems/index.js';
 import { setBuildForbidden } from '../../../../src/systems/landscape/edits.js';
-import { setProductionGoods } from '../../../../src/systems/orders/index.js';
+import { setProductionCount, setProductionGoods } from '../../../../src/systems/orders/index.js';
 import { BUILD_HOUSE_ATOMIC_ID } from '../../../../src/systems/settlers/atomics/start.js';
 import { UNREACHABLE_GOAL_MEMO_TICKS } from '../../../../src/systems/settlers/unreachable-goals.js';
 import { createVehicle } from '../../../../src/systems/vehicles/index.js';
@@ -64,6 +65,8 @@ const WOOD = 1;
 const PLANK = 2;
 const HANDCART_GOOD = 50;
 const SHIP_GOOD = 51;
+/** Takes two wood, so a single one on the shelf leaves it waiting. */
+const BENCH = 52;
 const HANDCART_YARD = 50;
 const SHIP_YARD = 51;
 const WAINWRIGHT = 52;
@@ -117,6 +120,7 @@ function yardContent(): ContentSet {
       // Each vehicle good pairs with the yard house that builds it (the real `vehicleHouse` shape).
       goods: [
         ...base.goods,
+        { typeId: BENCH, id: 'bench', weight: 1 },
         { typeId: HANDCART_GOOD, id: 'handcart', weight: 1, vehicleHouse: HANDCART_YARD },
         { typeId: SHIP_GOOD, id: 'ship_small', weight: 1, vehicleHouse: SHIP_YARD },
       ],
@@ -190,12 +194,14 @@ function yardContent(): ContentSet {
           stock: [
             { goodType: WOOD, capacity: 20, input: false },
             { goodType: PLANK, capacity: 20, input: false },
+            { goodType: BENCH, capacity: 20, input: false },
             { goodType: HANDCART_GOOD, capacity: 20, input: false },
             { goodType: SHIP_GOOD, capacity: 20, input: false },
           ],
-          produces: [PLANK, HANDCART_GOOD, SHIP_GOOD],
+          produces: [PLANK, BENCH, HANDCART_GOOD, SHIP_GOOD],
           recipes: [
             { inputs: [{ goodType: WOOD, amount: 1 }], outputs: [{ goodType: PLANK, amount: 1 }], ticks: 20 },
+            { inputs: [{ goodType: WOOD, amount: 2 }], outputs: [{ goodType: BENCH, amount: 1 }], ticks: 20 },
             { inputs: [], outputs: [{ goodType: HANDCART_GOOD, amount: 1 }], ticks: 20 },
             { inputs: [], outputs: [{ goodType: SHIP_GOOD, amount: 1 }], ticks: 20 },
           ],
@@ -322,6 +328,16 @@ function yardWorld(
   const worker = carpenterAt(s, 12, 13, shop);
   craftOnly(s, worker, select);
   return { shop, store, worker };
+}
+
+/** The cart yard `worker` opens on its first plans. */
+function openedYard(s: Simulation, worker: Entity): Entity {
+  for (let i = 0; i < CART_TURN_BUDGET_TICKS && !s.world.has(worker, SiteAssignment); i++) s.step();
+  return s.world.get(worker, SiteAssignment).site;
+}
+
+function startedBench(s: Simulation, shop: Entity): boolean {
+  return s.world.tryGet(shop, Production)?.cycles.some((c) => c.goodType === BENCH) === true;
 }
 
 /** A wainwright three cell rows above a sea along the map's bottom, its carpenter asked for a ship, after
@@ -812,5 +828,65 @@ describe('building the vehicle', () => {
     expect(plankStarted).toBe(true); // the plank turn came first, and its batch waits for the operator
     expect(stepUntilReleased(s, worker)).toBe(true);
     expect(s.world.get(worker, ProductionCounters).cursor).toBe(0); // past the cart, back to the plank
+  });
+
+  it('finishes a cart begun while the bench had no wood, though the last one reaches the shelf', () => {
+    const s = sim();
+    const { shop, store, worker } = yardWorld(s, [BENCH, HANDCART_GOOD]);
+    setProductionCount(s.world, ctxOf(s), {
+      kind: 'setProductionCount',
+      entity: worker,
+      goodType: HANDCART_GOOD,
+      count: 1,
+    });
+    const site = openedYard(s, worker);
+    // The bill is paid and the bench's first wood is the last there is: it waits for its second for good.
+    s.world.mut(store, Stockpile).amounts.set(WOOD, 0);
+    s.world.mut(site, Stockpile).amounts.set(WOOD, HANDCART_WOOD);
+    s.world.mut(shop, Stockpile).amounts.set(WOOD, 1);
+    for (let i = 0; i < BUILD_BUDGET_TICKS && vehiclesOf(s, HANDCART).length === 0; i++) s.step();
+    expect(vehiclesOf(s, HANDCART)).toHaveLength(1);
+    expect(stepUntilReleased(s, worker)).toBe(true);
+    // The one cart ordered is counted off, though the bench stood first in the rotation.
+    expect(productionCountOf(s.world.get(worker, ProductionCounters), HANDCART_GOOD)).toBe(0);
+    expect(sitesOf(s, HANDCART_YARD)).toEqual([]);
+  });
+
+  it('takes the cart turn when the bench waits for a second wood no store holds', () => {
+    const s = sim();
+    const { shop, store, worker } = yardWorld(s, [BENCH, HANDCART_GOOD]);
+    s.world.mut(store, Stockpile).amounts.set(WOOD, 0);
+    s.world.mut(shop, Stockpile).amounts.set(WOOD, 1);
+    const site = openedYard(s, worker);
+    for (let i = 0; i < BUILD_BUDGET_TICKS && !s.world.get(site, Stockpile).amounts.get(WOOD); i++) s.step();
+    expect(s.world.get(site, Stockpile).amounts.get(WOOD)).toBe(1); // the shelf's one wood went into it
+  });
+
+  it('finishes the cart first when the player lets the worker make a product ahead of it', () => {
+    const s = sim();
+    const { shop, worker } = yardWorld(s, [HANDCART_GOOD]);
+    openedYard(s, worker);
+    s.world.mut(shop, Stockpile).amounts.set(WOOD, 2);
+    craftOnly(s, worker, [BENCH, HANDCART_GOOD]);
+    let benchFirst = false;
+    for (let i = 0; i < BUILD_BUDGET_TICKS && vehiclesOf(s, HANDCART).length === 0; i++) {
+      s.step();
+      benchFirst ||= startedBench(s, shop);
+    }
+    expect(vehiclesOf(s, HANDCART)).toHaveLength(1);
+    expect(benchFirst).toBe(false);
+  });
+
+  it('leaves the cart once the player stops it', () => {
+    const s = sim();
+    const { shop, store, worker } = yardWorld(s, [HANDCART_GOOD]);
+    const site = openedYard(s, worker);
+    s.world.mut(store, Stockpile).amounts.set(WOOD, 0);
+    s.world.mut(site, Stockpile).amounts.set(WOOD, HANDCART_WOOD);
+    s.world.mut(shop, Stockpile).amounts.set(WOOD, 2);
+    craftOnly(s, worker, [BENCH]);
+    for (let i = 0; i < BUILD_BUDGET_TICKS && !startedBench(s, shop); i++) s.step();
+    expect(startedBench(s, shop)).toBe(true);
+    expect(s.world.get(site, UnderConstruction).labor).toBe(fx.fromInt(0));
   });
 });
