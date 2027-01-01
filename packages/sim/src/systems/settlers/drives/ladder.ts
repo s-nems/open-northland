@@ -1,5 +1,6 @@
 import { MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
+  CargoRun,
   Carrying,
   Chat,
   CurrentAtomic,
@@ -152,8 +153,8 @@ export function planAdult(pass: PlannerPass, e: Entity, settler: SettlerIdentity
   // most once per settler per tick, and only by a rung whose answer it changes, which each rung does after
   // its own cheap refusals - the presence sweep behind it is the pass's one expensive read.
   const alert = pass.alert.of(e);
-  dropEmptyHandedShipRun(world, e, load);
-  if (planBreak(pass, plan, settler, load, hx, hy, alert)) {
+  const ranToLoad = dropEmptyHandedShipRun(world, e, load);
+  if (planBreak(pass, plan, settler, load, ranToLoad, hx, hy, alert)) {
     // Whatever took the carrier off its trade parks its hauling cart where it stands; the rung below
     // takes the cart up again once the trade is back on. A meal from its own hands is eaten on the spot
     // with the cart in hand, and a drink touches neither the hands nor the cart.
@@ -170,17 +171,21 @@ export function planAdult(pass: PlannerPass, e: Entity, settler: SettlerIdentity
 
 /** A pinned ship's helper with empty hands holds no unit of its run, so a need or an order taking it
  *  gives the run back rather than keep the trader waiting; the helper rung books afresh if it still
- *  works the ship. A loaded helper keeps its booking to finish the trip. Other cargo hands keep theirs. */
+ *  works the ship. A loaded helper keeps its booking to finish the trip. Other cargo hands keep theirs.
+ *  True when the run given back was one to load. */
 function dropEmptyHandedShipRun(
   world: World,
   e: Entity,
   load: { goodType: number; amount: number } | undefined,
-): void {
-  if (load !== undefined && load.amount > 0) return;
+): boolean {
+  if (load !== undefined && load.amount > 0) return false;
   const ship = world.tryGet(e, Rider)?.vehicle;
-  if (ship === undefined) return;
+  if (ship === undefined) return false;
   const trader = pinnedTraderOf(world, ship);
-  if (trader !== null && trader !== e) abandonCargoRun(world, e);
+  if (trader === null || trader === e) return false;
+  const ranToLoad = world.tryGet(e, CargoRun)?.direction === 'load';
+  abandonCargoRun(world, e);
+  return ranToLoad;
 }
 
 /** A settler drinking its mead, a break taken where it stands. */
@@ -204,6 +209,7 @@ function planBreak(
   plan: PlannerContext,
   settler: SettlerIdentity,
   load: { goodType: number; amount: number } | undefined,
+  ranToLoad: boolean,
   hx: number,
   hy: number,
   alert: () => boolean,
@@ -333,7 +339,7 @@ function planBreak(
   // unit the hold will not take; any rider walks to the door and steps in when asked. A rider of no hold
   // work holding a load runs the ladder down to the delivery rung first, so it is not parked at the door
   // with its hands full. A pinned ship's carrier helps its trader first; the rung below refuses it.
-  if (planShipHelper(plan, load)) return true;
+  if (planShipHelper(plan, load, ranToLoad)) return true;
   if (planVehicleCargo(plan, load)) return true;
   if (
     (load === undefined || load.amount <= 0) &&

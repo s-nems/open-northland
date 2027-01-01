@@ -3,7 +3,7 @@ import {
   VEHICLE_HANDCART,
   VEHICLE_SHIP_SMALL,
 } from '@open-northland/content/catalog/ids/index';
-import { JOB_TRADER } from '@open-northland/content/catalog/jobs';
+import { JOB_CARRIER, JOB_TRADER } from '@open-northland/content/catalog/jobs';
 import {
   type CellTerrainMap,
   components,
@@ -40,6 +40,8 @@ export const EAST_HOUSE_AT = { x: 20, y: 7 } as const;
 const TRADER_AT = { x: 7, y: 11 } as const;
 /** The handcart the trader pulls, a cell beside the trader. */
 const CART_AT = { x: 8, y: 11 } as const;
+/** Where the first carrier assigned to the ship stands, the rest in a row east of it. */
+const CARRIERS_AT = { x: 4, y: 11 } as const;
 /** One cell off the west shore, within a ship's door distance of the land. */
 export const WEST_SHIP_X = STRAIT.fromX + 1;
 const SHIP_AT = { x: WEST_SHIP_X, y: 7 } as const;
@@ -64,6 +66,14 @@ export function spawnTradeSeaCrew(sim: Simulation, shipType: number): { trader: 
   const ship = spawnVehicleDirect(sim, shipType, SHIP_AT.x, SHIP_AT.y, { facing: WALK_DIRECTION.W });
   sim.enqueue(playerCommand(HUMAN_PLAYER, { kind: 'attachToVehicle', entity: trader, vehicle: cart }));
   return { trader, ship };
+}
+
+/** `count` carriers assigned to `ship`, once it is pinned, to help its trader by hand. */
+export function spawnShipHelpers(sim: Simulation, ship: Entity, count: number): void {
+  for (let slot = 0; slot < count; slot++) {
+    const carrier = spawnSettlerDirect(sim, JOB_CARRIER, CARRIERS_AT.x + slot, CARRIERS_AT.y, HUMAN_PLAYER);
+    sim.enqueue(playerCommand(HUMAN_PLAYER, { kind: 'attachToVehicle', entity: carrier, vehicle: ship }));
+  }
 }
 
 /** The shared world: `pinned` pins the ship to the route from the first tick. */

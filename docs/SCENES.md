@@ -139,8 +139,10 @@ Select the trader, read the note beside "Pin a ship", press it and pick the lit 
 `?scene=trade-sea-agreement` is the same crossing on a trade agreement: a friendly nation's warehouse
 on the east island offers iron and wood for coins, and the trader takes six coins over on the pinned
 big ship and brings 24 iron home. The iron outweighs one handcart load, so the cart ferries between ship
-and warehouse on both shores. Select the trader for the ship and the offer in its Trade section, and
-open the diplomacy window for both offers and how a stance other than friendly greys them out.
+and warehouse on both shores. Three carriers assigned to the ship help carry at the home warehouse only:
+on the east shore they stand by while the trader works. Select the trader for the ship and the offer in its
+Trade section, and open the diplomacy window for both offers and how a stance other than friendly greys
+them out.
 
 `?scene=trade-sea-carriers` is the `trade-sea` route with 60 wood and three carriers assigned to the
 pinned ship. On both shores they carry a unit a trip between the warehouse and the ship's door beside the

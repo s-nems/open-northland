@@ -12,6 +12,8 @@ import {
   Position,
   Rider,
   Stockpile,
+  TradeRoute,
+  TradeShip,
   Vehicle,
   VehicleDrive,
   VehicleStock,
@@ -30,6 +32,7 @@ import {
   type TerrainMap,
 } from '../../../src/index.js';
 import { removeSettlerSilently } from '../../../src/systems/lifecycle/death.js';
+import { PICKUP_ATOMIC_ID, PILEUP_ATOMIC_ID } from '../../../src/systems/settlers/atomics/start.js';
 import { isLoosePile } from '../../../src/systems/stores/index.js';
 import { ferryHoldOf, traderHoldOf } from '../../../src/systems/trade/hold.js';
 import { canAttachToVehicle } from '../../../src/systems/vehicles/crew.js';
@@ -44,8 +47,8 @@ import { TEST_MANIFEST, testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
 
 /**
- * Carriers seated on a pinned ship help its trader by hand on a route between the player's own houses:
- * a unit a trip, booked on the ship's line. Two islands with a strait between them.
+ * Carriers seated on a pinned ship help its trader by hand at the player's own houses: a unit a trip,
+ * booked on the ship's line. Two islands with a strait between them.
  */
 
 const VIKING = 1;
@@ -73,6 +76,8 @@ const FAR_SHIP_ROW = 2;
 /** Down the west shore, far from the ship up it. */
 const FAR_TRADER_ROW = 15;
 const WEST_HOUSE_CELL = 5;
+/** The shore cell the ship's door opens on, west of its mooring. */
+const WEST_DOOR_CELL = 7;
 const EAST_HOUSE_CELL = 18;
 const HOUSE_ROW = 8;
 const TRADING_POST_ID = 700;
@@ -92,12 +97,15 @@ const FOOD = 3;
 const STARVING_PCT = 90;
 /** Goods each stop sends the other, past one handcart and short of a small ship. */
 const BOTH_WAYS_LOAD = 40;
+const LIFT_CLIP = 'viking_lift';
+/** The length of the civilian's pick-up and put-down clips in the original's animation table. */
+const LIFT_TICKS = 20;
 const TICK_STEP = 5;
 const LONG_TICKS = 8000;
 /** Ticks a helper's first trip needs to be under way. */
 const FIRST_TRIP_TICKS = 2000;
-/** The wood a headquarters stores, by the fixture. */
-const HEADQUARTERS_WOOD_ROOM = 150;
+/** The wood, and the planks, a headquarters stores, by the fixture. */
+const HEADQUARTERS_ROOM = 150;
 /** Gatherers' heaps of wood on the west island, in cells, off its house's door. */
 const WEST_HEAPS = [
   { x: 2, y: 3 },
@@ -220,6 +228,25 @@ function withShipSeats(content: ContentSet, seats: number): ContentSet {
     vehicles: content.vehicles.map((type) =>
       type.typeId === SHIP_SMALL ? { ...type, passengerSlots: seats } : type,
     ),
+  });
+}
+
+/** The fixture with the pick-up and put-down clips of a trader and a carrier `ticks` long: the fixture's own
+ *  fallback is too short for two of them to overlap. */
+function withLiftClips(content: ContentSet, ticks: number): ContentSet {
+  const lifts = [TRADER, CARRIER].flatMap((jobType) =>
+    [PICKUP_ATOMIC_ID, PILEUP_ATOMIC_ID].map((atomicId) => ({ jobType, atomicId, animation: LIFT_CLIP })),
+  );
+  return parseContentSet({
+    ...content,
+    manifest: TEST_MANIFEST,
+    tribes: content.tribes.map((tribe) =>
+      tribe.typeId === VIKING ? { ...tribe, atomicBindings: [...tribe.atomicBindings, ...lifts] } : tribe,
+    ),
+    atomicAnimations: [
+      ...content.atomicAnimations,
+      { id: LIFT_CLIP, name: LIFT_CLIP, length: ticks, events: [] },
+    ],
   });
 }
 
@@ -407,7 +434,7 @@ describe('helpers at work', () => {
 
   it('leave a good for a full stop aboard the ship, none of it on the ground', () => {
     const sim = newSim();
-    const west = houseAt(sim, WEST_HOUSE_CELL, HUMAN, [[WOOD, HEADQUARTERS_WOOD_ROOM]]);
+    const west = houseAt(sim, WEST_HOUSE_CELL, HUMAN, [[WOOD, HEADQUARTERS_ROOM]]);
     const east = houseAt(sim, EAST_HOUSE_CELL, HUMAN);
     const { trader, ship } = crew(sim, HELPERS, false);
     stockVehicleGoods(sim.world, ship, sim.content, WOOD, LOAD);
@@ -610,36 +637,261 @@ describe('helpers at work', () => {
     expect(heldBy(sim, trader, ship)?.booked.amount(WOOD)).toBe(current);
     expect(checkInvariants(sim.world, sim.content)).toEqual([]);
   });
+});
 
-  it('leaves a foreign route to the trader, the helpers riding along with empty hands', () => {
-    const sim = newSim();
-    sim.enqueueSetup({ kind: 'setDiplomacy', from: HUMAN, to: NEIGHBOUR, state: 'friend' });
-    sim.enqueueSetup({ kind: 'setDiplomacy', from: NEIGHBOUR, to: HUMAN, state: 'friend' });
+describe('helpers on a route to another player', () => {
+  /** A mutual friendship, a map agreement of `give` wood for `take` planks at the east house, and a route to
+   *  it from the west one, which holds `wood`. */
+  function foreignRoute(give: number, take: number, wood: number, cart = true, helpers = HELPERS) {
+    const sim = newSim(withLiftClips(testContent(), LIFT_TICKS));
+    befriend(sim);
     sim.enqueueSetup({
       kind: 'addTradeAgreement',
       missionId: TRADING_POST_ID,
       giveGood: WOOD,
-      giveAmount: SMALL_LOAD,
+      giveAmount: give,
       takeGood: PLANK,
-      takeAmount: SMALL_LOAD,
+      takeAmount: take,
     });
-    const home = houseAt(sim, WEST_HOUSE_CELL, HUMAN, [[WOOD, SMALL_LOAD]]);
-    const post = houseAt(sim, EAST_HOUSE_CELL, NEIGHBOUR, [[PLANK, SMALL_LOAD]]);
+    const home = houseAt(sim, WEST_HOUSE_CELL, HUMAN, [[WOOD, wood]]);
+    const post = houseAt(sim, EAST_HOUSE_CELL, NEIGHBOUR);
     sim.world.add(post, MissionObjectId, { id: TRADING_POST_ID });
-    const { trader, carriers } = crew(sim, HELPERS);
+    const people = crew(sim, helpers, cart);
+    chooseOffer(sim, people.trader, home, post, { source: 'map', id: 0 });
+    return { sim, home, post, ...people };
+  }
+
+  /** As {@link foreignRoute}, on one exchange the neighbour posts, its house holding the planks it pays. */
+  function offerRoute(
+    give: number,
+    take: number,
+    stock: Array<[number, number]>,
+    cart = true,
+    helpers = HELPERS,
+  ) {
+    const sim = newSim(withLiftClips(testContent(), LIFT_TICKS));
+    befriend(sim);
+    const home = houseAt(sim, WEST_HOUSE_CELL, HUMAN, stock);
+    const post = houseAt(sim, EAST_HOUSE_CELL, NEIGHBOUR, [[PLANK, take]]);
+    const people = crew(sim, helpers, cart);
+    sim.enqueue(
+      playerCommand(NEIGHBOUR, {
+        kind: 'postTradeOffer',
+        house: post,
+        giveGood: PLANK,
+        giveAmount: take,
+        takeGood: WOOD,
+        takeAmount: give,
+        count: 1,
+      }),
+    );
+    sim.step();
+    chooseOffer(sim, people.trader, home, post, { source: 'player', id: 1 });
+    return { sim, home, post, ...people };
+  }
+
+  /** The most helpers `busy` at once, over the ticks of a first trip. */
+  function mostBusy(sim: Simulation, carriers: readonly Entity[], busy: (c: Entity) => boolean): number {
+    let most = 0;
+    for (let elapsed = 0; elapsed < FIRST_TRIP_TICKS; elapsed++) {
+      sim.step();
+      most = Math.max(most, carriers.filter(busy).length);
+    }
+    return most;
+  }
+
+  function befriend(sim: Simulation): void {
+    sim.enqueueSetup({ kind: 'setDiplomacy', from: HUMAN, to: NEIGHBOUR, state: 'friend' });
+    sim.enqueueSetup({ kind: 'setDiplomacy', from: NEIGHBOUR, to: HUMAN, state: 'friend' });
+  }
+
+  function chooseOffer(
+    sim: Simulation,
+    trader: Entity,
+    home: Entity,
+    post: Entity,
+    offer: { source: 'map' | 'player'; id: number },
+  ): void {
     order(sim, { kind: 'attachTradeHouse', entity: trader, house: home });
     order(sim, { kind: 'attachTradeHouse', entity: trader, house: post });
-    order(sim, { kind: 'setTradeOffer', entity: trader, offer: { source: 'map', id: 0 } });
+    order(sim, { kind: 'setTradeOffer', entity: trader, offer });
+  }
 
-    let carried = 0;
-    runUntil(sim, LONG_TICKS, () => {
+  /** Whether `e` stands on the east island, the foreign house's. */
+  function onForeignShore(sim: Simulation, e: Entity): boolean {
+    const at = sim.world.tryGet(e, Position);
+    return at !== undefined && at.x >= fx.fromInt(STRAIT_TO);
+  }
+
+  /** Whether the trader is aboard for the other island, not for a sail round to its stop's mooring. */
+  function sailsAbroad(sim: Simulation, trader: Entity): boolean {
+    return sim.world.has(trader, Rider) && sim.world.get(trader, TradeRoute).current === 1;
+  }
+
+  it('carry between the own warehouse and the ship both ways, and nothing at the foreign house', () => {
+    const { sim, home, post, carriers } = foreignRoute(SMALL_LOAD, SMALL_LOAD, SMALL_LOAD);
+
+    const directions = new Set<string>();
+    let landedAbroad = false;
+    let workedAbroad = false;
+    for (let elapsed = 0; elapsed < LONG_TICKS && stockOf(sim, home, PLANK) < SMALL_LOAD; elapsed++) {
+      sim.step();
       for (const carrier of carriers) {
-        carried += inHands(sim, carrier) + (sim.world.has(carrier, CargoRun) ? 1 : 0);
+        const run = sim.world.tryGet(carrier, CargoRun);
+        if (run !== undefined) directions.add(run.direction);
+        if (!onForeignShore(sim, carrier)) continue;
+        landedAbroad = true;
+        workedAbroad ||= run !== undefined || inHands(sim, carrier) > 0;
       }
-      return stockOf(sim, home, PLANK) === SMALL_LOAD;
-    });
+    }
 
     expect(stockOf(sim, home, PLANK)).toBe(SMALL_LOAD);
-    expect(carried).toBe(0);
+    expect(stockOf(sim, home, WOOD)).toBe(0);
+    expect(stockOf(sim, post, WOOD)).toBe(SMALL_LOAD);
+    expect(directions).toEqual(new Set(['load', 'unload']));
+    expect(landedAbroad).toBe(true);
+    expect(workedAbroad).toBe(false);
+  });
+
+  it("stop at the agreement's limits, the units on their way counted", () => {
+    const { sim, home, trader } = foreignRoute(1, 1, LOAD, false);
+    order(sim, { kind: 'setTradeAgreementLimits', entity: trader, giveKeep: 0, takeUpTo: UP_TO });
+    runUntil(sim, LONG_TICKS, () => stockOf(sim, home, PLANK) >= UP_TO);
+    sim.run(FIRST_TRIP_TICKS);
+    expect(stockOf(sim, home, PLANK)).toBe(UP_TO);
+    expect(stockOf(sim, home, WOOD)).toBe(LOAD - UP_TO);
+
+    order(sim, { kind: 'setTradeAgreementLimits', entity: trader, giveKeep: SMALL_LOAD, takeUpTo: 0 });
+    let least = LOAD;
+    for (let elapsed = 0; elapsed < LONG_TICKS; elapsed++) {
+      sim.step();
+      least = Math.min(least, stockOf(sim, home, WOOD));
+    }
+    expect(least).toBe(SMALL_LOAD);
+    expect(stockOf(sim, home, PLANK)).toBe(LOAD - SMALL_LOAD);
+  });
+
+  it("load a posted offer's amount and no more, and bring home what it pays", () => {
+    // The planks paid are past what the cart brings home alone.
+    const { sim, home, trader, ship, carriers } = offerRoute(SMALL_LOAD, LOAD, [[WOOD, LOAD]]);
+
+    const directions = new Set<string>();
+    let sailedWith: number | undefined;
+    for (let elapsed = 0; elapsed < LONG_TICKS && stockOf(sim, home, PLANK) < LOAD; elapsed++) {
+      sim.step();
+      if (sailsAbroad(sim, trader)) sailedWith ??= heldBy(sim, trader, ship)?.amount(WOOD);
+      for (const carrier of carriers) {
+        const run = sim.world.tryGet(carrier, CargoRun);
+        if (run !== undefined) directions.add(run.direction);
+      }
+    }
+
+    expect(sailedWith).toBe(SMALL_LOAD);
+    expect(directions).toEqual(new Set(['load', 'unload']));
+    expect(stockOf(sim, home, PLANK)).toBe(LOAD);
+    expect(stockOf(sim, home, WOOD)).toBe(LOAD - SMALL_LOAD);
+  });
+
+  it("set out for no more units than a posted offer lacks or the own warehouse's shelf holds", () => {
+    const mostWalkingToLoad = ({ sim, carriers }: ReturnType<typeof offerRoute>): number =>
+      mostBusy(
+        sim,
+        carriers,
+        (c) => sim.world.tryGet(c, CargoRun)?.direction === 'load' && inHands(sim, c) === 0,
+      );
+
+    // The trader fetches one of the units itself.
+    expect(mostWalkingToLoad(offerRoute(HELPERS - 1, 1, [[WOOD, LOAD]], false))).toBe(HELPERS - 2);
+    expect(mostWalkingToLoad(offerRoute(SMALL_LOAD, 1, [[WOOD, HELPERS]], false))).toBe(HELPERS - 1);
+  });
+
+  it('bring no more home than fits there, and load nothing for an offer whose pay will not', () => {
+    const wood: [number, number] = [WOOD, LOAD];
+    const { sim, home, ship, carriers } = offerRoute(
+      SMALL_LOAD,
+      1,
+      [[PLANK, HEADQUARTERS_ROOM], wood],
+      false,
+    );
+    // The ship lies at its mooring by now, the full home keeping everyone idle.
+    sim.run(FIRST_TRIP_TICKS);
+    stockVehicleGoods(sim.world, ship, sim.content, PLANK, 1);
+    sim.world.mut(home, Stockpile).amounts.set(PLANK, HEADQUARTERS_ROOM - 1);
+    sim.run(FIRST_TRIP_TICKS);
+    expect(stockOf(sim, home, PLANK)).toBe(HEADQUARTERS_ROOM);
+    expect(stockOf(sim, home, WOOD)).toBe(LOAD);
+
+    stockVehicleGoods(sim.world, ship, sim.content, PLANK, LOAD);
+    sim.world.mut(home, Stockpile).amounts.set(PLANK, HEADQUARTERS_ROOM - 1);
+    const carrying = (c: Entity): boolean => sim.world.has(c, CargoRun) || inHands(sim, c) > 0;
+    expect(mostBusy(sim, carriers, carrying)).toBe(1);
+  });
+
+  it('do not let the trader sail short of an exchange when one is lost on its way to the last units', () => {
+    const { sim, trader, ship, carriers } = foreignRoute(SMALL_LOAD, SMALL_LOAD, SMALL_LOAD);
+    const walking = (): Entity | undefined =>
+      sim.world.tryGet(trader, TradeShip)?.departure === 'onward'
+        ? carriers.find((c) => sim.world.tryGet(c, CargoRun)?.direction === 'load' && inHands(sim, c) === 0)
+        : undefined;
+    for (let elapsed = 0; elapsed < LONG_TICKS && walking() === undefined; elapsed++) sim.step();
+    const lost = walking();
+    if (lost === undefined)
+      throw new Error('no helper was on its way to load when the trader called to sail');
+
+    removeSettlerSilently(sim.world, lost);
+    for (let elapsed = 0; elapsed < LONG_TICKS && !sailsAbroad(sim, trader); elapsed++) sim.step();
+
+    expect(sailsAbroad(sim, trader)).toBe(true);
+    expect(heldBy(sim, trader, ship)?.amount(WOOD)).toBe(SMALL_LOAD);
+  });
+
+  it('do not take the last unit an exchange lacks while the trader is lifting it', () => {
+    const { sim, home, trader, ship } = offerRoute(1, 1, [[WOOD, LOAD]], false, 0);
+    // At the ship's door, where a helper plans as soon as it is assigned.
+    const late = settlerAt(sim, CARRIER, HOUSE_ROW);
+    sim.world.mut(late, Position).x = fx.fromInt(WEST_DOOR_CELL);
+    const lifting = (): boolean => sim.world.tryGet(trader, CurrentAtomic)?.effect.kind === 'tradeLoad';
+    for (let elapsed = 0; elapsed < FIRST_TRIP_TICKS && !lifting(); elapsed++) sim.step();
+    expect(lifting()).toBe(true);
+
+    order(sim, { kind: 'attachToVehicle', entity: late, vehicle: ship });
+    let setOut = false;
+    while (lifting()) {
+      sim.step();
+      setOut ||= sim.world.has(late, CargoRun);
+    }
+
+    expect(sim.world.get(late, Rider).vehicle).toBe(ship);
+    expect(setOut).toBe(false);
+    expect(stockOf(sim, home, WOOD)).toBe(LOAD - 1);
+  });
+
+  it('get a posted offer of a few units away with one of them helping', () => {
+    const { sim, home } = offerRoute(5, 5, [[WOOD, LOAD]], false, 1);
+    runUntil(sim, LONG_TICKS, () => stockOf(sim, home, PLANK) === 5);
+    expect(stockOf(sim, home, PLANK)).toBe(5);
+    expect(stockOf(sim, home, WOOD)).toBe(LOAD - 5);
+  });
+
+  it('never start a batch past the take limit', () => {
+    const { sim, home, trader } = foreignRoute(HELPERS, HELPERS, LOAD, false);
+    order(sim, { kind: 'setTradeAgreementLimits', entity: trader, giveKeep: 0, takeUpTo: HELPERS });
+    sim.run(LONG_TICKS);
+    expect(stockOf(sim, home, PLANK)).toBe(HELPERS);
+    expect(stockOf(sim, home, WOOD)).toBe(LOAD - HELPERS);
+  });
+
+  it('bring the unit they walk for aboard before the trader sails', () => {
+    const { sim, home, trader } = foreignRoute(1, 1, UP_TO);
+    let voyages = 0;
+    let abroad = false;
+    for (let elapsed = 0; elapsed < LONG_TICKS && stockOf(sim, home, PLANK) < UP_TO; elapsed++) {
+      sim.step();
+      const sails = sailsAbroad(sim, trader);
+      if (sails && !abroad) voyages++;
+      abroad = sails;
+    }
+    expect(stockOf(sim, home, PLANK)).toBe(UP_TO);
+    expect(voyages).toBe(1);
   });
 });

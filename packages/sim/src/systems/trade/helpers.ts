@@ -29,7 +29,7 @@ import { boardingNode, pinnedTraderOf } from '../vehicles/crew.js';
 import { vehicleStockGood } from '../vehicles/stock.js';
 import { decideForHelper, routeStandsFinished, storableFormAt } from './drive.js';
 import { isDeparting } from './ferry.js';
-import { type FerryHold, ferryHoldOf, traderHoldOf } from './hold.js';
+import { type FerryHold, helperHoldOf } from './hold.js';
 import { routeCrossesSea, shipLiesOn, stopContinent } from './ship.js';
 
 /** A helper moves one unit a trip. */
@@ -43,17 +43,19 @@ interface HelperShift {
 
 /**
  * SHIP HELPER - a carrier seated on a pinned ship helps its trader by hand. Our own addition (owner's
- * choice), not original behavior. It works only a crossing route between the player's own houses, on the
- * shore of the trader's current stop while the ship lies moored there, one unit a trip: `load` carries a unit
- * from the house the land rule names to the ship's door, `unload` lifts a unit at the door and carries it to
- * the stop's house. A trip's `CargoRun` books its unit as it sets out, so the trader and the other helpers
- * see it through `ferryHoldOf`, and a run is re-decided at every plan. A unit in hand finishes its trip
- * whatever became of the route, so nothing rides aboard in the hands. Everyone else, and a helper with no
- * work, is left to the rungs below, which stand it by the door.
+ * choice), not original behavior. It works only a crossing route, at a stop that is the player's own house
+ * and the trader's current one while the ship lies moored on its shore, one unit a trip: `load` carries a
+ * unit from the house the land rule names to the ship's door, `unload` lifts a unit at the door and carries
+ * it to the stop's house. The exchange at a foreign house stays the trader's. A trip's `CargoRun` books its
+ * unit as it sets out, so the trader and the other helpers see it through `ferryHoldOf`, and a run is
+ * re-decided at every plan, `ranToLoad` saying the planner just took back one to load. A unit in hand
+ * finishes its trip whatever became of the route, so nothing rides aboard in the hands. Everyone else, and a
+ * helper with no work, is left to the rungs below, which stand it by the door.
  */
 export function planShipHelper(
   plan: PlannerContext,
   load: { goodType: number; amount: number } | undefined,
+  ranToLoad: boolean,
 ): boolean {
   const { world, ctx, entity: e } = plan;
   const ship = world.tryGet(e, Rider)?.vehicle;
@@ -62,14 +64,14 @@ export function planShipHelper(
   if (trader === null || trader === e || !isCarrierJob(ctx, plan.jobType)) return false;
   if (load !== undefined && load.amount > 0) return finishTrip(plan, trader, ship, load);
   // A trader called to sail lets a load run already under way finish, and starts no new one.
-  const mayLoad = world.tryGet(e, CargoRun)?.direction === 'load' || !isDeparting(world, trader);
+  const mayLoad = ranToLoad || !isDeparting(world, trader);
   abandonCargoRun(world, e);
   const shift = helperShift(plan, trader, ship);
   return shift !== null && setOut(plan, trader, ship, shift, mayLoad);
 }
 
 /** The stop `trader` has its helpers work on the planned settler's shore, or null: the trader is aboard,
- *  the route is broken, foreign or does not cross the sea, or the ship or the stop lies elsewhere. */
+ *  the route is broken or does not cross the sea, the stop is foreign, or it or the ship lies elsewhere. */
 function helperShift(plan: PlannerContext, trader: Entity, ship: Entity): HelperShift | null {
   const { world, ctx, terrain, here } = plan;
   if (world.has(trader, Rider) || !world.has(trader, TradeRoute)) return null;
@@ -78,7 +80,7 @@ function helperShift(plan: PlannerContext, trader: Entity, ship: Entity): Helper
   const stop = route.stops[route.current];
   const other = route.stops[1 - route.current];
   if (stop === undefined || other === undefined) return null;
-  if (isForeignHouse(world, trader, stop.house) || isForeignHouse(world, trader, other.house)) return null;
+  if (isForeignHouse(world, trader, stop.house)) return null;
   const continent = terrain.componentOf(here);
   if (stopContinent(world, ctx, terrain, stop) !== continent) return null;
   return shipLiesOn(world, ctx, terrain, ship, continent) ? { stop, other } : null;
@@ -89,8 +91,7 @@ function failedToReach(plan: PlannerContext, cell: NodeId): boolean {
   return isUnreachableGoal(unreachableGoals(plan.world, plan.ctx, plan.entity), cell);
 }
 
-/** Set out on the unit the land rule asks for, as the trader's hold reads with what is under way. Only
- *  goods aboard the ship count: what lies in the trader's cart is the trader's to move. */
+/** Set out on the unit the land rule asks for, as the trader's hold reads with what is under way. */
 function setOut(
   plan: PlannerContext,
   trader: Entity,
@@ -99,11 +100,10 @@ function setOut(
   mayLoad: boolean,
 ): boolean {
   const { world, ctx } = plan;
-  const hold = ferryHoldOf(world, ctx, traderHoldOf(world, ctx, trader), ship);
+  const hold = helperHoldOf(world, ctx, trader, ship);
   if (hold === null) return false;
-  const entries = hold.entries.filter(([good]) => hold.liftable(good) > 0);
-  const work = decideForHelper(plan, trader, { ...hold, entries }, shift.stop, shift.other);
-  if (work.kind === 'next') return false;
+  const work = decideForHelper(plan, trader, hold, shift.stop, shift.other);
+  if (work === null) return false;
   if (work.kind === 'load') return mayLoad && setOutToLoad(plan, hold, work.from, work.good);
   // A unit the full stop spills into another storehouse of its settlement is the trader's to carry: a
   // helper's trip ends at the stop's house.

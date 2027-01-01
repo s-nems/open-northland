@@ -959,7 +959,7 @@ export const ECONOMY: ArticleGroup = {
         {
           list: [
             'Quando gli edifici del percorso sono su sponde diverse, il percorso mostra «oltre il mare». Clicca «Fissa una nave» e scegli una tua [[good:ship_small|nave]] o [[good:ship_big|grande nave]] sulla sponda del mercante, senza equipaggio e senza veicoli a bordo. Il mercante percorre la sua rotta con quella nave.',
-            'Un [[job:carrier|trasportatore]] a bordo di quella nave aiuta il mercante a caricare e scaricare sulla riva, se entrambi gli edifici del percorso sono tuoi.',
+            "Un [[job:carrier|trasportatore]] a bordo di quella nave aiuta il mercante a caricare e scaricare sulla riva presso il tuo edificio. Presso l'edificio di un altro giocatore il mercante trasporta da solo.",
           ],
         },
         {

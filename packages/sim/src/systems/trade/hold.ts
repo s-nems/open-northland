@@ -2,6 +2,7 @@ import {
   CARRY_CAPACITY,
   CargoRun,
   Carrying,
+  CurrentAtomic,
   consumePlayerTradeOffer,
   HaulingCart,
   isForeignHouse,
@@ -260,6 +261,40 @@ export function ferryHoldOf(
     booked,
     liftable: (good) => Math.min(aboard.amount(good), booked.amount(good)),
     helpersOnTrips: onTrips,
+  };
+}
+
+/**
+ * {@link ferryHoldOf} as a helper of `trader`'s pinned `ship` reads it. The unit the trader is taking off a
+ * shelf or putting on one right then counts as under way, as a helper's would: the shelf moves only once the
+ * clip ends, and a helper planning meanwhile would take the same unit for its own.
+ */
+export function helperHoldOf(
+  world: World,
+  ctx: ContentContext,
+  trader: Entity,
+  ship: Entity,
+): FerryHold | null {
+  const hold = ferryHoldOf(world, ctx, traderHoldOf(world, ctx, trader), ship);
+  const effect = world.tryGet(trader, CurrentAtomic)?.effect;
+  if (hold === null || (effect?.kind !== 'tradeLoad' && effect?.kind !== 'tradeUnload')) return hold;
+  const moved = edibleGoodFormOf(ctx.content, effect.goodType);
+  const loading = effect.kind === 'tradeLoad';
+  const net = loading ? 1 : -1;
+  const units = new Map<number, number>(hold.entries);
+  units.set(moved, Math.max(0, hold.amount(moved) + net));
+  const underWay = (good: number): number => (edibleGoodFormOf(ctx.content, good) === moved ? 1 : 0);
+  const { helpers } = hold;
+  return {
+    ...hold,
+    entries: [...units].filter(([, held]) => held > 0).sort(([a], [b]) => a - b),
+    load: hold.load + net,
+    room: Math.max(0, hold.room - net),
+    amount: (good) => units.get(good) ?? 0,
+    helpers: {
+      toHouse: (good) => helpers.toHouse(good) + (loading ? 0 : underWay(good)),
+      toLift: (good) => helpers.toLift(good) + (loading ? underWay(good) : 0),
+    },
   };
 }
 
