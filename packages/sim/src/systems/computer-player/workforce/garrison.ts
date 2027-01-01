@@ -49,6 +49,7 @@ import { militaryOrdersOf } from '../strategy/military.js';
 import { COLLECTED_GOOD_IDS, fedAhead } from './collectors/index.js';
 import { productsOf } from './craft.js';
 import type { SeatSupply } from './supply.js';
+import { WORKING_MEN_MIN, workingMen } from './working-men.js';
 
 /** The army's armed classes; publication order breaks a draft tie, leaving the odd man in reach. */
 const GARRISON_WEAPON_INTENTS = [
@@ -102,7 +103,7 @@ export interface GarrisonArms {
   readonly vetoChanges: readonly WeaponVetoChange[];
   /** The classes a draft splits over ({@link draftingClasses}), judged once, for the first man asked about. */
   classesFor(barracks: Entity, next: Entity): readonly AssistantRecruitIntent[];
-  /** The seat's {@link bachelorSurplus}, counted once for the floor and the draft. */
+  /** The seat's {@link draftSurplus}, counted once for the floor and the draft. */
   surplus(): number;
   /** The seat's {@link armyOnHand}, counted once for the floor and the draft. */
   onHand(): number;
@@ -145,7 +146,7 @@ export function garrisonArms(
       return classes;
     },
     surplus: () => {
-      surplus ??= bachelorSurplus(world, ctx, player);
+      surplus ??= draftSurplus(world, ctx, player);
       return surplus;
     },
     onHand: () => {
@@ -234,7 +235,7 @@ const NO_CLAIM: ArmyFloorClaim = { men: [], commands: [] };
  * what it built, and the trades that could absorb every man still leave an army. While the draft can arm a
  * class, the floor also reclaims the called gatherers and then the builder reserve past its core (`reserve`,
  * {@link upperReserve}): the reserve takes every spare man of a small seat, which would otherwise never
- * drill. Capped by the {@link bachelorSurplus}, by the men draftable at all and, for the armed classes, by
+ * drill. Capped by the {@link draftSurplus}, by the men draftable at all and, for the armed classes, by
  * the weapons in stock past the bare soldiers ({@link armsToSpare}); nobody is claimed while the draft has
  * no class to put him in.
  * Returns the claimed men for {@link trainGarrison} to publish and the reclaimed builders' retrades.
@@ -298,9 +299,10 @@ export function claimArmyFloor(
  * comfort line ({@link SeatSupply.lines}), the least practised first, never an apprentice, never a
  * building good's last gatherer ({@link COLLECTED_GOOD_IDS}) and never a holder of a good the seat feeds
  * ahead ({@link fedAhead}): an iron-arms seat's iron stock is mostly its smithies' shelves. Owner ruling:
- * a seat whose every man holds a post still raises an army before a forecast attack. A soldier never turns
- * back, so the posts are refilled by the seat's next civilians once the call ends with the threat.
- * `collectorsByGood` lists each good's holders most practised first, as the workforce classifies them.
+ * a seat whose every man holds a post still raises an army before a forecast attack, down to its last
+ * working men ({@link draftSurplus}). The posts are refilled by the seat's next civilians once the call ends
+ * with the threat. `collectorsByGood` lists each good's holders most practised first, as the workforce
+ * classifies them.
  */
 export function calledGatherers(
   world: World,
@@ -344,11 +346,11 @@ function buildingGoods(content: ContentSet): ReadonlySet<number> {
 /**
  * The garrison sizing: this rung only holds the assistant's training counters at the number of men the
  * settlement can spare, and the dispatcher (`systems/assistant/`) drafts, walks and drills them. Only a
- * lower difficulty caps the army ({@link ComputerProfile.army}); otherwise its real bound is breeding: a fighter
- * neither marries nor fathers children and the conversion is one-way, so the allowance counts only
- * unmarried spare men beyond the seat's waiting brides ({@link bachelorSurplus}). Runs last in the
- * workforce ladder, so it sees the men the army floor claimed (`floorMen`, {@link claimArmyFloor}) and
- * the men left unclaimed by every post, reserve and flag.
+ * lower difficulty caps the army ({@link ComputerProfile.army}); otherwise its real bound is breeding: a
+ * fighter neither marries nor fathers children and turns back only to replace a village's dead, so the
+ * allowance counts only unmarried spare men beyond the seat's waiting brides and its last working men
+ * ({@link draftSurplus}). Runs last in the workforce ladder, so it sees the men the army floor claimed
+ * (`floorMen`, {@link claimArmyFloor}) and the men left unclaimed by every post, reserve and flag.
  */
 export function trainGarrison(
   world: World,
@@ -763,6 +765,14 @@ function isDraftable(world: World, e: Entity): boolean {
   // A man wearing a weapon good (a manual civilian equip) is persistently undraftable - counting
   // him would leave the published want standing unfillable.
   return (world.tryGet(e, Equipment)?.weapon ?? null) === null;
+}
+
+/** The men the seat can spare its army: its {@link bachelorSurplus}, and into its last {@link
+ *  WORKING_MEN_MIN} working men only against a raid on its settlement. */
+function draftSurplus(world: World, ctx: SystemContext, player: number): number {
+  const bachelors = bachelorSurplus(world, ctx, player);
+  if (underAttack(world, player)) return bachelors;
+  return Math.min(bachelors, workingMen(world, ctx, player) - WORKING_MEN_MIN);
 }
 
 /** The seat's marriageable men beyond its marriageable women, the men the family plan will never need
