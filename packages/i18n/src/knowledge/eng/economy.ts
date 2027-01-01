@@ -911,7 +911,7 @@ export const ECONOMY: ArticleGroup = {
         {
           list: [
             'When the route buildings lie on different shores, the route shows "across the sea". Click "Pin a ship" and pick your own [[good:ship_small|Ship]] or [[good:ship_big|Big Ship]] at the Merchant\'s shore, with no crew and no vehicle aboard. The Merchant sails his route on it.',
-            'A [[job:carrier|Carrier]] seated on that ship helps the Merchant load and unload at the shore, if both route buildings are yours.',
+            "A [[job:carrier|Carrier]] seated on that ship helps the Merchant load and unload at the shore by your own building. At another player's building the Merchant carries alone.",
           ],
         },
         {

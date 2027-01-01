@@ -12,11 +12,12 @@ import {
   TICKS_PER_SECOND,
 } from '@open-northland/sim';
 import { HUMAN_PLAYER } from '@open-northland/world/game/rules';
-import { placeBuiltSandboxBuilding, spawnSettlerDirect } from '@open-northland/world/game/sandbox/index';
+import { placeBuiltSandboxBuilding } from '@open-northland/world/game/sandbox/index';
 import type { SceneDefinition } from '../types.js';
 import { sceneTrader } from './trade.js';
 import {
   EAST_HOUSE_AT,
+  spawnShipHelpers,
   spawnTradeSeaCrew,
   TRADE_SEA_ZOOM,
   tradeSeaShip,
@@ -32,9 +33,7 @@ import {
  */
 
 const WOOD_STOCKED = 60;
-/** The carriers assigned to the ship, the first standing at {@link CARRIERS_AT}. */
 const HELPERS = 3;
-const CARRIERS_AT = { x: 4, y: 11 } as const;
 const RUN_SECONDS = 350;
 
 /** Short of the last unit, so the check compares two runs still under way. */
@@ -68,10 +67,7 @@ export function buildTradeSeaCarriers(sim: Simulation, helpers: number): void {
   order({ kind: 'attachTradeHouse', entity: trader, house: east });
   order({ kind: 'setTradeImport', entity: trader, house: east, good: GOOD_WOOD, on: true });
   order({ kind: 'setTradeShip', entity: trader, ship });
-  for (let slot = 0; slot < helpers; slot++) {
-    const carrier = spawnSettlerDirect(sim, JOB_CARRIER, CARRIERS_AT.x + slot, CARRIERS_AT.y, HUMAN_PLAYER);
-    order({ kind: 'attachToVehicle', entity: carrier, vehicle: ship });
-  }
+  spawnShipHelpers(sim, ship, helpers);
 }
 
 /** The wood in the far warehouse. */

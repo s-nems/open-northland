@@ -914,7 +914,7 @@ export const ECONOMY: ArticleGroup = {
         {
           list: [
             'Liegen die Gebäude der Route an verschiedenen Ufern, zeigt die Route „über das Meer“. Klicke „Schiff zuweisen“ und wähle ein eigenes [[good:ship_small|Schiff]] oder [[good:ship_big|Großes Schiff]] am Ufer des Händlers, ohne Besatzung und ohne Fahrzeug an Bord. Der Händler fährt damit seine Route.',
-            'Ein [[job:carrier|Träger]], der auf diesem Schiff sitzt, hilft dem Händler am Ufer beim Be- und Entladen, wenn beide Gebäude der Route dir gehören.',
+            'Ein [[job:carrier|Träger]], der auf diesem Schiff sitzt, hilft dem Händler am Ufer bei deinem eigenen Gebäude beim Be- und Entladen. Beim Gebäude eines anderen Spielers trägt der Händler allein.',
           ],
         },
         {

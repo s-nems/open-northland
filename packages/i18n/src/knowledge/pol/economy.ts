@@ -919,7 +919,7 @@ export const ECONOMY: ArticleGroup = {
         {
           list: [
             'Gdy budynki trasy leżą na różnych brzegach, trasa pokazuje "przez morze". Kliknij "Przypnij statek" i wskaż własny [[good:ship_small|Statek]] lub [[good:ship_big|Statek handlowy]] przy brzegu Kupca, bez załogi i bez pojazdu na pokładzie. Kupiec popłynie nim swoją trasą.',
-            '[[job:carrier|Tragarz]] wsadzony na ten statek pomaga Kupcowi ładować i rozładowywać przy brzegu, jeśli oba budynki trasy są twoje.',
+            '[[job:carrier|Tragarz]] wsadzony na ten statek pomaga Kupcowi ładować i rozładowywać na brzegu przy twoim budynku. Przy budynku innego gracza Kupiec nosi sam.',
           ],
         },
         {

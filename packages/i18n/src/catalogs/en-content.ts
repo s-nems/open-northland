@@ -450,12 +450,12 @@ export const enContent = {
     'trade-sea-agreement': {
       title: 'A trade agreement across the sea',
       summary:
-        "A friendly tribe's warehouse on the east island offers iron and wood for coins. A merchant with the big ship pinned to its route takes coins over and brings iron back, four for a coin, and its handcart ferries between ship and warehouse on both shores. Select the merchant to see the ship and the chosen offer in its Trade section. Open the diplomacy window to see the offers: with a stance other than friendly they are greyed out.",
+        "A friendly tribe's warehouse on the east island offers iron and wood for coins. A merchant with the big ship pinned to its route takes coins over and brings iron back, four for a coin, and its handcart ferries between ship and warehouse on both shores. Three carriers assigned to the ship help the merchant at your warehouse, not at the foreign one. Select the merchant to see the ship and the chosen offer in its Trade section. Open the diplomacy window to see the offers: with a stance other than friendly they are greyed out.",
     },
     'trade-sea-carriers': {
       title: 'The carriers help the merchant',
       summary:
-        "Three carriers assigned to the ship help a merchant move wood between warehouses on two islands: on each shore they carry a unit a trip between the warehouse and the ship's door beside the merchant's handcart, and ride along in between. They help only between your own warehouses. Select the ship to see them in its seats, with the captain's seat still the merchant's. Ctrl click a carrier's seat to step it out.",
+        "Three carriers assigned to the ship help a merchant move wood between warehouses on two islands: on each shore they carry a unit a trip between the warehouse and the ship's door beside the merchant's handcart, and ride along in between. They help only at your own warehouses: at another player's the merchant carries alone. Select the ship to see them in its seats, with the captain's seat still the merchant's. Ctrl click a carrier's seat to step it out.",
     },
     'trade-sea-settlements': {
       title: 'Holding stock levels between islands',

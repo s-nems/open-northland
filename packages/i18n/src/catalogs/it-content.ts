@@ -454,12 +454,12 @@ export const itContent = {
     'trade-sea-agreement': {
       title: 'Un accordo commerciale oltremare',
       summary:
-        "Il magazzino di una tribù amichevole sull'isola orientale offre ferro e legno in cambio di monete. Un mercante con la grande nave fissata alla sua rotta porta le monete e riporta il ferro, quattro per una moneta, e il suo carretto a mano fa la spola tra nave e magazzino su entrambe le sponde. Seleziona il mercante per vedere la nave e l'offerta scelta nella sua sezione Commercio. Apri la finestra della diplomazia per vedere le offerte: con un atteggiamento diverso da amichevole sono in grigio.",
+        "Il magazzino di una tribù amichevole sull'isola orientale offre ferro e legno in cambio di monete. Un mercante con la grande nave fissata alla sua rotta porta le monete e riporta il ferro, quattro per una moneta, e il suo carretto a mano fa la spola tra nave e magazzino su entrambe le sponde. Tre trasportatori assegnati alla nave lo aiutano presso il tuo magazzino, non presso quello straniero. Seleziona il mercante per vedere la nave e l'offerta scelta nella sua sezione Commercio. Apri la finestra della diplomazia per vedere le offerte: con un atteggiamento diverso da amichevole sono in grigio.",
     },
     'trade-sea-carriers': {
       title: 'I trasportatori aiutano il mercante',
       summary:
-        "Tre trasportatori assegnati alla nave aiutano un mercante a spostare legno tra magazzini su due isole: su ogni sponda portano un'unità per viaggio tra il magazzino e la porta della nave accanto al carretto del mercante, e nel frattempo viaggiano a bordo. Aiutano solo tra i tuoi magazzini. Seleziona la nave per vederli nei suoi posti, con il posto del capitano sempre al mercante. Ctrl+clic sul posto di un trasportatore per farlo scendere.",
+        "Tre trasportatori assegnati alla nave aiutano un mercante a spostare legno tra magazzini su due isole: su ogni sponda portano un'unità per viaggio tra il magazzino e la porta della nave accanto al carretto del mercante, e nel frattempo viaggiano a bordo. Aiutano solo presso i tuoi magazzini: da un altro giocatore il mercante trasporta da solo. Seleziona la nave per vederli nei suoi posti, con il posto del capitano sempre al mercante. Ctrl+clic sul posto di un trasportatore per farlo scendere.",
     },
     'trade-sea-settlements': {
       title: 'Mantenere le scorte tra le isole',

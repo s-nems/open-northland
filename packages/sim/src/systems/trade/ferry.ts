@@ -50,6 +50,8 @@ export interface StopRules {
   /** Whether the route sends the trader to the other stop now: a domestic trader goes once work waits
    *  there, a foreign one as soon as this stop is done. */
   setsOut(hold: TraderHold): boolean;
+  /** Whether a trader called to sail goes without the load {@link decide} still names. */
+  sailsWithoutLoad(hold: TraderHold): boolean;
   /** Move the unit at the stop, through the near hold. */
   work(near: TraderHold, action: Extract<StopAction, { kind: 'load' | 'unload' }>): boolean;
   wait(near: TraderHold): boolean;
@@ -147,7 +149,8 @@ export function planCrossing(plan: PlannerContext, leg: SeaLeg, near: TraderHold
 const NEXT: StopAction = { kind: 'next' };
 
 /** `decided`, or `next` for a load while the trader's call to sail stands: a trickle of fresh spare does
- *  not hold the ship. A call the other stop no longer answers lapses, and the load goes ahead. */
+ *  not hold the ship. A call the other stop no longer answers, or one short of the goods for a foreign
+ *  exchange, lapses, and the load goes ahead. */
 function departureHolds(
   plan: PlannerContext,
   hold: FerryHold,
@@ -155,7 +158,7 @@ function departureHolds(
   decided: StopAction,
 ): StopAction {
   if (decided.kind !== 'load' || departureOf(plan.world, plan.entity) !== 'onward') return decided;
-  if (rules.setsOut(hold)) return NEXT;
+  if (rules.sailsWithoutLoad(hold)) return NEXT;
   setDeparture(plan.world, plan.entity, null);
   return decided;
 }

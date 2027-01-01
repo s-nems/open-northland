@@ -72,7 +72,14 @@ import {
 import { activeOffer, offersAt, type TradeOffer } from './agreements.js';
 import { planCrossing, planShipOrder, seaLegOf, takeStopAtHand } from './ferry.js';
 import { sameFoodClass } from './goods.js';
-import { cartStands, NO_HELPERS, TRADE_CART_HOUSE_DISTANCE, type TraderHold, traderHoldOf } from './hold.js';
+import {
+  cartStands,
+  type FerryHold,
+  NO_HELPERS,
+  TRADE_CART_HOUSE_DISTANCE,
+  type TraderHold,
+  traderHoldOf,
+} from './hold.js';
 import { isSettlementAnchor, settlementHouses, standsForSettlement } from './settlement.js';
 import { type HoldingBandOf, type SettlementGround, settlementGround } from './settlement-ground.js';
 import { routeCrossesSea, stopContinent } from './ship.js';
@@ -152,6 +159,7 @@ export function planTrader(plan: PlannerContext): boolean {
     return planCrossing(plan, leg, hold, {
       decide: (held) => decide(here(held), current, held, other),
       setsOut: (held) => setsOutForOtherStop(plan, held, stop, other),
+      sailsWithoutLoad: (held) => sailsWithoutLoad(plan, held, current, stop, other),
       work: (near, action) => workStop(plan, near, action),
       wait: (near) => waitWithLoad(plan, near),
     });
@@ -204,6 +212,23 @@ function setsOutForOtherStop(
   // The helpers work this stop; the question is about the other one.
   const there = { ...hold, helpers: NO_HELPERS };
   return decideDomestic(loadScope(plan, there, other, stop), there, stop).kind !== 'next';
+}
+
+/** Whether a trader called to sail leaves what it could still load behind: on an own route once work waits
+ *  at the other stop, on a foreign one once the goods of an exchange are aboard. What a foreign house still
+ *  owes is never left. */
+function sailsWithoutLoad(
+  plan: PlannerContext,
+  hold: TraderHold,
+  route: TradeRouteView,
+  stop: DeepReadonly<TradeStop>,
+  other: DeepReadonly<TradeStop>,
+): boolean {
+  const { world, ctx, entity: e } = plan;
+  if (isForeignHouse(world, e, stop.house)) return false;
+  if (!isForeignHouse(world, e, other.house)) return setsOutForOtherStop(plan, hold, stop, other);
+  const offer = activeOffer(world, ctx, e, route);
+  return offer !== undefined && exchangeAboard(ctx, hold, offer);
 }
 
 function loadScope(
@@ -492,6 +517,11 @@ function shuttles(hold: TraderHold, offer: TradeOffer): boolean {
   return hold.capacity < Math.max(offer.giveAmount, offer.takeAmount);
 }
 
+/** Whether the hold has the give goods of one exchange aboard, or any of them for a {@link shuttles} hold. */
+function exchangeAboard(ctx: ContentContext, hold: TraderHold, offer: TradeOffer): boolean {
+  return aboardOfClass(ctx, hold, offer.giveGood) >= (shuttles(hold, offer) ? 1 : offer.giveAmount);
+}
+
 /**
  * At the player's own house before a foreign trip: clear the hold of everything but the give good into
  * the house, then load give goods while the hold has room for the whole exchange and the house (or its
@@ -501,6 +531,7 @@ function shuttles(hold: TraderHold, offer: TradeOffer): boolean {
  * two limits are this build's own (owner's choice): the give goods load only above `giveKeep`, and no
  * batch starts once the take goods at home plus what the batches aboard bring back reach `takeUpTo`.
  * What a full home cannot take waits aboard, and no batch starts while home has no room for the take good.
+ * Every limit counts what a pinned ship's helpers have under way.
  */
 function decidePreparation(
   scope: LoadScope,
@@ -530,13 +561,20 @@ function decidePreparation(
   const filled =
     startsBatch &&
     ((route.takeUpTo !== TRADE_LIMIT_NONE &&
-      homeStockOf(scope, agreement.takeGood) + batchesAboard * agreement.takeAmount >= route.takeUpTo) ||
+      homeStockOf(scope, agreement.takeGood) +
+        hold.helpers.toHouse(agreement.takeGood) +
+        batchesAboard * agreement.takeAmount >=
+        route.takeUpTo) ||
       unloadAtHome(scope, edibleGoodFormOf(ctx.content, agreement.takeGood)) === null);
   if (fits && !filled && !keepsOwnStock(world, ctx, stop.house, agreement.giveGood)) {
-    const source = loadSourceOf(scope, agreement.giveGood, route.giveKeep);
+    const source = loadSourceOf(
+      scope,
+      agreement.giveGood,
+      route.giveKeep + hold.helpers.toLift(agreement.giveGood),
+    );
     if (source !== undefined && hold.carries(source.good)) return { kind: 'load', ...source };
   }
-  return aboard >= (shuttle ? 1 : agreement.giveAmount) ? NEXT : WAIT;
+  return exchangeAboard(ctx, hold, agreement) ? NEXT : WAIT;
 }
 
 /**
@@ -610,10 +648,10 @@ function decidePlayerPreparation(scope: LoadScope, hold: TraderHold, offer: Trad
     if (unload !== null) return unload;
     if (!swapFits(hold, offer)) return WAIT;
   }
-  if (!homeRoomFor(scope, taken, offer.takeAmount)) return WAIT;
+  if (!homeRoomFor(scope, taken, offer.takeAmount + hold.helpers.toHouse(taken))) return WAIT;
   if (aboard >= need) return NEXT;
   if (hold.room <= 0 || keepsOwnStock(world, ctx, stop.house, offer.giveGood)) return WAIT;
-  const source = loadSourceOf(scope, offer.giveGood, TRADE_LIMIT_NONE);
+  const source = loadSourceOf(scope, offer.giveGood, hold.helpers.toLift(offer.giveGood));
   if (source !== undefined && hold.carries(source.good)) return { kind: 'load', ...source };
   return WAIT;
 }
@@ -750,15 +788,26 @@ function decideDomestic(
   return NEXT;
 }
 
-/** {@link decideDomestic} at `stop` over `hold`, as a helper of `trader`'s pinned ship asks it. */
+/**
+ * What a helper of `trader`'s pinned ship moves at `stop`, an own house, or null. Only goods aboard the ship
+ * are its to unload: what lies in the trader's cart is the trader's to move. Before a foreign trip the cart's
+ * goods still count toward the exchange, so a load is decided over the whole hold.
+ */
 export function decideForHelper(
   plan: PlannerContext,
   trader: Entity,
-  hold: TraderHold,
+  hold: FerryHold,
   stop: DeepReadonly<TradeStop>,
   other: DeepReadonly<TradeStop>,
-): StopWork | NextStop {
-  return decideDomestic(scopeAt(plan, trader, hold, stop, other), hold, other);
+): StopWork | null {
+  const { world } = plan;
+  const route = world.get(trader, TradeRoute);
+  const decideOver = (held: TraderHold): TradeAction =>
+    decide(scopeAt(plan, trader, held, stop, other), route, held, other);
+  const inShip = decideOver({ ...hold, entries: hold.entries.filter(([good]) => hold.liftable(good) > 0) });
+  if (inShip.kind === 'unload') return inShip;
+  const action = isForeignHouse(world, trader, other.house) ? decideOver(hold) : inShip;
+  return action.kind === 'load' ? action : null;
 }
 
 /** A house to load one unit of a good out of, and the form it holds the good in. */
@@ -948,9 +997,11 @@ function traderRankFrom(
   return rankFromNode(world, ctx.content, terrain, jobType, player, door);
 }
 
-/** Unloading `good` at the stop's own house, into the store {@link storeTaking} names; null with none. */
+/** Unloading `good` at the stop's own house, into the store {@link storeTaking} names past the units helpers
+ *  bring there; null with none. */
 function unloadAtHome(scope: LoadScope, good: number): StopWork | null {
-  const into = storeTaking(scope, scope.stop.house, scope.exclude, scope.countsSettlement, good, 0);
+  const coming = scope.hold.helpers.toHouse(good);
+  const into = storeTaking(scope, scope.stop.house, scope.exclude, scope.countsSettlement, good, coming);
   return into === null ? null : { kind: 'unload', good, into };
 }
 

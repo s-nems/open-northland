@@ -449,12 +449,12 @@ export const plContent = {
     'trade-sea-agreement': {
       title: 'Umowa handlowa przez morze',
       summary:
-        'Magazyn przyjaznego plemienia na wschodniej wyspie oferuje żelazo i drewno za monety. Kupiec ze statkiem handlowym przypiętym do trasy zawozi monety i wraca z żelazem, po cztery sztuki za monetę, a jego wózek kursuje między statkiem a magazynem na obu brzegach. Zaznacz kupca, by w sekcji Handel zobaczyć statek i wybraną ofertę. Otwórz okno dyplomacji, by zobaczyć oferty: gdy stosunek nie jest przyjazny, są wyszarzone.',
+        'Magazyn przyjaznego plemienia na wschodniej wyspie oferuje żelazo i drewno za monety. Kupiec ze statkiem handlowym przypiętym do trasy zawozi monety i wraca z żelazem, po cztery sztuki za monetę, a jego wózek kursuje między statkiem a magazynem na obu brzegach. Trzech tragarzy przypisanych do statku pomaga mu przy twoim magazynie, a przy obcym nie. Zaznacz kupca, by w sekcji Handel zobaczyć statek i wybraną ofertę. Otwórz okno dyplomacji, by zobaczyć oferty: gdy stosunek nie jest przyjazny, są wyszarzone.',
     },
     'trade-sea-carriers': {
       title: 'Tragarze pomagają kupcowi',
       summary:
-        'Trzech tragarzy przypisanych do statku pomaga kupcowi przewozić drewno między magazynami na dwóch wyspach: na każdym brzegu noszą po sztuce między magazynem a drzwiami statku obok wózka kupca, a między brzegami płyną razem z nim. Pomagają tylko między twoimi magazynami. Zaznacz statek, by zobaczyć ich na miejscach, a miejsce kapitana nadal zajęte przez kupca. Ctrl i kliknięcie miejsca tragarza wysadza go ze statku.',
+        'Trzech tragarzy przypisanych do statku pomaga kupcowi przewozić drewno między magazynami na dwóch wyspach: na każdym brzegu noszą po sztuce między magazynem a drzwiami statku obok wózka kupca, a między brzegami płyną razem z nim. Pomagają tylko przy twoich magazynach: u innego gracza kupiec nosi sam. Zaznacz statek, by zobaczyć ich na miejscach, a miejsce kapitana nadal zajęte przez kupca. Ctrl i kliknięcie miejsca tragarza wysadza go ze statku.',
     },
     'trade-sea-settlements': {
       title: 'Wyrównywanie zapasów między wyspami',

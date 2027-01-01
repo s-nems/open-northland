@@ -21,6 +21,7 @@ import { POST_MISSION_ID, sceneTrader, stockOf, TRADER_NATION } from './trade.js
 import {
   EAST_HOUSE_AT,
   handcartHold,
+  spawnShipHelpers,
   spawnTradeSeaCrew,
   TRADE_SEA_ZOOM,
   tradeSeaTerrain,
@@ -30,8 +31,9 @@ import {
 /**
  * A trade agreement across the sea: a friendly nation's warehouse on the east island offers iron and wood
  * for coins, and the trader takes the coins over on the big ship pinned to its route. The iron outweighs
- * one cart load, so the cart ferries between ship and warehouse on both shores. The browser view pairs this
- * with the Trade section of the selected trader and the offers in the diplomacy window.
+ * one cart load, so the cart ferries between ship and warehouse on both shores, and three carriers assigned
+ * to the ship help at the home warehouse alone. The browser view pairs this with the Trade section of the
+ * selected trader and the offers in the diplomacy window.
  */
 
 /** One coin buys four iron, the agreement the route trades on. */
@@ -44,10 +46,13 @@ const IRON_AGREEMENT = 0;
 const OFFERS_ON_THE_HOUSE = 2;
 const FOREIGN_STOP_SLOT = 1;
 
+/** The carriers assigned to the ship, who help at the home warehouse only. */
+const HELPERS = 3;
+
 const COIN_STOCKED = 6;
 const IRON_BOUGHT = COIN_STOCKED * IRON_FOR_COIN;
 
-/** Headroom over the run: seed 47 lands the last iron near tick 6200, which a sim change moves. */
+/** Headroom over the run: seed 47 lands the last iron near tick 4760, which a sim change moves. */
 const RUN_TICKS = TICKS_PER_SECOND * 600;
 
 const { setStockAmount, stampMissionId } = components;
@@ -118,6 +123,7 @@ function build(sim: Simulation): void {
     }),
   );
   sim.enqueue(playerCommand(HUMAN_PLAYER, { kind: 'setTradeShip', entity: trader, ship }));
+  spawnShipHelpers(sim, ship, HELPERS);
 }
 
 export const tradeSeaAgreementScene: SceneDefinition = {
