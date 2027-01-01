@@ -60,6 +60,8 @@ export interface ScriptPresentationDeps {
   readonly controls: Pick<UnitControls, 'select'>;
   /** Re-centre the view on a world-px point, at `zoom` or else the current zoom. */
   readonly centerOn: (worldX: number, worldY: number, zoom?: number) => void;
+  /** Re-centre the view on a world-px point and let a zoom under way glide on. */
+  readonly centerWhileZooming: (worldX: number, worldY: number) => void;
   readonly camera: () => Camera;
   readonly screen: () => { readonly width: number; readonly height: number };
   /** Whether the world shows at a client-px point, not covered by the HUD: a pointed-at human's bubble
@@ -102,6 +104,11 @@ export interface ScriptPresentation {
   steerCamera(snapshot: WorldSnapshot, alpha: number, nowMs: number): void;
   /** Glide the view to a world-px point, as a script camera result does. */
   glideTo(worldX: number, worldY: number): void;
+  /** The player's follow: keep the view on this human until the player moves it or presses again. A view a
+   *  script holds stays where it is. */
+  toggleFollow(human: number): void;
+  /** The human the view follows, for the player or a script, or null. */
+  followed(): number | null;
   /** The quake's camera offset for this frame, or null while the ground is still. */
   jitter(nowMs: number): CameraJitter | null;
   /** Per-frame, after the sim stepped: the info lines and the overlays under the camera. */
@@ -157,6 +164,13 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
     const at = nodeWorld(point);
     scriptCamera.glideTo(at.x, at.y, deps.now());
   };
+  /** Follow a human who stands somewhere; one who does not ends any follow. */
+  const followHuman = (human: number, keepsThroughZoom: boolean): void => {
+    const anchorOf = (snapshot: WorldSnapshot) => entityAnchor(snapshot, human, deps.elevation);
+    const anchor = anchorOf(host.snapshot());
+    if (anchor === null) scriptCamera.unfollow();
+    else scriptCamera.follow({ entity: human, anchorOf, keepsThroughZoom }, anchor, deps.now());
+  };
   /** Hold the view where the viewer's seat is held, or give it back. */
   const holdView = (nowMs: number): void => {
     const fixed = cameraFixAt(cameraHolds, deps.seat());
@@ -203,15 +217,7 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
             break;
           case 'missionSelectHuman': {
             if (event.select) controls.select([event.entity]);
-            const human = event.entity;
-            const anchor = entityAnchor(host.snapshot(), human, deps.elevation);
-            if (anchor === null) scriptCamera.unfollow();
-            else
-              scriptCamera.follow(
-                (snapshot) => entityAnchor(snapshot, human, deps.elevation),
-                anchor,
-                deps.now(),
-              );
+            followHuman(event.entity, false);
             break;
           }
           case 'missionGuiMarker':
@@ -278,6 +284,11 @@ export function createScriptPresentation(deps: ScriptPresentationDeps): ScriptPr
       scriptCamera.frame(snapshot, alpha, nowMs);
     },
     glideTo: (worldX, worldY) => scriptCamera.glideTo(worldX, worldY, deps.now()),
+    toggleFollow(human) {
+      if (scriptCamera.followed() === human) scriptCamera.unfollow();
+      else followHuman(human, true);
+    },
+    followed: () => scriptCamera.followed(),
     jitter: (nowMs) => effects.jitter(nowMs),
     frame(snapshot, camera, nowMs) {
       weather.frame(snapshot.tick / TICKS_PER_SECOND);

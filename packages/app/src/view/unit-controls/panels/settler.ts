@@ -24,6 +24,7 @@ export interface SettlerPanelHost {
   readonly selectGroup: (ids: readonly number[]) => void;
   readonly centre: (id: number) => void;
   readonly centreNode: (node: number) => void;
+  readonly toggleFollow: (id: number) => void;
   readonly openOrders: (press: OrdersPress) => void;
   readonly closeOrders: () => void;
   /** The profession list for this person alone, when the order's gate lets them change trade. */
@@ -60,6 +61,9 @@ export function settlerPanelActions(
   return {
     centre: view(host.centre),
     centreNode: view(host.centreNode),
+    // Another seat's person is never followed, as the fog may hide them. It orders nobody, so it clicks as
+    // a view press does where the session takes no orders.
+    toggleFollow: ownedOrder(opts.snapshot, opts.viewer, host.cue)(host.toggleFollow),
     select: view(host.selectEntity),
     show: view((id: number) => {
       host.selectEntity(id);

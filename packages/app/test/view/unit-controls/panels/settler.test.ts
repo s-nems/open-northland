@@ -33,6 +33,7 @@ function harness(
   const cues: UiCue[] = [];
   const rings: [ActionOrderId, readonly number[], boolean?][] = [];
   const renamed: [number, string][] = [];
+  const followed: number[] = [];
   const actions = settlerPanelActions(
     { snapshot: () => SNAPSHOT, viewer, enqueue: (command) => sent.push(command) },
     {
@@ -40,6 +41,7 @@ function harness(
       selectGroup: () => undefined,
       centre: () => undefined,
       centreNode: () => undefined,
+      toggleFollow: (id) => followed.push(id),
       openOrders: () => undefined,
       closeOrders: () => undefined,
       openProfessions: () => undefined,
@@ -55,7 +57,7 @@ function harness(
     { rename: (id, name) => renamed.push([id, name]), setProductionCount: () => undefined },
     null,
   );
-  return { actions, sent, cues, rings, renamed };
+  return { actions, sent, cues, rings, renamed, followed };
 }
 
 describe('the settler panel’s orders', () => {
@@ -64,6 +66,14 @@ describe('the settler panel’s orders', () => {
     actions.onlyProduct(OWN, GOOD);
     expect(sent).toEqual([{ kind: 'setProductionGoods', entity: OWN, goods: [GOOD] }]);
     expect(cues).toEqual(['confirm']);
+  });
+
+  it('follows the seat’s own settler but never another seat’s, whom the fog may hide', () => {
+    const { actions, cues, followed } = harness();
+    actions.toggleFollow(OWN);
+    actions.toggleFollow(FOREIGN);
+    expect(followed).toEqual([OWN]);
+    expect(cues).toEqual(['confirm', 'fail']);
   });
 
   it('refuses another seat’s settler and a vanished one, sending nothing', () => {

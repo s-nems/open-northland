@@ -24,8 +24,8 @@ export interface SettlerPanel {
   claims(clientX: number, clientY: number): boolean;
   /** The HUD scale changed: the portraits' boxes are measured again. */
   invalidate(): void;
-  /** Once a frame, after the paint: the transfer lines fit again after another section or the plane
-   *  changed size, and a shown tip follows its control. */
+  /** Once a frame, after the paint: the follow button shows the view's state, the transfer lines fit again
+   *  after another section or the plane changed size, and a shown tip follows its control. */
   refresh(): void;
   /** Paint every section once at map start (`SelectionPanel.warm`) with a few of the game's goods on
    *  the icons, so the first selection costs no first-paint work. */
@@ -188,6 +188,7 @@ export function createSettlerPanel(deps: SettlerPanelDeps): SettlerPanel {
       tradeWindow.warm(model);
     },
     refresh(): void {
+      if (shown !== null) portrait.refresh();
       frame.refreshTip();
       if (!refit || shown === null) return;
       refit = false;

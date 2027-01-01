@@ -64,6 +64,12 @@ export type TechnologyStatusRead = (
   player?: number,
 ) => UnlockStatus | undefined;
 
+export interface ViewFollow {
+  /** The person the view follows, or null. */
+  readonly followed: () => number | null;
+  readonly toggle: (id: number) => void;
+}
+
 export interface UnitControlsOptions {
   readonly requestFormationSlots?: (
     target: HalfCellNode,
@@ -136,6 +142,8 @@ export interface UnitControlsOptions {
   /** Re-centre the main view on a world-px point at the current zoom; the hud layer never reaches the
    *  camera itself. */
   readonly centerOn: (worldX: number, worldY: number) => void;
+  /** The view's follow of one person: who it is on, and the press that starts or ends it. */
+  readonly viewFollow: ViewFollow;
   /** The last drawn frame's culled, depth-sorted draw list (empty before the first). Clicks hit-test
    *  against it, so picking inherits the frame's viewport and fog culls. */
   readonly drawnItems: () => readonly DrawItem[];
