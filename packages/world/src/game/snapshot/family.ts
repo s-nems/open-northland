@@ -6,6 +6,7 @@ import {
   firstDifference,
   indexesOf,
   type SnapshotIndexSpec,
+  systems,
   type WorldSnapshot,
   withComponent,
 } from '@open-northland/sim';
@@ -17,6 +18,9 @@ import {
   num,
   ownerPlayerOf,
   type SnapshotEntity,
+  settlerJobType,
+  vehicleCommanderOf,
+  vehicleSeatsOf,
 } from './base.js';
 import { entitiesOfIds, idsGroupedBy } from './id-index.js';
 
@@ -29,6 +33,27 @@ export function isFemale(e: SnapshotEntity): boolean {
 /** True when the settler is grown: a born-young settler carries `Age` until adulthood. */
 export function isAdult(e: SnapshotEntity): boolean {
   return e.components.Age === undefined;
+}
+
+/**
+ * Whether someone seated works a vehicle's wanted amounts, as the sim's `hasCargoHand` reads it: a
+ * commander who is no hero, or a grown man of a loading trade in any seat. It does not ask who pulls a
+ * cart or has a ship pinned.
+ */
+export function hasCargoHandSeated(
+  jobs: systems.JobRows,
+  snapshot: WorldSnapshot,
+  vehicle: SnapshotEntity,
+): boolean {
+  const commander = vehicleCommanderOf(vehicle);
+  const slots = (vehicle.components.Vehicle as { passengers?: unknown } | undefined)?.passengers;
+  return vehicleSeatsOf(slots).some((seat) => {
+    const rider = entityById(snapshot, seat.entity);
+    if (rider === undefined) return false;
+    const jobType = settlerJobType(rider) ?? null;
+    if (seat.entity === commander) return !systems.isHeroJobOfRows(jobs, jobType);
+    return isAdult(rider) && !isFemale(rider) && systems.isLoaderJobOfRows(jobs, jobType);
+  });
 }
 
 /** `child` is the couple's growing child, `null` while they have none. */

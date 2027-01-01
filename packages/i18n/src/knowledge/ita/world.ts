@@ -129,7 +129,7 @@ export const WORLD: ArticleGroup = {
             'Il numero di passeggeri sulla scheda non include il comandante. Il primo assegnato diventa comandante, e quando scende il passeggero successivo prende il suo posto.',
             "Il [[job:joiner|Carpentiere]] costruisce un veicolo su un'area di montaggio accanto alla bottega, e una nave sull'acqua nel raggio della bottega. Senza quell'acqua, la finestra di costruzione avvisa «Nessuna acqua navigabile nel raggio».",
             'Chi sale a bordo perde il suo luogo di lavoro. Solo un trasportatore con un luogo di lavoro e un mercante tirano il carro da soli e tengono il loro lavoro.',
-            'Il comandante e ogni uomo adulto a bordo caricano i beni, ma soldati, eroi, [[job:scout|esploratori]] e [[job:druid|druidi]] solo quando sono al comando. Senza nessuno che carichi compare «Senza trasportatore».',
+            'Il comandante e ogni uomo adulto a bordo caricano i beni, ma soldati, [[job:scout|esploratori]] e [[job:druid|druidi]] solo quando sono al comando, e gli eroi mai. Senza nessuno che carichi compare «Senza trasportatore».',
           ],
         },
         {

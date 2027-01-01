@@ -19,7 +19,7 @@ import { clearVehicleWanted, tradeVehicleStock } from '../../../src/systems/vehi
 import { placing } from '../../fixtures/buildings.js';
 import { testContent } from '../../fixtures/content.js';
 import { ctxOf } from '../../fixtures/context.js';
-import { grassNodeMap, waterColumnMap } from '../../fixtures/terrain.js';
+import { grassNodeMap, shoreMap, waterColumnMap } from '../../fixtures/terrain.js';
 import { LOAD_PASS } from '../missions/support.js';
 
 /**
@@ -35,6 +35,11 @@ const HANDCART_SLOTS = 15;
 const CARRIER = 24;
 const SCOUT = 27;
 const SOLDIER = 31;
+const SHIP_SMALL = 3;
+/** The hero profession, one of the fixture's heroes and the job the content plays him as. */
+const HERO_PROFESSION = 42;
+const HERO = 4;
+const HERO_PLAYED_JOB = 45;
 const HEADQUARTERS = 1;
 const WOOD = 1;
 const PLANK = 2;
@@ -43,6 +48,12 @@ const BREAD = 7;
 const STONE = 4;
 const MAP_NODES = 120;
 const CART_AT = { hx: 20, hy: 20 };
+/** A square shore map's side: land west of cell 20, open water east of it. */
+const SHORE_MAP_CELLS = 40;
+/** A cell off the shore, the crew and a pile of wood on the land beside it. */
+const SHIP_AT = { hx: 42, hy: 20 };
+const CREW_AT = { hx: 36, hy: 20 };
+const SHORE_PILE_AT = { hx: 32, hy: 20 };
 /** A carrier's round trip to a source four nodes from the door beside the cart at its nine ticks a
  *  node, with the pickup and pileup clips: one unit a trip. */
 const TRIP_TICKS = 120;
@@ -82,8 +93,9 @@ function spawnCart(
   return e;
 }
 
-function spawnSettler(s: Simulation, x: number, y: number, jobType = CARRIER): Entity {
-  s.enqueueSetup({ kind: 'spawnSettler', jobType, x, y, tribe: VIKING, owner: P0 });
+function spawnSettler(s: Simulation, x: number, y: number, jobType = CARRIER, hero?: number): Entity {
+  const played = hero === undefined ? {} : { hero };
+  s.enqueueSetup({ kind: 'spawnSettler', jobType, x, y, tribe: VIKING, owner: P0, ...played });
   s.step();
   let last: Entity | undefined;
   for (const e of s.world.query(Settler)) last = e;
@@ -96,6 +108,30 @@ function attachCarrier(s: Simulation, cart: Entity, at = { hx: 22, hy: 20 }): En
   s.enqueue(playerCommand(P0, { kind: 'attachToVehicle', entity: carrier, vehicle: cart }));
   s.step();
   return carrier;
+}
+
+/** {@link sim} on a shore, its small ship taking heroes as the original's does. */
+function shipSim(): Simulation {
+  const base = testContent();
+  const content = {
+    ...base,
+    vehicles: base.vehicles.map((v) =>
+      v.typeId === SHIP_SMALL ? { ...v, passengerJobs: [...v.passengerJobs, HERO_PLAYED_JOB] } : v,
+    ),
+  };
+  const s = new Simulation({ seed: 3, content, map: shoreMap(SHORE_MAP_CELLS) });
+  s.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
+  return s;
+}
+
+/** A small ship moored off the shore with a hero aboard in command. */
+function heroShip(s: Simulation): { ship: Entity; hero: Entity } {
+  const ship = spawnCart(s, SHIP_AT, undefined, SHIP_SMALL);
+  const hero = spawnSettler(s, CREW_AT.hx, CREW_AT.hy, HERO_PROFESSION, HERO);
+  s.enqueue(playerCommand(P0, { kind: 'attachToVehicle', entity: hero, vehicle: ship }));
+  s.step();
+  boardRider(s.world, hero, ship);
+  return { ship, hero };
 }
 
 function dropPile(s: Simulation, good: number, at: { hx: number; hy: number }, amount: number): void {
@@ -176,7 +212,7 @@ describe('the wanted-amount orders', () => {
     expect(crewRefusals(s)).toEqual([]);
   });
 
-  it('notes vehicleNoCarrier only while nobody works the hold; a commander of any trade does', () => {
+  it('notes vehicleNoCarrier only while nobody works the hold; a scout in command does', () => {
     const s = sim();
     const cart = spawnCart(s);
     want(s, cart, WOOD, 3);
@@ -222,6 +258,36 @@ describe('the commander as cargo hand', () => {
 
     expect(line(s, cart, WOOD)).toEqual({ current: 2, wanted: 2, reserved: 2 });
     expect(s.world.has(commander, Carrying)).toBe(false);
+  });
+
+  it('leaves the hold alone with a hero in command, who stays aboard, and says nobody loads it', () => {
+    const s = shipSim();
+    const { ship, hero } = heroShip(s);
+    dropPile(s, WOOD, SHORE_PILE_AT, 2);
+
+    want(s, ship, WOOD, 2);
+    expect(crewRefusals(s)).toEqual([`${ship}:noCarrier`]);
+    s.run(TRIP_TICKS * 2);
+
+    expect(line(s, ship, WOOD)).toEqual({ current: 0, wanted: 2, reserved: 0 });
+    expect(pileAmount(s, WOOD)).toBe(2);
+    expect(s.world.has(hero, Position)).toBe(false);
+  });
+
+  it('has the carrier aboard load for a hero in command', () => {
+    const s = shipSim();
+    const { ship, hero } = heroShip(s);
+    dropPile(s, WOOD, SHORE_PILE_AT, 2);
+    attachCarrier(s, ship, CREW_AT);
+
+    want(s, ship, WOOD, 2);
+    expect(crewRefusals(s)).toEqual([]);
+    for (let tick = 0; tick < TRIP_TICKS * 4; tick++) {
+      s.step();
+      expect(s.world.has(hero, Position)).toBe(false);
+    }
+
+    expect(line(s, ship, WOOD)).toEqual({ current: 2, wanted: 2, reserved: 2 });
   });
 
   it('anchors a fighter commander where it steps out, so the trip does not end in a walk to where it boarded', () => {

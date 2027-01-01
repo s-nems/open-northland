@@ -125,7 +125,7 @@ export const WORLD: ArticleGroup = {
             'The passenger count on the card does not include the commander. The first one assigned becomes commander, and when he leaves the next passenger takes over.',
             'The [[job:joiner|Carpenter]] puts a vehicle up on a site next to the workshop, and a ship on water within the workshop\'s reach. With no such water, the build window warns "No ship water in reach".',
             'Whoever boards loses his workplace. Only a Carrier with a workplace and a Merchant pull the cart themselves and keep their work.',
-            'The commander and any adult man aboard load the goods, but soldiers, heroes, [[job:scout|Scouts]] and [[job:druid|Druids]] only when they are in command. With nobody to load you get "No carrier".',
+            'The commander and any adult man aboard load the goods, but soldiers, [[job:scout|Scouts]] and [[job:druid|Druids]] only when they are in command, and heroes never. With nobody to load you get "No carrier".',
           ],
         },
         {

@@ -3,6 +3,7 @@ import { isSoldierJob } from '@open-northland/content/catalog/professions';
 import { entityById, ONE, systems, TICKS_PER_SECOND, type WorldSnapshot } from '@open-northland/sim';
 import {
   assistantBarracksOf,
+  hasCargoHandSeated,
   heldWeaponGood,
   isFemale,
   marriageOf,
@@ -90,12 +91,6 @@ function isIdleNoteOver(
   return workplaceOf(e) !== undefined || workFlagOf(e) !== undefined;
 }
 
-/** Someone aboard to work a vehicle's wanted amounts: the sim's cargo rule also counts a seated loader,
- *  but any seated rider leaves the commander's seat taken, so the commander answers it. */
-function hasCargoHand(vehicle: SnapshotEntity): boolean {
-  return vehicleCommanderOf(vehicle) !== undefined;
-}
-
 /** A workshop's refusal memo of a vehicle yard search stands for as long as the search keeps failing:
  *  it lapses only to be searched again, in the same plan when the turn is the vehicle's. */
 function yardRefusalStands(snapshot: WorldSnapshot, worker: SnapshotEntity): boolean {
@@ -167,6 +162,7 @@ export class NoteRetirement {
     private readonly idleReasons: IdleReasonReader | null = null,
     private readonly prayerNeeds: ReadonlySet<number> = new Set(),
     private readonly assistantSwitches: AssistantSwitchReader | null = null,
+    private readonly jobs: systems.JobRows = [],
   ) {}
 
   isOver(m: UserMessage, snapshot: WorldSnapshot): boolean {
@@ -216,7 +212,7 @@ export class NoteRetirement {
       case USER_MESSAGE_TYPE.vehicleNoAnimal:
         return (e.components.Vehicle as { harnessed?: unknown } | undefined)?.harnessed === true;
       case USER_MESSAGE_TYPE.vehicleNoCarrier:
-        return hasCargoHand(e);
+        return hasCargoHandSeated(this.jobs, snapshot, e);
       case USER_MESSAGE_TYPE.vehicleNoPath:
         return this.droveSince(m.id, e);
       default:

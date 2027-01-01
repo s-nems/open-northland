@@ -1107,6 +1107,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
         storage: storageLayoutOf(host.content),
       },
       sites: { supply: answers.noticeConstructionSupply },
+      jobs: host.content.jobs,
       isVehicleSite: noticeContent.isVehicleSite,
       onUiCue: uiCue,
       ...(deps.netPanel !== undefined ? { network: deps.netPanel } : {}),

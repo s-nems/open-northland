@@ -1,5 +1,5 @@
 import { GOOD_SWORD_SHORT } from '@open-northland/content/catalog/ids/index';
-import { JOB_CARRIER, JOB_CIVILIST, JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
+import { JOB_CARRIER, JOB_CIVILIST, JOB_HERO, JOB_SOLDIER } from '@open-northland/content/catalog/jobs';
 import { ONE, systems, type WorkStatus, type WorldSnapshot } from '@open-northland/sim';
 import { describe, expect, it } from 'vitest';
 import {
@@ -31,10 +31,17 @@ const HOME = 30;
 const TRAINING_HOUSE = 31;
 const OTHER_TRAINING_HOUSE = 32;
 const PER_MILLE = 1000;
+/** The jobs a vehicle's riders hold, by the ids their roles are read from. */
+const JOBS: systems.JobRows = [
+  { typeId: JOB_CARRIER, id: 'carrier' },
+  { typeId: JOB_SOLDIER, id: 'soldier_unarmed' },
+  { typeId: JOB_HERO, id: 'hero_unarmed' },
+];
 
 /** One fresh retirement per question: every rule but the no-path watch reads the snapshot alone. */
 function isNoteOver(m: UserMessage, snapshot: WorldSnapshot): boolean {
-  return new NoteRetirement(new FightAreas(), null, null, null, new Set([1])).isOver(m, snapshot);
+  const retirement = new NoteRetirement(new FightAreas(), null, null, null, new Set([1]), null, JOBS);
+  return retirement.isOver(m, snapshot);
 }
 
 function world(tick: number, settler: 'lost' | 'found' | 'gone'): WorldSnapshot {
@@ -287,25 +294,30 @@ describe('note retirement', () => {
     expect(isNoteOver(note(USER_MESSAGE_TYPE.vehicleNoAnimal, vehicle), cart(true))).toBe(true);
   });
 
-  it('ends a no-carrier note once a commander boards', () => {
+  it('ends a no-carrier note once someone aboard loads: a commander who is no hero, or a carrier', () => {
     const vehicle = { kind: 'vehicle', entity: SETTLER } as const;
-    const RIDER = SETTLER + 1;
-    const aboard = (slots: readonly (number | null)[], riderJob: number): WorldSnapshot => ({
+    const aboard = (...riderJobs: readonly number[]): WorldSnapshot => ({
       tick: RELEASED,
       events: [],
       entities: [
         {
           id: SETTLER,
           components: {
-            Vehicle: { passengers: slots.map((entity) => (entity === null ? null : { entity })) },
+            Vehicle: { passengers: [null, ...riderJobs.map((_, i) => ({ entity: SETTLER + 1 + i }))] },
           },
         },
-        { id: RIDER, components: { Settler: { tribe: 1, jobType: riderJob } } },
+        ...riderJobs.map((jobType, i) => ({
+          id: SETTLER + 1 + i,
+          components: { Settler: { tribe: 1, jobType } },
+        })),
       ],
     });
     const noCarrier = note(USER_MESSAGE_TYPE.vehicleNoCarrier, vehicle);
-    expect(isNoteOver(noCarrier, aboard([null, null], JOB_SOLDIER))).toBe(false);
-    expect(isNoteOver(noCarrier, aboard([null, RIDER], JOB_SOLDIER))).toBe(true);
+    expect(isNoteOver(noCarrier, aboard())).toBe(false);
+    expect(isNoteOver(noCarrier, aboard(JOB_SOLDIER))).toBe(true);
+    expect(isNoteOver(noCarrier, aboard(JOB_HERO))).toBe(false);
+    expect(isNoteOver(noCarrier, aboard(JOB_SOLDIER, JOB_HERO))).toBe(false);
+    expect(isNoteOver(noCarrier, aboard(JOB_CARRIER, JOB_HERO))).toBe(true);
   });
 
   it('ends a no-path note on a drive that starts after the vehicle stood, not the one under way', () => {

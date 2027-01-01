@@ -125,7 +125,7 @@ export const WORLD: ArticleGroup = {
             'Die Passagierzahl auf der Karte zählt den Kommandanten nicht mit. Der zuerst Zugewiesene wird Kommandant. Geht er, übernimmt der nächste Passagier.',
             'Der [[job:joiner|Schreiner]] baut ein Fahrzeug auf einer Baustelle neben der Werkstatt, ein Schiff auf Wasser in Reichweite der Werkstatt. Fehlt solches Wasser, warnt das Baufenster „Kein Wasser für Schiffe in Reichweite“.',
             'Wer einsteigt, verliert seinen Arbeitsplatz. Nur Träger mit Arbeitsplatz und Händler ziehen den Karren selbst und behalten die Arbeit.',
-            'Die Ware laden der Kommandant und jeder erwachsene Mann an Bord, Soldaten, Helden, [[job:scout|Kundschafter]] und [[job:druid|Druiden]] aber nur, wenn sie das Kommando haben. Lädt niemand, erscheint „Kein Träger“.',
+            'Die Ware laden der Kommandant und jeder erwachsene Mann an Bord, Soldaten, [[job:scout|Kundschafter]] und [[job:druid|Druiden]] aber nur, wenn sie das Kommando haben, und Helden nie. Lädt niemand, erscheint „Kein Träger“.',
           ],
         },
         {

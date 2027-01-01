@@ -4,13 +4,13 @@ import { components, entityById, systems, type WorldSnapshot } from '@open-north
 import { settlerName } from '@open-northland/world/game/character-names/index';
 import { jobDisplayName, vehicleTitle } from '@open-northland/world/game/names';
 import {
+  hasCargoHandSeated,
   healthOf,
   isFemale,
   isVehicle,
   num,
   ownerPlayerOf,
   type SnapshotEntity,
-  settlerJobType,
   type VehicleSeatSnapshot,
   vehicleCommanderOf,
   vehicleSeatsOf,
@@ -22,7 +22,6 @@ import {
   foreignOwnerLine,
   goodDef,
   goodLabel,
-  isCarrierJob,
   playedJobIn,
   type UnitPanelModelContext,
 } from './context.js';
@@ -139,8 +138,7 @@ export interface VehicleHoldModel {
   /** A trader rides or pulls it, or has it pinned: the route writes the wanted amounts, so the hold is
    *  read-only. */
   readonly routed: boolean;
-  /** Someone works the hold: the commander, a loader in any seat (`hasCargoHand`), or the carrier
-   *  pulling it. */
+  /** Someone works the hold: a seated hand (`hasCargoHandSeated`), or the carrier pulling it. */
   readonly cargoHand: boolean;
   /** A carrier has the cart in hand: its lifts fill the hold, so the hold is read-only. */
   readonly hauled: boolean;
@@ -493,8 +491,7 @@ function holdModel(
   snapshot: WorldSnapshot,
   type: VehicleType,
   lines: ReadonlyMap<number, StockLineSnapshot>,
-  passengers: readonly VehicleSeatSnapshot[],
-  commanderId: number | undefined,
+  vehicle: SnapshotEntity,
   routed: boolean,
   hauler: VehicleHaulerModel | null,
 ): VehicleHoldModel {
@@ -515,18 +512,12 @@ function holdModel(
   const goods = type.cargoGoods
     .filter((goodType) => ctx.livestockTribeOfGood?.(goodType) == null)
     .map((goodType) => ({ ...cargoGood(goodType), category: goodCategoryTab(goodDef(ctx, goodType)?.id) }));
-  const seatedHand = passengers.some((seat) => {
-    if (seat.entity === commanderId) return true;
-    const e = entityById(snapshot, seat.entity);
-    const jobType = e === undefined ? undefined : settlerJobType(e);
-    return jobType !== undefined && isCarrierJob(ctx, jobType);
-  });
   return {
     slots,
     rows,
     goods,
     routed,
-    cargoHand: seatedHand || hauler !== null,
+    cargoHand: hasCargoHandSeated(ctx.jobs, snapshot, vehicle) || hauler !== null,
     hauled: hauler !== null,
   };
 }
@@ -647,7 +638,7 @@ export function vehiclePanelModel(
   const hold =
     foreign || type === undefined || type.stockSlots === 0
       ? null
-      : holdModel(ctx, snapshot, type, lines, passengers, commanderId, trade !== null || pinned, hauler);
+      : holdModel(ctx, snapshot, type, lines, ent, trade !== null || pinned, hauler);
   const health = healthOf(ent);
   const animalMissing =
     type !== undefined && systems.awaitsDraughtAnimal(type, { harnessed: v.harnessed === true });

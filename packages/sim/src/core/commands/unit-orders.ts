@@ -426,8 +426,8 @@ export type UnitOrderCommand =
       /**
        * Ask for `amount` units of `goodType` in one owned vehicle's hold (the original's `m`): the
        * amount is clamped so the wanted amounts over every good fit the type's `stockSlots`, and a cargo
-       * hand, the commander or a seated carrier, fetches or flushes toward it. A vehicle nobody is
-       * seated in takes the request and raises `vehicleCrewRefused` with `noCarrier`. An uncarriable
+       * hand, the commander or a seated loader, fetches or flushes toward it. A vehicle with no cargo
+       * hand seated takes the request and raises `vehicleCrewRefused` with `noCarrier`. An uncarriable
        * good is ignored.
        */
       readonly kind: 'setVehicleWanted';
