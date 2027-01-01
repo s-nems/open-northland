@@ -5,12 +5,14 @@ import {
   AnimalForm,
   DeliveryFlag,
   Engagement,
+  Female,
   HaulFlag,
   IdleStand,
   LostWay,
   Owner,
   ownerOf,
   Position,
+  Residence,
   Settler,
   Sheltering,
   YardDeliveryRoute,
@@ -107,7 +109,18 @@ class SweepCandidates {
     this.tick = tick;
     // Age's stage, as the trade: a settler's cut-off check reads the job of its stage.
     this.feed = world.watchChanges(
-      [Settler, Position, Owner, Age, DeliveryFlag, LostWay, HaulFlag, ...RELEASE_IDLE_MEMBERSHIP],
+      [
+        Settler,
+        Position,
+        Owner,
+        Age,
+        DeliveryFlag,
+        LostWay,
+        HaulFlag,
+        Female,
+        Residence,
+        ...RELEASE_IDLE_MEMBERSHIP,
+      ],
       [...RELEASE_IDLE_VALUES, Age],
     );
     this.marchFeed = world.watchChanges(RELEASE_MARCH_MEMBERSHIP, RELEASE_MARCH_VALUES);

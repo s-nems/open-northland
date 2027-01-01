@@ -8,6 +8,7 @@ import {
   FamilyDuty,
   Fleeing,
   isAboardVehicle,
+  LostWay,
   MakingLove,
   Marriage,
   MoveGoal,
@@ -36,10 +37,12 @@ import { isFood, jobIgnoresHomeHouse, settlerIdentity } from '../../readviews/in
 import { atomicHoldsSettler } from '../../settlers/atomics/busy.js';
 import { startDrop } from '../../settlers/atomics/start.js';
 import { fillCompanyOnComingHome } from '../../settlers/drives/at-home.js';
+import { strandedHomeDoor } from '../../settlers/drives/cut-off.js';
 import { isServedAtHome } from '../../settlers/drives/home-errands.js';
 import { anyNeedPressing } from '../../settlers/drives/needs.js';
 import { enterBuilding } from '../../settlers/enter-building.js';
 import { isInside, stepIn, stepOut } from '../../settlers/indoors.js';
+import { clearLostWay } from '../../settlers/lost-way.js';
 import { interactionCell, releaseBushClaim, unreachableCellVeto } from '../../settlers/targets/index.js';
 import { landReachAt, navigationLimitFor, rankFromSpot } from '../../signposts/index.js';
 import { heldMoverNode } from '../../spatial/node-moves.js';
@@ -94,6 +97,13 @@ export class DutyClaims {
   /** Forget `e`'s lapsed claim, keeping the stamps to the settlers still on duty. */
   forget(e: Entity): void {
     this.stamps.delete(e);
+  }
+
+  /** Take back this pass's claim of `e`, so the pass's end strips its duty. */
+  release(e: Entity): void {
+    if (this.stamps.get(e) !== this.pass) return;
+    this.stamps.delete(e);
+    this.claimed -= 1;
   }
 
   /** Drop the lapsed claims {@link forget} never saw, such as a claimed settler that died, once they
@@ -180,7 +190,7 @@ export function driveOrder(
   // The larder holds the cost, whoever filled it, so a search that once found nothing is no longer news.
   if (order.foodSearchMissed === true) world.mut(woman, ChildOrder).foodSearchMissed = undefined;
 
-  claimDuty(world, woman, pass);
+  takeBack(world, ctx, woman, pass);
   if (!ensureInside(world, ctx, terrain, woman, home)) return;
   // A need pulling the husband away leaves him off duty: his needs drive serves it, or, with nothing that
   // can, his trade keeps him rather than the duty fence standing him idle. He is called once it passes.
@@ -332,7 +342,9 @@ function standDown(world: World, woman: Entity, husband: Entity, home: Entity): 
 }
 
 /** Larder short of the child cost: the woman hauls food home; the husband keeps working until she waits
- *  inside. */
+ *  inside. One who finds no food where she also cannot reach her home, as after a meal at a far bush, is off
+ *  duty until a later search finds some or her home is back in reach: the duty would hold her there, past
+ *  the idle tail that marks her lost and leads her back. */
 function haulFood(
   world: World,
   ctx: SystemContext,
@@ -342,13 +354,18 @@ function haulFood(
   missed: boolean,
   pass: ChildOrderPass,
 ): void {
-  claimDuty(world, woman, pass);
-  // Out of whatever house she waited in: the family may have moved since.
-  if (!isServedAtHome(world, woman)) stepOut(world, woman);
   const load = world.tryGet(woman, Carrying);
   const loaded = load !== undefined && load.amount > 0;
+  const offDuty = !loaded && missed && !world.has(woman, FamilyDuty);
+  const searches = !missed || (ctx.tick + woman) % FOOD_SEARCH_RETRY_TICKS === 0;
+  if (offDuty && (!searches || !isDrivable(world, woman))) return;
+  if (!offDuty) {
+    claimDuty(world, woman, pass);
+    // Out of whatever house she waited in: the family may have moved since.
+    if (!isServedAtHome(world, woman)) stepOut(world, woman);
+  }
   // Empty-handed between retries she has nothing to do, whether or not she is free.
-  if (!loaded && missed && (ctx.tick + woman) % FOOD_SEARCH_RETRY_TICKS !== 0) return;
+  if (!loaded && !searches) return;
   if (!isDrivable(world, woman)) return;
   // The needs drive runs after this system, so a haul issued now would walk her past her meal, the food in
   // her own hands included.
@@ -368,10 +385,10 @@ function haulFood(
   // This pass runs before the planner releases her last trip's claim, which must not hide its unit from her.
   pass.supply.releasePickupClaim(woman);
   // Her signpost area, else her own land: never a source across water.
+  const signposted = terrain !== undefined ? navigationLimitFor(world, ctx.content, terrain, woman) : null;
   const limit =
     terrain !== undefined
-      ? (navigationLimitFor(world, ctx.content, terrain, woman) ??
-        landReachAt(terrain, terrain.nodeAtClamped(hereNode.hx, hereNode.hy)))
+      ? (signposted ?? landReachAt(terrain, terrain.nodeAtClamped(hereNode.hx, hereNode.hy)))
       : null;
   const here = terrain?.nodeAtClamped(hereNode.hx, hereNode.hy);
   const source = pass.externalFood.nearest(
@@ -387,8 +404,12 @@ function haulFood(
   if (source === null) {
     // No reachable food outside homes, so she waits and the order stands.
     if (!missed) world.mut(woman, ChildOrder).foodSearchMissed = true;
+    if (terrain !== undefined && strandedHomeDoor(world, ctx, terrain, woman, signposted) !== null)
+      pass.dutyClaimed.release(woman);
+    else takeBack(world, ctx, woman, pass);
     return;
   }
+  takeBack(world, ctx, woman, pass);
   if (missed) world.mut(woman, ChildOrder).foodSearchMissed = undefined;
   pass.supply.stampPickupClaim(woman, {
     source: source.store,
@@ -415,6 +436,17 @@ function claimDuty(world: World, e: Entity, pass: ChildOrderPass): void {
     releaseBushClaim(world, e);
   }
   pass.dutyClaimed.claim(e);
+}
+
+/** {@link claimDuty} of a wife whose order goes on. Under its duty the idle tail never runs, so her cut-off
+ *  mark is lifted here, and only once her home is back in reach: a walk home merely tried may fail again,
+ *  and lifting the mark for it would tell the player of one closed way over and over. */
+function takeBack(world: World, ctx: SystemContext, woman: Entity, pass: ChildOrderPass): void {
+  claimDuty(world, woman, pass);
+  const terrain = ctx.terrain;
+  if (terrain === undefined || world.tryGet(woman, LostWay)?.cutOff !== true) return;
+  const limit = navigationLimitFor(world, ctx.content, terrain, woman);
+  if (strandedHomeDoor(world, ctx, terrain, woman, limit) === null) clearLostWay(world, woman);
 }
 
 /** Whether the pass may issue actions on `e` right now: the planner's idle test, plus the marks of the

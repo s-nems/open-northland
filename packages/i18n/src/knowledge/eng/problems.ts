@@ -397,7 +397,7 @@ export const PROBLEMS: ArticleGroup = {
               [
                 '"Lost"',
                 'Important',
-                'No path to the destination, or the workplace, work flag or site is out of signpost reach. Stands there until you change something',
+                "No path to the destination, or the workplace, work flag, site or a woman's home is out of signpost reach. Stands there until you change something",
                 '"Show the goal" points to the place. Place a [[article:roads|signpost]] or give another order',
               ],
               [

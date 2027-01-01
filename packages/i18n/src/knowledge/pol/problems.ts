@@ -392,7 +392,7 @@ export const PROBLEMS: ArticleGroup = {
               [
                 '"Zgubił się", "Zgubiła się"',
                 'Pilne',
-                'Nie ma drogi do celu albo miejsce pracy, flaga robocza lub plac leży poza zasięgiem drogowskazów. Stoi, aż coś zmienisz',
+                'Nie ma drogi do celu albo miejsce pracy, flaga robocza, plac lub dom kobiety leży poza zasięgiem drogowskazów. Stoi, aż coś zmienisz',
                 '"Pokaż cel" wskaże to miejsce. Postaw [[article:roads|drogowskaz]] albo wydaj inny rozkaz',
               ],
               [

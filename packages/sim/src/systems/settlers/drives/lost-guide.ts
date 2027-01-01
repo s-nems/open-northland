@@ -8,7 +8,7 @@ import { routeRegions } from '../../footprint/index.js';
 import { jobLimitAt, type NavigationLimit, signpostNetwork } from '../../signposts/index.js';
 import type { PlannerPass } from '../planner/pass.js';
 import { isUnreachableGoal, unreachableGoals } from '../unreachable-goals.js';
-import { nearestNodeTo, type SeatDoors, strandedWorkplaceDoor } from './cut-off.js';
+import { nearestNodeTo, type SeatDoors, strandedHomeDoor, strandedWorkplaceDoor } from './cut-off.js';
 import { nearestFreeCell } from './spacing.js';
 
 /** How long a computer seat's settler stands lost before it is led back. Not the original's: its
@@ -17,11 +17,11 @@ export const LOST_GUIDE_DELAY_TICKS = 10 * TICKS_PER_SECOND;
 
 /**
  * Lead a computer seat's lost settler back towards its settlement: once it has stood lost for
- * {@link LOST_GUIDE_DELAY_TICKS}, a worker posted beyond its reach walks to its workplace's door, and one
- * with no door of its seat in reach walks to the nearest own post from which the signpost network reaches
- * a door, or to the nearest door when no post does. The walk itself ignores the confinement, as a
- * player's order would; normal planning resumes on arrival. A settler sealed in a pocket, or whose last
- * guided walk failed, stays put. Returns whether it set the walk.
+ * {@link LOST_GUIDE_DELAY_TICKS}, a worker posted beyond its reach walks to its workplace's door, a
+ * housewife to her home's, and one with no door of its seat in reach walks to the nearest own post from
+ * which the signpost network reaches a door, or to the nearest door when no post does. The walk itself
+ * ignores the confinement, as a player's order would; normal planning resumes on arrival. A settler sealed
+ * in a pocket, or whose last guided walk failed, stays put. Returns whether it set the walk.
  */
 export function guideLostSettler(pass: PlannerPass, e: Entity, limit: NavigationLimit | null): boolean {
   const { world, ctx, terrain } = pass;
@@ -37,6 +37,7 @@ export function guideLostSettler(pass: PlannerPass, e: Entity, limit: Navigation
   if (component === -1) return false;
   const target =
     strandedWorkplaceDoor(world, ctx, terrain, e, limit) ??
+    strandedHomeDoor(world, ctx, terrain, e, limit) ??
     homewardTarget(pass, owner, component, hx, hy, limit);
   const stand = target === null ? null : nearestFreeCell(terrain, target, pass.spacing, e);
   if (stand === null || isUnreachableGoal(unreachableGoals(world, ctx, e), stand)) return false;

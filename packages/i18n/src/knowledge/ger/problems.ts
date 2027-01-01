@@ -407,7 +407,7 @@ export const PROBLEMS: ArticleGroup = {
               [
                 '„Verirrt“',
                 'Wichtig',
-                'Kein Weg zum Ziel, oder Arbeitsplatz, Arbeitsfahne oder Baustelle liegen außerhalb der Wegweiser-Reichweite. Bleibt stehen, bis du etwas änderst',
+                'Kein Weg zum Ziel, oder Arbeitsplatz, Arbeitsfahne, Baustelle oder das Zuhause einer Frau liegen außerhalb der Wegweiser-Reichweite. Bleibt stehen, bis du etwas änderst',
                 '„Ziel anzeigen“ zeigt den Ort. Setze einen [[article:roads|Wegweiser]] oder gib einen anderen Befehl',
               ],
               [

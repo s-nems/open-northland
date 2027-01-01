@@ -1,11 +1,18 @@
-import { type ContentSet, parseContentSet } from '@open-northland/data';
+import { type ContentSet, MISSION_BEHAVIOUR, parseContentSet } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
+  AiControl,
   addPerson,
   Building,
+  ChildOrder,
+  COMPUTER_MODULE_IDS,
+  type ComputerModuleId,
   CurrentAtomic,
+  FamilyDuty,
   Female,
   LostWay,
+  Marriage,
+  MissionBehaviour,
   MoveGoal,
   Owner,
   Position,
@@ -14,9 +21,14 @@ import {
   Wedding,
 } from '../../../src/components/index.js';
 import { type Fixed, fx, ONE } from '../../../src/core/fixed.js';
+import { TICKS_PER_SECOND } from '../../../src/core/loop.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { Simulation } from '../../../src/index.js';
+import { positionOfNode } from '../../../src/nav/halfcell.js';
+import { stampResourceFootprintData } from '../../../src/systems/footprint/index.js';
 import { CUT_OFF_CHECK_TICKS } from '../../../src/systems/settlers/drives/cut-off.js';
+import { LOST_GUIDE_DELAY_TICKS } from '../../../src/systems/settlers/drives/lost-guide.js';
+import { UNREACHABLE_GOAL_MEMO_TICKS } from '../../../src/systems/settlers/unreachable-goals.js';
 import { standingHouse } from '../../fixtures/buildings.js';
 import { withLooks } from '../../fixtures/content/looks.js';
 import { TEST_MANIFEST } from '../../fixtures/content.js';
@@ -71,8 +83,8 @@ function familyContent(): ContentSet {
   );
 }
 
-function confinedSim(): Simulation {
-  const sim = new Simulation({ seed: 5, content: familyContent(), map: grassMap(192, 8) });
+function confinedSim(map = grassMap(192, 8)): Simulation {
+  const sim = new Simulation({ seed: 5, content: familyContent(), map });
   sim.enqueueSetup({ kind: 'setSignpostNavigation', enabled: true });
   sim.step();
   return sim;
@@ -179,5 +191,122 @@ describe('a home beyond signpost reach', () => {
       sim.step();
       expect(sim.events.current()).not.toContainEqual({ kind: 'settlerLost', entity: settler });
     }
+  });
+  const NO_MODULES = Object.fromEntries(COMPUTER_MODULE_IDS.map((id) => [id, false])) as Record<
+    ComputerModuleId,
+    boolean
+  >;
+
+  function computerSeat(sim: Simulation): void {
+    sim.world.add(sim.world.create(), AiControl, {
+      player: PLAYER,
+      modules: NO_MODULES,
+      computerEnabled: true,
+      mapAiEnabled: false,
+      difficulty: 'hard',
+    });
+  }
+
+  /** A wife out of reach of the home at tile 2, its larder empty and no food anywhere. */
+  function strayedWife(sim: Simulation): Entity {
+    const home = homeAt(sim, 2, 2);
+    sim.world.add(home, Owner, { player: PLAYER });
+    const wife = adultAt(sim, OUT_OF_AREA, 2, WOMAN, true);
+    const husband = adultAt(sim, 3, 2, CIVILIST, false);
+    for (const [e, spouse] of [
+      [wife, husband],
+      [husband, wife],
+    ] as const) {
+      sim.world.add(e, Residence, { home, since: 0 });
+      sim.world.add(e, Marriage, { spouse, child: null });
+    }
+    return wife;
+  }
+
+  const tileX = (sim: Simulation, e: Entity): number => fx.toInt(sim.world.get(e, Position).x);
+  const LEAD_TICKS = LOST_GUIDE_DELAY_TICKS + 4 * CUT_OFF_CHECK_TICKS;
+  const WALK_TICKS = 120 * TICKS_PER_SECOND;
+
+  it.each([
+    { orders: 'no order', child: false },
+    { orders: 'a child order that found no food', child: true },
+  ])("leads a computer seat's strayed wife with $orders back home", ({ child }) => {
+    const sim = confinedSim();
+    sim.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
+    computerSeat(sim);
+    const wife = strayedWife(sim);
+    if (child) sim.world.add(wife, ChildOrder, { child: 'male' });
+    for (let t = 0; t < LEAD_TICKS + WALK_TICKS; t++) sim.step();
+    expect(tileX(sim, wife)).toBeLessThanOrEqual(IN_AREA);
+    expect(sim.world.has(wife, LostWay)).toBe(false);
+    // Home again, the order waits on her as before.
+    expect(sim.world.has(wife, ChildOrder)).toBe(child);
+    expect(sim.world.has(wife, FamilyDuty)).toBe(child);
+  });
+
+  it('tells a human seat once that its strayed wife is lost, and leaves her for the player to lead', () => {
+    const sim = confinedSim();
+    sim.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
+    const wife = strayedWife(sim);
+    sim.world.add(wife, ChildOrder, { child: 'male' });
+    let told = 0;
+    for (let t = 0; t < 2 * LEAD_TICKS; t++) {
+      sim.step();
+      for (const event of sim.events.current())
+        if (event.kind === 'settlerLost' && event.entity === wife) told++;
+    }
+    expect(told).toBe(1);
+    expect(tileX(sim, wife)).toBe(OUT_OF_AREA);
+    expect(sim.world.get(wife, ChildOrder).foodSearchMissed).toBe(true);
+  });
+
+  it('tells a human seat once of a strayed wife whose way home is closed, however often her order tries', () => {
+    // Both sides of the wall are too large to prove the way closed, so only a failed walk shows it.
+    const rows = 48;
+    const sim = confinedSim(grassMap(80, rows));
+    sim.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
+    const wife = strayedWife(sim);
+    sim.world.mut(sim.world.get(wife, Residence).home, Stockpile).amounts.set(FOOD, 5);
+    const wall = sim.world.create();
+    sim.world.add(wall, Position, positionOfNode(0, 0));
+    const walk = Array.from({ length: 2 * rows }, (_, dy) => [40, 41].map((dx) => ({ dx, dy }))).flat();
+    stampResourceFootprintData(sim.world, wall, { walk, build: [], work: [] });
+    sim.world.add(wife, ChildOrder, { child: 'male' });
+    let told = 0;
+    let tries = 0;
+    let onDuty = false;
+    for (let t = 0; t < 4 * UNREACHABLE_GOAL_MEMO_TICKS; t++) {
+      sim.step();
+      for (const event of sim.events.current())
+        if (event.kind === 'settlerLost' && event.entity === wife) told++;
+      const duty = sim.world.has(wife, FamilyDuty);
+      if (duty && !onDuty) tries++;
+      onDuty = duty;
+    }
+    expect(tries).toBeGreaterThan(1);
+    expect(told).toBe(1);
+  });
+
+  it('leaves a wife whom a script bars from work standing where the map put her', () => {
+    const sim = confinedSim();
+    sim.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
+    computerSeat(sim);
+    const wife = strayedWife(sim);
+    sim.world.add(wife, MissionBehaviour, { flags: MISSION_BEHAVIOUR.DOES_NOT_WORK });
+    for (let t = 0; t < LEAD_TICKS; t++) sim.step();
+    expect(sim.world.has(wife, LostWay)).toBe(false);
+    expect(tileX(sim, wife)).toBe(OUT_OF_AREA);
+  });
+
+  it('notices a woman already standing idle who comes to live beyond her reach', () => {
+    const sim = confinedSim();
+    sim.enqueueSetup({ kind: 'setNeedsEnabled', enabled: false });
+    const woman = adultAt(sim, OUT_OF_AREA, 2, WOMAN, true);
+    const home = homeAt(sim, 2, 2);
+    for (let t = 0; t < 2 * CUT_OFF_CHECK_TICKS; t++) sim.step();
+    sim.world.add(woman, Residence, { home, since: 0 });
+    for (let t = 0; t < 2 * CUT_OFF_CHECK_TICKS; t++) sim.step();
+    expect(sim.world.tryGet(woman, LostWay)?.cutOff).toBe(true);
+    expect(sim.world.verifyCaches()).toEqual([]);
   });
 });
