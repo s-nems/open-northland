@@ -1,4 +1,5 @@
 import { hexDistanceBetween } from '@open-northland/data';
+import { signpostNavigationEnabled, UnderConstruction } from '../../../components/index.js';
 import type { Entity, World } from '../../../ecs/world.js';
 import type { HalfCellNode } from '../../../nav/halfcell.js';
 import { NO_COMPONENT } from '../../../nav/terrain/index.js';
@@ -6,8 +7,10 @@ import { goodTypeByContentId } from '../../ai-shared/content-lookup.js';
 import { homeBuildings, homeSettlers } from '../../ai-shared/home-roster.js';
 import { anchorNodeOf, firstRingNode } from '../../ai-shared/node-geometry.js';
 import type { SystemContext } from '../../context.js';
+import { heldGatherGood } from '../../economy/gather-goods.js';
 import { liveWorkFlag } from '../../economy/work-flag.js';
 import { interactionNode, routeRegions } from '../../footprint/index.js';
+import { interactionCell } from '../../settlers/targets/index.js';
 import { signpostNetwork, signpostProbe } from '../../signposts/index.js';
 import { seatBaseOf } from '../base.js';
 import { type BuildOrder, orderSteps } from '../build-order/order/entries.js';
@@ -17,8 +20,10 @@ import {
   nearestLiveResource,
   reachableResourceGate,
   reachableResourceTest,
+  workableResourceTest,
 } from '../live-resources.js';
 import { COLLECTED_GOOD_IDS } from '../workforce/collectors/wanted-goods.js';
+import { siteNeeds } from '../workforce/site-needs.js';
 import { scoutLostZones } from './lost-zones.js';
 
 /**
@@ -147,6 +152,26 @@ export function gatheredGoodIds(order: BuildOrder): ReadonlySet<string> {
   return goodIds;
 }
 
+/** Where the live work flags of the seat's settlers stand, or of those gathering one of `goods`. */
+function workFlagNodes(
+  world: World,
+  ctx: SystemContext,
+  player: number,
+  goods?: ReadonlySet<number>,
+): HalfCellNode[] {
+  const nodes: HalfCellNode[] = [];
+  for (const e of homeSettlers(world, ctx, player)) {
+    const flag = liveWorkFlag(world, e);
+    if (flag !== undefined && goods !== undefined) {
+      const good = heldGatherGood(world, ctx, e);
+      if (good === undefined || !goods.has(good)) continue;
+    }
+    const node = flag === undefined ? null : anchorNodeOf(world, flag.flag);
+    if (node !== null) nodes.push(node);
+  }
+  return nodes;
+}
+
 /**
  * The corridor goals the lattice reaches out to: every live work flag of the seat's settlers, and the
  * nearest live deposit on the base's ground of each good the seat gathers, the standing
@@ -160,12 +185,7 @@ function corridorGoals(
   anchor: HalfCellNode,
   order: BuildOrder,
 ): HalfCellNode[] {
-  const goals: HalfCellNode[] = [];
-  for (const e of homeSettlers(world, ctx, player)) {
-    const flag = liveWorkFlag(world, e);
-    const node = flag === undefined ? null : anchorNodeOf(world, flag.flag);
-    if (node !== null) goals.push(node);
-  }
+  const goals = workFlagNodes(world, ctx, player);
   const terrain = ctx.terrain;
   if (terrain === undefined) return goals;
   const onOwnGround = knownAnd(
@@ -230,6 +250,47 @@ export function nextSignpostTarget(
     corridorSamples(anchor, goal),
   );
   return signpostTargetAround(world, ctx, player, base, buildings, corridors, from);
+}
+
+/**
+ * {@link nextSignpostTarget} for a seat with no base (authored): the lattice laid out from the first site
+ * whose builders' goods search misses the nearest deposit, or a gatherer's flag, of a good it lacks, along the
+ * corridors to those. Null while every site finds its goods, or once no post is left to raise.
+ */
+export function baselessSignpostTarget(
+  world: World,
+  ctx: SystemContext,
+  player: number,
+  from: HalfCellNode | null = null,
+): HalfCellNode | null {
+  const terrain = ctx.terrain;
+  if (terrain === undefined || !signpostNavigationEnabled(world)) return null;
+  const owned = homeBuildings(world, ctx, player);
+  const known = knownResourceTest(world, ctx, player);
+  const workable = workableResourceTest(world, ctx, terrain);
+  for (const site of owned) {
+    const anchor = world.has(site, UnderConstruction) ? anchorNodeOf(world, site) : null;
+    if (anchor === null) continue;
+    const { lacking, search, cell } = siteNeeds(world, ctx, terrain, player, owned, site);
+    if (lacking.size === 0 || search === null) continue;
+    const onOwnGround = knownAnd(known, reachableResourceTest(world, ctx, terrain, anchor, workable));
+    const ownGround = reachableResourceGate(ctx, terrain, anchor);
+    const goals = workFlagNodes(world, ctx, player, lacking).filter(
+      (n) => !search.allowsNode(terrain.nodeAtClamped(n.hx, n.hy)),
+    );
+    for (const good of lacking) {
+      const deposit = nearestLiveResource(world, good, anchor, onOwnGround, ownGround);
+      if (deposit === null || search.allowsNode(interactionCell(world, ctx, terrain, deposit, cell)))
+        continue;
+      const node = anchorNodeOf(world, deposit);
+      if (node !== null) goals.push(node);
+    }
+    if (goals.length === 0) continue;
+    const corridors = goals.map((n) => corridorSamples(anchor, n));
+    const target = signpostTargetAround(world, ctx, player, site, [anchor], corridors, from);
+    if (target !== null) return target;
+  }
+  return null;
 }
 
 /** {@link nextSignpostTarget} for the lattice laid out from `base`, wanted around `buildings` and along the

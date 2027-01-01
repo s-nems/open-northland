@@ -129,6 +129,11 @@ function namesHouse(slot: Paper | null): slot is Paper {
   return slot !== null && (slot.kind === 'placeHouse' || slot.kind === 'placeStockedHouse');
 }
 
+/** The papers the seat holds that name the house they place, in slot order. */
+export function namedPapers(world: World, player: number): readonly Paper[] {
+  return playerPaperSlots(world, player).filter(namesHouse);
+}
+
 /** Whether the seat holds a paper naming the house it places. */
 export function holdsNamedPaper(world: World, player: number): boolean {
   return playerPaperSlots(world, player).some(namesHouse);
@@ -157,7 +162,7 @@ export function* paperedSteps(
   order: BuildOrder,
   statuses: LineStatuses,
 ): Generator<PaperedStep> {
-  const named = playerPaperSlots(world, player).filter(namesHouse);
+  const named = namedPapers(world, player);
   if (named.length === 0) return;
   for (const line of linesByPriority(order)) {
     const lineStatus = statuses.get(line.id) ?? [];
@@ -207,7 +212,7 @@ export function paperedStore(
   statuses: LineStatuses,
 ): PaperedStore | null {
   const buildings = contentIndex(ctx.content).buildings;
-  for (const paper of playerPaperSlots(world, player).filter(namesHouse)) {
+  for (const paper of namedPapers(world, player)) {
     const type = buildings.get(paper.param);
     if (type?.kind !== BUILDING_KIND.storage) continue;
     for (const line of linesByPriority(order)) {

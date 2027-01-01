@@ -211,7 +211,7 @@ function runBuildOrder(
   const owned = homeBuildings(world, ctx, player);
   const base = seatBaseOf(world, ctx, player);
   const sites = constructionSites(world, ctx, owned);
-  if (base === null) return replaceMissingBase(world, ctx, terrain, player, owned, sites);
+  if (base === null) return replaceMissingBase(world, ctx, terrain, player, owned, sites, order);
   // An upgrade that waits on a good only it could make would hold its site, and every line whose bill
   // needs that good, for good: it is called off so the workshop makes the good again.
   const starved = starvedUpgrade(world, ctx, player, owned, sites);
