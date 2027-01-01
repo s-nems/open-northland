@@ -1273,13 +1273,15 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       },
     });
 
-    const finishScript = (): void => {
+    /** Whether the world stays, behind the result window that offers to play on. */
+    const finishScript = (): boolean => {
       if (scriptEndsVictory && host.matchOutcome(localPlayer) === 'victory' && verdict !== null) {
         verdict.finish('victory');
-      } else {
-        // A restored world can be over before its view stands, which nothing could then take down whole.
-        void mountedSettings.then(waysOut.endOfScript);
+        return true;
       }
+      // A restored world can be over before its view stands, which nothing could then take down whole.
+      void mountedSettings.then(waysOut.endOfScript);
+      return false;
     };
 
     // A watched recording replays its mission events; none of them may write campaign progress.

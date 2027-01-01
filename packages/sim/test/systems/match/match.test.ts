@@ -5,11 +5,14 @@ import {
   Health,
   isContinuingMatch,
   MatchRules,
+  MissionCampaign,
   matchParticipantBits,
   Owner,
   Position,
   playersOfBits,
+  requestCampaignVideo,
   Stance,
+  unlockCampaignMap,
 } from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import {
@@ -328,6 +331,19 @@ describe('matchSystem - death and victory over the declared participants', () =>
     restored.step();
     expect(restored.world.get(survivor, Stance).mode).toBe(1);
     expect(restored.matchOutcome(P1)).toBe('defeat');
+  });
+
+  it('forgets the closing film of a campaign once the seat plays on', () => {
+    const sim = fresh();
+    declare(sim, [P0, P1]);
+    personOf(sim, P0);
+    runTo(sim, FIRST_CHECK_TICK);
+    unlockCampaignMap(sim.world, 1, 2);
+    requestCampaignVideo(sim.world, 0);
+    sim.enqueue(adminCommand({ kind: 'continueMatch', player: P0 }));
+    sim.step();
+    const [campaign] = [...sim.world.query(MissionCampaign)].map((e) => sim.world.get(e, MissionCampaign));
+    expect(campaign).toEqual({ unlockedMaps: [{ campaignId: 1, mapId: 2 }], video: undefined });
   });
 
   it('does not grant continuation before a result or through a player envelope', () => {

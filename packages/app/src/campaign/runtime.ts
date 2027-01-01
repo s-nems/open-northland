@@ -28,11 +28,13 @@ export interface CampaignRuntimeDeps {
   readonly worldToken?: string;
   readonly localPlayer: number;
   readonly storage: Pick<Storage, 'getItem' | 'setItem'>;
-  readonly pause: () => void;
+  /** `handover`: a script video's tick stopped the clock under a running game, which `resume` lets run on. */
+  readonly pause: (handover: boolean) => void;
   readonly resume: () => void;
   /** Plays a script video and identifies its audio language; the caller owns the current UI locale. */
   readonly play: (movie: CampaignMovie | undefined, audioLanguage?: MapTextLanguage) => Promise<void>;
-  readonly exit: () => void;
+  /** Ends the map after its video; whether the world stays, for a player who may play on in it. */
+  readonly exit: () => boolean;
   readonly failed: (recovery: CampaignFailureRecovery) => void;
   readonly signal: AbortSignal;
 }
@@ -63,7 +65,17 @@ export function createCampaignRuntime(deps: CampaignRuntimeDeps): {
     if (opensByWinning(campaign)) passCampaignStage(campaign, worldToken, deps.storage);
     else completeCampaign(campaign, deps.storage);
   };
-  const finishMovie = (save: boolean): void => {
+  /** Lets the game go on with the events that started the handover, then with those that waited on it. */
+  const goOn = (proceed: () => void): void => {
+    pending = false;
+    deps.resume();
+    proceed();
+    while (!pending && queued.length > 0) {
+      const next = queued.shift();
+      if (next !== undefined) handle(next.events, next.proceed);
+    }
+  };
+  const finishMovie = (save: boolean, proceed: () => void): void => {
     if (deps.signal.aborted) return;
     if (save) {
       try {
@@ -73,14 +85,15 @@ export function createCampaignRuntime(deps: CampaignRuntimeDeps): {
         );
       } catch {
         deps.failed({
-          retry: () => finishMovie(true),
-          continueWithoutSaving: () => finishMovie(false),
+          retry: () => finishMovie(true, proceed),
+          continueWithoutSaving: () => finishMovie(false, proceed),
         });
         return;
       }
     }
-    queued.length = 0;
-    deps.exit();
+    // The result window holds the clock before the video lets go of it.
+    if (deps.exit()) goOn(proceed);
+    else queued.length = 0;
   };
   const run = (
     grants: readonly Grant[],
@@ -100,23 +113,17 @@ export function createCampaignRuntime(deps: CampaignRuntimeDeps): {
           persist(grants, passed);
         } catch {
           pending = true;
-          deps.pause();
+          deps.pause(video !== undefined);
           deps.failed(recovery);
           return;
         }
       }
-      pending = false;
       if (video === undefined) {
-        deps.resume();
-        proceed();
-        while (!pending && queued.length > 0) {
-          const next = queued.shift();
-          if (next !== undefined) handle(next.events, next.proceed);
-        }
+        goOn(proceed);
         return;
       }
       pending = true;
-      deps.pause();
+      deps.pause(true);
       // End the frame before mounting media or disposing the world on completion.
       queueMicrotask(() => {
         if (deps.signal.aborted) return;
@@ -126,13 +133,16 @@ export function createCampaignRuntime(deps: CampaignRuntimeDeps): {
             : campaignMovies(deps.campaign, deps.language).videos.find((movie) => movie.sequence === video);
         const audioLanguage =
           deps.campaign === undefined ? undefined : campaignMovieLanguage(deps.campaign, deps.language);
-        void deps
-          .play(movie, audioLanguage)
-          .then(() => finishMovie(true))
-          .catch(() => {
-            if (!deps.signal.aborted)
-              deps.failed({ retry: recovery.retry, continueWithoutSaving: () => finishMovie(false) });
-          });
+        void deps.play(movie, audioLanguage).then(
+          () => finishMovie(true, proceed),
+          () => {
+            if (deps.signal.aborted) return;
+            deps.failed({
+              retry: recovery.retry,
+              continueWithoutSaving: () => finishMovie(false, proceed),
+            });
+          },
+        );
       });
     };
     attempt(true);

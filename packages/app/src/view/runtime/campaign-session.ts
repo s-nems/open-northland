@@ -26,7 +26,8 @@ export function createCampaignSession(deps: {
   /** The live settings a film's sound follows, once they mount. */
   readonly settings: Promise<GameSettingsRuntime>;
   readonly silenceMusic: MusicSilencer | undefined;
-  readonly exit: () => void;
+  /** Ends the map after its film; whether the player may play on in this world. */
+  readonly exit: () => boolean;
   readonly signal: AbortSignal;
 }): ReturnType<typeof createCampaignRuntime> {
   const { campaign, worldToken, plane, pauses, films, silenceMusic, signal } = deps;
@@ -40,7 +41,8 @@ export function createCampaignSession(deps: {
       getItem: (key) => localStorage.getItem(key),
       setItem: (key, value) => localStorage.setItem(key, value),
     },
-    pause: () => pauses.hold(PAUSE_HOLDER_CAMPAIGN),
+    pause: (handover) =>
+      handover ? pauses.holdStopped(PAUSE_HOLDER_CAMPAIGN) : pauses.hold(PAUSE_HOLDER_CAMPAIGN),
     resume: () => pauses.release(PAUSE_HOLDER_CAMPAIGN),
     play: async (movie) => {
       if (movie === undefined) return;
