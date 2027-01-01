@@ -41,13 +41,16 @@ export function statusTone(status: SettlerStatusModel): StatusTone {
   }
 }
 
-/** The portrait block: the live figure's frame as the centre-view button, and beside it the column
- *  with the sockets at the top and the status strip along the frame's floor. */
+/** The portrait block: the live figure's frame as the centre-view button with the follow button on its
+ *  corner, and beside it the column with the sockets at the top and the status strip along the frame's
+ *  floor. */
 export interface PortraitSection {
   readonly element: HTMLElement;
   /** The frame the renderer paints the live figure through. */
   readonly frame: HTMLElement;
   update(model: SettlerPanelModel): void;
+  /** Once a frame: the follow button shows whether the view is on this person. */
+  refresh(): void;
 }
 
 export function createPortraitSection(deps: SettlerPanelDeps, entity: () => number): PortraitSection {
@@ -59,6 +62,15 @@ export function createPortraitSection(deps: SettlerPanelDeps, entity: () => numb
   frame.addEventListener('contextmenu', (event) =>
     actions.openOrders(entity(), { x: event.clientX, y: event.clientY }),
   );
+  const follow = button('on-medallion on-portrait__follow', GLYPH.eye);
+  follow.addEventListener('click', () => actions.toggleFollow(entity()));
+  const showFollow = (): void => {
+    const copy = messages().hud.settlerPanel;
+    const on = deps.followed() === entity();
+    setAttribute(follow, 'aria-pressed', String(on));
+    setAttribute(follow, 'aria-label', copy.follow);
+    setTip(follow, on ? copy.unfollow : copy.followHint);
+  };
   const beside = element('div', 'on-portrait__beside');
   const equipment = element('div', 'on-equipment');
   const wornRow = element('div', 'on-equip-row');
@@ -88,7 +100,7 @@ export function createPortraitSection(deps: SettlerPanelDeps, entity: () => numb
   });
   status.append(lostGoal, carrying);
   beside.append(equipment, status);
-  row.append(frame, beside);
+  row.append(frame, follow, beside);
 
   let shownSockets = '';
   let sockets: Socket[] = [];
@@ -134,6 +146,8 @@ export function createPortraitSection(deps: SettlerPanelDeps, entity: () => numb
       const copy = messages().hud.settlerPanel;
       setTip(frame, copy.centre);
       setAttribute(frame, 'aria-label', copy.centre);
+      setHidden(follow, model.foreign);
+      showFollow();
       updateSockets(model);
       const words = statusText(model.status);
       write(statusHead, words);
@@ -160,5 +174,6 @@ export function createPortraitSection(deps: SettlerPanelDeps, entity: () => numb
         }
       }
     },
+    refresh: showFollow,
   };
 }

@@ -1425,6 +1425,10 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       ordersWait: rankedMatch?.ordersWait,
       ...(host.missions !== undefined ? { missions: host.missions } : {}),
       centerOn: jumps.toWorld,
+      viewFollow: {
+        followed: () => presentation?.followed() ?? null,
+        toggle: (id) => presentation?.toggleFollow(id),
+      },
       drawnItems: () => renderer.drawnItems(),
       seeThrough,
       resourceVisible: (tileX, tileY) => {
@@ -1536,6 +1540,7 @@ export async function startGameView(deps: GameViewDeps): Promise<GameViewHandle>
       toolPanel,
       controls,
       centerOn: jumps.toWorld,
+      centerWhileZooming: cameraCtl.centreOn,
       screen: () => app.screen,
       // A camera drag takes the canvas out of hit-testing; the HUD it pans under stays where it was.
       worldShowsAt: (x, y) => dragScrolling() || document.elementFromPoint(x, y) === app.canvas,

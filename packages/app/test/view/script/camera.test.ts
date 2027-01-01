@@ -6,6 +6,7 @@ import { createScriptCamera } from '../../../src/view/script/camera.js';
 const SCREEN = { width: 800, height: 600 };
 /** Past the longest glide. */
 const GLIDED_MS = 10_000;
+const SUBJECT = 7;
 
 const snapshotAt = (tick: number): WorldSnapshot =>
   ({ tick, events: [], entities: [] }) as unknown as WorldSnapshot;
@@ -13,13 +14,15 @@ const snapshotAt = (tick: number): WorldSnapshot =>
 function harness() {
   let camera: Camera = { offsetX: SCREEN.width / 2, offsetY: SCREEN.height / 2, scale: 1 };
   const centres: { x: number; y: number }[] = [];
+  const centerOn = (x: number, y: number, zoom = camera.scale ?? 1): void => {
+    centres.push({ x, y });
+    camera = { scale: zoom, offsetX: SCREEN.width / 2 - x * zoom, offsetY: SCREEN.height / 2 - y * zoom };
+  };
   const scriptCamera = createScriptCamera({
     camera: () => camera,
     screen: () => SCREEN,
-    centerOn: (x, y, zoom = camera.scale ?? 1) => {
-      centres.push({ x, y });
-      camera = { scale: zoom, offsetX: SCREEN.width / 2 - x * zoom, offsetY: SCREEN.height / 2 - y * zoom };
-    },
+    centerOn,
+    centerWhileZooming: (x, y) => centerOn(x, y),
   });
   return {
     scriptCamera,
@@ -51,13 +54,35 @@ describe('createScriptCamera', () => {
   it('glides to a followed anchor that jumped instead of cutting to it', () => {
     const { scriptCamera, centres } = harness();
     let x = 0;
-    scriptCamera.follow(() => ({ x, y: 0 }), { x: 0, y: 0 }, 0);
+    const subject = { entity: SUBJECT, anchorOf: () => ({ x, y: 0 }), keepsThroughZoom: false };
+    scriptCamera.follow(subject, { x: 0, y: 0 }, 0);
     scriptCamera.frame(snapshotAt(1), 1, GLIDED_MS);
     x = 2000;
     scriptCamera.frame(snapshotAt(2), 1, GLIDED_MS);
     expect(centres.at(-1)?.x).toBe(0);
     scriptCamera.frame(snapshotAt(2), 1, 2 * GLIDED_MS);
     expect(centres.at(-1)?.x).toBe(2000);
+  });
+
+  it('keeps a follow through a zoom only when asked to, centred at the new zoom', () => {
+    const { scriptCamera, centres, camera, pan, zoom } = harness();
+    const at = { x: 300, y: 200 };
+    const followThroughZoom = (keepsThroughZoom: boolean): void => {
+      zoom(1);
+      scriptCamera.follow({ entity: SUBJECT, anchorOf: () => at, keepsThroughZoom }, at, 0);
+      scriptCamera.frame(snapshotAt(1), 1, GLIDED_MS);
+      zoom(2);
+      scriptCamera.frame(snapshotAt(1), 1, GLIDED_MS);
+    };
+    followThroughZoom(true);
+    expect(scriptCamera.followed()).toBe(SUBJECT);
+    expect(centres.at(-1)).toEqual(at);
+    expect(camera()).toEqual({ scale: 2, offsetX: 400 - 600, offsetY: 300 - 400 });
+    pan();
+    scriptCamera.frame(snapshotAt(1), 1, GLIDED_MS);
+    expect(scriptCamera.followed()).toBeNull();
+    followThroughZoom(false);
+    expect(scriptCamera.followed()).toBeNull();
   });
 
   it('gives the view back when the player moves it', () => {

@@ -45,6 +45,7 @@ const NO_ORDER = new Set([
   'selectGroup',
   'selectOnly',
   'show',
+  'toggleFollow',
 ]);
 
 const CLOSES = new Set([messages().hud.shell.close, messages().hud.settlerPanel.close]);
@@ -97,6 +98,7 @@ function mountPanels() {
     settlerHover: () => null,
     mayChangeProfession: () => true,
     armedPick: () => null,
+    followed: () => null,
     dockArmed: () => false,
     reach: () => 1,
     now: () => 0,

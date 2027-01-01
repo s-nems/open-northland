@@ -188,6 +188,8 @@ export async function createUnitChrome(
 
   // Approximation: centring uses a building's base, so a tall house sits above the midpoint.
   const centre = (id: number): void => {
+    // A jump would read as the player's own move and end the follow that already centres them.
+    if (opts.viewFollow.followed() === id) return;
     const at = entityAnchor(opts.snapshot(), id, opts.elevation);
     if (at !== null) opts.centerOn(at.x, at.y);
   };
@@ -259,6 +261,7 @@ export async function createUnitChrome(
       selectGroup: callbacks.selectGroup,
       centre,
       centreNode,
+      toggleFollow: opts.viewFollow.toggle,
       openOrders: (press) => {
         const edge = tradeWindow.clientRight();
         mounts
@@ -304,6 +307,7 @@ export async function createUnitChrome(
     cue: callbacks.cue,
     tradeWindow,
     actions: settlerActions,
+    followed: opts.viewFollow.followed,
     mayChangeProfession,
     highlights: opts.domHud.highlights,
   };

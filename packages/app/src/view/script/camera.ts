@@ -19,20 +19,32 @@ interface Point {
 /** The world-px anchor a followed human stands at in a snapshot, or null once it is gone. */
 export type AnchorOf = (snapshot: WorldSnapshot) => Point | null;
 
+/** Who the view follows. */
+export interface FollowSubject {
+  readonly entity: number;
+  readonly anchorOf: AnchorOf;
+  /** A zoom keeps the follow, centred on the subject; otherwise it gives the view back. */
+  readonly keepsThroughZoom: boolean;
+}
+
 export interface ScriptCameraDeps {
   readonly camera: () => Camera;
   readonly screen: () => { readonly width: number; readonly height: number };
   /** Re-centre the view on a world-px point, at `zoom` or else the current zoom. */
   readonly centerOn: (worldX: number, worldY: number, zoom?: number) => void;
+  /** Re-centre the view on a world-px point and let a zoom under way glide on. */
+  readonly centerWhileZooming: (worldX: number, worldY: number) => void;
 }
 
 export interface ScriptCamera {
   /** Glide to a world-px point and stop there; ends any follow. */
   glideTo(worldX: number, worldY: number, nowMs: number): void;
   /** Glide to a human from where it stands now, then keep it centred. */
-  follow(anchorOf: AnchorOf, start: Point, nowMs: number): void;
+  follow(subject: FollowSubject, start: Point, nowMs: number): void;
   /** End a follow, leaving the view where it is; a glide to a point keeps going. */
   unfollow(): void;
+  /** The human the view follows, or null. */
+  followed(): number | null;
   /** Glide to a world-px point and hold the view there at its zoom now: no player move, zoom or other
    *  script move takes it until {@link ScriptCamera.unfix}. Fixing the held point again does nothing. */
   fix(worldX: number, worldY: number, nowMs: number): void;
@@ -68,14 +80,15 @@ interface Hold {
 
 type Target =
   | { readonly kind: 'point'; readonly x: number; readonly y: number }
-  | { readonly kind: 'follow'; readonly anchorOf: AnchorOf; track: AnchorTrack | null };
+  | { readonly kind: 'follow'; readonly subject: FollowSubject; track: AnchorTrack | null };
 
 const easeInOut = (p: number): number => (p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2);
 
 /**
- * The camera a map script or briefing steers: every move eases from the current view, and a followed
- * human is tracked between ticks. A player pan, overview jump or zoom gives the view back at once,
- * except from a hold, which sets the view back on every frame.
+ * The camera a map script, a briefing or the player's follow steers: every move eases from the current
+ * view, and a followed human is tracked between ticks. A player pan, overview jump or zoom gives the view
+ * back at once, except a zoom during a follow that keeps through it, and except from a hold, which sets
+ * the view back on every frame.
  */
 export function createScriptCamera(deps: ScriptCameraDeps): ScriptCamera {
   let target: Target | null = null;
@@ -111,10 +124,14 @@ export function createScriptCamera(deps: ScriptCameraDeps): ScriptCamera {
     written = null;
   };
 
+  const keepsThroughZoom = (): boolean => target?.kind === 'follow' && target.subject.keepsThroughZoom;
+
   const playerMoved = (): boolean => {
     if (written === null) return false;
     // The steady camera: a script earthquake shakes only the drawn copy, so it never ends a move.
     const camera = deps.camera();
+    // A zoom about the cursor moves the offsets with the scale, so a changed scale stands for both.
+    if (camera.scale !== written.scale && keepsThroughZoom()) return false;
     return (
       camera.offsetX !== written.offsetX ||
       camera.offsetY !== written.offsetY ||
@@ -128,7 +145,7 @@ export function createScriptCamera(deps: ScriptCameraDeps): ScriptCamera {
     alpha: number,
     nowMs: number,
   ): Point | null => {
-    const at = follow.anchorOf(snapshot);
+    const at = follow.subject.anchorOf(snapshot);
     if (at === null) return null;
     const track = follow.track;
     if (track === null) {
@@ -157,9 +174,9 @@ export function createScriptCamera(deps: ScriptCameraDeps): ScriptCamera {
       target = { kind: 'point', x: worldX, y: worldY };
       startGlide(target, nowMs);
     },
-    follow(anchorOf, start, nowMs) {
+    follow(subject, start, nowMs) {
       if (hold !== null) return;
-      target = { kind: 'follow', anchorOf, track: null };
+      target = { kind: 'follow', subject, track: null };
       startGlide(start, nowMs);
     },
     fix(worldX, worldY, nowMs) {
@@ -176,6 +193,7 @@ export function createScriptCamera(deps: ScriptCameraDeps): ScriptCamera {
     unfollow() {
       if (target?.kind === 'follow') release();
     },
+    followed: () => (target?.kind === 'follow' ? target.subject.entity : null),
     frame(snapshot, alpha, nowMs) {
       if (target === null) return;
       if (hold === null && playerMoved()) {
@@ -197,7 +215,8 @@ export function createScriptCamera(deps: ScriptCameraDeps): ScriptCamera {
           y = glide.fromY + (y - glide.fromY) * eased;
         }
       }
-      deps.centerOn(x, y, hold?.scale);
+      if (keepsThroughZoom()) deps.centerWhileZooming(x, y);
+      else deps.centerOn(x, y, hold?.scale);
       written = { ...deps.camera() };
       if (target.kind === 'point' && glide === null && hold === null) release();
     },

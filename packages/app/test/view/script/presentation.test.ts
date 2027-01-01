@@ -121,6 +121,10 @@ function harness(
     frame: () => undefined,
     dispose: () => undefined,
   };
+  const centerOn = (x: number, y: number): void => {
+    calls.push(`centre:${x},${y}`);
+    camera = { ...camera, offsetX: SCREEN.width / 2 - x, offsetY: SCREEN.height / 2 - y };
+  };
   const presentation = createScriptPresentation({
     host,
     seat,
@@ -134,10 +138,8 @@ function harness(
     toolPanel,
     controls: { select: (ids) => calls.push(`select:${[...ids].join()}`) },
     camera: () => camera,
-    centerOn: (x, y) => {
-      calls.push(`centre:${x},${y}`);
-      camera = { ...camera, offsetX: SCREEN.width / 2 - x, offsetY: SCREEN.height / 2 - y };
-    },
+    centerOn,
+    centerWhileZooming: centerOn,
     screen: () => SCREEN,
     worldShowsAt: () => true,
     markers,
@@ -357,6 +359,28 @@ it('follows a moving human until the player moves the view', () => {
   presentation.steerCamera(snapshot, 1, GLIDED_MS);
   presentation.steerCamera(snapshotAt(2), 1, GLIDED_MS);
   expect(calls).toHaveLength(count);
+});
+
+it("follows for the player until pressed again, and yields to a script's camera", () => {
+  const { presentation, moveCamera } = harness();
+  presentation.toggleFollow(HERO);
+  expect(presentation.followed()).toBe(HERO);
+  presentation.toggleFollow(HERO);
+  expect(presentation.followed()).toBeNull();
+
+  presentation.toggleFollow(HERO);
+  presentation.steerCamera(snapshotAt(1), 1, GLIDED_MS);
+  moveCamera();
+  presentation.steerCamera(snapshotAt(2), 1, GLIDED_MS);
+  expect(presentation.followed()).toBeNull();
+
+  presentation.toggleFollow(HERO);
+  presentation.onEvents([{ kind: 'missionCamera', point: HERO_NODE }]);
+  expect(presentation.followed()).toBeNull();
+
+  presentation.toggleFollow(HERO);
+  presentation.steerCamera({ ...snapshotAt(3), entities: [] }, 1, GLIDED_MS);
+  expect(presentation.followed()).toBeNull();
 });
 
 it('keeps following a human aboard a moving vehicle and after disembarking', () => {

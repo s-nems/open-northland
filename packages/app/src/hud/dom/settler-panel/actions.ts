@@ -37,6 +37,8 @@ export interface SettlerPanelActions {
   readonly centre: (id: number) => void;
   /** Centre the view on a half-cell node id: a lost settler's refused goal. */
   readonly centreNode: (node: number) => void;
+  /** Keep the view on this person, or stop. */
+  readonly toggleFollow: (id: number) => void;
   /** A link: the workplace, the home, the spouse or the child. */
   readonly select: (id: number) => void;
   /** Select this entity and bring it into view: a browse chevron, a trade stop's house. */
@@ -109,6 +111,8 @@ export interface SettlerPanelDeps {
   /** Where the orders medallion is marked for a script highlight. */
   readonly highlights: HudControls;
   readonly actions: SettlerPanelActions;
+  /** The person the view follows, or null; read every frame, as the player's own pan ends it. */
+  readonly followed: () => number | null;
   readonly icons: GoodIconPainter;
   /** The seat's people, for browsing the trade; read on a selection change and at most every few
    *  seconds, never per tick. */

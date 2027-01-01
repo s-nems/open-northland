@@ -4160,6 +4160,26 @@ body.on-game :is(input, textarea, .on-net-chat__list, .on-report__json) {
     0 0 0 1px var(--bronze),
     0 3px 6px #0007;
 }
+.on-hud .on-selection .on-portrait {
+  position: relative;
+}
+/* On the frame's lower right corner, over the figure's ground. */
+.on-hud .on-portrait__follow {
+  position: absolute;
+  top: 66px;
+  left: 70px;
+  width: 22px;
+  height: 22px;
+}
+.on-hud .on-portrait__follow .on-glyph {
+  width: 14px;
+  height: 14px;
+}
+.on-hud button.on-portrait__follow[aria-pressed="true"] {
+  border-color: #f0d18f;
+  background: radial-gradient(circle at 40% 35%, #f0d18f, #9d7a3f 70%);
+  color: var(--ink);
+}
 .on-hud .on-portrait__beside {
   display: flex;
   flex-direction: column;
