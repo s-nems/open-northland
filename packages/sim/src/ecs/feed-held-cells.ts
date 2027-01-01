@@ -1,5 +1,6 @@
 import type { ChangeFeed } from './change-feed.js';
 import { EMPTY_BLOCK, PAGE_BITS, PAGE_MASK, PAGE_SIZE, PagedBlocks, type PageTable } from './paged-blocks.js';
+import { onStepCacheRelease } from './step-caches.js';
 import type { Component, Entity, World } from './world.js';
 
 /** The per-cell columns of a {@link FeedHeldCells} owner. */
@@ -92,7 +93,8 @@ export interface FeedHeldTable {
  * Per world and key (a content set), the table `create` builds over the world's one change feed of
  * `inputs`, registered with the world's cache verifiers as `name`. Another key starts an empty table over
  * the same feed. The table asked last answers the next ask of its world and key without the weak-map
- * lookup; the strong reference keeps that world alive until another is asked.
+ * lookup; the strong reference keeps that world alive until another is asked or its step caches are let
+ * go. Made once per module, never per world.
  */
 export class FeedHeldTables<K, T extends FeedHeldTable> {
   private readonly tables = new WeakMap<World, { key: K; table: T }>();
@@ -104,7 +106,14 @@ export class FeedHeldTables<K, T extends FeedHeldTable> {
     private readonly name: string,
     private readonly inputs: readonly Component<unknown>[],
     private readonly create: (world: World, key: K, feed: ChangeFeed) => T,
-  ) {}
+  ) {
+    onStepCacheRelease((released) => {
+      if (released !== this.lastWorld) return;
+      this.lastWorld = undefined;
+      this.lastKey = undefined;
+      this.lastTable = undefined;
+    });
+  }
 
   of(world: World, key: K): T {
     const last = this.lastTable;

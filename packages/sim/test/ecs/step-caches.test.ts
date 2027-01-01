@@ -1,3 +1,5 @@
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { Settler } from '../../src/components/index.js';
 import { Simulation } from '../../src/index.js';
@@ -50,5 +52,22 @@ describe('step caches', () => {
     const released = runWorld((tick) => tick % 3 === 0);
     expect(released.hashState()).toBe(kept.hashState());
     expect(released.snapshot()).toEqual(kept.snapshot());
+  });
+
+  it('leave nothing in the sim that keeps a released world in memory', async () => {
+    setFlagsFromString('--expose-gc');
+    const collect = runInNewContext('gc') as () => void;
+    /** A world stepped and read, then dropped; a function of its own, so no local here still names it. */
+    const ran = (): WeakRef<object> => {
+      const sim = runWorld(() => false);
+      sim.snapshot();
+      sim.releaseStepCaches();
+      return new WeakRef(sim.world);
+    };
+    const world = ran();
+    // A weak reference holds its target until the job that made it ends.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    collect();
+    expect(world.deref()).toBeUndefined();
   });
 });

@@ -42,6 +42,8 @@ export type ToEditorWorld =
   | ({ readonly kind: 'open' } & EditorWorldContent)
   | { readonly kind: 'handover' }
   | { readonly kind: 'build'; readonly request: EditorWorldRequest }
+  /** Whether the view goes on asking, for which the worker holds the simulation that answers. */
+  | { readonly kind: 'questions'; readonly expected: boolean }
   | { readonly kind: 'ask'; readonly id: number; readonly query: EditorWorldQuery };
 
 /** What the world's worker posts: a world, as its change from the world it posted before, with how long
@@ -85,6 +87,9 @@ export interface EditorWorldHost {
   behind(): boolean;
   /** Ask the newest world built `query`, answered after every build asked for before it. */
   ask<Q extends EditorWorldQuery>(query: Q): Promise<EditorWorldAnswer<Q['about']>>;
+  /** Say whether questions go on being asked, which a host starts without: while they do the worker holds
+   *  the newest world's simulation, and otherwise each question builds one and lets it go. */
+  expectQuestions(expected: boolean): void;
   /** The number of the build that gave `world`, which its answers name; undefined for a world of none. */
   buildOf(world: EditorWorld): number | undefined;
   /** End the worker; nothing is told after, and no question is answered. */
@@ -208,11 +213,15 @@ export function createEditorWorldHost(deps: EditorWorldHostDeps, parked?: Parked
     deps.onFailure(error);
     next();
   };
+  /** What {@link EditorWorldHost.expectQuestions} was told last. */
+  let expecting = false;
   /** Forgets the world the worker posted last and has it post the next whole, once a post may have
    *  been lost. */
   const resync = (): void => {
     received = null;
     post({ kind: 'handover' });
+    // The worker takes a handover for a new host, which expects to ask nothing.
+    if (expecting) post({ kind: 'questions', expected: true });
   };
   port.listenFailure((error) => {
     if (disposed) return;
@@ -301,6 +310,11 @@ export function createEditorWorldHost(deps: EditorWorldHostDeps, parked?: Parked
       ) as Promise<EditorWorldAnswer<Q['about']>>;
       post({ kind: 'ask', id, query });
       return landed;
+    },
+    expectQuestions(expected) {
+      if (expected === expecting) return;
+      expecting = expected;
+      post({ kind: 'questions', expected });
     },
     buildOf: (world) => builds.get(world),
     dispose() {

@@ -181,6 +181,26 @@ describe("the editor world's host", () => {
     await expect(networks).rejects.toThrow('no map');
   });
 
+  it('tells the worker once that questions are expected, and again after it asked for the world whole', () => {
+    const { host, worker } = hostOf([{ terrain: null, script: SCRIPT, entities: null }]);
+    const told = (): unknown[] =>
+      worker.posted.filter((message) => {
+        const { kind } = message as { kind: string };
+        return kind === 'questions' || kind === 'handover';
+      });
+    const expected = { kind: 'questions', expected: true };
+    host.expectQuestions(false);
+    expect(told()).toEqual([]);
+    host.expectQuestions(true);
+    host.expectQuestions(true);
+    expect(told()).toEqual([expected]);
+    worker.failToRead();
+    expect(told()).toEqual([expected, { kind: 'handover' }, expected]);
+    host.expectQuestions(false);
+    worker.failToRead();
+    expect(told().slice(3)).toEqual([{ kind: 'questions', expected: false }, { kind: 'handover' }]);
+  });
+
   it("holds the worker's world after a world it posted could not be read", () => {
     const worlds: EditorWorld[] = [];
     const { host, worker } = hostOf([{ terrain: null, script: SCRIPT, entities: null }], (world) =>

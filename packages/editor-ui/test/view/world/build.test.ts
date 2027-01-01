@@ -281,6 +281,24 @@ describe('the builder of one opened map on content of its own', () => {
     lowerings.mockRestore();
   });
 
+  it('keeps the simulation of its newest world only while it is held', () => {
+    const terrain = opened();
+    const build = createEditorWorldBuilder(content);
+    build({ ...request, terrain: { kind: 'whole', terrain: copyOf(terrain) } });
+    const unheld = build.simulation();
+    expect(build.simulation()).not.toBe(unheld);
+    build.hold(true);
+    const held = build.simulation();
+    expect(build.simulation()).toBe(held);
+    expect(held.snapshot()).toEqual(unheld.snapshot());
+    build({ ...request, terrain: patchOf(edit(terrain, 'groundA', WIDTH, [5, 6, 1, 2], WATER)) });
+    const rebuilt = build.simulation();
+    expect(rebuilt).not.toBe(held);
+    expect(build.simulation()).toBe(rebuilt);
+    build.hold(false);
+    expect(build.simulation()).not.toBe(rebuilt);
+  });
+
   it('builds after a rest the world a fresh build of its documents gives', () => {
     const terrain = opened();
     const build = createEditorWorldBuilder(content);

@@ -55,9 +55,12 @@ export interface EditorWorldRequest {
 /** The builder of one opened map's worlds: called with a request, the world of its documents. */
 export interface EditorWorldBuilder {
   (request: EditorWorldRequest): EditorWorld;
-  /** The simulation of the newest world made: the one it was built with, or one built now of its
-   *  documents where the world was kept from an earlier request or a later build let it go. */
+  /** The simulation of the newest world made: the one held while {@link EditorWorldBuilder.hold} asks for
+   *  it, or one built now of its documents. */
   simulation(): Simulation;
+  /** Hold the newest world's simulation between questions, or let it go, as at first: it takes more memory
+   *  than all else the builder keeps, and without it each question builds one. */
+  hold(held: boolean): void;
   /** Lets go of the step caches of the terrain graph the next build takes over and of the node facts'
    *  scratch, which its run makes again: for a builder that rests between builds. */
   rest(): void;
@@ -85,7 +88,8 @@ export function createEditorWorldBuilder({ ir, content }: EditorWorldContent): E
   let sets: GroundSets | null = null;
   /** The collision terrain and terrain graph of `map`, which a later world takes over. */
   let kept: WorldTerrain | undefined;
-  /** The newest world made with its documents, and its simulation once built. */
+  let holding = false;
+  /** The newest world made with its documents, and its simulation while it is held. */
   let newest: { readonly documents: WorldDocuments; sim: Simulation | null } | null = null;
   /** The terrain of the newest world made where a refused request changed the one held since, null where
    *  the builder holds it: `base`'s lanes with `undo`, what each later patch of them wrote over, written
@@ -121,6 +125,12 @@ export function createEditorWorldBuilder({ ir, content }: EditorWorldContent): E
       sets = { shade: decoded.shade, roughness: decoded.roughness, roads: decoded.roads };
     }
     return map;
+  };
+
+  /** Lets the held simulation go, its world too where the sim remembers it from the last question. */
+  const letGo = (): void => {
+    newest?.sim?.releaseStepCaches();
+    if (newest !== null) newest.sim = null;
   };
 
   const buildOf = (documents: WorldDocuments, held: EditorTerrain) => {
@@ -175,11 +185,11 @@ export function createEditorWorldBuilder({ ir, content }: EditorWorldContent): E
     }
     // Let go before the build, which would otherwise hold two simulations at its peak: a question
     // before the next world builds this one again.
-    if (newest !== null) newest.sim = null;
+    letGo();
     const made = buildOf(documents, terrain);
     const world = sharedWith(worlds.newest(), made.world);
     worlds.keep(documents, world);
-    newest = { documents, sim: made.sim };
+    newest = { documents, sim: holding ? made.sim : null };
     back = null;
     return world;
   };
@@ -204,11 +214,17 @@ export function createEditorWorldBuilder({ ir, content }: EditorWorldContent): E
     simulation(): Simulation {
       if (newest === null) throw new Error('the editor world builder made no world yet');
       if (newest.sim !== null) return newest.sim;
+      let sim: Simulation;
       if (back !== null && (back.base !== terrain || back.undo.length > 0))
-        newest.sim = builtBack(newest.documents, back);
+        sim = builtBack(newest.documents, back);
       else if (terrain === null) throw new Error('the editor world builder holds no terrain');
-      else newest.sim = buildOf(newest.documents, terrain).sim;
-      return newest.sim;
+      else sim = buildOf(newest.documents, terrain).sim;
+      if (holding) newest.sim = sim;
+      return sim;
+    },
+    hold(held: boolean) {
+      holding = held;
+      if (!held) letGo();
     },
     rest() {
       if (kept !== undefined) releaseStepCaches(kept.graph);
