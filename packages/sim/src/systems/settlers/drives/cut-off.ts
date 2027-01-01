@@ -1,11 +1,14 @@
-import { hexDistanceBetween } from '@open-northland/data';
+import { hexDistanceBetween, MISSION_BEHAVIOUR } from '@open-northland/data';
 import {
+  Female,
   HaulFlag,
+  hasMissionBehaviour,
   JobAssignment,
   LostWay,
   ownerOf,
   Person,
   Position,
+  Residence,
   WorkFlag,
 } from '../../../components/index.js';
 import { TICKS_PER_SECOND } from '../../../core/loop.js';
@@ -75,7 +78,8 @@ function noDoorInReach(seatDoors: readonly NodeId[], limit: NavigationLimit): bo
   return seatDoors.length > 0 && !seatDoors.some((door) => limit.allowsNode(door));
 }
 
-/** A trade the economy ladder walks somewhere for. A woman or civilian has no work to be cut off from. */
+/** A trade the economy ladder walks somewhere for. A civilian has no work to be cut off from, and a woman
+ *  only her home ({@link strandedHomeDoor}). */
 function hasWorkToReach(ctx: ContentContext, jobType: number): boolean {
   return jobCanBuild(ctx.content, jobType) || jobCanHarvest(ctx, jobType) || isCarrierJob(ctx, jobType);
 }
@@ -83,7 +87,8 @@ function hasWorkToReach(ctx: ContentContext, jobType: number): boolean {
 /**
  * Whether the standing idler's cut-off check ({@link reconcileCutOff}, then the lost guide) may do
  * anything for `e`: false proves it marks, clears and leads nothing. It holds no mark to clear or follow,
- * and either signposts never confine its trade, or it has no post of its own and no work to be cut off from.
+ * and either signposts never confine its trade, or it has no post of its own, no home to keep and no work to
+ * be cut off from.
  */
 export function cutOffCheckMayAct(world: World, ctx: ContentContext, e: Entity): boolean {
   if (world.has(e, LostWay)) return true;
@@ -93,7 +98,8 @@ export function cutOffCheckMayAct(world: World, ctx: ContentContext, e: Entity):
     hasWorkToReach(ctx, jobType) ||
     world.has(e, JobAssignment) ||
     world.has(e, WorkFlag) ||
-    world.has(e, HaulFlag)
+    world.has(e, HaulFlag) ||
+    (world.has(e, Female) && world.has(e, Residence))
   );
 }
 
@@ -107,6 +113,26 @@ export function strandedWorkplaceDoor(
 ): NodeId | null {
   const workplace = world.tryGet(e, JobAssignment)?.workplace;
   return workplace === undefined ? null : doorOutOfReach(world, ctx, terrain, workplace, limit);
+}
+
+/** The door of the home a housewife keeps when `limit` does not reach it, else null. Stocking its larder is
+ *  her work, so she is cut off from it as a worker is from a workplace; without the mark one who ate at a
+ *  far bush would stand there for good. None for a home across water, where she could not be led, nor for a
+ *  woman a script bars from work, who stands where the map put her. */
+export function strandedHomeDoor(
+  world: World,
+  ctx: SystemContext,
+  terrain: TerrainGraph,
+  e: Entity,
+  limit: NavigationLimit | null,
+): NodeId | null {
+  const keepsHome = world.has(e, Female) && !hasMissionBehaviour(world, e, MISSION_BEHAVIOUR.DOES_NOT_WORK);
+  const home = keepsHome ? world.tryGet(e, Residence)?.home : undefined;
+  const door = home === undefined ? null : doorOutOfReach(world, ctx, terrain, home, limit);
+  if (door === null) return null;
+  const p = world.get(e, Position);
+  const { hx, hy } = nodeOfPosition(p.x, p.y);
+  return terrain.componentOf(door) === terrain.componentOf(terrain.nodeAtClamped(hx, hy)) ? door : null;
 }
 
 /** The cell of `e`'s own work or haul flag when `limit` does not reach it, else null. */
@@ -125,7 +151,8 @@ function strandedFlagCell(
   return limit.allowsNode(cell) ? null : cell;
 }
 
-/** The post `e` was given beyond `limit`: its workplace's door, else its flag's cell, else null. */
+/** The post `e` was given beyond `limit`: its workplace's door, else its flag's cell, else the door of the
+ *  home a housewife keeps, else null. */
 export function strandedPost(
   world: World,
   ctx: SystemContext,
@@ -133,14 +160,18 @@ export function strandedPost(
   e: Entity,
   limit: NavigationLimit | null,
 ): NodeId | null {
-  return strandedWorkplaceDoor(world, ctx, terrain, e, limit) ?? strandedFlagCell(world, terrain, e, limit);
+  return (
+    strandedWorkplaceDoor(world, ctx, terrain, e, limit) ??
+    strandedFlagCell(world, terrain, e, limit) ??
+    strandedHomeDoor(world, ctx, terrain, e, limit)
+  );
 }
 
 /** Tell the player as soon as an order posts, flags or houses `e` beyond its reach. A far workplace or
- *  flag marks it cut off, and the idle tail keeps that mark until the network reaches the post; a far home
- *  is only reported, since a settler visits it between other work. Owner ruling on the timing, before any
- *  walk is tried; the original is held to bind the post and let the walk fail, unconfirmed against the
- *  running original. */
+ *  flag marks it cut off, as a housewife's far home does, and the idle tail keeps that mark until the
+ *  network reaches the post; another's far home is only reported, since a settler visits it between other
+ *  work. Owner ruling on the timing, before any walk is tried; the original is held to bind the post and let
+ *  the walk fail, unconfirmed against the running original. */
 export function markIfPostedOutOfReach(world: World, ctx: SystemContext, e: Entity): void {
   const terrain = ctx.terrain;
   if (terrain === undefined) return;
@@ -169,7 +200,7 @@ function doorOutOfReach(
 }
 
 /**
- * Mark an idle person lost while its confinement reaches neither its own post, workplace or flag, nor,
+ * Mark an idle person lost while its confinement reaches neither its own post ({@link strandedPost}), nor,
  * for a working trade, any door of its seat's buildings, nor the work `workBeyondReach` names, and clear
  * that mark once the way is back in reach. Approximation:
  * the original plans the walk to work anyway and raises the lost note when its guided pathfinder fails;

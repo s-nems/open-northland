@@ -407,7 +407,7 @@ export const PROBLEMS: ArticleGroup = {
               [
                 '«Smarrito»',
                 'Importante',
-                'Nessun percorso verso la destinazione, oppure il luogo di lavoro, la bandierina di lavoro o il cantiere è fuori dalla portata dei cartelli. Resta lì finché non cambi qualcosa',
+                'Nessun percorso verso la destinazione, oppure il luogo di lavoro, la bandierina di lavoro, il cantiere o la casa di una donna è fuori dalla portata dei cartelli. Resta lì finché non cambi qualcosa',
                 '«Mostra la meta» indica il posto. Piazza un [[article:roads|cartello]] o dai un altro ordine',
               ],
               [
