@@ -16,13 +16,13 @@ export const MapsIndexPlayerSlot = MapPlayerSlot.extend({
   /** `playerhideinmenu`: the lobby never lists the seat. */
   hidden: z.boolean(),
   /** The seat may auto-play when vacant: its `playeroption` row offers `ai`, or the map ships no
-   *  row for it (a row can only deny `ai`). */
+   *  row for it (a row can only deny `ai`). The player may hand a free seat to the computer either way. */
   aiAllowed: z.boolean(),
   /** The seat may sit out off the map: its `playeroption` row offers `none`, or the map ships no row
    *  for it. A map without a `[multiplayer]` table allowing it is an approximation. */
   noneAllowed: z.boolean(),
-  /** A person's seat nobody takes may not stand idle: the lobby offers only the computer or sitting out,
-   *  of those `aiAllowed` and `noneAllowed` allow. Present only when true, never on a hidden seat. */
+  /** A person's seat nobody takes may not stand idle: it starts with the computer where `aiAllowed`,
+   *  else sitting out. Present only when true, never on a hidden seat. */
   noIdle: z.literal(true).optional(),
   /** The authored control switches allow at least one autonomous computer-player capability. */
   hasComputerControl: z.boolean(),

@@ -74,6 +74,14 @@ export function isReservedMapAiSeat(
   return slot.type !== 'none' && !slot.claimable && slot.aiAllowed !== false;
 }
 
+/** Whether the computer may play `slot`. A free seat a person may take is always the player's to hand over:
+ *  a row without the computer only keeps the seat from starting with it. */
+export function computerMayPlay(
+  slot: Pick<SessionRosterSlot, 'claimable' | 'aiAllowed' | 'hidden'>,
+): boolean {
+  return slot.aiAllowed !== false || (slot.claimable && slot.hidden !== true);
+}
+
 /** A reserved or hidden slot cannot grant local player authority through a launch URL or stale selection. */
 export function claimableLocalSeat(requested: LocalSeat, roster: readonly SessionRosterSlot[]): LocalSeat {
   const slot = roster.find((slot) => slot.player === requested);
@@ -279,14 +287,14 @@ export interface SeatLists {
 /** Closed authored seats never participate. A human claim wins over mode lists; locked computer
  *  seats follow the map. An unclaimed selectable computer seat defaults to Computer. */
 export function seatMode(
-  slot: Pick<SessionRosterSlot, 'player' | 'type' | 'claimable' | 'aiAllowed' | 'noneAllowed'>,
+  slot: Pick<SessionRosterSlot, 'player' | 'type' | 'claimable' | 'aiAllowed' | 'noneAllowed' | 'hidden'>,
   localSeat: LocalSeat,
   lists: SeatLists,
 ): SeatMode {
   if (slot.type === 'none') return 'absent';
   if (isReservedMapAiSeat(slot)) return 'map-ai';
   if (slot.player === localSeat) return 'human';
-  if (slot.aiAllowed !== false && lists.computer.has(slot.player)) return 'computer';
+  if (computerMayPlay(slot) && lists.computer.has(slot.player)) return 'computer';
   if (lists.idle.has(slot.player)) return 'idle';
   if (slot.noneAllowed !== false && lists.absent.has(slot.player)) return 'absent';
   return slot.type === 'ai' && slot.aiAllowed !== false ? 'computer' : 'idle';

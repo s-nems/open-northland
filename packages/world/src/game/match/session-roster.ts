@@ -1,7 +1,7 @@
 import { type LoweredMapScript, type MapsIndexPlayerSlot, mapLobbySlots } from '@open-northland/data';
 import type { SeatMode, SessionSeat } from '@open-northland/lockstep';
 import type { RoomSeatView } from '@open-northland/net-protocol';
-import { isReservedMapAiSeat } from './session-url.js';
+import { computerMayPlay, isReservedMapAiSeat } from './session-url.js';
 
 /** The relay cannot read map content, so the receiving app checks authored seat authority. */
 export function assertMapSessionSeats(seats: readonly SessionSeat[], script: LoweredMapScript | null): void {
@@ -33,7 +33,7 @@ function assertSeatMode(slot: MapsIndexPlayerSlot, mode: SeatMode): void {
     (mode === 'map-ai') !== isReservedMapAiSeat(slot) ||
     (slot.type === 'none' && mode !== 'absent') ||
     (mode === 'human' && (!slot.claimable || slot.hidden)) ||
-    (mode === 'computer' && !slot.aiAllowed) ||
+    (mode === 'computer' && !computerMayPlay(slot)) ||
     (mode === 'absent' && slot.type !== 'none' && !slot.noneAllowed)
   )
     throw new Error(`Session seat ${slot.player} violates its map's control restrictions`);

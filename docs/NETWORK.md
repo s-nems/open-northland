@@ -155,7 +155,7 @@ new side's hitpoints, each keeping its health fraction.
 | `player` | Seat index. |
 | `mode` | `map-ai`, `computer`, `idle` or `absent` (below). `human` is never chosen; it is what a claimed seat becomes. |
 | `claimable` | Required. False for scenario-only or hidden seats, whose claims get `seatNotClaimable`. |
-| `offers` | The vacant modes the map's `playeroption` row allows the seat, `mode` among them. |
+| `offers` | The vacant modes the lobby offers the seat, `mode` among them: those the map's `playeroption` row allows, and `computer` on every seat a person may take. |
 | `color` | Seat color. |
 | `authoredTribe?` | The tribe the map's roster names; a seat without it offers no tribe choice. |
 | `tribe?` | The tribe it starts as when that differs (a saved world's choice); needs `authoredTribe`. Ids run from 1 through `MAX_TRIBE_ID`; which name a civilization is the clients' content to say. |
@@ -163,8 +163,8 @@ new side's hitpoints, each keeping its health fraction.
 
 | Mode | Lobby | Offered | Effect |
 | --- | --- | --- | --- |
-| `computer` | Computer | Where a computer is allowed; the default of selectable authored AI seats. | Autonomous control. An explicit selection enables both controllers and overrides `AI_Disable`, `HAI_Disable` and module switches, within the tribe's capabilities. |
-| `idle` | Idle | Where a computer is allowed. | Entities remain without AI control. |
+| `computer` | Computer | On every seat a person may take; the default of selectable authored AI seats whose `playeroption` row allows it. | Autonomous control. An explicit selection enables both controllers and overrides `AI_Disable`, `HAI_Disable` and module switches, within the tribe's capabilities. |
+| `idle` | Idle | On every seat a person may take, unless the map bars idling. | Entities remain without AI control. |
 | `absent` | None | Where `playeroption` allows None; refused in a room resumed from a save, whose world already stands. | The seat idles, and a fresh world places none of its authored settlers, buildings, walls, animals or signposts. Authored `PLAYER_TYPE_NONE` seats are absent and unclaimable. |
 | `map-ai` | Map AI | Only on reserved scenario seats, as their sole mode; they cannot be claimed. | The map's `[AIData]` configuration, respecting `AI_Disable`, `HAI_Disable` and module switches. |
 

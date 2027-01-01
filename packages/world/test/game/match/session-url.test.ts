@@ -122,10 +122,24 @@ describe('mapSession', () => {
     expect(sessionSearch(result, ROSTER).has('map-ai')).toBe(false);
   });
 
-  it.each(['computer', 'absent'])('cannot select a forbidden %s mode through the URL', (mode) => {
+  it('cannot leave out a seat its map keeps in the match through the URL', () => {
     const roster = ROSTER.map((slot) => ({ ...slot, aiAllowed: false, noneAllowed: false }));
-    const parsed = mapSession(new URLSearchParams(`map=zatoka&player=observer&${mode}=0,1,2`), roster);
+    const parsed = mapSession(new URLSearchParams('map=zatoka&player=observer&absent=0,1,2'), roster);
     expect(parsed.seats.map((seat) => seat.mode)).toEqual(['idle', 'idle', 'idle']);
+  });
+
+  it('hands the computer a free seat its map row leaves it out of, when asked, but no reserved or hidden one', () => {
+    const barred = ROSTER.map((slot) => ({ ...slot, aiAllowed: false }));
+    const modesOf = (search: string, roster: readonly SessionRosterSlot[]) =>
+      mapSession(new URLSearchParams(search), roster).seats.map((seat) => seat.mode);
+    expect(modesOf('map=zatoka&player=0', barred)).toEqual(['human', 'idle', 'idle']);
+    expect(modesOf('map=zatoka&player=0&computer=1,2', barred)).toEqual(['human', 'computer', 'computer']);
+    const closed = barred.map((slot) =>
+      slot.player === 1 ? { ...slot, claimable: false } : { ...slot, hidden: slot.player === 2 },
+    );
+    expect(modesOf('map=zatoka&player=0&computer=1,2', closed)).toEqual(['human', 'idle', 'idle']);
+    const launched = mapSession(new URLSearchParams('map=zatoka&player=0&computer=1,2'), barred);
+    expect(mapSession(sessionSearch(launched, barred), barred)).toEqual(launched);
   });
 
   it('overrides authored colours and drops a pair no consumer could render', () => {

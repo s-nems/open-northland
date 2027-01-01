@@ -94,8 +94,8 @@ export function restoreSavedSeats(
     const map = byPlayer.get(player);
     const offered = map?.offers ?? [];
     // A person's seat stands idle once vacated; where the map bars idling the computer plays it if the map
-    // offers that. The saved world is built, so it never leaves the match.
-    const personGone = offered.includes('idle') || !offered.includes('computer') ? 'idle' : 'computer';
+    // starts it so. The saved world is built, so it never leaves the match.
+    const personGone = !offered.includes('idle') && map?.mode === 'computer' ? 'computer' : 'idle';
     const vacant = mode === 'human' ? personGone : mode;
     if ((vacant === 'map-ai') !== offered.includes('map-ai'))
       throw new Error('Saved map AI seat does not match its authored reservation');

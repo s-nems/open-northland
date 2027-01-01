@@ -64,16 +64,17 @@ describe('roster state', () => {
     expect(computerSeats(state, players)).toEqual([1]);
   });
 
-  it('sets every open seat at once, where the map offers the choice, and leaves the rest', () => {
+  it('sets every open seat at once, also one the map keeps from starting with the computer', () => {
     const offered = [
       ...players,
       { ...players[1], player: 3, aiAllowed: false },
       { ...players[1], player: 4 },
     ];
     const seated = claimSeat(initialRosterState(offered, SKIRMISH), 0);
+    expect(computerSeats(seated, offered)).toEqual([1, 4]);
     const hard = setOpenSeats(seated, offered, { mode: 'computer', difficulty: 'hard' });
-    expect(computerSeats(hard, offered)).toEqual([1, 4]);
-    expect([1, 4].map((player) => hard.difficulties.get(player))).toEqual(['hard', 'hard']);
+    expect(computerSeats(hard, offered)).toEqual([1, 3, 4]);
+    expect([1, 3, 4].map((player) => hard.difficulties.get(player))).toEqual(['hard', 'hard', 'hard']);
     const idle = setOpenSeats(hard, offered, { mode: 'idle' });
     expect(computerSeats(idle, offered)).toEqual([]);
     expect(idle.seat).toBe(0);
@@ -85,7 +86,7 @@ describe('roster state', () => {
     expect(setSlotColor(state, 0, 7)).not.toBeNull(); // own colour, no-op accepted
   });
 
-  it('offers only the vacant modes the map allows, and locks the map computer seat', () => {
+  it('offers the computer on every free seat, the other modes as the map allows, and locks its own computer seat', () => {
     const seat = {
       player: 1,
       type: 'human',
@@ -100,11 +101,15 @@ describe('roster state', () => {
       'idle',
       'absent',
     ]);
-    expect(vacantOffers({ ...seat, aiAllowed: false, noneAllowed: true })).toEqual(['idle', 'absent']);
+    const barred = { ...seat, aiAllowed: false } as const;
+    expect(vacantOffers({ ...barred, noneAllowed: true })).toEqual(['computer', 'idle', 'absent']);
+    expect(authoredVacantMode({ ...barred, noneAllowed: true })).toBe('idle');
+    expect(authoredVacantMode({ ...barred, type: 'ai', noneAllowed: true })).toBe('idle');
+    expect(vacantOffers({ ...barred, claimable: false, noneAllowed: true })).toEqual(['idle']);
     expect(vacantOffers({ ...seat, aiAllowed: true, noneAllowed: false })).toEqual(['computer', 'idle']);
-    expect(vacantOffers({ ...seat, aiAllowed: false, noneAllowed: false })).toEqual(['idle']);
+    expect(vacantOffers({ ...barred, noneAllowed: false })).toEqual(['computer', 'idle']);
     const noIdle = { ...seat, noIdle: true } as const;
-    expect(vacantOffers({ ...noIdle, aiAllowed: false, noneAllowed: true })).toEqual(['absent']);
+    expect(vacantOffers({ ...noIdle, aiAllowed: false, noneAllowed: true })).toEqual(['computer', 'absent']);
     expect(authoredVacantMode({ ...noIdle, aiAllowed: false, noneAllowed: true })).toBe('absent');
     expect(vacantOffers({ ...noIdle, aiAllowed: true, noneAllowed: true })).toEqual(['computer', 'absent']);
     expect(authoredVacantMode({ ...noIdle, aiAllowed: true, noneAllowed: true })).toBe('computer');

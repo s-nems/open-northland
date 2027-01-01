@@ -80,6 +80,16 @@ describe('saved multiplayer roster', () => {
     expect(restored.map((seat) => seat.mode)).toEqual(['idle', 'map-ai', 'computer']);
     expect(restored[2]?.offers).toContain('computer');
   });
+  it('hands a vacated seat that may not idle to the computer only where the map starts it so', () => {
+    const offers: RoomSeatSetup['offers'] = ['computer', 'absent'];
+    const vacated = (mode: 'computer' | 'absent') =>
+      restoreSavedSeats(
+        save,
+        authored.map((seat) => (seat.player === 0 ? { ...seat, mode, offers } : seat)),
+      )[0];
+    expect(vacated('computer')).toMatchObject({ mode: 'computer', offers: ['computer', 'absent'] });
+    expect(vacated('absent')).toMatchObject({ mode: 'idle', offers: ['computer', 'absent', 'idle'] });
+  });
   it('keeps a saved computer seat’s level, and hard where the save names none', () => {
     const levelled = authored.map((seat) => ({ ...seat, difficulty: 'medium' as const }));
     const withLevel = createSavedSessionMetadata(

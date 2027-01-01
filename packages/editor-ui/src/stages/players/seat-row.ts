@@ -30,14 +30,13 @@ export interface SeatRow {
   show(view: PlayersView, entry: SeatEntry, selected: boolean, armed: boolean): void;
 }
 
-/** Who may take a seat that the room decides: a person, and the computer or nobody where the map lets
- *  the room give the seat to them. */
+/** Who may take a seat that the room decides: a person or the computer, and nobody where the map lets the
+ *  room leave the seat out. */
 function roomWho(ctx: Pick<PlayersContext, 'words'>, script: ScriptDocument, entry: SeatEntry): string {
   const who = ctx.words.players.controls.who;
   const offers = roomOffers(script, entry);
   if (offers === null) return controlName(ctx, 'room');
-  if (offers.computer) return offers.empty ? who.all : who.computer;
-  return offers.empty ? who.empty : who.person;
+  return offers.empty ? who.all : who.computer;
 }
 
 /** A player's row of the list, an option of the list: a press selects the player. „bez startu” warns
