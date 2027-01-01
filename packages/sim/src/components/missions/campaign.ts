@@ -28,6 +28,14 @@ export function unlockCampaignMap(world: World, campaignId: number, mapId: numbe
   return true;
 }
 
+/** Forgets the requested video, which a player who plays on has seen: a save made after plays none. */
+export function dropCampaignVideo(world: World): void {
+  if (campaign.read(world).video === undefined) return;
+  campaign.write(world, (state) => {
+    state.video = undefined;
+  });
+}
+
 export function requestCampaignVideo(world: World, sequence: number): void {
   if (campaign.read(world).video === sequence) return;
   campaign.write(world, (state) => {

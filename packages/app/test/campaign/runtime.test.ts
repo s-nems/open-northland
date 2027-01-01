@@ -1,4 +1,4 @@
-import type { WorldSnapshot } from '@open-northland/sim';
+import type { SimEvent, WorldSnapshot } from '@open-northland/sim';
 import { describe, expect, it, vi } from 'vitest';
 import { readCampaignProgress } from '../../src/campaign/progress.js';
 import { type CampaignFailureRecovery, createCampaignRuntime } from '../../src/campaign/runtime.js';
@@ -21,7 +21,7 @@ function setup(worldToken = 'first', campaign = campaignFixture()) {
     pause: vi.fn(),
     resume: vi.fn(),
     play: vi.fn(async () => undefined),
-    exit: vi.fn(),
+    exit: vi.fn(() => false),
     failed: vi.fn<(recovery: CampaignFailureRecovery) => void>(),
     signal: new AbortController().signal,
   };
@@ -62,6 +62,24 @@ describe('campaign handovers', () => {
     expect(t.play).toHaveBeenCalledExactlyOnceWith(ENGLISH_VIDEO, PLAYER_LANGUAGE);
     expect(proceed).not.toHaveBeenCalled();
     expect(t.resume).not.toHaveBeenCalled();
+  });
+  it('lets the game go on with its events where the world stays after the movie', async () => {
+    const t = setup();
+    const order: string[] = [];
+    t.exit.mockImplementation(() => {
+      order.push('exit');
+      return true;
+    });
+    t.resume.mockImplementation(() => order.push('resume'));
+    const proceed = (events: readonly SimEvent[]): void => {
+      order.push(...events.map((event) => event.kind));
+    };
+    t.runtime.events([{ kind: 'missionVideo', sequence: 1 }], proceed);
+    t.runtime.events([{ kind: 'missionExit', mission: 1 }], proceed);
+    expect(t.pause).toHaveBeenCalledExactlyOnceWith(true);
+    await vi.waitFor(() => expect(t.runtime.isPending()).toBe(false));
+    // The window the exit opens holds the clock before the movie lets go of it.
+    expect(order).toEqual(['exit', 'resume', 'missionVideo', 'missionExit']);
   });
   it('restores retained grants and movie without requiring repeated events', async () => {
     const t = setup();

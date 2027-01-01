@@ -4,6 +4,7 @@ import {
   AttackOrder,
   addPaper,
   continueMatch,
+  dropCampaignVideo,
   endMatchContinuation,
   Rider,
   setAlliedVision,
@@ -668,6 +669,7 @@ function applyCommand(
       break;
     case 'continueMatch':
       continueMatch(world, command.player);
+      dropCampaignVideo(world);
       break;
     case 'setMatchParticipants':
       setMatchParticipants(
