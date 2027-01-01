@@ -117,16 +117,7 @@ export function nextRotationPick(
     const good = pool[index];
     const recipe = good !== undefined ? recipes.get(good) : undefined;
     if (good === undefined || recipe === undefined) continue;
-    if (
-      !religionAllowsAtomic(
-        world,
-        ctx,
-        operator,
-        productionAtomic(ctx.content, settlerIdentity(world, ctx.content, operator), good),
-      )
-    )
-      continue;
-    if (!operatorRecipeEnabled(world, ctx, building, operator, recipe)) continue;
+    if (!mayCraft(world, ctx, building, operator, good, recipe)) continue;
     if (isYardBuilt(ctx, recipe) || canStartCycle(world, ctx, building, recipe)) {
       return { good, index, pool: pool.slice(0, size), recipe };
     }
@@ -135,15 +126,66 @@ export function nextRotationPick(
   return null;
 }
 
-/** The pool {@link nextRotationPick} walks, copied only into the pick it returns. */
+/** `good` as `operator`'s pick at `building` wherever its rotation stands, or null when it may not craft it
+ *  now. */
+export function rotationPickOf(
+  world: World,
+  ctx: SystemContext,
+  building: Entity,
+  operator: Entity,
+  recipes: ReadonlyMap<number, Recipe>,
+  good: number,
+): RotationPick | null {
+  const recipe = recipes.get(good);
+  if (recipe === undefined) return null;
+  const pool = poolScratch;
+  const size = craftablePoolInto(world, ctx, operator, recipes, pool);
+  for (let index = 0; index < size; index++) {
+    if (pool[index] !== good) continue;
+    return mayCraft(world, ctx, building, operator, good, recipe)
+      ? { good, index, pool: pool.slice(0, size) }
+      : null;
+  }
+  return null;
+}
+
+/** Whether religion and tech let `operator` craft `good` at `building` now. */
+function mayCraft(
+  world: World,
+  ctx: SystemContext,
+  building: Entity,
+  operator: Entity,
+  good: number,
+  recipe: Recipe,
+): boolean {
+  return (
+    religionAllowsAtomic(
+      world,
+      ctx,
+      operator,
+      productionAtomic(ctx.content, settlerIdentity(world, ctx.content, operator), good),
+    ) && operatorRecipeEnabled(world, ctx, building, operator, recipe)
+  );
+}
+
+/** The pool {@link nextRotationPick} and {@link rotationPickOf} walk, copied only into the pick returned. */
 const poolScratch: number[] = [];
 
-/** Move the rotation past `pick` without a start, so a skipped turn resumes after the product. A
- *  first-ever advance stamps an empty selection so the rotation position persists. */
+/** Move the rotation past `pick` without a start, so a skipped turn resumes after the product. */
 export function advanceRotation(world: World, operator: Entity, pick: RotationPick): void {
-  if (!world.has(operator, ProductionCounters))
-    world.add(operator, ProductionCounters, { counters: [], cursor: 0 });
-  world.mut(operator, ProductionCounters).cursor = (pick.index + 1) % pick.pool.length;
+  turnRotationTo(world, operator, (pick.index + 1) % pick.pool.length);
+}
+
+/** Keep the rotation on `pick`, whose making spans many plans, so no product before it takes the turn. */
+export function holdRotation(world: World, operator: Entity, pick: RotationPick): void {
+  turnRotationTo(world, operator, pick.index);
+}
+
+/** A first-ever turn stamps an empty selection so the rotation position persists. */
+function turnRotationTo(world: World, operator: Entity, cursor: number): void {
+  const selection = world.tryGet(operator, ProductionCounters);
+  if (selection === undefined) world.add(operator, ProductionCounters, { counters: [], cursor });
+  else if (selection.cursor !== cursor) world.mut(operator, ProductionCounters).cursor = cursor;
 }
 
 /**
@@ -217,7 +259,8 @@ export function nextCycleFor(
   return pick;
 }
 
-/** Let a startable product take the turn when the planner found no source for the next recipe's input.
+/** Let a startable or yard-built product take the turn when the planner found no source for the next
+ *  recipe's input.
  *  A recipe whose missing units `inbound` says are on their way keeps the turn. */
 export function skipUnfundedRecipe(
   world: World,
@@ -239,7 +282,11 @@ export function skipUnfundedRecipe(
     for (let j = i + 1; j < own.length; j++) {
       const alternativeIndex = (cursor + j) % own.length;
       const alternative = own[alternativeIndex];
-      if (alternative === undefined || !canStartCycle(world, ctx, building, alternative)) continue;
+      if (alternative === undefined) continue;
+      const open = isYardBuilt(ctx, alternative)
+        ? operatorRecipeEnabled(world, ctx, building, operator, alternative)
+        : canStartCycle(world, ctx, building, alternative);
+      if (!open) continue;
       if (selection === undefined)
         world.add(operator, ProductionCounters, { counters: [], cursor: alternativeIndex });
       else world.mut(operator, ProductionCounters).cursor = alternativeIndex;

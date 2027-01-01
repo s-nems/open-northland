@@ -12,7 +12,14 @@ import { liveEntries, remember } from '../../../../core/expiring-list.js';
 import type { Entity, World } from '../../../../ecs/world.js';
 import { nodeOfPosition } from '../../../../nav/halfcell.js';
 import { assembleBuilding } from '../../../command/placement.js';
-import { advanceRotation, nextRotationPick, spendRotationPick } from '../../../economy/production.js';
+import {
+  advanceRotation,
+  holdRotation,
+  nextRotationPick,
+  type RotationPick,
+  rotationPickOf,
+  spendRotationPick,
+} from '../../../economy/production.js';
 import {
   findVehicleSite,
   reusableVehicleSite,
@@ -45,8 +52,10 @@ export function settleVehicleYard(plan: PlannerContext, workplace: Entity): void
  * (docs/formats/VEHICLES.md "Construction"): it reuses its own or any unfinished site of that house within
  * its yard rings of the work centre, else opens one at the first admissible point of those rings,
  * then hammers from the house work point while delivered material is left to install and fetches the
- * bill's goods otherwise, from the workshop's own shelves first, the way a builder crews an ordinary site. The construction system launches the
- * vehicle when the site finishes; the worker then moves its rotation past the vehicle good.
+ * bill's goods otherwise, from the workshop's own shelves first, the way a builder crews an ordinary site.
+ * The rotation stays on the vehicle while its site stands (our rule), so goods arriving for another product
+ * never call the worker off it. The construction system launches the vehicle when the site finishes; the
+ * worker then moves its rotation past the vehicle good.
  *
  * Returns whether the operator's turn was a vehicle's. A search that finds nowhere raises the refusal
  * once per refusal span of the workshop and skips the turn; while the refusal holds, every workmate skips
@@ -62,7 +71,8 @@ export function planVehicleYard(
   const { world, ctx, terrain, entity: e, here } = plan;
   const recipes = recipesByProductOf(world, ctx, workplace);
   if (recipes === undefined || !makesVehicles(ctx.content, recipes)) return false;
-  const pick = nextRotationPick(world, ctx, workplace, e, recipes);
+  const pick =
+    crewedVehiclePick(plan, workplace, recipes) ?? nextRotationPick(world, ctx, workplace, e, recipes);
   const houseType = pick === null ? undefined : vehicleHouseOfGood(ctx.content, pick.good);
   if (pick === null || houseType === undefined) return false;
 
@@ -73,6 +83,7 @@ export function planVehicleYard(
     advanceRotation(world, e, pick);
     return false;
   }
+  holdRotation(world, e, pick);
   const assigned = world.tryGet(e, SiteAssignment);
   if (assigned === undefined || assigned.site !== site || assigned.pinned) {
     world.add(e, SiteAssignment, { site, pinned: false });
@@ -118,6 +129,25 @@ function makesVehicles(content: ContentSet, recipes: ReadonlyMap<number, Recipe>
     vehicleTables.set(recipes, makes);
   }
   return makes;
+}
+
+/** The vehicle good of the unfinished site this worker crews, or null with none or once it may no longer
+ *  make that good. */
+function crewedVehiclePick(
+  plan: PlannerContext,
+  workplace: Entity,
+  recipes: ReadonlyMap<number, Recipe>,
+): RotationPick | null {
+  const { world, ctx, entity: e } = plan;
+  const assigned = world.tryGet(e, SiteAssignment);
+  if (assigned === undefined || assigned.pinned || !world.has(assigned.site, UnderConstruction)) return null;
+  const houseType = world.tryGet(assigned.site, Building)?.buildingType;
+  if (houseType === undefined) return null;
+  for (const good of recipes.keys()) {
+    if (vehicleHouseOfGood(ctx.content, good) === houseType)
+      return rotationPickOf(world, ctx, workplace, e, recipes, good);
+  }
+  return null;
 }
 
 /**
