@@ -14,9 +14,12 @@ import {
   Sheltering,
   seatPassenger,
   setDiplomacyStance,
+  UnderConstruction,
+  Upgrading,
   Vehicle,
   vehiclePassengers,
 } from '../../../../../src/components/index.js';
+import { fx } from '../../../../../src/core/fixed.js';
 import type { Entity } from '../../../../../src/ecs/world.js';
 import {
   exportSaveGame,
@@ -60,9 +63,15 @@ const VIKING = 1;
 const SEAT = 2;
 const FOE = 3;
 const HQ_TYPE = 1;
+const BARRACKS_TYPE = 12;
+/** A store with carrier seats: neither a stronghold nor a shelter. */
+const STORE_TYPE = 13;
+const TOWER_TYPE = 15;
+const WALL_TYPE = 16;
 /** The headquarters' shelter room in the AI fixture. */
 const HQ_SHELTER_ROOM = 20;
 const CIVILIST = 6;
+const BUILDER = 7;
 const HUNTER = 15;
 const CARRIER = 24;
 const SCOUT = 27;
@@ -76,7 +85,7 @@ const HQ_AT = { x: 24, y: 20 };
 const FAR_OFF = { x: 120, y: 90 };
 /** Inside the headquarters' watch band, beyond the bow's near reach of the seat's people. */
 const RAIDER_OFFSET = 12;
-/** The headquarters' carrier seats. */
+/** The carrier seats of the headquarters and of the store. */
 const CARRIER_SEATS = 3;
 /** Far outside the headquarters' zone. */
 const ELSEWHERE = { x: 70, y: 80 };
@@ -131,18 +140,44 @@ function content(): ContentSet {
   });
 }
 
+function emptyLand(): Simulation {
+  return new Simulation({ seed: 1, content: content(), map: grassNodeMap(MAP.width, MAP.height) });
+}
+
 function town(): { sim: Simulation; hq: Entity } {
-  const sim = new Simulation({ seed: 1, content: content(), map: grassNodeMap(MAP.width, MAP.height) });
-  sim.enqueueSetup({
-    kind: 'placeBuilding',
-    ...placing(sim.content, HQ_TYPE, VIKING),
-    ...HQ_AT,
-    owner: SEAT,
-  });
+  const sim = emptyLand();
+  return { sim, hq: build(sim, HQ_TYPE, HQ_AT) };
+}
+
+/** A building of the seat's, standing finished. */
+function build(sim: Simulation, type: number, at: { x: number; y: number }): Entity {
+  const before = new Set(sim.world.query(Building));
+  sim.enqueueSetup({ kind: 'placeBuilding', ...placing(sim.content, type, VIKING), ...at, owner: SEAT });
   sim.step();
-  const hq = [...sim.world.query(Building)][0];
-  if (hq === undefined) throw new Error('setup: the headquarters was refused');
-  return { sim, hq };
+  const built = [...sim.world.query(Building)].find((e) => !before.has(e));
+  if (built === undefined) throw new Error('setup: the building was refused');
+  return built;
+}
+
+/** Fill the carrier seats of `building` with the seat's people beside it. */
+function carriersAt(sim: Simulation, building: Entity): Entity[] {
+  const carriers = crowd(sim, CARRIER_SEATS);
+  for (const entity of carriers) {
+    assignWorker(sim.world, ctxOf(sim), {
+      kind: 'assignWorker',
+      entity,
+      building,
+      jobPriority: [CARRIER],
+    });
+  }
+  return carriers;
+}
+
+/** People far outside the zone, so the seat's share of its people leaves the zone cap binding. */
+function crowdElsewhere(sim: Simulation): Entity[] {
+  return Array.from({ length: CROWD }, (_, i) =>
+    spawn(sim, CIVILIST, ELSEWHERE.x - CROWD + i, ELSEWHERE.y, SEAT),
+  );
 }
 
 function spawn(sim: Simulation, jobType: number, x: number, y: number, owner: number): Entity {
@@ -276,17 +311,10 @@ describe('computer defence - desperate militia', () => {
   });
 
   it('puts a militiaman back to his trade and workplace, off any vehicle, once the zone has been safe the hold', () => {
-    const { sim, hq } = town();
-    const carriers = crowd(sim, CARRIER_SEATS);
-    for (const e of carriers) {
-      const ctx = ctxOf(sim);
-      assignWorker(sim.world, ctx, { kind: 'assignWorker', entity: e, building: hq, jobPriority: [CARRIER] });
-    }
-    // Far outside the zone, so only the carriers are near enough to arm; they fill the shelter.
-    const elsewhere = Array.from({ length: CROWD }, (_, i) =>
-      spawn(sim, CIVILIST, ELSEWHERE.x + i, ELSEWHERE.y, SEAT),
-    );
-    shelterFull(sim, hq, elsewhere);
+    const sim = emptyLand();
+    const store = build(sim, STORE_TYPE, HQ_AT);
+    const carriers = carriersAt(sim, store);
+    crowdElsewhere(sim);
     // Only now, so the computer player's own staffing leaves the setup as it is.
     control(sim, 'computer');
     const raider = raiderIn(sim);
@@ -318,11 +346,74 @@ describe('computer defence - desperate militia', () => {
     expect(militia(sim)).toEqual([]);
     for (const e of armed) {
       expect(sim.world.get(e, Settler).jobType).toBe(CARRIER);
-      expect(sim.world.get(e, JobAssignment).workplace).toBe(hq);
+      expect(sim.world.get(e, JobAssignment).workplace).toBe(store);
       expect(sim.world.has(e, Rider)).toBe(false);
     }
     expect(sim.world.has(crew, Position)).toBe(true);
     expect(vehiclePassengers(sim.world.get(cart, Vehicle))).toEqual([]);
+  });
+
+  it('arms only people without a trade while its headquarters stands, against a raid and a scout', () => {
+    for (const enemy of ['raider', 'scout'] as const) {
+      const { sim, hq } = town();
+      const workers = [...carriersAt(sim, hq), spawn(sim, BUILDER, HQ_AT.x + 4, HQ_AT.y + 8, SEAT)];
+      shelterFull(sim, hq, crowdElsewhere(sim));
+      control(sim, 'computer');
+      if (enemy === 'raider') raiderIn(sim);
+      else scoutAt(sim, hq, RAIDER_OFFSET);
+
+      decide(sim);
+      expect(militia(sim)).toEqual([]);
+
+      const jobless = spawn(sim, CIVILIST, HQ_AT.x - 10, HQ_AT.y + 8, SEAT);
+      decide(sim, DEFENCE_TICK + COMPUTER_DECISION_INTERVAL_TICKS);
+      expect(militia(sim)).toEqual([jobless]);
+      for (const e of workers) expect(sim.world.get(e, Settler).jobType).not.toBe(HUNTER);
+    }
+  });
+
+  it('arms its carriers, then its other workers, after the jobless once no stronghold stands', () => {
+    const sim = emptyLand();
+    const store = build(sim, STORE_TYPE, HQ_AT);
+    const carriers = carriersAt(sim, store);
+    const builder = spawn(sim, BUILDER, HQ_AT.x + RAIDER_OFFSET - 2, HQ_AT.y, SEAT);
+    const jobless = spawn(sim, CIVILIST, HQ_AT.x - 10, HQ_AT.y + 8, SEAT);
+    crowdElsewhere(sim);
+    control(sim, 'computer');
+    raiderIn(sim);
+
+    decide(sim);
+    expect(militia(sim)).toEqual([...carriers, jobless]);
+
+    sim.world.destroy(jobless);
+    decide(sim, DEFENCE_TICK + COMPUTER_DECISION_INTERVAL_TICKS);
+    expect(militia(sim)).toEqual([...carriers, builder]);
+  });
+
+  it('spares its workers for any standing tower, barracks or headquarters, not for a wall or a foundation', () => {
+    const upgrade = { target: TOWER_TYPE, savedStock: new Map(), seeded: new Map() };
+    const cases = [
+      { type: HQ_TYPE, state: 'built', armed: 0 },
+      { type: TOWER_TYPE, state: 'built', armed: 0 },
+      { type: BARRACKS_TYPE, state: 'built', armed: 0 },
+      { type: TOWER_TYPE, state: 'upgrading', armed: 0 },
+      { type: TOWER_TYPE, state: 'foundation', armed: CARRIER_SEATS },
+      { type: WALL_TYPE, state: 'built', armed: CARRIER_SEATS },
+    ] as const;
+    for (const { type, state, armed } of cases) {
+      const sim = emptyLand();
+      carriersAt(sim, build(sim, STORE_TYPE, HQ_AT));
+      const far = build(sim, type, ELSEWHERE);
+      crowdElsewhere(sim);
+      control(sim, 'computer');
+      raiderIn(sim);
+      if (state !== 'built') sim.world.add(far, UnderConstruction, { labor: fx.fromInt(0) });
+      if (state === 'upgrading') sim.world.add(far, Upgrading, upgrade);
+
+      decide(sim);
+
+      expect(militia(sim), `${type} ${state}`).toHaveLength(armed);
+    }
   });
 
   it('stands its militia down and forgets its offenders once the computer stops running the seat', () => {

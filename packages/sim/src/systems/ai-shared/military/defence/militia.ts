@@ -13,8 +13,10 @@ import {
   Settler,
   Sheltering,
   TrainingOrder,
-  WorkFlag,
+  UnderConstruction,
+  Upgrading,
 } from '../../../../components/index.js';
+import { CIVILIST_JOB } from '../../../../core/content-index/jobs.js';
 import type { DeepReadonly, Entity, World } from '../../../../ecs/world.js';
 import type { NodeId, TerrainGraph } from '../../../../nav/terrain/index.js';
 import { leashedAttack, strayedPastLeash } from '../../../conflict/leash.js';
@@ -27,10 +29,12 @@ import { atomicBlocksOrder, deferOrderDuringAtomic, mayChangeTrade } from '../..
 import { assignWorker, takeUpTrade } from '../../../orders/work/employment.js';
 import { canChooseJob, needSubjectOf } from '../../../progression/index.js';
 import {
+  buildingCombatClass,
   hunterJobType,
   isFighter,
   isHunterJob,
   playedJobOf,
+  ranksWithTowers,
   sheltersOnAlarm,
 } from '../../../readviews/index.js';
 import { entityNode } from '../../../spatial/nodes.js';
@@ -38,13 +42,15 @@ import { isCarrierJob } from '../../../stores/workplace.js';
 import { detachBeforeOrder } from '../../../vehicles/crew.js';
 import { COMPUTER_DECISION_INTERVAL_TICKS } from '../../cadence.js';
 import { homeSettlers } from '../../home-roster.js';
+import { ownedBuildings } from '../../seat-roster.js';
 import { desperateZones, type SeatThreat, type ZoneThreat } from './danger.js';
 import type { ScoutChase } from './intruder-answers.js';
 
 // A computer seat arms some of its civilians as hunters, then puts them back to work: against the raiders of
 // a desperate settlement zone, once the zone has been safe a while, and against an enemy scout it has no
-// soldier for, soon after he leaves. An extension of this engine: the original never arms its civilians.
-// Every number here is an approximation.
+// soldier for, soon after he leaves. Only people without a trade are armed while the seat holds a
+// stronghold, so a long attack leaves it the workers to rebuild with. An extension of this engine: the
+// original never arms its civilians. Every number here is an approximation.
 
 /** The most civilians one desperate zone arms. */
 export const MILITIA_PER_ZONE_MAX = 4;
@@ -64,7 +70,8 @@ const SCOUT_CHASERS_PER_SEAT_MAX = 4;
  *  zone's rim keeps the same men armed rather than arming new ones. */
 export const SCOUT_CHASE_HOLD_TICKS = 2 * COMPUTER_DECISION_INTERVAL_TICKS;
 
-/** Who is armed first: the idle, then the carriers, then the other workers; nearest first within each. */
+/** Who is armed first: people without a trade, then, in a last stand only, the carriers and the other
+ *  tradesmen, posted or not; nearest first within each. */
 const IDLE_RANK = 0;
 const CARRIER_RANK = 1;
 const WORKER_RANK = 2;
@@ -73,10 +80,11 @@ const WORKER_RANK = 2;
  * One defence decision of a computer seat: keep its militia on the raiders of the zones still desperate in
  * `threat` and on the scouts still inside their leash, send home those whose zone has been safe for
  * {@link MILITIA_HOLD_TICKS} or whose scout left {@link SCOUT_CHASE_HOLD_TICKS} ago, then arm more
- * civilians near each desperate zone and each of `scoutChases` up to the caps. Content without a hunter
- * trade arms nobody.
+ * civilians near each desperate zone and each of `scoutChases` up to the caps: those without a trade, and
+ * the workers too once the seat has no stronghold left. Content without a hunter trade arms nobody.
  *
- * Costs the seat's militiamen, plus a scan of the people near each desperate zone and chased scout.
+ * Costs the seat's militiamen, plus, while it has someone to arm against, its buildings and a scan of the
+ * people near each desperate zone and chased scout.
  */
 export function musterMilitia(
   world: World,
@@ -121,6 +129,8 @@ export function musterMilitia(
     MILITIA_PER_SEAT_MAX,
     Math.floor(homeSettlers(world, ctx, player).length / MILITIA_PEOPLE_SHARE),
   );
+  const lowestRank = holdsStronghold(world, ctx, player) ? IDLE_RANK : WORKER_RANK;
+  const mayLeaveWork = (e: Entity): boolean => rankOf(world, ctx, e) <= lowestRank;
   if (desperate.size > 0) {
     const shelterRoom = (collectShelters(world, ctx).get(player) ?? []).some((site) => site.free > 0);
     for (const zone of desperate.values()) {
@@ -128,9 +138,10 @@ export function musterMilitia(
       if (want <= 0) continue;
       const at = terrain.nodeAtClamped(zone.x, zone.y);
       // Who can still take cover takes it: the militia comes from those the shelters cannot hold.
-      const unsheltered = (e: Entity): boolean =>
-        !shelterRoom || !sheltersOnAlarm(ctx.content, playedJobOf(world, ctx.content, e));
-      for (const e of recruits(world, ctx, terrain, player, at, zone.radius, hunterJob, want, unsheltered)) {
+      const eligible = (e: Entity): boolean =>
+        mayLeaveWork(e) &&
+        (!shelterRoom || !sheltersOnAlarm(ctx.content, playedJobOf(world, ctx.content, e)));
+      for (const e of recruits(world, ctx, terrain, player, at, zone.radius, hunterJob, want, eligible)) {
         arm(world, ctx, terrain, e, zone, hunterJob, null);
         armed++;
       }
@@ -144,7 +155,7 @@ export function musterMilitia(
     );
     if (want <= 0) continue;
     const at = entityNode(world, terrain, scout);
-    for (const e of recruits(world, ctx, terrain, player, at, zone.radius, hunterJob, want, anyone)) {
+    for (const e of recruits(world, ctx, terrain, player, at, zone.radius, hunterJob, want, mayLeaveWork)) {
       arm(world, ctx, terrain, e, zone, hunterJob, scout);
       armed++;
       chasers++;
@@ -191,7 +202,15 @@ function holdArmed(world: World, ctx: SystemContext, e: Entity, hold: number): v
   if (world.get(e, Militia).releaseTick !== releaseTick) world.mut(e, Militia).releaseTick = releaseTick;
 }
 
-const anyone = (): boolean => true;
+/** Whether `player` still has a headquarters, tower or barracks standing, one under upgrade included. A
+ *  wall is none. */
+function holdsStronghold(world: World, ctx: SystemContext, player: number): boolean {
+  return ownedBuildings(world, player).some((e) => {
+    if (world.has(e, UnderConstruction) && !world.has(e, Upgrading)) return false;
+    const type = world.get(e, Building).buildingType;
+    return buildingCombatClass(ctx, type) === 'hq' || ranksWithTowers(ctx, type);
+  });
+}
 
 /**
  * Send every militiaman of `player` home at once, as the computer stops running the seat's military and
@@ -256,8 +275,8 @@ function mayArm(world: World, ctx: SystemContext, e: Entity, hunterJob: number):
 
 function rankOf(world: World, ctx: SystemContext, e: Entity): number {
   const jobType = world.get(e, Settler).jobType;
-  if (jobType !== null && isCarrierJob(ctx, jobType)) return CARRIER_RANK;
-  return world.has(e, JobAssignment) || world.has(e, WorkFlag) ? WORKER_RANK : IDLE_RANK;
+  if (jobType === null || jobType === CIVILIST_JOB) return IDLE_RANK;
+  return isCarrierJob(ctx, jobType) ? CARRIER_RANK : WORKER_RANK;
 }
 
 /** Make `e` a hunter of `zone`'s militia, remembering his trade and post, and send him at `quarry`, or
