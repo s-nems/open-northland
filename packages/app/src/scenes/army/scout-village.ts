@@ -5,7 +5,7 @@ import {
   BUILDING_HEADQUARTERS,
   BUILDING_WAREHOUSE_00,
 } from '@open-northland/content/catalog/ids/index';
-import { JOB_BUILDER, JOB_COLLECTOR, JOB_SCOUT } from '@open-northland/content/catalog/jobs';
+import { JOB_BUILDER, JOB_CIVILIST, JOB_COLLECTOR, JOB_SCOUT } from '@open-northland/content/catalog/jobs';
 import {
   cellAnchorNode,
   components,
@@ -27,8 +27,9 @@ import type { SceneDefinition } from '../types.js';
 
 /**
  * An enemy scout in two villages. A red scout walks through the blue settlement past its builders, who keep
- * building, then on into a village the computer runs, which has no soldier. There two villagers take up the
- * bow as hunters and shoot at him; once he is down or gone, they go back to their work.
+ * building, then on into a village the computer runs, which has no soldier. There two villagers without a
+ * trade take up the bow as hunters and shoot at him, while the collectors nearer him keep their trade; once
+ * he is down or gone, the two put the bow away.
  */
 
 const MAP_W = 60;
@@ -48,10 +49,13 @@ const BUILDERS: readonly (readonly [number, number])[] = [
 const BILL_MULTIPLE = 4;
 
 const HEADQUARTERS = { x: 47, y: 6 } as const;
-/** Enough villagers that the seat may arm two of them: one in four at most. */
-const VILLAGERS: readonly (readonly [number, number])[] = [
+/** The villagers with a trade, nearest the scout's way in. */
+const VILLAGE_COLLECTORS: readonly (readonly [number, number])[] = [
   [42, 12],
   [44, 13],
+];
+/** With the collectors, enough people that the seat may arm two of them: one in four at most. */
+const VILLAGERS: readonly (readonly [number, number])[] = [
   [46, 12],
   [48, 13],
   [43, 15],
@@ -69,7 +73,7 @@ const SCOUT_PAST_BLUE = { x: 28, y: 12 } as const;
 const SCOUT_IN_VILLAGE = { x: 40, y: 12 } as const;
 const ORDER_TICK = 1;
 const SCRIPTED_SEQUENCE = Number.MAX_SAFE_INTEGER;
-/** The walk in, the hunters' shots, and long enough after for them to go back to work. */
+/** The walk in, the hunters' shots, and long enough after for them to put the bow away. */
 const RUN_TICKS = 1500;
 
 const { AttackOrder, Building, Fleeing, Health, Militia, Owner, Projectile, Settler, UnderConstruction } =
@@ -93,7 +97,8 @@ function build(sim: Simulation): void {
 
   // The computer's village: its headquarters, villagers and cattle, and no soldier.
   placeBuiltSandboxBuilding(sim, BUILDING_HEADQUARTERS, HEADQUARTERS.x, HEADQUARTERS.y, COMPUTER_PLAYER);
-  for (const [x, y] of VILLAGERS) spawnSettlerDirect(sim, JOB_COLLECTOR, x, y, COMPUTER_PLAYER);
+  for (const [x, y] of VILLAGE_COLLECTORS) spawnSettlerDirect(sim, JOB_COLLECTOR, x, y, COMPUTER_PLAYER);
+  for (const [x, y] of VILLAGERS) spawnSettlerDirect(sim, JOB_CIVILIST, x, y, COMPUTER_PLAYER);
   spawnAnimalHerdDirect(sim, ANIMAL_TRIBE_CATTLE, CATTLE_AT.x, CATTLE_AT.y, {
     count: CATTLE,
     owner: COMPUTER_PLAYER,
@@ -197,15 +202,15 @@ function shotAtHim(sim: Simulation): boolean {
   return false;
 }
 
-/** The computer's people: its herd carries a Settler too, with no trade. */
-function villagersOf(sim: Simulation): Entity[] {
+/** How many of the computer's people hold `job`. */
+function villagersWith(sim: Simulation, job: number): number {
   return sim.world
     .canonicalQuery(Settler, Owner)
     .filter(
       (e) =>
         sim.world.get(e, Owner).player === COMPUTER_PLAYER &&
-        systems.playedJobOf(sim.world, sim.content, e) !== null,
-    );
+        systems.playedJobOf(sim.world, sim.content, e) === job,
+    ).length;
 }
 
 /** Whether the scout is down or out of the village with nobody on him. */
@@ -241,6 +246,13 @@ export const scoutVillageScene: SceneDefinition = {
         ),
     },
     {
+      label: 'no collector was armed',
+      predicate: () =>
+        !holdsSometimeDuring(scoutVillageScene, RUN_TICKS, (sim) =>
+          chasers(sim).some((e) => sim.world.get(e, Militia).previousJob !== JOB_CIVILIST),
+        ),
+    },
+    {
       label: 'never more than two',
       predicate: () =>
         !holdsSometimeDuring(
@@ -263,11 +275,12 @@ export const scoutVillageScene: SceneDefinition = {
       },
     },
     {
-      label: 'once he was dealt with, the hunters went back to their work',
+      label: 'once he was dealt with, every villager had his old trade or none again',
       predicate: (sim) =>
         scoutDealtWith(sim) &&
         chasers(sim).length === 0 &&
-        villagersOf(sim).every((e) => systems.playedJobOf(sim.world, sim.content, e) === JOB_COLLECTOR),
+        villagersWith(sim, JOB_COLLECTOR) === VILLAGE_COLLECTORS.length &&
+        villagersWith(sim, JOB_CIVILIST) === VILLAGERS.length,
     },
   ],
 };

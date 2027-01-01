@@ -174,8 +174,8 @@ walks on past them.
 
 `?scene=scout-village` walks a red scout past blue builders and into a village the computer runs,
 which has no soldier. The builders keep building and nobody blue goes at him. In the village two
-villagers turn hunter and shoot at him, never more than two, held to the village's edge; once he has
-run they go back to their trade.
+villagers without a trade turn hunter and shoot at him, never more than two, held to the village's edge,
+and no collector does; once he has run they put the bow away.
 
 `?scene=cow-raid` runs a red scout at a blue farm's cattle and back. The cows in his reach run, each
 its own way, the sheep beyond it keep grazing, and once he is gone the cows walk back to the farm.
