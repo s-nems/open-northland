@@ -33,7 +33,7 @@ import { militaryDeadlineTick } from '../military/deadline.js';
 import { druidChestOrder, nextScoutChest } from './chests.js';
 import { enemyFighterNear, scoutDanger, seatHasSoldier } from './danger.js';
 import { nextLivestockCatch } from './livestock-catch.js';
-import { nextSignpostTarget } from './signpost-coverage.js';
+import { baselessSignpostTarget, nextSignpostTarget } from './signpost-coverage.js';
 import { nextStaleZoneTarget } from './stale-zones.js';
 
 export { nextScoutChest } from './chests.js';
@@ -41,6 +41,7 @@ export { type ScoutDanger, scoutDanger } from './danger.js';
 export { nextLivestockCatch, SCOUT_CATCH_RADIUS_NODES } from './livestock-catch.js';
 export { SCOUT_LOSS_MEMORY_TICKS, SCOUT_TURN_BACK_MEMORY_TICKS } from './lost-zones.js';
 export {
+  baselessSignpostTarget,
   nextSignpostTarget,
   SIGNPOST_LATTICE_SPACING_NODES,
   SIGNPOST_TARGET_TOLERANCE_NODES,
@@ -118,7 +119,7 @@ function scoutingLeads(tick: number): boolean {
  * next decision. Scouting stale zones comes last in the opening, where the signposts gate where the
  * gatherers may work, and first in every {@link scoutingLeads} round after it, so the network keeps growing
  * between trips. Before {@link scoutingOpen} and with the fog off (nothing is stale) the order is the
- * three duties alone.
+ * three duties alone. A seat with no base has its sites' signposts alone ({@link baselessSignpostTarget}).
  */
 function runScout(
   world: World,
@@ -129,8 +130,13 @@ function runScout(
   const scout = homeSettlers(world, ctx, player).find((e) =>
     isScoutJob(ctx.content, world.get(e, Settler).jobType),
   );
-  if (scout === undefined || scoutHeldForBuilders(world, ctx, player)) return [];
+  if (scout === undefined) return [];
   const at = anchorNodeOf(world, scout);
+  if (seatBaseOf(world, ctx, player) === null) {
+    const post = scoutBusy(world, ctx, scout) ? null : baselessSignpostTarget(world, ctx, player, at);
+    return post === null ? [] : [{ kind: 'placeSignpost', entity: scout, x: post.hx, y: post.hy }];
+  }
+  if (scoutHeldForBuilders(world, ctx, player)) return [];
   const home = scoutHome(world, ctx, player);
   if (world.has(scout, PlayerOrder) && !world.has(scout, CurrentAtomic))
     return at === null || home === null ? [] : retreat(world, ctx, player, scout, at, home);

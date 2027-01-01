@@ -11,8 +11,8 @@ import { interactionCell } from '../settlers/targets/index.js';
 
 /**
  * The building the seat's economy anchors and gates on: its built headquarters, else the built storage
- * building most central to its settlement. Null leaves every strategic module idle for the seat
- * (authored); the army is the one exception, gating on its barracks instead. The fallback ranks by
+ * building most central to its settlement. With null the seat only puts up a base and crews it
+ * (authored); the army gates on its barracks instead. The fallback ranks by
  * distance rather than id because authored seats commonly put a warehouse well outside the build disc,
  * and anchoring on a remote outpost would move the placement disc, the signpost lattice and every
  * search origin out to it.

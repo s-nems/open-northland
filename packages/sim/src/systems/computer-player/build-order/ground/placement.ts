@@ -343,10 +343,14 @@ function boundedSpot(
             : 0
       : null;
   const room = roomPenalty(world, ctx, terrain, type, tribe, entry);
-  const home = seatBaseLand(world, ctx, terrain, player);
+  // A seat with no base keeps to its anchor's land (`baselessCentre`), where its men stand.
+  const baseLand = seatBaseLand(world, ctx, terrain, player);
+  const home =
+    baseLand === NO_COMPONENT ? terrain.componentOf(terrain.nodeAtClamped(anchor.hx, anchor.hy)) : baseLand;
+  const homeOnly = tuning.homeLandOnly || (baseLand === NO_COMPONENT && home !== NO_COMPONENT);
   const onHomeLand = (x: number, y: number) => terrain.componentOf(terrain.nodeAt(x, y)) === home;
   if (tuning.homeLandOnly && home === NO_COMPONENT) return null;
-  const anyLand = bothBounds(tuning.homeLandOnly ? onHomeLand : null, front);
+  const anyLand = bothBounds(homeOnly ? onHomeLand : null, front);
   const offFarms = nearFarm === undefined ? null : bothBounds(anyLand, (x, y) => !nearFarm(x, y));
   const farFirst = (search: (land: SpotBound) => HalfCellNode | null) =>
     offFarms === null ? search(anyLand) : (search(offFarms) ?? search(anyLand));

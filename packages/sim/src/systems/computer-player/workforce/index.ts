@@ -1,8 +1,11 @@
 import {
+  aiControlEntity,
   assistantMovesFlags,
   assistantUpgradesTools,
   Building,
+  type ComputerModuleId,
   CurrentAtomic,
+  computerModuleRuns,
   ErectSignpostOrder,
   JobAssignment,
   PlayerOrder,
@@ -23,6 +26,7 @@ import {
   classifyWorkforce,
   isAllocatableMan,
   SpareForce,
+  type Workforce,
 } from '../../ai-shared/workforce/pool.js';
 import type { SystemContext } from '../../context.js';
 import { isUnwed } from '../../family/eligibility.js';
@@ -31,9 +35,11 @@ import { atomicHoldsSettler } from '../../settlers/atomics/busy.js';
 import { interactionCell } from '../../settlers/targets/index.js';
 import { type NavigationLimit, networkLimitAt } from '../../signposts/index.js';
 import { seatBaseOf } from '../base.js';
+import { baselessCentre, lockedBaseGoods } from '../build-order/base-replacement.js';
 import { type BuildOrder, lineStatuses, seatBuildOrder, seatTuning } from '../build-order/index.js';
 import { breadChainUnfinished, fishFeedsWomen, focusChainSite } from '../build-order/steps/food-first.js';
 import { openingHomesStand } from '../build-order/steps/housing.js';
+import { goodsMadeBy } from '../build-order/supply/bill-sources.js';
 import { type ComputerProfile, computerProfileOf } from '../difficulty.js';
 import type { ComputerModule } from '../index.js';
 import {
@@ -46,6 +52,7 @@ import {
 } from '../live-resources.js';
 import { coinDrillPorters } from '../military/coin-drill.js';
 import {
+  baselessSignpostTarget,
   nextLivestockCatch,
   nextScoutChest,
   nextSignpostTarget,
@@ -96,6 +103,7 @@ import { settlementGrantOrders } from './grants.js';
 import { assignHaulingCarts } from './hauling-carts.js';
 import { allocateHunters, huntingPlan } from './hunter.js';
 import { allocateRoadCrew, ROAD_CREW_EXTRA_BUILDERS } from './road-crew.js';
+import { siteNeeds } from './site-needs.js';
 import {
   builderCap,
   coreBuilderFloor,
@@ -507,11 +515,16 @@ function workableVerdictsOf(world: World): DecisionVerdicts {
   return verdicts;
 }
 
+/** Whether the seat's `module` may run; a module run directly, on a seat with no controller, always may. */
+function moduleOpen(world: World, player: number, module: ComputerModuleId): boolean {
+  return aiControlEntity(world, player) === null || computerModuleRuns(world, player, module);
+}
+
 /**
- * What a baseless seat runs instead of the ladder: the builder reserve, then minimum staffing. The
- * based ladder's order is inverted here because this allocator is the only thing that turns a man into
- * a builder, so covering a vacancy first could leave a one-man seat with nobody to raise the site that
- * gives it a base back.
+ * What a baseless seat runs instead of the ladder: a first builder, a scout while its sites need signposts
+ * ({@link baselessSignpostTarget}), a gatherer per good they lack, the makers of such a good, then the rest of
+ * the builder reserve and minimum staffing. Builders lead because nothing else mints one; gatherers come
+ * before the rest because a seat that starts with people alone has no store to draw on (authored).
  */
 function rebuildCrew(
   world: World,
@@ -522,30 +535,146 @@ function rebuildCrew(
   builderJob: number | null,
 ): readonly PlayerCommand[] {
   const owned = homeBuildings(world, ctx, player);
-  if (!owned.some((e) => world.has(e, UnderConstruction))) return [];
-  const force = new SpareForce(rebuildHands(world, ctx, player));
+  const sites = owned.filter((e) => world.has(e, UnderConstruction));
+  const locked = moduleOpen(world, player, 'houseBuild') ? lockedBaseGoods(world, ctx, player) : [];
+  if (sites.length === 0 && locked.length === 0) return [];
+  const men = homeSettlers(world, ctx, player).filter((e) => isAllocatableMan(world, ctx, e)).length;
+  if (men === 0) return [];
+  const { open, lacking, first: waiting } = sitesNeeds(world, ctx, player, owned, sites);
+  // A gatherer keeps his post until his good is delivered, so a load on its way swaps no trade. A lone man
+  // leaves it as soon as the heaps cover the bill, or nobody would ever build.
+  const lone = men === 1;
+  const served = new Set([...(lone ? lacking : open), ...locked]);
+  const hired = new Set([...lacking, ...locked]);
   const supply = SeatSupply.of(world, ctx, player, owned, order);
+  const statuses = lineStatuses(world, ctx, player, owned, order);
+  const gathered = rowPosts(wantedCollectorGoods(world, ctx, player, order, statuses, supply)).filter((w) =>
+    served.has(w.good.typeId),
+  );
+  // The sites' own goods come first: one the warehouse only waits to discover must not hold the man they need.
+  const wanted = [
+    ...gathered.filter((w) => open.has(w.good.typeId)),
+    ...gathered.filter((w) => !open.has(w.good.typeId)),
+  ];
+  const makers = owned.filter((e) => [...goodsMadeBy(world, ctx, [e])].some((good) => served.has(good)));
+  const classified = classifyWorkforce(world, ctx, player, wanted);
+  const scoutJob = moduleOpen(world, player, 'guideBuild') ? scoutJobType(ctx.content) : null;
+  const posting = scoutJob !== null && baselessSignpostTarget(world, ctx, player) !== null;
+  const scout = posting ? classified.scouts[0] : undefined;
+  const scouts = classified.scouts.filter((e) => e !== scout);
+  let hands = rebuildHands(world, ctx, player, { ...classified, scouts }, makers);
+  if (hands.length === 0 && sites.length > 0 && !lone)
+    hands = releasedHand(wanted, classified.collectorsByGood, hired, () => [
+      ...rebuildHands(world, ctx, player, { ...classified, scouts }, []),
+      ...(scout === undefined ? [] : [scout]),
+    ]);
+  const force = new SpareForce(hands);
+  const tally = buildStaffingTally(world, ctx, player, owned);
   const seat: SeatStaffing = { player, owned, supply, profile };
+  const gated: GatedSlotSources = {
+    promotions: new Promotions(world, ctx, player, new Set()),
+    schooling: new Schooling(world, ctx, player, owned),
+  };
+  const first = reserveBuilders(world, force, builderJob, sites.length > 0 && !lone ? 1 : 0, ctx);
+  const guide =
+    posting && scout === undefined ? (force.take((e) => isUnwed(world, e)) ?? force.take()) : null;
+  // The posts are judged from the site they serve, as its builders' goods search is.
+  const centre =
+    (waiting === undefined ? null : anchorNodeOf(world, waiting)) ??
+    (ctx.terrain === undefined ? null : baselessCentre(world, ctx, ctx.terrain, player, owned));
+  const ground = collectorGround(world, ctx, player, owned, centre);
+  const gatherers =
+    ground === null
+      ? []
+      : allocateCollectors(
+          world,
+          ctx,
+          player,
+          ground,
+          wanted,
+          classified.collectorsByGood,
+          [],
+          force,
+          new Set(),
+          builderJob,
+          new Set(),
+          SHORTAGE_BUILDER_FLOOR,
+          (w) => hired.has(w.good.typeId),
+        );
   return [
-    ...reserveBuilders(world, force, builderJob, profile.builders.opening, ctx).commands,
-    ...staffBuildings(world, ctx, seat, force, buildStaffingTally(world, ctx, player, owned), 'min', {
-      promotions: new Promotions(world, ctx, player, new Set()),
-      schooling: new Schooling(world, ctx, player, owned),
-    }),
+    ...first.commands,
+    ...(guide === null || scoutJob === null
+      ? []
+      : [{ kind: 'setJob', entity: guide, jobType: scoutJob } as const]),
+    ...gatherers,
+    ...staffBuildings(world, ctx, { ...seat, owned: makers }, force, tally, 'min', gated),
+    ...(sites.length === 0
+      ? []
+      : reserveBuilders(world, force, builderJob, profile.builders.opening - first.reserved.length, ctx)
+          .commands),
+    ...staffBuildings(world, ctx, seat, force, tally, 'min', gated),
   ];
 }
 
+/** The goods the `sites` together wait on ({@link siteNeeds}), and the first of them that lacks one. */
+function sitesNeeds(
+  world: World,
+  ctx: SystemContext,
+  player: number,
+  owned: readonly Entity[],
+  sites: readonly Entity[],
+): { readonly open: ReadonlySet<number>; readonly lacking: ReadonlySet<number>; readonly first?: Entity } {
+  const open = new Set<number>();
+  const lacking = new Set<number>();
+  let first: Entity | undefined;
+  const terrain = ctx.terrain;
+  if (terrain === undefined) return { open, lacking };
+  for (const site of sites) {
+    const needs = siteNeeds(world, ctx, terrain, player, owned, site);
+    for (const good of needs.open) open.add(good);
+    for (const good of needs.lacking) lacking.add(good);
+    if (needs.lacking.size > 0) first ??= site;
+  }
+  return first === undefined ? { open, lacking } : { open, lacking, first };
+}
+
+/** The one man taken off his work to build when everyone left gathers or makes what the sites wait on: the
+ *  greenest gatherer of a good the heaps cover, else of the least wanted good, else the first of `others`. */
+function releasedHand(
+  wanted: readonly WantedGood[],
+  holders: Map<number, Entity[]>,
+  hired: ReadonlySet<number>,
+  others: () => readonly Entity[],
+): Entity[] {
+  const last = [
+    ...wanted.filter((w) => hired.has(w.good.typeId)),
+    ...wanted.filter((w) => !hired.has(w.good.typeId)),
+  ].reverse();
+  for (const w of last) {
+    const man = holders.get(w.good.typeId)?.pop();
+    if (man !== undefined) return [man];
+  }
+  return [...others()].slice(0, 1);
+}
+
 /**
- * Every man a baseless seat may put on that site, spare first: beyond the pool it takes scouts, generic
- * gatherers, flag fishers, and men standing at a post, whose job binding and work flag `setJob` drops.
- * Without those groups a seat whose few survivors were all classified or employed mints no builder and never regains
- * a base.
+ * Every man a baseless seat may put on its sites, spare first: beyond the pool it takes scouts, generic
+ * gatherers, flag fishers, and men standing at a post outside `kept`, whose job binding and work flag
+ * `setJob` drops. Without those groups a seat whose few survivors were all classified or employed mints no
+ * builder and never regains a base.
  */
-function rebuildHands(world: World, ctx: SystemContext, player: number): Entity[] {
-  const { pool, genericCollectors, fishers, scouts } = classifyWorkforce(world, ctx, player, []);
-  const posted = homeSettlers(world, ctx, player).filter(
-    (e) => world.has(e, JobAssignment) && !atomicHoldsSettler(world, e) && isAllocatableMan(world, ctx, e),
-  );
+function rebuildHands(
+  world: World,
+  ctx: SystemContext,
+  player: number,
+  { pool, genericCollectors, fishers, scouts }: Workforce,
+  kept: readonly Entity[],
+): Entity[] {
+  const posted = homeSettlers(world, ctx, player).filter((e) => {
+    const workplace = world.tryGet(e, JobAssignment)?.workplace;
+    if (workplace === undefined || kept.includes(workplace)) return false;
+    return !atomicHoldsSettler(world, e) && isAllocatableMan(world, ctx, e);
+  });
   return [...pool, ...scouts, ...genericCollectors, ...fishers, ...posted];
 }
 
