@@ -41,6 +41,7 @@ const CHECKS: readonly CrossReferenceCheck[] = [
   checkLandscapeGroups,
   checkGoodLandscape,
   checkGatheringPipeline,
+  checkGatheringPipelineSource,
   checkTerrainPatterns,
   checkJobs,
   checkPeople,
@@ -327,6 +328,32 @@ function checkGatheringPipeline(
     }
   }
   return errors;
+}
+
+/** A pipeline restates facts of its good. Consumers read some off the good and some off the pipeline, so
+ *  copies that differ would join a good to the wrong landscape. A good the set lacks is
+ *  {@link checkGatheringPipeline}'s error. */
+function checkGatheringPipelineSource(set: ContentSet): string[] {
+  const goods = firstByTypeId(set.goods);
+  return set.gatheringPipeline.flatMap((p) => {
+    const good = goods.get(p.goodType);
+    if (good === undefined) return [];
+    const copies: readonly (readonly [fact: string, copy: unknown, source: unknown])[] = [
+      ['goodId', p.goodId, good.id],
+      ['harvestAtomic', p.harvestAtomic, good.atomics.harvest],
+      ['bioLandscape', p.bioLandscape, good.gathering?.bioLandscape ?? false],
+      ...GATHERING_STAGES.map(
+        (stage) => [`${stage} landscapeType`, p[stage]?.landscapeType, good.gathering?.[stage]] as const,
+      ),
+    ];
+    return copies.flatMap(([fact, copy, source]) =>
+      copy === source
+        ? []
+        : [
+            `gatheringPipeline of good "${good.id}" has ${fact} ${copy ?? 'none'}, the good ${source ?? 'none'}`,
+          ],
+    );
+  });
 }
 
 // An empty pattern table means the set does not carry it, not that every representative pick dangles.

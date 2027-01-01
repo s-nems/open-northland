@@ -1,4 +1,5 @@
 import { type ContentSet, IR_VERSION, parseContentSet } from '@open-northland/data';
+import { withHarvestStages } from '../../../fixtures/content/gathering.js';
 import { withLooks } from '../../../fixtures/content/looks.js';
 
 export const GRASS = 0;
@@ -38,6 +39,45 @@ export const HUT_FOOTPRINT = {
   door: { dx: 0, dy: 1 },
 };
 
+const GOODS = [
+  { typeId: 0, id: 'none' },
+  {
+    typeId: WOOD,
+    id: 'wood',
+    weight: 1,
+    atomics: { harvest: WOOD_ATOMIC },
+    gathering: { bioLandscape: true },
+  },
+  {
+    typeId: STONE,
+    id: 'stone',
+    weight: 1,
+    atomics: { harvest: STONE_ATOMIC },
+    gathering: { bioLandscape: false },
+  },
+  {
+    typeId: MUSHROOM,
+    id: 'mushroom',
+    weight: 1,
+    atomics: { harvest: MUSHROOM_ATOMIC },
+    gathering: { bioLandscape: true },
+  },
+  {
+    typeId: CLAY,
+    id: 'mud',
+    weight: 1,
+    atomics: { harvest: CLAY_ATOMIC },
+    gathering: { bioLandscape: false },
+  },
+  {
+    typeId: MEAT,
+    id: 'meat',
+    weight: 1,
+    atomics: { harvest: CADAVER_ATOMIC },
+    gathering: { bioLandscape: false },
+  },
+];
+
 export function content(): ContentSet {
   return parseContentSet(
     withLooks({
@@ -46,44 +86,13 @@ export function content(): ContentSet {
         generatedFrom: { data: 'synthetic-resource-footprint-test' },
         locale: 'eng',
       },
-      goods: [
-        { typeId: 0, id: 'none' },
-        {
-          typeId: WOOD,
-          id: 'wood',
-          weight: 1,
-          atomics: { harvest: WOOD_ATOMIC },
-          gathering: { bioLandscape: true },
-        },
-        {
-          typeId: STONE,
-          id: 'stone',
-          weight: 1,
-          atomics: { harvest: STONE_ATOMIC },
-          gathering: { bioLandscape: false },
-        },
-        {
-          typeId: MUSHROOM,
-          id: 'mushroom',
-          weight: 1,
-          atomics: { harvest: MUSHROOM_ATOMIC },
-          gathering: { bioLandscape: true },
-        },
-        {
-          typeId: CLAY,
-          id: 'mud',
-          weight: 1,
-          atomics: { harvest: CLAY_ATOMIC },
-          gathering: { bioLandscape: false },
-        },
-        {
-          typeId: MEAT,
-          id: 'meat',
-          weight: 1,
-          atomics: { harvest: CADAVER_ATOMIC },
-          gathering: { bioLandscape: false },
-        },
-      ],
+      ...withHarvestStages(GOODS, [
+        { good: WOOD, landscapeType: TREE_LOGIC, gfxIndices: [TREE_GFX] },
+        { good: STONE, landscapeType: STONE_LOGIC, gfxIndices: [STONE_GFX, STONE_VARIANT_GFX] },
+        { good: MUSHROOM, landscapeType: MUSHROOM_LOGIC, gfxIndices: [MUSHROOM_GFX] },
+        { good: CLAY, landscapeType: CLAY_LOGIC, gfxIndices: [CLAY_GFX] },
+        { good: MEAT, landscapeType: CADAVER_LOGIC, gfxIndices: [CADAVER_GFX] },
+      ]),
       jobs: [
         { typeId: 0, id: 'idle' },
         { typeId: WOODCUTTER, id: 'woodcutter', allowedAtomics: [WOOD_ATOMIC] },
@@ -194,25 +203,6 @@ export function content(): ContentSet {
           walkBlockAreas: [],
           buildBlockAreas: [[1, 0, 0, 1]],
           workAreas: [[1, 0, 0, 1]],
-        },
-      ],
-      gatheringPipeline: [
-        { goodType: WOOD, goodId: 'wood', harvest: { landscapeType: TREE_LOGIC, gfxIndices: [TREE_GFX] } },
-        {
-          goodType: STONE,
-          goodId: 'stone',
-          harvest: { landscapeType: STONE_LOGIC, gfxIndices: [STONE_GFX, STONE_VARIANT_GFX] },
-        },
-        {
-          goodType: MUSHROOM,
-          goodId: 'mushroom',
-          harvest: { landscapeType: MUSHROOM_LOGIC, gfxIndices: [MUSHROOM_GFX] },
-        },
-        { goodType: CLAY, goodId: 'mud', harvest: { landscapeType: CLAY_LOGIC, gfxIndices: [CLAY_GFX] } },
-        {
-          goodType: MEAT,
-          goodId: 'meat',
-          harvest: { landscapeType: CADAVER_LOGIC, gfxIndices: [CADAVER_GFX] },
         },
       ],
       tribes: [

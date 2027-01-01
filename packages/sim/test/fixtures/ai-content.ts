@@ -31,21 +31,33 @@ export function aiContent(vehicles: readonly unknown[] = []): ContentSet {
           id: 'wood',
           weight: 1,
           atomics: { harvest: 24 },
-          gathering: { bioLandscape: true, yieldPerNode: 4 },
+          gathering: { harvest: 4, bioLandscape: true, yieldPerNode: 4 },
         },
         // Clay ("mud") is a trivial direct pickup here - the collector-selection tests only need a
         // distinct harvest atomic per good, not the original's digging lifecycle.
-        { typeId: 2, id: 'mud', weight: 1, atomics: { harvest: 32 }, gathering: { bioLandscape: false } },
+        {
+          typeId: 2,
+          id: 'mud',
+          weight: 1,
+          atomics: { harvest: 32 },
+          gathering: { harvest: 16, bioLandscape: false },
+        },
         { typeId: 3, id: 'food_simple', weight: 1 },
         {
           typeId: 4,
           id: 'stone',
           weight: 1,
           atomics: { harvest: 25 },
-          gathering: { bioLandscape: false, depositSize: 5, depositLevels: 5 },
+          gathering: { harvest: 15, bioLandscape: false, depositSize: 5, depositLevels: 5 },
         },
         // Iron backs the build order's gated `collector` entry - same trivial pickup as clay.
-        { typeId: 5, id: 'iron', weight: 1, atomics: { harvest: 26 }, gathering: { bioLandscape: false } },
+        {
+          typeId: 5,
+          id: 'iron',
+          weight: 1,
+          atomics: { harvest: 26 },
+          gathering: { harvest: 17, bioLandscape: false },
+        },
         // The joinery's two products - the craft restriction keeps its joiners on tool_iron only.
         { typeId: 6, id: 'tool_wooden', weight: 1 },
         { typeId: 7, id: 'tool_iron', weight: 1 },

@@ -2,6 +2,7 @@ import { type ContentSet, parseContentSet } from '@open-northland/data';
 import type { Entity } from '../../src/ecs/world.js';
 import type { Simulation } from '../../src/index.js';
 import { createResourceNode, startTreeGrowth } from '../../src/systems/index.js';
+import { withHarvestStages } from './content/gathering.js';
 import { testContent } from './content.js';
 
 export const WOOD = 1;
@@ -70,19 +71,10 @@ export function treeContent(): ContentSet {
         workAreas: [[MUSHROOM_MAX_LEVEL, 0, 0, 1]],
       },
     ],
-    gatheringPipeline: [
-      ...base.gatheringPipeline,
-      {
-        goodType: WOOD,
-        goodId: 'wood',
-        harvest: { landscapeType: TREE_LOGIC, gfxIndices: [TREE_GFX, DEAD_TREE_GFX] },
-      },
-      {
-        goodType: MUSHROOM,
-        goodId: 'mushroom',
-        harvest: { landscapeType: MUSHROOM_LOGIC, gfxIndices: [MUSHROOM_GFX] },
-      },
-    ],
+    ...withHarvestStages(base.goods, [
+      { good: WOOD, landscapeType: TREE_LOGIC, gfxIndices: [TREE_GFX, DEAD_TREE_GFX] },
+      { good: MUSHROOM, landscapeType: MUSHROOM_LOGIC, gfxIndices: [MUSHROOM_GFX] },
+    ]),
   });
 }
 

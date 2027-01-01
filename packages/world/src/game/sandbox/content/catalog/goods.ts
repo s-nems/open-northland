@@ -34,6 +34,7 @@ import {
   GOOD_WHEAT,
   GOOD_WOOD,
 } from '@open-northland/content/catalog/ids/index';
+import { resourceLandscapeType } from '../../landscape.js';
 
 /** The goods a cadaver yields, the extracted rows that carry the cadaver harvest atomic. */
 const CADAVER_GOOD_IDS: readonly string[] = ['leather', 'meat'];
@@ -55,7 +56,7 @@ export function buildSandboxGoods(): readonly object[] {
       id: 'wood',
       weight: 1,
       atomics: { harvest: HARVEST_ATOMIC },
-      gathering: GATHERING_BALANCE_BY_ID.wood,
+      gathering: { ...GATHERING_BALANCE_BY_ID.wood, harvest: resourceLandscapeType(GOOD_WOOD) },
     },
     { typeId: GOOD_PLANK, id: 'plank', weight: 1 },
     { typeId: GOOD_COIN, id: 'coin' },
@@ -64,35 +65,35 @@ export function buildSandboxGoods(): readonly object[] {
       id: 'stone',
       weight: 1,
       atomics: { harvest: STONE_HARVEST_ATOMIC },
-      gathering: GATHERING_BALANCE_BY_ID.stone,
+      gathering: { ...GATHERING_BALANCE_BY_ID.stone, harvest: resourceLandscapeType(GOOD_STONE) },
     },
     {
       typeId: GOOD_MUD,
       id: 'mud',
       weight: 1,
       atomics: { harvest: CLAY_HARVEST_ATOMIC },
-      gathering: GATHERING_BALANCE_BY_ID.mud,
+      gathering: { ...GATHERING_BALANCE_BY_ID.mud, harvest: resourceLandscapeType(GOOD_MUD) },
     },
     {
       typeId: GOOD_IRON,
       id: 'iron',
       weight: 1,
       atomics: { harvest: IRON_HARVEST_ATOMIC },
-      gathering: GATHERING_BALANCE_BY_ID.iron,
+      gathering: { ...GATHERING_BALANCE_BY_ID.iron, harvest: resourceLandscapeType(GOOD_IRON) },
     },
     {
       typeId: GOOD_GOLD,
       id: 'gold',
       weight: 1,
       atomics: { harvest: GOLD_HARVEST_ATOMIC },
-      gathering: GATHERING_BALANCE_BY_ID.gold,
+      gathering: { ...GATHERING_BALANCE_BY_ID.gold, harvest: resourceLandscapeType(GOOD_GOLD) },
     },
     {
       typeId: GOOD_MUSHROOM,
       id: 'mushroom',
       weight: 1,
       atomics: { harvest: MUSHROOM_HARVEST_ATOMIC },
-      gathering: GATHERING_BALANCE_BY_ID.mushroom,
+      gathering: { ...GATHERING_BALANCE_BY_ID.mushroom, harvest: resourceLandscapeType(GOOD_MUSHROOM) },
     },
     ...EXTENDED_GOODS.map((good) => {
       const equip = EQUIP_CLASS_BY_TYPE.get(good.typeId);

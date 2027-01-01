@@ -55,6 +55,7 @@ import {
 } from '../../src/index.js';
 import { type ChestSpec, createChest } from '../../src/systems/chests/index.js';
 import { placing } from '../fixtures/buildings.js';
+import { withHarvestStages } from '../fixtures/content/gathering.js';
 import { withLooks } from '../fixtures/content/looks.js';
 import { testContent } from '../fixtures/content.js';
 
@@ -259,16 +260,9 @@ function fuzzContent() {
           workAreas: [[1, 0, 0, 1]],
         },
       ],
-      gatheringPipeline: [
-        ...base.gatheringPipeline,
-        {
-          goodType: RESOURCE_GOOD,
-          goodId: 'wood',
-          harvestAtomic: 24,
-          bioLandscape: true,
-          harvest: { landscapeType: RESOURCE_LANDSCAPE_TYPE, gfxIndices: [RESOURCE_GFX_INDEX] },
-        },
-      ],
+      ...withHarvestStages(base.goods, [
+        { good: RESOURCE_GOOD, landscapeType: RESOURCE_LANDSCAPE_TYPE, gfxIndices: [RESOURCE_GFX_INDEX] },
+      ]),
     }),
   );
 }

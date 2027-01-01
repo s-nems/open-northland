@@ -71,6 +71,34 @@ function terrainPattern(): Record<string, unknown> {
   };
 }
 
+/** A gathered good with every fact its pipeline restates, and a pipeline that agrees but for `differing`. */
+function gatheredWood(differing: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    goods: [
+      { typeId: 0, id: 'none' },
+      {
+        typeId: 1,
+        id: 'wood',
+        atomics: { harvest: 24 },
+        gathering: { harvest: 4, pickup: 6, store: 7, bioLandscape: true },
+      },
+    ],
+    landscape: [4, 6, 7, 8].map((typeId) => ({ typeId, id: `landscape_${typeId}` })),
+    gatheringPipeline: [
+      {
+        goodType: 1,
+        goodId: 'wood',
+        harvestAtomic: 24,
+        bioLandscape: true,
+        harvest: { landscapeType: 4 },
+        pickup: { landscapeType: 6 },
+        store: { landscapeType: 7 },
+        ...differing,
+      },
+    ],
+  };
+}
+
 /** Build a set from `base()` with the given top-level tables replaced, then parse+validate it. */
 function parseWith(overrides: Record<string, unknown>): void {
   parseContentSet({ ...base(), ...overrides });
@@ -349,6 +377,41 @@ describe('validateCrossReferences', () => {
       error: /weapon "axe" references unknown jobType 99/,
     },
     {
+      name: 'a gathering pipeline with another slug than its good',
+      overrides: gatheredWood({ goodId: 'lumber' }),
+      error: /gatheringPipeline of good "wood" has goodId lumber, the good wood/,
+    },
+    {
+      name: 'a gathering pipeline with another harvest atomic than its good',
+      overrides: gatheredWood({ harvestAtomic: 25 }),
+      error: /gatheringPipeline of good "wood" has harvestAtomic 25, the good 24/,
+    },
+    {
+      name: 'a gathering pipeline with another living flag than its good',
+      overrides: gatheredWood({ bioLandscape: false }),
+      error: /gatheringPipeline of good "wood" has bioLandscape false, the good true/,
+    },
+    {
+      name: 'a gathering pipeline with another harvest landscape than its good',
+      overrides: gatheredWood({ harvest: { landscapeType: 8 } }),
+      error: /gatheringPipeline of good "wood" has harvest landscapeType 8, the good 4/,
+    },
+    {
+      name: 'a gathering pipeline with another pickup landscape than its good',
+      overrides: gatheredWood({ pickup: { landscapeType: 8 } }),
+      error: /gatheringPipeline of good "wood" has pickup landscapeType 8, the good 6/,
+    },
+    {
+      name: 'a gathering pipeline with another store landscape than its good',
+      overrides: gatheredWood({ store: { landscapeType: 8 } }),
+      error: /gatheringPipeline of good "wood" has store landscapeType 8, the good 7/,
+    },
+    {
+      name: 'a gathering pipeline with a stage short of its good',
+      overrides: gatheredWood({ store: undefined }),
+      error: /gatheringPipeline of good "wood" has store landscapeType none, the good 7/,
+    },
+    {
       name: 'a landscapeGfx transition to an absent record',
       overrides: { landscapeGfx: [{ index: 0, editName: 'tree', cutTarget: UNKNOWN }] },
       error: /landscapeGfx "tree" transitions to unknown landscapeGfx index 99/,
@@ -529,6 +592,10 @@ describe('validateCrossReferences', () => {
       error: /cadaver stage yields good "meat" with no harvest atomic/,
     },
   ];
+
+  it('accepts a gathering pipeline that agrees with its good', () => {
+    expect(() => parseWith(gatheredWood())).not.toThrow();
+  });
 
   it.each(REJECT_CASES)('rejects $name', ({ overrides, error }) => {
     expect(() => parseWith(overrides)).toThrow(error);
