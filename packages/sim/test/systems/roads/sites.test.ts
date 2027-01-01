@@ -14,6 +14,7 @@ import {
   Stockpile,
   Stump,
   SupplyRun,
+  setCustomRules,
   setStockAmount,
   UnderConstruction,
 } from '../../../src/components/index.js';
@@ -104,6 +105,8 @@ function looseStone(sim: Simulation): number {
   }
   return stone;
 }
+/** The dearest building cost factor, which asks a road for more stone than one ground heap holds. */
+const TENFOLD_COST = 10;
 /** The store's stone in the scenes that count every unit after a site goes away mid-errand. */
 const STOCKED_STONE = 10;
 const DIAGONAL_ROWS = 14;
@@ -376,6 +379,24 @@ describe('road site construction', () => {
     expect(roadAt(sim, CENTRE.hx, CENTRE.hy)).toBe(true);
     expect(sim.world.get(store, Stockpile).amounts.get(STONE)).toBe(9);
     expect(sim.world.tryGet(builder, SiteAssignment)?.site).not.toBe(site);
+  });
+
+  it('take a bill larger than a ground heap, so the builder carries no stone back to the store', () => {
+    const sim = roadSim();
+    setCustomRules(sim.world, { buildingCostFactor: TENFOLD_COST });
+    const store = storeAt(sim, STORE_HX, TENFOLD_COST);
+    builderAt(sim, STORE_HX);
+    const at = { hx: STORE_HX + 3, hy: ROW };
+    orderRoads(sim, [at]);
+    let held = TENFOLD_COST;
+    for (let tick = 0; tick < BUILD_TICKS && !roadAt(sim, at.hx, at.hy); tick++) {
+      sim.step();
+      const left = sim.world.get(store, Stockpile).amounts.get(STONE) ?? 0;
+      expect(left, `tick ${tick}`).toBeLessThanOrEqual(held);
+      held = left;
+    }
+    expect(roadAt(sim, at.hx, at.hy)).toBe(true);
+    expect(held).toBe(0);
   });
 
   it('pave the six lattice neighbours that wait unclaimed and unsupplied, seven nodes for one stone', () => {
