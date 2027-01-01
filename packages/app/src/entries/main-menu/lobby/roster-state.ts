@@ -2,7 +2,7 @@ import { isCivilizationTribe, isMultiplayerMapType, type MapsIndexPlayerSlot } f
 import type { ComputerDifficulty, LocalSeat } from '@open-northland/lockstep';
 import type { RoomSeatSetup } from '@open-northland/net-protocol';
 import { components } from '@open-northland/sim';
-import { isReservedMapAiSeat } from '@open-northland/world/game/match/session-url';
+import { computerMayPlay, isReservedMapAiSeat } from '@open-northland/world/game/match/session-url';
 
 /**
  * Pure roster state behind the lobby screen: seats, colours, civilizations and vacant modes over the slots
@@ -57,13 +57,13 @@ export function authoredVacantMode(slot: MapPlayerSlot): VacantMode {
   return slot.noIdle === true ? 'absent' : 'idle';
 }
 
-/** The vacant modes the map's `playeroption` row offers the seat, in the lobby's order. Idle is there
- *  unless the map bars it: it is a person's seat nobody took. The map's own computer seat keeps its
- *  mode. */
+/** The vacant modes the lobby offers the seat, in its order. The computer is there even where the map's
+ *  `playeroption` row leaves it out, so nobody is left without an opponent (owner's choice). Idle is there
+ *  unless the map bars it: it is a person's seat nobody took. The map's own computer seat keeps its mode. */
 export function vacantOffers(slot: MapPlayerSlot): VacantMode[] {
   if (!slot.claimable) return [authoredVacantMode(slot)];
   return [
-    ...(slot.aiAllowed ? ['computer' as const] : []),
+    ...(computerMayPlay(slot) ? ['computer' as const] : []),
     ...(slot.noIdle === true ? [] : ['idle' as const]),
     ...(slot.noneAllowed ? ['absent' as const] : []),
   ];
@@ -80,7 +80,7 @@ export function offersDifficulty(slot: MapPlayerSlot): boolean {
   return (
     (slot.claimable || isReservedMapAiSeat(slot)) &&
     !slot.hidden &&
-    slot.aiAllowed &&
+    computerMayPlay(slot) &&
     (slot.claimable || slot.hasComputerControl) &&
     offersTribeChoice(slot)
   );
@@ -236,9 +236,7 @@ export function setSlotColor(state: RosterState, slot: number, colorId: number):
  *  toggle's when set, else the authored default. The map's own computer seats are not the lobby's to
  *  list; see `isReservedMapAiSeat`. */
 export function computerSeats(state: RosterState, players: readonly MapPlayerSlot[]): number[] {
-  return vacantSeatsIn(state, players, 'computer')
-    .filter((p) => p.aiAllowed)
-    .map((p) => p.player);
+  return vacantSeatsIn(state, players, 'computer').map((p) => p.player);
 }
 
 export function idleSeats(state: RosterState, players: readonly MapPlayerSlot[]): number[] {

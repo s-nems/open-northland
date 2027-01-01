@@ -118,7 +118,8 @@ export const players = {
     },
     free: {
       computer: 'Può giocarlo il computer',
-      computerNote: 'Lobby: «{computer}».',
+      computerNote:
+        'Lobby: «{computer}». Se disattivato, il giocatore non parte così, ma lì si può comunque scegliere.',
       empty: 'Può restare fuori dalla partita',
       emptyNote: 'Lobby: «{absent}»: le sue unità e i suoi edifici restano fuori dalla partita.',
       idle: 'Può restare inattivo',
@@ -129,8 +130,6 @@ export const players = {
     who: {
       all: 'Persona, computer o nessuno',
       computer: 'Persona o computer',
-      empty: 'Persona o nessuno',
-      person: 'Solo una persona',
     },
   },
   row: {

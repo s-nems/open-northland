@@ -100,8 +100,8 @@ export function shownControl(script: ScriptDocument, kind: MapKind, entry: SeatE
 }
 
 /** What the lobby may do with a seat a person may take that nobody takes: hand it to the computer, leave
- *  it out of the match with everything it owns, or leave it idle. Idle stays allowed while neither of
- *  the others is. */
+ *  it out of the match with everything it owns, or leave it idle. Without `computer` the seat only does
+ *  not start with it: the lobby still offers it. Idle stays allowed while neither of the others is. */
 export interface RoomOffers {
   readonly computer: boolean;
   readonly empty: boolean;

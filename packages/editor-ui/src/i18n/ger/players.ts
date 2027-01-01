@@ -119,7 +119,8 @@ export const players = {
     },
     free: {
       computer: 'Der Computer darf ihn spielen',
-      computerNote: 'Lobby: „{computer}“.',
+      computerNote:
+        'Lobby: „{computer}“. Ausgeschaltet beginnt der Spieler nicht damit, dort lässt es sich aber weiterhin wählen.',
       empty: 'Er darf wegfallen',
       emptyNote: 'Lobby: „{absent}“: Seine Einheiten und Gebäude bleiben aus der Partie heraus.',
       idle: 'Er darf untätig bleiben',
@@ -129,8 +130,6 @@ export const players = {
     who: {
       all: 'Mensch, Computer oder niemand',
       computer: 'Mensch oder Computer',
-      empty: 'Mensch oder niemand',
-      person: 'Nur ein Mensch',
     },
   },
   row: {

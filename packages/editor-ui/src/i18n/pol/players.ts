@@ -127,7 +127,8 @@ export const players = {
     },
     free: {
       computer: 'Może nim grać komputer',
-      computerNote: 'W lobby: „{computer}”.',
+      computerNote:
+        'W lobby: „{computer}”. Po wyłączeniu gracz nie zaczyna z tym ustawieniem, ale nadal można je tam wybrać.',
       empty: 'Może wypaść z meczu',
       emptyNote: 'W lobby: „{absent}”: jego jednostki i budynki nie wchodzą do meczu.',
       idle: 'Może stać bezczynnie',
@@ -137,8 +138,6 @@ export const players = {
     who: {
       all: 'Człowiek, komputer lub nikt',
       computer: 'Człowiek lub komputer',
-      empty: 'Człowiek lub nikt',
-      person: 'Tylko człowiek',
     },
   },
   row: {

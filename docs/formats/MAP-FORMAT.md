@@ -555,6 +555,7 @@ The lobby reads `control` and the seat's `offers` row (`mapSlotEligibility`,
 | --- | --- |
 | a person may take it | not closed and the row offers `human`; or no row and `control: 'human'` |
 | the machine is allowed | the row offers `computer`, or there is no row |
+| the lobby can hand it to the computer | a person may take it and it is not hidden, also where the machine is not allowed: the row then only keeps it from starting with the computer |
 | reserved for the map's computer („AI mapy”) | no person may take it, not closed, machine allowed. The engine's computer player plays it, plus its `computer` plan if any |
 | an untaken person's seat may idle („Bezczynny”) | the row does not bar it (`noIdle`) |
 | an untaken person's seat is computer-played („Komputer”) | `control: 'computer'` and machine allowed, or idling barred and machine allowed. Else it idles, or is absent („Brak”) where idling is barred; only the single-player lobby of a multiplayer map fills it with the computer when the machine is allowed |
@@ -572,7 +573,7 @@ The editor's control choices:
 
 Under „Wybiera pokój” the switches „Może nim grać komputer” and „Może wypaść z meczu” drop `computer`
 and `none` from the row, and „Może stać bezczynnie” switched off writes `noIdle: true` while either of
-them is on.
+them is on. The lobby still offers the computer on a seat whose row lacks it.
 
 A `computer` entry stays with a seat whatever its control, and the editor shows it. On a seat not
 reserved for the map's computer, its conditions and tasks run whenever the computer plays the seat (a

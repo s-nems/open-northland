@@ -116,7 +116,8 @@ export const players = {
     },
     free: {
       computer: 'The computer may play it',
-      computerNote: 'Lobby: “{computer}”.',
+      computerNote:
+        'Lobby: “{computer}”. Switched off, the player does not start with it, but it can still be picked there.',
       empty: 'It may be left out',
       emptyNote: 'Lobby: “{absent}”: its units and buildings stay out of the match.',
       idle: 'It may stand idle',
@@ -126,8 +127,6 @@ export const players = {
     who: {
       all: 'Person, computer or nobody',
       computer: 'Person or computer',
-      empty: 'Person or nobody',
-      person: 'Person only',
     },
   },
   row: {

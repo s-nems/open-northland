@@ -109,7 +109,7 @@ export const players = {
     },
     free: {
       computer: '可以由电脑操控',
-      computerNote: '大厅中：“{computer}”。',
+      computerNote: '大厅中：“{computer}”。关闭后，该玩家不会以此开始，但仍可在大厅中选择。',
       empty: '可以不参加对局',
       emptyNote: '大厅中：“{absent}”：它的单位和建筑不进入对局。',
       idle: '可以闲置',
@@ -119,8 +119,6 @@ export const players = {
     who: {
       all: '真人、电脑或无人',
       computer: '真人或电脑',
-      empty: '真人或无人',
-      person: '仅限真人',
     },
   },
   row: {

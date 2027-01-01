@@ -46,6 +46,27 @@ it.each([
   );
 });
 
+it('lets the computer play a free seat its map row leaves it out of, but not a hidden one', () => {
+  const barredScript = (hiddenSlots: number[]) =>
+    loweredScript({
+      players: [{ player: 0, type: 'human', tribeId: 1, colorId: 0 }],
+      multiplayer: { hiddenSlots, slotOptions: [{ player: 0, allowed: ['human'] }] },
+    });
+  const seats: RoomSeatView[] = [
+    {
+      player: 0,
+      mode: 'computer',
+      color: 0,
+      claimable: true,
+      offers: ['computer', 'idle'],
+      nick: null,
+      ready: false,
+    },
+  ];
+  expect(() => assertMapRoomSeats(seats, barredScript([]))).not.toThrow();
+  expect(() => assertMapRoomSeats(seats, barredScript([0]))).toThrow('control restrictions');
+});
+
 it('checks saved starts and reconnect snapshots against the same authored reservations', () => {
   const source = buildRelayedMapWorld(boot, null, null).sim;
   const save = exportSaveGame(source);
