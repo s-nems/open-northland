@@ -59,14 +59,20 @@ function receive(message: ToEditorWorld): void {
     return;
   }
   if (message.kind === 'handover') {
-    // The new host has no world yet: the next goes whole, and no world answers before it.
+    // The new host has no world yet: the next goes whole, no world answers before it, and it says itself
+    // once it expects to ask.
     posted = null;
     answering = null;
+    build?.hold(false);
+    return;
+  }
+  if (message.kind === 'questions') {
+    build?.hold(message.expected);
     return;
   }
   if (message.kind === 'ask') {
     try {
-      // A world kept from an earlier request builds its simulation on its first question.
+      // A world whose simulation is not held builds it on its first question.
       const answer =
         answering === null || build === null ? null : answerOf(build.simulation(), message.query);
       post({ kind: 'answer', id: message.id, build: answering, answer });

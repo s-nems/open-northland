@@ -73,7 +73,7 @@ export interface SignpostAidsDeps {
   readonly screen: { readonly width: number; readonly height: number };
   readonly camera: () => Camera;
   readonly world: () => ShownWorld;
-  readonly host: Pick<EditorWorldHost, 'ask' | 'buildOf'>;
+  readonly host: Pick<EditorWorldHost, 'ask' | 'buildOf' | 'expectQuestions'>;
   /** The map in cells. */
   readonly mapSize: { readonly width: number; readonly height: number };
   readonly elevation: ElevationField;
@@ -240,6 +240,10 @@ export function createSignpostAids(deps: SignpostAidsDeps): SignpostAids {
     return near;
   };
 
+  /** Questions come while a signpost is held, or while „Drogowskazy” shows a map that has any. */
+  const tellUse = (): void =>
+    host.expectQuestions(held !== null || (all && seatsOf(deps.world().snapshot).size > 0));
+
   const listeners = new Set<() => void>();
   let heardVersion = grids.version;
 
@@ -249,6 +253,7 @@ export function createSignpostAids(deps: SignpostAidsDeps): SignpostAids {
     },
     hold(next) {
       held = next;
+      tellUse();
       if (next === null || next.at === null) return null;
       askReach(next.at);
       const fits = erect(next.seat).at(next.at.col, next.at.row);
@@ -260,6 +265,7 @@ export function createSignpostAids(deps: SignpostAidsDeps): SignpostAids {
     },
     frame(shown) {
       frames += 1;
+      tellUse();
       const camera = deps.camera();
       const zoom = camera.scale ?? 1;
       layer.scale.set(1 / zoom);

@@ -10,7 +10,7 @@ import {
 } from '../../components/index.js';
 import { landscapeTopologyRevision } from '../../components/landscape.js';
 import type { ChangeFeed } from '../../ecs/change-feed.js';
-import { stepCache, stepFeeds } from '../../ecs/step-caches.js';
+import { onStepCacheRelease, stepCache, stepFeeds } from '../../ecs/step-caches.js';
 import type { Entity, World } from '../../ecs/world.js';
 import type { BlockOverlay } from '../../nav/block-overlay.js';
 import { nodeHxOfPosition, nodeHyOfPosition } from '../../nav/halfcell.js';
@@ -140,6 +140,11 @@ const doorMemos = new WeakMap<World, DoorMemo>();
 /** The memo of the world asked last, so a pass over one world skips the weak-map lookup. */
 let lastDoorWorld: World | undefined;
 let lastDoorMemo: DoorMemo | undefined;
+onStepCacheRelease((key) => {
+  if (key !== lastDoorWorld) return;
+  lastDoorWorld = undefined;
+  lastDoorMemo = undefined;
+});
 
 function doorMemoOf(world: World, ctx: MapContext): DoorMemo {
   let memo = world === lastDoorWorld ? lastDoorMemo : doorMemos.get(world);

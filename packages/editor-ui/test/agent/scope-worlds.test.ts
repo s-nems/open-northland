@@ -52,6 +52,7 @@ function fakeStarts(model: MapModel): { start: typeof startWorld; workers: FakeW
         idle: async () => undefined,
         behind: () => false,
         ask: () => Promise.reject(new Error('the fake worker answers nothing')),
+        expectQuestions: () => undefined,
         buildOf: () => undefined,
         park: () => null,
         dispose() {
