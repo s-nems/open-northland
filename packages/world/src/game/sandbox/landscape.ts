@@ -55,7 +55,8 @@ const CADAVER_LANDSCAPE_TYPES = [
   },
 ];
 
-function resourceLandscapeType(good: number): number {
+/** The landscape a sandbox good is harvested from, which its goods row and its pipeline both name. */
+export function resourceLandscapeType(good: number): number {
   return RESOURCE_LANDSCAPE_BASE + good;
 }
 

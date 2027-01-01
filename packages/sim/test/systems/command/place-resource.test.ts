@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import * as components from '../../../src/components/index.js';
 import type { Entity } from '../../../src/ecs/world.js';
 import { Simulation } from '../../../src/index.js';
+import { withHarvestStages } from '../../fixtures/content/gathering.js';
 import { testContent } from '../../fixtures/content.js';
 import { grassCellMap as grassMap } from '../../fixtures/terrain.js';
 
@@ -22,7 +23,6 @@ const STONE = 4;
 const MUSHROOM = 5;
 const WOOD_ATOM = 24;
 const STONE_ATOM = 25;
-const MUSHROOM_ATOM = 32;
 // Fresh landscape logic-type ids + gfx indices for the footprint join (the base fixture has neither).
 const LT_WOOD = 20;
 const LT_STONE = 21;
@@ -68,30 +68,11 @@ function footprintedContent() {
         workAreas: [[1, 0, 0, 1]],
       },
     ],
-    gatheringPipeline: [
-      ...base.gatheringPipeline,
-      {
-        goodType: WOOD,
-        goodId: 'wood',
-        harvestAtomic: WOOD_ATOM,
-        bioLandscape: true,
-        harvest: { landscapeType: LT_WOOD, gfxIndices: [GFX_WOOD] },
-      },
-      {
-        goodType: STONE,
-        goodId: 'stone',
-        harvestAtomic: STONE_ATOM,
-        bioLandscape: false,
-        harvest: { landscapeType: LT_STONE, gfxIndices: [GFX_STONE] },
-      },
-      {
-        goodType: MUSHROOM,
-        goodId: 'mushroom',
-        harvestAtomic: MUSHROOM_ATOM,
-        bioLandscape: true,
-        harvest: { landscapeType: LT_MUSHROOM, gfxIndices: [GFX_MUSHROOM] },
-      },
-    ],
+    ...withHarvestStages(base.goods, [
+      { good: WOOD, landscapeType: LT_WOOD, gfxIndices: [GFX_WOOD] },
+      { good: STONE, landscapeType: LT_STONE, gfxIndices: [GFX_STONE] },
+      { good: MUSHROOM, landscapeType: LT_MUSHROOM, gfxIndices: [GFX_MUSHROOM] },
+    ]),
   });
 }
 
