@@ -3,6 +3,7 @@ import {
   deadPlayerBits,
   Female,
   goalsMatchVictory,
+  Hero,
   isMatchParticipant,
   isValidPlayer,
   markPlayerDead,
@@ -35,10 +36,11 @@ export { MATCH_GOAL_CHECK_TICKS, type MatchGoalProgress, matchGoalProgress } fro
 export const MATCH_DEATH_GRACE_TICKS = 720;
 export const MATCH_DEATH_CHECK_INTERVAL_TICKS = 125;
 
-/** A seat without a living adult man dies (engine-build reading). Skirmish mode needs two seats and
- *  stops after the survivors win by mutual friendship (approximation). Script mode checks even one
- *  seat and leaves victory to script results; death checks continue after a scripted win. Goals mode
- *  checks even one seat and leaves every verdict, a death's defeat included, to the goal table. */
+/** A seat without a living adult man or hero dies (engine-build reading; the heroine is a hero and
+ *  counts). Skirmish mode needs two seats and stops after the survivors win by mutual friendship
+ *  (approximation). Script mode checks even one seat and leaves victory to script results; death
+ *  checks continue after a scripted win. Goals mode checks even one seat and leaves every verdict, a
+ *  death's defeat included, to the goal table. */
 export const matchSystem: System = (world, ctx) => {
   const participants = matchParticipantBits(world);
   // The goal table also decides seats that cannot die, so it runs on its own seats, not the participants.
@@ -65,8 +67,8 @@ function deathCheckDue(tick: number): boolean {
   return tick >= MATCH_DEATH_GRACE_TICKS && tick % MATCH_DEATH_CHECK_INTERVAL_TICKS === 0;
 }
 
-/** Mark every participant left without a living adult man dead, announcing the defeat when `announce`;
- *  returns the dead set. */
+/** Mark every participant left without a living adult man or hero dead, announcing the defeat when
+ *  `announce`; returns the dead set. */
 function markDeaths(world: World, ctx: SystemContext, participants: number, announce: boolean): number {
   let dead = deadPlayerBits(world);
   const pending = participants & ~dead;
@@ -94,8 +96,8 @@ function defeatSeat(world: World, ctx: SystemContext, player: number, announce: 
   removeVehiclesOf(world, ctx, player, 'defeated');
 }
 
-/** The slots of `candidates` owning at least one living adult man, as a bitmask. One pass over the
- *  persons, so the check costs the population once per cadence tick rather than once per player. */
+/** The slots of `candidates` owning at least one living adult man or hero, as a bitmask. One pass over
+ *  the persons, so the check costs the population once per cadence tick rather than once per player. */
 function playersWithAdultMen(world: World, candidates: number): number {
   let manned = 0;
   const mark = (player: number): boolean => {
@@ -107,7 +109,7 @@ function playersWithAdultMen(world: World, candidates: number): number {
   };
   for (const e of world.query(Person, Owner)) {
     if (world.has(e, AnimalForm)) continue;
-    if (world.has(e, Female) || !isAdultSettler(world, e)) continue;
+    if ((world.has(e, Female) && !world.has(e, Hero)) || !isAdultSettler(world, e)) continue;
     if (mark(world.get(e, Owner).player)) return manned;
   }
   // A person in monster form also holds `Person`; a person in an animal body only keeps the stash.

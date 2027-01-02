@@ -2,6 +2,7 @@ import type { MunitionBinding, ParticleRef, ShotShape, ShotShapeLookup } from '@
 import { arrowShapeById, DEFAULT_ARROW_SHAPE } from '../catalog/arrow-shapes.js';
 import type { ContentIr } from '../ir/rows.js';
 import { particleRef } from './particles.js';
+import { SNOWBALL_MUNITION, SNOWBALL_PARTICLE } from './snowball.js';
 
 /** The particle the engine raises where a `createsmoke` weapon's shot lands: it names this record
  *  itself rather than through any table (original behavior). */
@@ -17,8 +18,12 @@ export function resolveMunitionRefs(ir: ContentIr | null): MunitionBinding {
   for (const record of particles) {
     if (record.munitionType === undefined) continue;
     const shot = particleRef(record);
+    // The original's `snow ball` particle carries no bob art, so draw the cropped snowball sheet's ball
+    // instead of leaving the munition to the placeholder marker.
+    const ref = shot ?? (record.munitionType === SNOWBALL_MUNITION ? SNOWBALL_PARTICLE : undefined);
+    if (ref === undefined) continue;
+    byMunition[record.munitionType] ??= ref;
     if (shot === undefined) continue;
-    byMunition[record.munitionType] ??= shot;
     const spawned = record.spawnParticle === undefined ? undefined : byIndex.get(record.spawnParticle);
     const trail = spawned === undefined || spawned === record ? undefined : particleRef(spawned);
     if (trail !== undefined) trailByMunition[record.munitionType] ??= trail;

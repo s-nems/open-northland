@@ -6,7 +6,7 @@ export const WORLD: ArticleGroup = {
     {
       id: 'goals',
       name: '任务目标与游戏结束',
-      lead: '你一个成年男性都没有时就输了。英雄算数，妇女、希拉和儿童不算。',
+      lead: '你一个成年男性或英雄都没有时就输了。妇女和儿童不算。',
       blocks: [
         {
           h: '地图怎么结束',

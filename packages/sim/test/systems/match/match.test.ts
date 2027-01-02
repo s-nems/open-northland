@@ -3,6 +3,7 @@ import {
   Age,
   Female,
   Health,
+  Hero,
   isContinuingMatch,
   MatchRules,
   matchParticipantBits,
@@ -133,7 +134,7 @@ describe('matchSystem - death and victory over the declared participants', () =>
     expect(later).toEqual([]);
   });
 
-  it('counts only adult men: women and children keep nobody alive', () => {
+  it('counts only adult men and heroes: women and children keep nobody alive', () => {
     const sim = fresh();
     declare(sim, [P0, P1, P2]);
     personOf(sim, P0);
@@ -170,6 +171,18 @@ describe('matchSystem - death and victory over the declared participants', () =>
       { kind: 'playerDefeated', player: P2 },
     ]);
     expect(sim.matchOutcome(P2)).toBe('defeat');
+  });
+
+  it('counts a hero, the heroine too, as a grown person', () => {
+    const sim = fresh();
+    declare(sim, [P0, P1, P2]);
+    personOf(sim, P0);
+    const heroine = personOf(sim, P1, { female: true });
+    sim.world.add(heroine, Hero, { hero: 5 });
+    personOf(sim, P2, { child: true });
+    const decided = runTo(sim, FIRST_CHECK_TICK);
+    expect(decided.map((e) => e.event)).toEqual([{ kind: 'playerDefeated', player: P2 }]);
+    expect(sim.matchOutcome(P1)).toBe('undecided');
   });
 
   it('a man a non-participant seat owns keeps that seat out of the match entirely', () => {

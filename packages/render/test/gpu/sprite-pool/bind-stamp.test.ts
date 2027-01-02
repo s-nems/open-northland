@@ -187,6 +187,8 @@ describe('BindStamp.bindHolds', () => {
       spriteItem('palisade', { palisadeSite: 'claimed' }),
       spriteItem('roadsite', { roadSite: 'unclaimed' }),
       spriteItem('roadsite', { roadSite: 'claimed' }),
+      spriteItem('projectile', { munition: 3 }),
+      spriteItem('projectile', { munition: 1 }),
     ];
     const binder = new LayerBinder(new TextureCache(), undefined);
     const bound = new Set<string>();

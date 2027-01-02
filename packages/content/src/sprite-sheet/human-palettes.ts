@@ -8,8 +8,22 @@ import { DEFAULT_PALETTE, lookFrom } from '../settler-gfx/index.js';
 export function humanPaletteBook(ir: ContentIr | null): HumanPaletteBook | undefined {
   const lane = HumanPalettes.safeParse(ir?.humanPalettes);
   if (!lane.success) return undefined;
-  const book = new HumanPaletteBook(lane.data, DEFAULT_PALETTE, parentJobs(ir));
+  const book = new HumanPaletteBook(lane.data, DEFAULT_PALETTE, parentJobs(ir), ownLookJobs(ir));
   return book.composable ? book : undefined;
+}
+
+/** The jobs each tribe authors its own `[jobbasegraphics]` look for. */
+function ownLookJobs(ir: ContentIr | null): ReadonlyMap<number, ReadonlySet<number>> {
+  const looks = new Map<number, Set<number>>();
+  for (const row of ir?.jobGraphics ?? []) {
+    let jobs = looks.get(row.tribe);
+    if (jobs === undefined) {
+      jobs = new Set();
+      looks.set(row.tribe, jobs);
+    }
+    jobs.add(row.job);
+  }
+  return looks;
 }
 
 /** Each job's `jobtypes.ini` base job, where it has one. */

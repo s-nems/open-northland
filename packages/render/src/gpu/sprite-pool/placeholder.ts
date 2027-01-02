@@ -22,6 +22,22 @@ export const ARROW = {
   fletching: { colour: 0x9a8e7f, apexX: -7, endX: -11, innerX: -10, halfSpan: 1.25 },
 } as const;
 
+/** The original's `WEAPON_MUNITION_TYPE_SNOWBALL` (`logicdefines.inc`). */
+export const SNOWBALL_MUNITION = 3;
+
+/**
+ * The in-flight snowball marker's authored parts, in feet-local px. Fallback for when the original
+ * snowball sheet is not served: a small round snowball reads closer to the original's throw than the
+ * arrow marker the unbound munition otherwise draws.
+ */
+export const SNOWBALL = {
+  radius: 4,
+  bodyColour: 0xf2f7fb,
+  shadeColour: 0xc6d9e6,
+  edgeColour: 0x92aebf,
+  highlightColour: 0xffffff,
+} as const;
+
 const KIND_COLOURS: Record<BoxKind, number> = {
   building: 0xc8a04a,
   palisade: 0x8b5a2b,
@@ -72,6 +88,15 @@ function drawArrow(g: Graphics): Graphics {
   return g;
 }
 
+/** Paint {@link SNOWBALL}, the artless snowball munition's marker. */
+function drawSnowball(g: Graphics): Graphics {
+  const { radius, bodyColour, shadeColour, edgeColour, highlightColour } = SNOWBALL;
+  g.circle(0, 0, radius).fill({ color: bodyColour }).stroke({ color: edgeColour, width: 0.75 });
+  g.circle(radius * 0.25, radius * 0.3, radius * 0.55).fill({ color: shadeColour, alpha: 0.45 });
+  g.circle(-radius * 0.3, -radius * 0.35, radius * 0.3).fill({ color: highlightColour, alpha: 0.9 });
+  return g;
+}
+
 /** Feet-local body dimensions of the placeholder marker, by kind. */
 function placeholderBody(kind: SpriteKind): { bodyW: number; bodyH: number } {
   if (kind === 'building') return { bodyW: 28, bodyH: 40 };
@@ -114,8 +139,10 @@ export function placeholderBounds(kind: SpriteKind): PlaceholderBounds {
  * Draw a feet-anchored placeholder into `g` about its container origin `(0,0)`: a small footprint
  * diamond on the ground and a body box rising from it, coloured by kind.
  */
-export function drawPlaceholder(g: Graphics, kind: SpriteKind): Graphics {
-  if (kind === 'projectile') return drawArrow(g); // an arrow, not a box
+export function drawPlaceholder(g: Graphics, kind: SpriteKind, munition?: number): Graphics {
+  if (kind === 'projectile') {
+    return munition === SNOWBALL_MUNITION ? drawSnowball(g) : drawArrow(g);
+  }
   const colour = KIND_COLOURS[kind];
   const { bodyW, bodyH } = placeholderBody(kind);
   g.moveTo(0, -FOOTPRINT_HALF_H)

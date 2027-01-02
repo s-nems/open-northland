@@ -66,7 +66,11 @@ export function humanPaletteIdentity(
   const armorGood = item.armorGood;
   out.look = character.palette ?? BASE_ONLY;
   out.player = item.player ?? 0;
-  out.female = item.female === true;
+  // Original behavior: a fixed hero look takes the men's player recipe, which paints the body's team
+  // band. The women's recipe paints only the dress band of the regular female bodies, so the heroine's
+  // heroine-bow look on a male body (the Frankish Santa, a tribe's soldier fallback) keeps its team
+  // colour. Heroine-Xena's own look overrides both bands with its recipe, so its colour is unaffected.
+  out.female = item.female === true && !fixed;
   out.jobChange = lut.book.jobChangeRecipe(item.tribe, character.paletteJobType ?? item.jobType);
   const worn = armorGood == null ? undefined : lut.armor.tierByGood.get(armorGood);
   const soldier = item.jobType !== undefined && lut.armor.soldierJobs.has(item.jobType);

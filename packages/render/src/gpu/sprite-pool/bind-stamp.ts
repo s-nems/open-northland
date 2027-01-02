@@ -122,6 +122,7 @@ export class BindStamp {
   private upgradePct: number | undefined;
   private upgradeTypeId: number | undefined;
   private player: number | undefined;
+  private munition: number | undefined;
   /** Whether a bound layer leans with the vegetation clock. */
   private sheared = false;
   /** Whether a bound layer steps a looping record. */
@@ -150,7 +151,8 @@ export class BindStamp {
       this.builtPct === item.builtPct &&
       this.upgradePct === item.upgradePct &&
       this.upgradeTypeId === item.upgradeTypeId &&
-      this.player === item.player
+      this.player === item.player &&
+      this.munition === item.munition
     );
   }
 
@@ -241,6 +243,7 @@ export class BindStamp {
     this.upgradePct = item.upgradePct;
     this.upgradeTypeId = item.upgradeTypeId;
     this.player = item.player;
+    this.munition = item.munition;
     this.drawX = motion.drawX;
     this.drawY = motion.drawY;
     this.drawRotation = motion.drawRotation;
