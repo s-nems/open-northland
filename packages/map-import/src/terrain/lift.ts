@@ -248,6 +248,14 @@ function liftObjects(
     ownerNodes.push(node);
     seats.push(owner);
   }
+  let zeroLevels = 0;
+  for (let i = 0; i < count; i++) {
+    if (levels[i] !== 0) continue;
+    zeroLevels++;
+    levels[i] = MIN_OBJECT_LEVEL;
+  }
+  if (zeroLevels > 0)
+    warn(`${zeroLevels} landscape object(s) at level 0 lifted at level ${MIN_OBJECT_LEVEL}`);
   if (unknownChests.size > 0)
     warn(
       `chests of a type the chest table lacks keep the number and hand out nothing: ${[...unknownChests].join(', ')}`,

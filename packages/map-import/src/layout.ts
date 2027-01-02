@@ -27,8 +27,11 @@ export const HEADER_FILES = [MISC_INC_FILE, MAP_INI_FILE] as const;
  */
 export const SCRIPT_FILES = ['player.inc', 'mission.inc', 'ai.inc', MISC_INC_FILE, MAP_INI_FILE] as const;
 
+/** The dir beside a map's own files, `minimap/`: the authored menu picture and, in some folders, a
+ *  stale copy of `map.dat`. */
+export const PICTURE_DIR = 'minimap';
 /** The authored menu picture, `minimap/minimap.pcx`. */
-export const PICTURE_PATH = ['minimap', 'minimap.pcx'] as const;
+export const PICTURE_PATH = [PICTURE_DIR, 'minimap.pcx'] as const;
 
 /** The per-map string-table subfolder (`<map>/text/<lang>/strings.*`), not a map folder itself. */
 export const STRING_TABLE_DIR = 'text';

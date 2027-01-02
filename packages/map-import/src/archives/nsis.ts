@@ -8,7 +8,9 @@ import { inflateBounded } from './inflate.js';
  * A Nullsoft setup installer (`.exe`) as community map setups ship in, read per the on-disk layout
  * 7-Zip's `NsisIn.cpp` implements: a PE stub, the 28-byte first header at a 512-aligned offset, then
  * data blocks. Supported are non-solid installers whose header database is stored or raw-deflate
- * (NSIS-2's zlib) compressed, with an ANSI NSIS-2 or a Unicode NSIS-3 string table. Solid archives
+ * (NSIS-2's zlib) compressed, with an ANSI NSIS-2 or a Unicode NSIS-3 string table. The cached output
+ * directory `$_OUTDIR` is variable 31 (NSIS 2.26+) or 29 (NSIS 2.04-2.25), told apart as 7-Zip's
+ * `DetectNsisType` does: `StrCpy $_OUTDIR $OUTDIR` to index 29 marks the older layout. Solid archives
  * and the bzip2/LZMA methods fail as `unsupported-archive`; an NSIS-3 ANSI or Park-fork table falls
  * back to the NSIS-2 reader, whose paths then keep their undecoded variables as a garbled prefix.
  */
@@ -59,6 +61,8 @@ const VAR_TEMP = 25;
 const VAR_PLUGINSDIR = 26;
 /** `$_OUTDIR`, the cached output directory that generated sections copy around. */
 const VAR_SPEC_OUTDIR = 31;
+/** `$_OUTDIR` in NSIS 2.04-2.25, whose variable table omits `$EXEPATH` and `$EXEFILE`. */
+const VAR_SPEC_OUTDIR_225 = 29;
 /** Prefixes outside the install directory, whose files never land inside a portable map folder. */
 const OUTSIDE_INSTALL_VARS = new Set([VAR_EXEDIR, VAR_TEMP, VAR_PLUGINSDIR]);
 /** `IsAbsolutePathVar`: a `File` name opening with one of these ignores the output directory. */
@@ -292,6 +296,25 @@ function joinPath(prefix: string, name: string): string {
   return `${prefix}\\${name}`;
 }
 
+/** `$_OUTDIR`'s variable index: 29 when the commands hold NSIS 2.04-2.25's `StrCpy $_OUTDIR $OUTDIR`,
+ *  else 31. Same rule as 7-Zip's `DetectNsisType`. */
+function specOutdirVariable(database: Uint8Array, entries: Block, strings: NsisStrings): number {
+  for (let k = 0; k < entries.num; k++) {
+    const at = entries.offset + k * COMMAND_BYTES;
+    if (u32(database, at) !== EW_ASSIGNVAR) continue;
+    const destination = u32(database, at + 4);
+    const source = u32(database, at + 8);
+    if (
+      destination === VAR_SPEC_OUTDIR_225 &&
+      u32(database, at + 12) === 0 &&
+      u32(database, at + 16) === 0 &&
+      isVariableString(strings, source, VAR_OUTDIR)
+    )
+      return VAR_SPEC_OUTDIR_225;
+  }
+  return VAR_SPEC_OUTDIR;
+}
+
 /** The file instructions in install order, with `SetOutPath` output directories tracked. */
 function readFiles(
   database: Uint8Array,
@@ -302,6 +325,7 @@ function readFiles(
   const entries = blocks[BLOCK_ENTRIES] ?? { offset: 0, num: 0 };
   if (entries.offset > database.length || entries.num * COMMAND_BYTES > database.length - entries.offset)
     throw new MapImportError('unsupported-archive', 'nsis: command block out of bounds');
+  const specOutdirVar = specOutdirVariable(database, entries, strings);
   const pathCharBudget = limits.entries * PATH_CHARS_PER_ENTRY;
   let pathChars = 0;
   const charged = (text: string): string => {
@@ -318,7 +342,7 @@ function readFiles(
     const at = entries.offset + k * COMMAND_BYTES;
     const command = u32(database, at);
     const param = (i: number): number => u32(database, at + 4 + 4 * i);
-    if (command === EW_ASSIGNVAR && param(0) === VAR_SPEC_OUTDIR) {
+    if (command === EW_ASSIGNVAR && param(0) === specOutdirVar) {
       specOutdir =
         isVariableString(strings, param(1), VAR_OUTDIR) && param(2) === 0 && param(3) === 0 ? current() : '';
     } else if (command === EW_CREATEDIR && param(1) !== 0) {
@@ -327,7 +351,7 @@ function readFiles(
         prefixes.push(charged(decodeString(strings, param(0))));
       } else {
         const base =
-          leading.index === VAR_SPEC_OUTDIR ? specOutdir : leading.index === VAR_OUTDIR ? current() : '';
+          leading.index === specOutdirVar ? specOutdir : leading.index === VAR_OUTDIR ? current() : '';
         const rest = charged(decodeString(strings, param(0) + leading.chars));
         prefixes.push(charged(joinPath(base, rest)));
       }

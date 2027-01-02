@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { excludeStringTableCopies, findMapFolders, mapIdFromPath } from '../src/folders.js';
+import { excludeNestedCopies, findMapFolders, mapIdFromPath } from '../src/folders.js';
 import { treeOf } from './support/folder.js';
 
 describe('mapIdFromPath', () => {
@@ -20,11 +20,16 @@ describe('mapIdFromPath', () => {
   });
 });
 
-describe('excludeStringTableCopies', () => {
+describe('excludeNestedCopies', () => {
   it('drops a candidate in a Text/ subfolder of another candidate folder (case-folded)', () => {
     const map = { rel: 'maps/community/WICHRY_ZIMY/map.dat', path: '/m' };
     const stray = { rel: 'maps/community/WICHRY_ZIMY/Text/map.dat', path: '/s' };
-    expect(excludeStringTableCopies([map, stray])).toEqual([map]);
+    expect(excludeNestedCopies([map, stray])).toEqual([map]);
+  });
+  it('drops a stale map.dat in a Minimap/ subfolder of another candidate folder (case-folded)', () => {
+    const map = { rel: 'maps/community/Sample-Map/map.dat', path: '/m' };
+    const stray = { rel: 'maps/community/Sample-Map/Minimap/map.dat', path: '/s' };
+    expect(excludeNestedCopies([map, stray])).toEqual([map]);
   });
 });
 
@@ -34,6 +39,7 @@ describe('findMapFolders', () => {
       'Pack/Main/map.dat': '',
       'Pack/Main_SUB1/MAP.DAT': '',
       'Pack/Main/text/map.dat': '',
+      'Pack/Main/minimap/map.dat': '',
       'Pack/Main/map.ini': '',
       'map.dat': '',
     });

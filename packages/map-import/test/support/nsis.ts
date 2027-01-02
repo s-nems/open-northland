@@ -27,6 +27,8 @@ export interface NsisSetupOptions {
   readonly forkFlags?: boolean;
   /** How the header database block is stored; `solid`, `bzip2` and `lzma` are unsupported shapes. */
   readonly headerMethod?: 'deflate' | 'stored' | 'solid' | 'bzip2' | 'lzma';
+  /** Puts `$_OUTDIR` at variable index 29, the NSIS 2.04-2.25 layout. */
+  readonly specOutdir225?: boolean;
 }
 
 interface Instruction {
@@ -46,6 +48,7 @@ const EW_EXTRACTFILE = 20;
 const EW_ASSIGNVAR = 25;
 const VAR_OUTDIR = 22;
 const VAR_SPEC_OUTDIR = 31;
+const VAR_SPEC_OUTDIR_225 = 29;
 const FLAG_IS_COMPRESSED = 0x80000000;
 
 const u16 = (value: number): number[] => [value & 0xff, (value >>> 8) & 0xff];
@@ -141,6 +144,7 @@ function instructionsFor(
   files: readonly NsisSetupFile[],
   table: StringTable,
   positions: readonly number[],
+  specOutdir: number,
 ): Instruction[] {
   const instructions: Instruction[] = [];
   let outPath = '';
@@ -158,11 +162,11 @@ function instructionsFor(
       } else if (shared) {
         instructions.push({
           command: EW_ASSIGNVAR,
-          params: [VAR_SPEC_OUTDIR, table.addVariable(VAR_OUTDIR), 0, 0],
+          params: [specOutdir, table.addVariable(VAR_OUTDIR), 0, 0],
         });
         instructions.push({
           command: EW_CREATEDIR,
-          params: [table.addVariable(VAR_SPEC_OUTDIR, `\\${directory.slice(outPath.length + 1)}`), 1],
+          params: [table.addVariable(specOutdir, `\\${directory.slice(outPath.length + 1)}`), 1],
         });
       } else {
         instructions.push({ command: EW_CREATEDIR, params: [table.add(`$INSTDIR\\${directory}`), 1] });
@@ -189,7 +193,12 @@ export function encodeNsis2(files: readonly NsisSetupFile[], options: NsisSetupO
     position += 4 + (file.bytes.length === 0 ? 0 : deflateSync(file.bytes).length);
     return at;
   });
-  const instructions = instructionsFor(files, table, positions);
+  const instructions = instructionsFor(
+    files,
+    table,
+    positions,
+    options.specOutdir225 === true ? VAR_SPEC_OUTDIR_225 : VAR_SPEC_OUTDIR,
+  );
   const data = files.flatMap((file) => {
     const content = file.bytes.length === 0 ? new Uint8Array() : deflateSync(file.bytes);
     return [...u32((content.length | FLAG_IS_COMPRESSED) >>> 0), ...content];

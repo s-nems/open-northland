@@ -1,4 +1,4 @@
-import { MAP_DAT_FILE, STRING_TABLE_DIR } from './layout.js';
+import { MAP_DAT_FILE, PICTURE_DIR, STRING_TABLE_DIR } from './layout.js';
 import type { MapTree } from './tree.js';
 
 /** The folder part of a `/`-separated path, `''` at the root. */
@@ -33,19 +33,22 @@ export function mapIdFromPath(mapFileRelPath: string): string {
   return mapIdFromFolderName(lastSegment(parentOf(mapFileRelPath.replace(/\\/g, '/'))));
 }
 
+/** The subfolders of a map folder that hold copies of its files, not map folders of their own: `text/`
+ *  carries a stale string table, `minimap/` sometimes a stale `map.dat`. */
+const COPY_DIRS: ReadonlySet<string> = new Set([STRING_TABLE_DIR, PICTURE_DIR]);
+
 /**
- * Drops stray string-table copies from a map-file candidate list: a `text/` subfolder can carry a
- * stale revision of the map file, which would otherwise convert as a ghost map with id `text`. A
+ * Drops stray copies from a map-file candidate list: a `text/` subfolder can carry a stale revision of
+ * the map file, which would otherwise convert as a ghost map with id `text`, and a `minimap/`
+ * subfolder can carry a stale `map.dat`, which would convert as a ghost map with id `minimap`. A
  * candidate is dropped only when the parent folder holds a candidate of its own, so a top-level map
- * folder named `text` still converts.
+ * folder named `text` or `minimap` still converts.
  */
-export function excludeStringTableCopies<T extends { readonly rel: string }>(found: readonly T[]): T[] {
+export function excludeNestedCopies<T extends { readonly rel: string }>(found: readonly T[]): T[] {
   const candidateDirs = new Set(found.map(({ rel }) => parentOf(rel).toLowerCase()));
   return found.filter(({ rel }) => {
     const dir = parentOf(rel);
-    return !(
-      lastSegment(dir).toLowerCase() === STRING_TABLE_DIR && candidateDirs.has(parentOf(dir).toLowerCase())
-    );
+    return !(COPY_DIRS.has(lastSegment(dir).toLowerCase()) && candidateDirs.has(parentOf(dir).toLowerCase()));
   });
 }
 
@@ -60,5 +63,5 @@ export function findMapFolders(tree: MapTree): string[] {
     found.push({ rel: tree.names.get(key) ?? key, key });
   }
   found.sort((a, b) => (a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0));
-  return excludeStringTableCopies(found).map(({ key }) => parentOf(key));
+  return excludeNestedCopies(found).map(({ key }) => parentOf(key));
 }

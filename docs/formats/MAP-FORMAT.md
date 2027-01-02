@@ -1803,11 +1803,11 @@ the import makes of each file and line. Format facts:
   groups or bans; more than 512 conditions or actions in a rule; more than 4,096 tasks of a computer seat, palettes or trades of a group, palettes of a line, starting papers,
   weather rectangles, or stock or experience entries of a unit; a unit number outside its field;
   experience on an unrecorded track within the original's range other than its fight, catapult and
-  training tracks; a landscape object at level 0; a placement name joining a
-  record no slug leads back to.
+  training tracks; a placement name joining a record no slug leads back to.
 - **Held to format bounds**, each with a warning: strings and page paragraphs cut at 16,384 characters;
   empty page line runs held to 32; page views or moves at nodes past 32-bit left out; source folder
   paths past 1,024 characters not named; `map.dat` dictionary entries without a name named `unnamed`;
+  landscape objects at level 0 lifted at level 1;
   fish swarms off the lattice left out, above 30 fish started with 30; a `goalwonwhengoods` row naming
   no goods lost (`goalOfNoGoods`); a `[misc_music]` code without segments of its own (no music, the
   culture mission, a jingle) left out, so the map plays its player's nation's music as the code did;

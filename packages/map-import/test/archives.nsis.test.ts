@@ -69,6 +69,24 @@ describe('openArchive on a setup installer', () => {
     ]);
   });
 
+  it('reads the $_OUTDIR index 29 of an NSIS 2.04-2.25 installer', async () => {
+    const tree = await openArchive(
+      encodeNsis2(
+        [
+          { path: 'data\\maps\\map\\map.dat', bytes: bytes(1) },
+          { path: 'data\\maps\\map\\Text\\Ger\\strings.ini', bytes: bytes(2) },
+          { path: 'data\\maps\\map\\minimap\\minimap.pcx', bytes: bytes(3) },
+        ],
+        { specOutdir225: true },
+      ),
+    );
+    expect([...tree.files.keys()].sort()).toEqual([
+      'data/maps/map/map.dat',
+      'data/maps/map/minimap/minimap.pcx',
+      'data/maps/map/text/ger/strings.ini',
+    ]);
+  });
+
   it('reads a Unicode NSIS-3 table the same way', async () => {
     const tree = await openArchive(encodeNsis2(setup('vvv'), { unicode: true }));
     expect([...tree.files.keys()].sort()).toEqual([
